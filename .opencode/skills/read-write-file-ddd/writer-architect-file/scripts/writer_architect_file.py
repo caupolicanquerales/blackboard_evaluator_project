@@ -11,10 +11,10 @@ existing files are not overwritten unless --force is given.
 
 NOT WIRED INTO THE PIPELINE - do not treat it as the live contract. The architect writes
 strategies with its edit tool and queues tasks through `--emit`
-(orchestrators/task_queue.emit_tasks); the strategy shape that pipeline actually enforces is
-`orchestrators/ddd.py::validate_strategy` (phase-1 post-check: bounded_contexts, the inbound
+(witness/task_queue.emit_tasks); the strategy shape that pipeline actually enforces is
+`witness/ddd.py::validate_strategy` (phase-1 post-check: bounded_contexts, the inbound
 `surfaces` table and `contexts_without_inbound`), and the task schema is
-`orchestrators/settings.py::REQUIRED_KEYS` + `orchestrators/task_contract/tasks.py::validate`. The key
+`witness/settings.py::REQUIRED_KEYS` + `witness/task_contract/tasks.py::validate`. The key
 lists below are the older single-file/`tdd` shape and are kept only so this standalone tool
 still runs; a rule added here changes nothing until it is added there.
 """

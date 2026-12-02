@@ -1,0 +1,15 @@
+{
+  "id": "T0-006",
+  "targetAgent": "agent-container",
+  "stage": 0,
+  "dependsOn": [
+    "T0-001"
+  ],
+  "path": "src/main/resources/db/migration/BACKUP_RECOVERY.md",
+  "kind": "bootstrap",
+  "layer": "root",
+  "feature": null,
+  "export": "BACKUP_RECOVERY.md",
+  "intent": "Backup/recovery runbook for the PostgreSQL store of ai-chat-agent (pg_dump + WAL PITR, summary rebuilt from history, forward-fix posture), stored beside the Flyway scripts.",
+  "project": "ai-chat-agent"
+}

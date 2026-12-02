@@ -1,18 +1,46 @@
 # Blackboard Evaluator Project
 
+> **ARCHITECTURE UPDATE (2026-12-02) — ADR-002.** The orchestrator is retired.
+> The plan is produced by independent **watchers** in `watchers/` — each role is a
+> separate process that wakes from the blackboard state (`wake()`), runs one
+> headless session whose system prompt is its markdown profile
+> (`.github/agents/` + `.opencode/agents/`), publishes only through the gated
+> writers (`watchers/board.py` hosts `--lint` / `--emit`), and lands done/refused/
+> parked as FILE STATE (O_EXCL locks, attempt ceilings, fact-addressed parks).
+> The former `orchestrators/` folder is now `witness/`: gates, writers, session
+> plumbing and the TRANSITIONAL planner/drain drivers — no scheduler. Control is
+> stigmergy: artifacts on the board, never agent-to-agent calls.
+> Each watcher file is **named after the agent it launches**:
+> `watchers/<agent-id>.py` ↔ `.github/agents/<agent-id>.agent.md` (the session's
+> system prompt) — one agent, one profile, one watcher.
+> Each watcher also **declares its backend** (which profile tree starts the id):
+> `github` → `.github/agents/<id>.agent.md` via `copilot --agent "<name>"`,
+> `opencode` → `.opencode/agents/<id>.md` via `opencode run --agent <id>`.
+> Override per run with `--backend github|opencode` or `SWARM_BACKEND` env; the
+> profile file is preflighted and recorded in the ledger before the first call.
+>
+> ```bash
+> python3 watchers/domain-boundary-discovery-specialist.py --once
+> python3 watchers/agent-security-architect.py --watch --backend opencode
+> python3 watchers/agent-security-architect.py --status   # shows backend + profile file
+> ```
+> Design law: `docs/adr/002-distributed-watchers.md` (supersedes the control
+> layer of `docs/adr/001-stigmergy-swarm.md`). Sections below written before this
+> change describe the same phases from the old entry's point of view.
+
 An experimental, agent-driven software factory that turns a business description into a domain-oriented codebase.
 
-The orchestrator reads a seed document, discovers bounded contexts, plans the architecture, sets the security, performance and — when the description itself directs it — AI posture, creates database and application tasks, and coordinates specialized agents to scaffold, test, implement, and evaluate each unit of work. Agents do not call one another directly: they communicate through validated JSON files stored on a local **blackboard**.
+Independent watchers read a seed document, discover bounded contexts, plan the architecture, set the security, performance and — when the description itself directs it — AI posture, create database and application tasks, and drain the queue through specialized agents that scaffold, test, implement, and evaluate each unit of work. Agents do not call one another directly: they communicate through validated JSON files stored on a local **blackboard**.
 
 The same workflow can run with either **OpenCode** or **GitHub Copilot CLI**.
 
 Contents:
 
 - [What the project does](#what-the-project-does)
-- [How the orchestrator is designed](#how-the-orchestrator-is-designed) — the seven principles, the blackboard, the golden rule, where the money goes
-- [How it works](#how-it-works) — pipeline, stages, agents
+- [How the swarm is designed](#how-the-swarm-is-designed) — the seven principles, the blackboard, the golden rule, where the money goes
+- [How it works](#how-it-works) — watchers, wake order, stages, agents
 - [Core mechanisms](#core-mechanisms) — planning, resilience (R1–R6), verdict contract (O1–O5), red phase, weaving, test gate, assembly, attempts, cost, observability
-- [Gauntlet](#gauntlet-engine-regression-suite) — pre-flight for the engine itself
+- [Gauntlet](#gauntlet-engine-and-swarm-regression-suites) — pre-flight for the engine and the swarm control layer
 - [Repository layout](#repository-layout) · [Prerequisites](#prerequisites) · [Quick start](#quick-start) · [Options](#common-options)
 - [The blackboard task model](#the-blackboard-task-model) — including the `ast_hints` contract table
 - [Scheduling and failure handling](#scheduling-and-failure-handling) · [Verification](#verification) · [Telemetry](#optional-telemetry)
@@ -41,28 +69,34 @@ Contents:
 - Enforces per-agent tool-call budgets, kills runaway sessions, caps the number of *billed* sessions per unit through an attempt ledger with honest grant accounting, and keeps documents inside size caps the gauntlet actually enforces: per-family ceilings on the rulebooks and mapping tables (security rulebook <1000 words; performance <800; AI strategy <1400; architect tables capped per grounded row) and line/marker pins on the profiles — an uncapped doc is a cap waiting to be silently broken.
 - Runs independent domains concurrently with `--parallel` while preserving stage order.
 - Boots the generated application through a stage-4 assembly gate backed by the scaffold's own smoke test — with structural probes that refuse a vacuous green (composition-root visibility, request-path evidence, base-document substitution discipline with its test-witnessed exemption, config documents in their kind's native form) and a terminal tree verdict at every exit.
-- Ships a **gauntlet** — a 551-case regression suite (372 engine decisions + 179 skill scripts) that pins every incident class observed during live drains — and a read-only board status tool with token rollups.
+- Ships a **gauntlet** — a 594-case regression suite (375 engine decisions + 183 skill scripts + 36 swarm-watcher cases) that pins every incident class observed during live runs, hashes the live board around each suite, and refuses any test that mutates it — plus a read-only board status tool with token rollups.
 - Supports optional compilation/build checks and OpenTelemetry tracing.
 
-## How the orchestrator is designed
+## How the swarm is designed
 
-The whole system follows from one sentence: **a deterministic program runs the
-factory, language models are hired for one task each and paid per task, and they
-never talk to each other — they leave validated files on a blackboard.** The rest
-of this section unpacks that sentence; each principle exists because its absence
-once cost a real run.
+The whole system follows from one sentence: **the blackboard decides, language
+models are hired for one obligation each and paid per claim, and they never talk to
+each other — they wake each other by leaving validated files on the board.** There is
+no central dispatcher process: each role is an independent watcher (`watchers/`) that
+polls the board, claims its own unmet obligation with an atomic rename, runs ONE
+headless session whose system prompt is its markdown profile, and publishes only
+through a gate. The rest of this section unpacks that sentence; each principle exists
+because its absence once cost a real run.
 
-### Principle 1 — the engine decides, the model drafts
+### Principle 1 — the board decides, the model drafts
 
-The orchestrator is plain Python: loops, JSON schemas, hashes, graph joins,
-subprocesses. It never asks a model a question it can answer itself. A model is
-invoked only where generation is genuinely needed — an intent paragraph, a test, a
-method body — and every such invocation is a **session**: bounded inputs, a fixed
-tool budget, a known set of output files. The roster is small and every seat has
-one job: domain discovery, context mapping, strategy, the security/performance/AI
-specs, database planning, per-context planning, container building, and in the
-drain — testers, coders, evaluators, the assembler. Between sessions, the machine
-runs at zero tokens.
+The factory is plain Python split in two kinds of code: **witnesses** (`witness/` —
+schemas, hashes, graph joins, gate verdicts, session plumbing) and **watchers**
+(`watchers/` — each one's `wake()` predicate over board state). Neither ever asks a
+model a question it can answer itself, and neither keeps a schedule: order is emergent
+— mapping wakes because a slice exists without a map; strategy wakes because the maps
+are lawful. A model is invoked only where generation is genuinely needed — a slice, a
+spec, an intent paragraph, a test, a method body — and every invocation is a
+**session**: bounded inputs, a fixed tool budget, a known set of output files, one
+atomic claim. The roster is small and every seat has one job: domain discovery,
+context mapping, strategy, the security/performance/AI specs, database planning,
+per-context planning, container building, and in the drain — testers, coders,
+evaluators, the assembler. Between sessions, the swarm runs at zero tokens.
 
 The reason is cost asymmetry. A model that is also the referee turns every mistake
 into a re-billed run; a model that only drafts turns every mistake into one refused
@@ -138,7 +172,7 @@ The party judged by a test can never edit it, and the party that claims success 
 never the one that records it. "Trust, but verify" is too weak here: **verify, and
 keep the receipt.**
 
-### Principle 4 — the golden rule: agents agnostic, skills generic, orchestrator generic
+### Principle 4 — the golden rule: agents agnostic, skills generic, witnesses generic
 
 The machine must build a Java service, a Python service or a TypeScript service
 with the same code. So stack knowledge is allowed in exactly two places, and the
@@ -158,9 +192,9 @@ rule is enforced by gates, not by good intentions:
    coder/tester skills      the actual DSL / idioms              tech-stack/spring-security
         |
         v
-   orchestrator modules     NO stack words at all - only typed  stacks.py is the ONE
-                            verdict fields, registry lookups,    toolchain registry; engine
-                            filesystem facts, declared paths     modules read nothing else
+   witness modules      NO stack words at all - only typed  stacks.py is the ONE
+                       verdict fields, registry lookups,    toolchain registry; engine
+                       filesystem facts, declared paths     modules read nothing else
 ```
 
 Every violation of this rule has the same shape: a framework fact leaked one level
@@ -168,7 +202,7 @@ too high, and every later incident added a special-case branch to whichever priv
 copy of it the fixer happened to touch. The 2026-11-26 consolidation found five
 drifted copies of the build-toolchain facts in the engine — after `stacks.py`, all
 five consumers read one registry, and a merge golden-verified every decision
-byte-identical. The gauntlet bans dead stack vocabulary in orchestrator sources
+byte-identical. The gauntlet bans dead stack vocabulary in witness sources
 (SP16) and realization vocabulary in the specs, so the leak class cannot silently
 return.
 
@@ -192,10 +226,10 @@ closed when all three exist:
      3. PIN     - a gauntlet case proves the refusal still fires tomorrow
         |
         v
-   551 pinned cases; "no merge without a case"
+   594 pinned cases; "no merge without a case"
 ```
 
-This is what breaks the classic loop of "keep fixing the orchestrator": the fix for
+This is what breaks the classic loop of "keep fixing the scheduler": the fix for
 an incident is never a new special case around that incident — it is a generic law
 (the class it belongs to), a generic gate, and a pin that keeps all three honest.
 
@@ -247,8 +281,8 @@ whole.
 ### The shape of the code
 
 ```text
-   orchestrators/
-   ├── orchestrator_opencode.py / orchestrator_github.py   entry scripts (same pipeline)
+   witness/
+   ├── drain_opencode.py / drain_github.py   entry scripts (same pipeline)
    ├── settings.py stacks.py prompts.py family_paths.py    SHARED KERNEL: budgets, the
    │                                                       one stack registry, the briefs,
    │                                                       the folder bootstrap
@@ -270,12 +304,14 @@ that compare record digests and byte-identical outputs, never by "looks the same
 
 ### What this design deliberately is not
 
-- **Not an agent chat room.** There is no orchestrator LLM making plan-time calls in
-  a loop; the intelligence is hired per task, bounded, and file-mediated.
+- **Not an agent chat room — and since ADR-002, not a central dispatcher either.**
+  No LLM plans in a loop, no intake daemon hands out work, no pipeline file declares
+  the order: each obligation lives in its watcher's own predicate over the board, and the
+  intelligence is hired per claim, bounded, and file-mediated.
 - **Not prompt engineering with retries.** Every refusal is an `ERR [id.field]`
   pointer demanding an EDIT of the named object — regenerate is the expensive
   fallback, edit is the designed path.
-- **Not a framework demo.** Nothing in `orchestrators/` may know Spring, Maven or
+- **Not a framework demo.** Nothing in `witness/` may know Spring, Maven or
   pytest; those names live in skills and in the generated project, where a swap of
   stack changes one table, not the engine.
 
@@ -287,6 +323,15 @@ invariants, ubiquitous language — and pins them as machine-checkable contracts
 before its implementation is the only voice a unit gets, and the party judged by a
 test can never edit it. Between them, no agent claim is ever a completion criterion:
 every stage transition is a deterministic artifact produced or re-verified by tools.
+
+**The diagram below is the data-flow the board encodes — not a script anyone runs.**
+Each box is an independent watcher in `watchers/`, named after the agent it launches;
+it wakes when its own `wake()` predicate over the board is true, and nothing else.
+There is no arrow from one agent to another and no central caller: discovery leaves a
+slice in `blackboard/domain/`, and *that file* is what makes mapping's predicate true
+on its next poll. The plan boxes (discovery → mapping → strategy → specs →
+decomposition → emit) run as watchers today; the TDD drain below is still driven by
+the transitional `witness/drain_*.py` entry until its watchers land (ADR-002).
 
 ```text
 Business description (seed/*.md)
@@ -360,9 +405,9 @@ Business description (seed/*.md)
 | 2 | `agent-coder` | Emit the payload (pure method body + creation metadata) for the unit described by the task, guided by the test, AST context, and `ast_hints` table; up to four units per batch session. |
 | - | `code-weaver-dispatcher` | Splice the coder payload into the source tree and record `blackboard/weave-results/<id>.json`. |
 | 3 | `agent-evaluator` | TDD refactor: audit clean code, architecture, performance, and security while keeping the recorded test green; record `blackboard/evaluate-results/<id>.json`. |
-| 4 | `agent-assembly` | Application assembly: boot the generated application. Stack-agnostic — detects the framework, loads its skill from `assembly-framework/`, closes runtime wiring gaps in production sources only, and re-runs the scaffold smoke test until the application starts. The orchestrator verifies the boot with its own deterministic gate; there is no agent artifact to trust. |
+| 4 | `agent-assembly` | Application assembly: boot the generated application. Stack-agnostic — detects the framework, loads its skill from `assembly-framework/`, closes runtime wiring gaps in production sources only, and re-runs the scaffold smoke test until the application starts. The drain entry verifies the boot with its own deterministic gate; there is no agent artifact to trust. |
 
-Before the drain, the planning specialists create the DDD and architecture artifacts:
+Before the drain, these planning watchers produce the DDD and architecture artifacts (each wakes on its own predicate; the order below is what the board produces, not a schedule anyone issues):
 
 - `domain-boundary-discovery-specialist` writes one domain boundary file per subdomain.
 - `domain-context-mapping-specialist` writes the corresponding context maps.
@@ -426,7 +471,7 @@ in this pipeline:
 | --- | --- |
 | **Inventing the domain** (facts not in the description) | The DDD tier: discovery must trace every entity, bound and status literal to the seed VERBATIM or record the deviation as a named Assumption; open questions surface as operator decisions, never silent choices. |
 | **Planning a contradiction** (artifacts that freeze against each other) | The emit gates, rules (a)–(z): every duty owned by a path, prose never fighting the table, request-encoding agreement, signalling returns describing both branches, consumer closure, the correction value axis, promised mechanisms scheduled as duties, test artifacts separate from production files, handler registrations the framework can actually execute — and the shared-literal class (rule (z)): a meter name, route or property path two contracts spell differently, a slice that cannot construct the guard it imports, or a unit planned onto a path no writer owns. A refused plan costs one rewrite; the same plan discovered mid-drain costs a whole run (2026-11-18 proved it: five frozen-contract deaths, three billed sessions each). |
-| **Claiming success that did not happen** | The TDD tier: no agent report closes a unit. Each transition needs a machine witness — a revalidated red record, a weaver result, a wave verdict from the engine's own run, an evaluate diff with the test re-greened, a boot gate re-run by the orchestrator, and the terminal suite verdict at every exit. Even the cost rollup is read from backend session events, not from what agents say they did. |
+| **Claiming success that did not happen** | The TDD tier: no agent report closes a unit. Each transition needs a machine witness — a revalidated red record, a weaver result, a wave verdict from the engine's own run, an evaluate diff with the test re-greened, a boot gate re-run by the engine, and the terminal suite verdict at every exit. Even the cost rollup is read from backend session events, not from what agents say they did. |
 
 And when reality breaks a promise anyway, the loop repairs at the right seam:
 verdicts are attributed to the producing unit, blame on foreign files follows the
@@ -550,13 +595,13 @@ Stage 1 is not just "write a test". The tester agent:
 1. Loads the matching `tester-framework/<language-framework>/SKILL.md` (for example `java-junit5`).
 2. Writes the test at the task `path`.
 3. Runs only that test through `tester-framework/run-test-tool.py`, which parses the output and classifies it as `passed`, `compile_error`, `assertion_failure`, or `not_run`.
-4. Persists the result with `read-write-file-ddd/writer-red-phase/write-red-phase.py` as `blackboard/red-phase/<id>.json`. The file must contain `{"executed": true}` for the orchestrator to proceed.
+4. Persists the result with `read-write-file-ddd/writer-red-phase/write-red-phase.py` as `blackboard/red-phase/<id>.json`. The file must contain `{"executed": true}` for the engine to proceed.
 
 When at least four stage-1 tasks of the same domain still have no test file on disk, the engine opens a **tester batch session**: one `agent-tester` run writes up to four units, sharing a budget (3 calls for the first unit plus 4 per additional one) whose session timeout scales with the batch. Each unit still runs its own red probe, and the batch message carries each unit's collaborator table so testers share the cold start a per-unit session pays twenty times over. If the batch writes no test, the tasks fall back to ordinary per-task sessions; a thin batch red (passed, unrun, malformed) never quarantines the siblings.
 
 If a test file is on disk but its red record was lost (a session killed mid-unit), `dispatchers.derive_red_phase()` re-runs the scoped command through `run-test-tool.py` and persists the verdict through the official writer — zero sessions spent re-observing a build result the engine can produce itself. A genuinely wrong red still falls through to a real session, because the re-derived record passes the same validation gate.
 
-After validating the red-phase record, the OpenCode orchestrator invokes the **AST dispatcher**:
+After validating the red-phase record, the drain engine invokes the **AST dispatcher**:
 
 ```text
 python3 .opencode/skills/ast-dispatcher/ast-dispatcher.py \
@@ -576,7 +621,7 @@ A dispatcher failure is logged but does not block `agent-coder`; the context is 
 
 ### Green-phase code weaving
 
-Stage 2 is not just "write the implementation": `agent-coder` never touches production code. It loads the skills from `coder-framework/` — the language's standard-best-practices base, then the framework overlay that wins on conflict — and records the pure method body and return type (`returns`) in `blackboard/coder-changes/<id>.json` (via `read-write-file-ddd/writer-coder-changes/write-coder-changes.py`, which sets `executed: true`). The orchestrator then runs the weaver as part of the stage 2 verification gate, before the build/test command:
+Stage 2 is not just "write the implementation": `agent-coder` never touches production code. It loads the skills from `coder-framework/` — the language's standard-best-practices base, then the framework overlay that wins on conflict — and records the pure method body and return type (`returns`) in `blackboard/coder-changes/<id>.json` (via `read-write-file-ddd/writer-coder-changes/write-coder-changes.py`, which sets `executed: true`). The engine then runs the weaver as part of the stage 2 verification gate, before the build/test command:
 
 ```text
 python3 .opencode/skills/code-weaver-dispatcher/code-weaver-dispatcher.py \
@@ -600,7 +645,7 @@ Coder batching mirrors the tester batching: when at least four stage-2 tasks of 
 
 ### Green-phase test gate
 
-Immediately after weaving, the orchestrator re-executes the tester's scoped test command through the shared `tester-framework/run-test-tool.py` — no agent involvement. The gate is not run per unit: a woven task defers its gate while sibling payloads of the domain are still pending, so **one wave of full builds decides the whole domain** against a complete source tree, instead of one build per unit where every failure belongs to a peer that never ran.
+Immediately after weaving, the engine re-executes the tester's scoped test command through the shared `tester-framework/run-test-tool.py` — no agent involvement. The gate is not run per unit: a woven task defers its gate while sibling payloads of the domain are still pending, so **one wave of full builds decides the whole domain** against a complete source tree, instead of one build per unit where every failure belongs to a peer that never ran.
 
 Before running, the engine's canonicalization boundary (`canonicalize_tree`, O4) deterministically adds missing same-project imports to test files (a tester can reference a production type in another package without importing it; an added import never changes behavior) — and because EVERY verdict fingerprint is taken after that boundary, the engine's own repair can never masquerade as an agent's tree change. The name scanners read a **comment- and string-stripped view** of each file — an identifier mentioned in prose is not an import demand (an earlier build inserted a classpath-colliding `A` into a production file because a comment said "A lone late sample"). FQN resolution uses an **external type index** built once per build manifest and cached at `blackboard/external-index.json`.
 
@@ -625,13 +670,13 @@ The command is read from the `command` key that `write-red-phase.py` records in 
 
 **Rollback may not hole the delivered tree.** When a quarantine does revert its payload, the engine scans the domain's NON-test sources for references to the deleted artifact: consumers OWNED by a completed unit are reopened to their owner (their next gate defers at zero bill while the symbol's owner waits in `error/`, and the queue stops lying about being empty); consumers NOBODY owns (assembly-era files) are NAMED — a `[DANGLING-CONSUMERS: ...]` note in the pass log and appended to the quarantine record the operator reads. Without this, a quarantine rollback deleted a class a completed wiring file still imported, the delivered tree stopped compiling, and the board still reported 89/96 + boot green (seed-002 rerun, 2026-11-12 17:11).
 
-Stage 3 reuses the same mechanism: `agent-evaluator` refactors against the test command recorded in `blackboard/red-phase/<T1-id>.json` (resolved through the task `dependsOn` chain), re-runs it through `run-test-tool.py` after every step, and persists an `evaluate-results` artifact via `writer-evaluate-results.py` — which refuses to write when the final test is not green. The hand-off back to the orchestrator is deterministic: (1) `evaluate_result_problem` checks that `blackboard/evaluate-results/<id>.json` exists, is `executed`, and reports `final_test.status == "passed"`; (2) the stage-3 verify step runs the final **global** compile/check gate for the domain project (`verify_project`, skipped under `--verify none`); (3) only then is the task moved from `blackboard/queue/` to `blackboard/complete/`. Any step failing sends the task to `blackboard/error/` with the reason. After the green hand-off, the engine appends `engine_diff` to the artifact: a ground-truth unified diff of every production source the session actually changed (computed by `refactor_audit.py` from before/after snapshots, not from the agent's self-reported `changes[]`).
+Stage 3 reuses the same mechanism: `agent-evaluator` refactors against the test command recorded in `blackboard/red-phase/<T1-id>.json` (resolved through the task `dependsOn` chain), re-runs it through `run-test-tool.py` after every step, and persists an `evaluate-results` artifact via `writer-evaluate-results.py` — which refuses to write when the final test is not green. The hand-off back to the engine is deterministic: (1) `evaluate_result_problem` checks that `blackboard/evaluate-results/<id>.json` exists, is `executed`, and reports `final_test.status == "passed"`; (2) the stage-3 verify step runs the final **global** compile/check gate for the domain project (`verify_project`, skipped under `--verify none`); (3) only then is the task moved from `blackboard/queue/` to `blackboard/complete/`. Any step failing sends the task to `blackboard/error/` with the reason. After the green hand-off, the engine appends `engine_diff` to the artifact: a ground-truth unified diff of every production source the session actually changed (computed by `refactor_audit.py` from before/after snapshots, not from the agent's self-reported `changes[]`).
 
 ### Import-closure audit and fatal checks
 
 The whole test source set compiles on every run, so a single imported production type without a producer task keeps an entire domain permanently red. Two deterministic checks stop the pipeline before it spends agent runs on an impossible repair:
 
-- Before draining, the pipeline scans each domain's test imports and aborts with a `task closure` error when an import has no producing task. `python3 orchestrators/closure.py` reports those gaps, and `python3 orchestrators/closure.py --emit` queues the missing stage-2 producer tasks (with matching stage-3 evaluators) through the validated queue writer.
+- Before draining, the pipeline scans each domain's test imports and aborts with a `task closure` error when an import has no producing task. `python3 witness/closure.py` reports those gaps, and `python3 witness/closure.py --emit` queues the missing stage-2 producer tasks (with matching stage-3 evaluators) through the validated queue writer.
 - At every drain, recorded red-phase results are scanned for packages imported by tests that no task produces and the scaffold classpath lacks. That is a build-file problem stage 2 is not allowed to edit, so the run aborts with a fatal reason instead of retrying. Stale records from before a build-file rewrite are ignored: fixing the scaffold is enough for the run to continue.
 
 The "known JDK types" inventory is **derived from the installed JDK** (jrt-filesystem probe, cached, with a fallback vocabulary) instead of a hand-enumerated list — a closure gate must not kill a fresh run because some `java.lang` type was never written down.
@@ -650,7 +695,7 @@ FastAPI — each owns its failure-reading map, ordered fix menu, and editable ro
 runs the smoke command through `run-test-tool.py`, and closes wiring gaps in
 production sources only — never tests, manifests, or unit contracts. The agent and
 the queue carry no framework vocabulary; per-stack detection rules live in the small
-detector registry in `assembly.py`. The orchestrator re-checks the boot with its own
+detector registry in `assembly.py`. The engine re-checks the boot with its own
 deterministic gate after every session, retrying the agent with the fresh log up to
 `MAX_TDD_RETRIES`. There is no agent artifact to trust: the gate is the proof.
 
@@ -664,7 +709,7 @@ The gate is more than the smoke command — each stack's `STACKS` row carries it
 
 The text writer that weaves config artifacts (`code-weaver-dispatcher/builders/_text_write_exec.py`) validates with `safe_load_all`: multi-document YAML — a base document plus each profile document separated by `---` — is a legal, Spring-consumable surface, and a plan that mandates it must stay weavable (a single-document `safe_load` check once made a correct config unit impossible: three burned attempts before the tool, not the plan, was fixed).
 
-The tester agent keeps deciding *which* test command proves the unit red (it needs domain judgment); the orchestrator owns *re-running* it for green (pure mechanics). Both use the same generic script, so the red and green executions are identical commands parsed by identical regexes.
+The tester agent keeps deciding *which* test command proves the unit red (it needs domain judgment); the engine owns *re-running* it for green (pure mechanics). Both use the same generic script, so the red and green executions are identical commands parsed by identical regexes.
 
 ### Session cost budgets and compression
 
@@ -672,59 +717,108 @@ Every assistant turn re-sends the whole transcript, so a session's cost is drive
 
 Because prompt size multiplies across every turn of every session, every profile and skill is written telegraphically and delegated by tier (planning facts in architect tables, bodies and test DSL in the coder/tester tier), and the docs whose size is a live risk carry **gauntlet-pinned caps** — the ones raised this cycle (architect mapping tables, AI rulebook) were raised only by new grounded rows or gate-enforced vocabulary, each with the growth recorded in the check's own name. Compression regressions — a doc teaching an invented payload key, or an approximate enum where the writer demands the canonical one — are pinned mechanically by the gauntlet's K-section (doc-vs-schema checks), and every writer rejection prints an `--emit-template` hint showing the true contract.
 
-`python3 orchestrators/session_audit.py` reads the local Copilot session records and reports, per agent, the turns, tool calls, and tokens, flagging calls that left the agent's own inputs (skill folder listings, orchestrator or AST-tool source reads, other tasks' records, board-folder listings such as `ls blackboard/coder-changes`, `git`); use `--since-hours`, `--budget-report`, or `--json` to slice the view.
+`python3 witness/session_audit.py` reads the local Copilot session records and reports, per agent, the turns, tool calls, and tokens, flagging calls that left the agent's own inputs (skill folder listings, witness or AST-tool source reads, other tasks' records, board-folder listings such as `ls blackboard/coder-changes`, `git`); use `--since-hours`, `--budget-report`, or `--json` to slice the view.
 
-`--burn-report` answers the *why*: it attributes every tool call in a session to `size × the turns that re-sent it` (a 5k-token skill loaded on turn 1 of a 12-turn session costs ~60k; the same skill on turn 10 costs 10k), and prints input/output/cache-read totals plus the worst single-turn output. `python3 orchestrators/session_audit.py --burn-report --role planner --since-hours 96` (roles `strategy` and `planner` after the 2026-11-20 split; `architect` still matches historic monolith sessions) is the check to run after any prompt, skill or emission-shape change — output tokens are the expensive class, and the plan phase is where they are spent.
+`--burn-report` answers the *why*: it attributes every tool call in a session to `size × the turns that re-sent it` (a 5k-token skill loaded on turn 1 of a 12-turn session costs ~60k; the same skill on turn 10 costs 10k), and prints input/output/cache-read totals plus the worst single-turn output. `python3 witness/session_audit.py --burn-report --role planner --since-hours 96` (roles `strategy` and `planner` after the 2026-11-20 split; `architect` still matches historic monolith sessions) is the check to run after any prompt, skill or emission-shape change — output tokens are the expensive class, and the plan phase is where they are spent.
 
 ### Board status and observability
 
-`python3 orchestrators/status.py` is a read-only, restart-surviving view of the board:
+`python3 witness/status.py` is a read-only, restart-surviving view of the board:
 
 - queue / complete / quarantine counters, queue by stage, and the most recent completions;
 - for every quarantined unit, its attempt-ledger state (budget left, grants used, whether its last failure has been shown to a coder) and quarantine reason — the exact questions the drain answers when relaunched, so the operator sees *why* the board is where it is without reading a log;
-- whether an orchestrator process is currently running;
+- whether a drain entry or any watcher process is currently running (`watchers/*` and `watchers/` are also listed by `./launch-plan-github.sh status`);
 - a **token rollup** read from the backend's own session-state events: sessions, input and output tokens since launch, cost per completed unit, and a watchdog line for the largest single session (a runaway is visible continuously instead of by post-mortem).
 
 Every session log carries a `[live]` heartbeat — turn opens/closes and each counted tool call with elapsed time — so a healthy multi-minute drafting turn is never again mistaken for a stall (2026-11-25 supervision fix), and drain logs carry timestamps and per-pass heartbeats for the same reason.
 
-## Gauntlet: engine regression suite
+## Gauntlet: engine and swarm regression suites
 
 `gauntlet/` is the pre-flight for the pipeline itself: seconds of compute instead of hours of a live 80-unit drain discovering the same bug at agent-session prices.
 
 ```bash
-python3 gauntlet/run_gauntlet.py            # skill-script + engine decision suites
+python3 gauntlet/run_gauntlet.py            # skill-script, engine-decision and swarm-watcher suites
 python3 gauntlet/run_gauntlet.py --weaver   # + the Java weaver JUnit (needs Maven)
 ```
 
 | File | Tests | Allowed vocabulary |
 |---|---|---|
-| `gauntlet/test_skill_scripts.py` | writer payload schema; run-test-tool normalization; multi-document YAML write gate; the sanctioned scaffold tooling (`repin-parent` surefire guardrail), the skill-law content pins (tester substitute-credentials/aggregate-decode laws, packaged migration directory, composition-root placement check, WebFlux handler-marker law) and the security pins (reference schema keys equal to `ddd.SECURITY_SPEC_KEYS`, no engine mechanics or restated schema inside the rulebook, IDOR / duty-closure / token-form laws, profile-body equality, one-skill allow-list and one-file write scope) and the architect-consumption pins (the split's phase isolation: the strategy profile carries no decomposition law and the planner profile no strategy law; digest ingestion; rule (y); the 26-letter restatement ban — the refusal classes live in the skill and the ERR-pointer linter, not in the resident profiles), and the Spring mechanism table (every capability token mapped, unrealizable tokens marked as NO mechanism, EVERY framework-backed row naming the identifier the intent must spell - a bare paraphrase fails the case - Boot property keys verified against the configuration metadata on disk, grant present in the architect profile, and the TIER SPLIT enforced: no execution DSL in the planning file, the idioms present in the coder/tester-tier `tech-stack/spring-security` the framework skills point at, and the skill-name-collision law), and the (z)-family carrier pins (SE/PF: vocabulary PARITY across engine, skill, schema, architect table and profile — one hand-maintained list in five places is the R1 disease wearing a vocabulary hat; every cited Boot property key and framework class verified against the configuration metadata and the jars ON DISK, absent jars skip rather than pass; the writer-scope, cap and tier-split laws of the performance and AI tables; the memory-tier and delivery bodies pinned at both tiers; the writable-channel and stub-precedence laws) | **compiler output text lives only here** — this tool owns syntax (179 cases) |
-| `gauntlet/test_engine_decisions.py` | attribution, wave sharing, attempt ledger + grants, auto-grant, plan-validity refusals (reserved package segments, phase-order claim skip, consumer closure of published streams, signal-returns-need-semantics, registration XOR, real-substrate adapter pairing, request-path integration slice, ingress idempotency duty, correction value axis, promised-mechanism duty, floor pairing, stage-1 test-artifact path separation, handler-marker registration impossibility), security spec gate (language-separation leak scan, deny-by-default, IDOR, disclosure, duty closure, token and unit_kind enumerations), scaffold identity by export marker, security duty-claim coverage (id + capability pair) with its three phase-order skips, the phase-1 surface table and the spec↔strategy join, the (y1)/(y2)/(y3) placement refusals, the risk register (a control cited or an accepted posture with a residual, and the pipeline printing every entry), the always-secure default with its one verbatim-quote waiver (SB/SC: coverage gate, paraphrase refused, unverifiable waiver means required), `--replan` archiving, and the stack-isolation law over the Spring security skills (no servlet identifier inside a WebFlux code span - the pin carries a self-test proving a line-scoped check would have missed it), rollback holes, assembly structural probes (incl. request-path evidence, base-document substitution discipline WITH the test-witnessed exemption, config native-format re-serialization), terminal tree verdicts, terminal suite gate + reopen attribution, observability floor + claims, the rule-(z) joins with their near-miss and false-positive guards (SF1–SF20, incl. the self-tests proving a check can fail), the performance-spec and AI-spec gates (PG: deterministic measurement enums, the wall-clock refusal, verbatim surface keying, the closed 14-token vocabulary, topology termination / approval-ceremony / memory-tier / semantic-scoping laws, the transport-free law, the spec_ref discharge rule), and the planning-duty claim channel with its --replan remedy | structured fields only — no compiler strings (372 cases) |
+| `gauntlet/test_skill_scripts.py` | writer payload schema; run-test-tool normalization; multi-document YAML write gate; the sanctioned scaffold tooling (`repin-parent` surefire guardrail), the skill-law content pins (tester substitute-credentials/aggregate-decode laws, packaged migration directory, composition-root placement check, WebFlux handler-marker law) and the security pins (reference schema keys equal to `ddd.SECURITY_SPEC_KEYS`, no engine mechanics or restated schema inside the rulebook, IDOR / duty-closure / token-form laws, profile-body equality, one-skill allow-list and one-file write scope) and the architect-consumption pins (the split's phase isolation: the strategy profile carries no decomposition law and the planner profile no strategy law; digest ingestion; rule (y); the 26-letter restatement ban — the refusal classes live in the skill and the ERR-pointer linter, not in the resident profiles), and the Spring mechanism table (every capability token mapped, unrealizable tokens marked as NO mechanism, EVERY framework-backed row naming the identifier the intent must spell - a bare paraphrase fails the case - Boot property keys verified against the configuration metadata on disk, grant present in the architect profile, and the TIER SPLIT enforced: no execution DSL in the planning file, the idioms present in the coder/tester-tier `tech-stack/spring-security` the framework skills point at, and the skill-name-collision law), and the (z)-family carrier pins (SE/PF: vocabulary PARITY across engine, skill, schema, architect table and profile — one hand-maintained list in five places is the R1 disease wearing a vocabulary hat; every cited Boot property key and framework class verified against the configuration metadata and the jars ON DISK, absent jars skip rather than pass; the writer-scope, cap and tier-split laws of the performance and AI tables; the memory-tier and delivery bodies pinned at both tiers; the writable-channel and stub-precedence laws; since ADR-002 the one-law-one-home pins: every closed-set/teaching phrase must live in skill+profile+watcher-header exactly where its gate enforces it (PF14/Q20b), no reading carrier may instruct the silent --validate-only command (PF15/Q17), and the briefs are pinned from the profiles that ARE the system prompts) | **compiler output text lives only here** — this tool owns syntax (183 cases) |
+| `gauntlet/test_engine_decisions.py` | attribution, wave sharing, attempt ledger + grants, auto-grant, plan-validity refusals (reserved package segments, phase-order claim skip, consumer closure of published streams, signal-returns-need-semantics, registration XOR, real-substrate adapter pairing, request-path integration slice, ingress idempotency duty, correction value axis, promised-mechanism duty, floor pairing, stage-1 test-artifact path separation, handler-marker registration impossibility), security spec gate (language-separation leak scan, deny-by-default, IDOR, disclosure, duty closure, token and unit_kind enumerations), scaffold identity by export marker, security duty-claim coverage (id + capability pair) with its three phase-order skips, the phase-1 surface table and the spec↔strategy join, the (y1)/(y2)/(y3) placement refusals, the risk register (a control cited or an accepted posture with a residual, and the pipeline printing every entry), the always-secure default with its one verbatim-quote waiver (SB/SC: coverage gate, paraphrase refused, unverifiable waiver means required), `--replan` archiving, and the stack-isolation law over the Spring security skills (no servlet identifier inside a WebFlux code span - the pin carries a self-test proving a line-scoped check would have missed it), rollback holes, assembly structural probes (incl. request-path evidence, base-document substitution discipline WITH the test-witnessed exemption, config native-format re-serialization), terminal tree verdicts, terminal suite gate + reopen attribution, observability floor + claims, the rule-(z) joins with their near-miss and false-positive guards (SF1–SF20, incl. the self-tests proving a check can fail), the performance-spec and AI-spec gates (PG: deterministic measurement enums, the wall-clock refusal, verbatim surface keying, the closed 14-token vocabulary, topology termination / approval-ceremony / memory-tier / semantic-scoping laws, the transport-free law, the spec_ref discharge rule), and the planning-duty claim channel with its replan-domain remedy; the security-layer v4 closure (S1v/S1w: a coined duty token is refused at the SPEC gate, the closed set parsed live from the skill table) and the config-coverage wire that must never mutate one twin of a pair (SF17) | structured fields only — no compiler strings (375 cases) |
+| `gauntlet/test_swarm_watchers.py` | the ADR-002 control layer: wake predicates of all seven plan watchers against a HERMETIC fixture copy of a lawful plan board (silence when met, firing when not, slug fan-out, the directive flip, and upstream-readiness = EXISTENCE+validity so no downstream wakes before strategy exists); O_EXCL claim races across live threads; attempt ceiling → park → fact-move → heal/unpark; intake-free idempotence (content-addressed dedup); janitor-style dead-claim release; the writer CLI verbs; and the CARRIER LAWS: watcher-file==agent-id 1:1, per-file backend declaration + both-tree resolution with missing-profile refusal, the data-slip rule (headers carry zero identity/law/scope/budget prose), one-law-one-home (the law phrases live in exactly one of skill/profile), and the self-tests proving every refusal assertion can fail | filesystem + subprocess mechanics only (36 cases) |
 | `ast_weaver_tools/.../JavaASTWeaver*Test.java` | weaver grammar (generics, supertypes, static reconcile, idempotency) | Java — it *is* the Java tool |
 
-Two rules keep the engine stack-agnostic — and since the 2026-11-25 verdict contract
-the first has teeth: orchestrator modules bind every decision ONLY to typed verdict
-fields, registry lookups and filesystem facts (prose survives for display), which SP16
-pins as a dead-vocabulary ban plus behavior doors (a pre-schema memo is refused; an
-ambiguous typed selector falls to the scoped build); `orchestrators/stacks.py` is the ONE stack-toolchain registry — markers, wrappers, verify commands, scoped-test shapes — and no engine module may read a build marker or command shape itself (five private copies had drifted behind every incident before the 2026-11-26 consolidation, which also removed one ecosystem's FILE NAMING from the generic migration gate; consumer decisions were golden-verified byte-identical); and every incident class from the
-live drains has a pinned case here — silent payload-key drops (W), javac line shapes (G), receiver-vs-enclosing attribution (A/B), scheduling-hole aborts (A5-A6), rebuild storms (C), blind granted attempts and grant livelock (D/E), doc-vs-schema regressions (K, incl. multi-document YAML), red-recovery pins (H), import-repair pins (R), full-tree attribution and sibling-wave gates (A19-A26), contract-regression reopen (A25-A26), prose-vs-table plan refusals (G21-G24), rollback dangling-consumer surfacing and reopen (A27-A28), hollow-boot and slice-discovery structural gates (S1-S5), late assembly scheduling and NEVER-BOOTED terminal verdicts (T1-T5), gate-only stage 4, zombie-id supersede and ledger continuity (U1-U4), the unconditional observability floor and step-log claim coverage (V1-V8), the security spec laws, duty-claim coverage and the id+capability mapping pair (S1-S25), the surface table, the spec↔strategy join and the placement laws (Z1-Z17), and `--replan` (with the doc pins Q1-Q20, including the architect's consumption of the spec). Shared-literal drift and its writable-channel cousin (SF1–SF20), the planning-spec gates and claim law (PG1–PG19), and the tier/parity/grounding locks across every new carrier (SE1–SE11, PF1–PF13) are pinned the same way. **No merge without a case**: a fix that ships without a fixture here is how next week's incident is born — and since 2026-11-19 the pins audit the fixers too: three same-day defects in NEW code (a law block before its binding, a needle broken by a line wrap, an assertion disagreeing with its own refusal) died at this suite rather than at a drain.
+Two rules keep the swarm honest. **No merge without a case:** a fix that ships
+without a fixture here is how next week's incident is born — and since 2026-11-19 the
+pins audit the fixers too: three same-day defects in NEW code (a law block before its
+binding, a needle broken by a line wrap, an assertion disagreeing with its own
+refusal) died at this suite rather than at a drain. **The live board is sacred:**
+`run_gauntlet.py` hashes `blackboard/` before and after every suite and FAILS the run
+if a test mutates it (2026-12-02, after one supervised session found the plan facts
+gone mid-suite); suites needing plan artifacts read the snapshots in
+`gauntlet/fixtures/`, never the working board.
+
+The engine suites carry the stack-agnosticism law with teeth: witness modules bind
+every decision ONLY to typed verdict fields, registry lookups and filesystem facts
+(prose survives for display), which SP16 pins as a dead-vocabulary ban plus behavior
+doors (a pre-schema memo is refused; an ambiguous typed selector falls to the scoped
+build); `witness/stacks.py` is the ONE stack-toolchain registry — markers, wrappers,
+verify commands, scoped-test shapes — and no engine module may read a build marker or
+command shape itself (five private copies had drifted behind every incident before the
+2026-11-26 consolidation, which also removed one ecosystem's FILE NAMING from the
+generic migration gate; consumer decisions were golden-verified byte-identical).
+Every incident class from the live runs has a pinned case: silent payload-key drops
+(W), javac line shapes (G), receiver-vs-enclosing attribution (A/B), scheduling-hole
+aborts (A5-A6), rebuild storms (C), blind granted attempts and grant livelock (D/E),
+doc-vs-schema regressions (K, incl. multi-document YAML), red-recovery pins (H),
+import-repair pins (R), full-tree attribution and sibling-wave gates (A19-A26),
+contract-regression reopen (A25-A26), prose-vs-table plan refusals (G21-G24), rollback
+dangling-consumer surfacing and reopen (A27-A28), hollow-boot and slice-discovery
+structural gates (S1-S5), late assembly scheduling and NEVER-BOOTED terminal verdicts
+(T1-T5), gate-only stage 4, zombie-id supersede and ledger continuity (U1-U4), the
+unconditional observability floor and step-log claim coverage (V1-V8), the security
+spec laws, duty-claim coverage and the id+capability mapping pair (S1-S25), the
+surface table, the spec↔strategy join and the placement laws (Z1-Z17), and the
+re-plan remedy (`replan_domain`, with the doc pins Q1-Q20 including the architect's
+consumption of the spec). Shared-literal drift and its writable-channel cousin
+(SF1–SF20), the planning-spec gates and claim law (PG1–PG19), the closed-token
+vocabularies enforced at the SPEC tier for both performance and security
+(PG5b/PG5c, S1v/S1w — a coinage has no mapping row), the config-coverage wire that
+must never mutate one half of a pair (SF17), and the tier/parity/grounding locks
+across every carrier (SE1–SE11, PF1–PF15) are pinned the same way.
 
 ## Repository layout
 
 ```text
 .
-├── orchestrators/                 # Pipeline implementation, split by responsibility
-│   ├── orchestrator_opencode.py   # Entry point: OpenCode backend
-│   ├── orchestrator_github.py     # Entry point: GitHub Copilot CLI backend
+├── launch-plan-github.sh          # watcher launcher: launch/once/status/logs/stop (process-group safe)
+├── watchers/                      # THE CONTROL LAYER (ADR-002): one independent process per agent,
+│   │                              #   file named exactly after the agent id it launches
+│   ├── _lib.py                    #   pure mechanics ONLY: O_EXCL locks, attempts, parks, ledger,
+│   │                              #     backend dispatch (github/opencode), profile preflight
+│   ├── board.py                   #   the writer CLI the carriers speak: --lint / --emit (no driving flags)
+│   ├── domain-boundary-discovery-specialist.py   # wakes: seed present, board's domain/ not lawful
+│   ├── domain-context-mapping-specialist.py      # wakes: a lawful slice without a lawful map
+│   ├── agent-strategy-architect.py               # wakes: maps lawful, strategy missing/unlawful or scaffold absent
+│   ├── agent-database-architect.py               # wakes: strategy has persistence drivers, no stage-0 storage tasks
+│   ├── agent-security-architect.py               # wakes: strategy lawful, not waived, spec missing/unlawful
+│   ├── agent-performance-architect.py            # same shape; the load floor never waives
+│   └── agent-ai-architect.py                     # wakes: the slice's ai_directive is required, spec absent
+│                                  # (planner/emitter/drain watchers: next migration steps)
+├── witness/                       # THE LAW + plumbing the watchers call (formerly orchestrators/)
+│   ├── drain_opencode.py         # Entry point: OpenCode backend (DRAIN ONLY - transitional)
+│   ├── drain_github.py           # Entry point: GitHub Copilot CLI backend (DRAIN ONLY - transitional)
 │   ├── family_paths.py            # sys.path bootstrap for the family folders below
 │   ├── settings.py                # Repository layout, stages, schema, timeouts, call budgets
 │   ├── workspace.py               # Seed and project-root resolution
-│   ├── prompts.py                 # Agent prompt templates, batch messages, collaborator tables
+│   ├── prompts.py                 # planner + drain briefs, batch messages, the shared discipline
+│   │                              #   tail (plan-role briefs now live in their profiles/watchers)
 │   ├── ddd.py                     # Discovery, context-map, strategy, security/performance/AI spec gates and the directives
 │   ├── assembly.py                # Stage 4: scaffold smoke-test detection, task emit, boot gate
 │   ├── closure.py                 # Test-import closure audit; emits missing producer tasks
 │   ├── refactor_audit.py          # Engine-computed diffs of what stage-3 sessions changed
-│   ├── session_audit.py           # Per-session tool-call/token audit + --burn-report attribution
+│   ├── session_audit.py           # Per-session tool-call/token audit; role attribution from the
+│   │                              #   recorded agentDisplayName (falls back to historic message markers)
 │   ├── status.py                  # Read-only board status, ledger states, token rollup
 │   ├── verification.py            # Framework build/check gates + Docker access gate
 │   ├── stacks.py                  # ONE stack-toolchain registry (markers, commands, wrappers)
@@ -735,13 +829,13 @@ live drains has a pinned case here — silent payload-key drops (W), javac line 
 │   ├── agent_runners.py           # Subprocess plumbing and log tails
 │   ├── tdd_engine.py              # execute_with_tdd, drain_queue, batching, deferrals
 │   ├── telemetry.py               # Optional OpenTelemetry integration
-│   ├── orchestration/             # pipeline family (root: pipeline.py - phase ORDER)
-│   │   ├── pipeline.py            #   thin entry glue: stamped logging, CLI re-export, sequence
-│   │   ├── cli_args.py            #   shared argparse shape
-│   │   ├── run_phases.py          #   phase ORDER: entry gates, DDD, strategy, specs, drain call
+│   ├── orchestration/             # TRANSITIONAL driver family (deletes as watchers land)
+│   │   ├── pipeline.py            #   thin entry glue: stamped logging, CLI re-export, drain sequence
+│   │   ├── cli_args.py            #   shared argparse shape (drain verbs only)
+│   │   ├── run_phases.py          #   preflight of the planned board + the transitional planner wave
 │   │   ├── plan_gates.py          #   skip/reason/risk-surfacing helpers
-│   │   ├── plan_flow.py           #   planning loop: sessions (serial root + parallel wave),
-│   │   │                          #     claims, routed repair, ONE batch emit
+│   │   ├── plan_flow.py           #   planning loop: sessions, claims, routed repair, ONE batch emit
+│   │   │                          #     (the future watchers/planner.py + watchers/emitter.py core)
 │   │   └── drain_flow.py          #   watch/single-pass drain, breakers, terminal tree
 │   ├── task_contract/             # tasks family (root: tasks.py - record contract)
 │   │   ├── tasks.py               #   validate() + stable re-export surface
@@ -754,13 +848,18 @@ live drains has a pinned case here — silent payload-key drops (W), javac line 
 │   │   ├── plan_board.py          #   queue records: index, ids, quarantine, stage-0 recovery
 │   │   ├── plan_wiring.py         #   deterministic rewrites: expand/hydrate/mirror/wire, anchors
 │   │   └── plan_laws.py           #   every plan-time law check as pure verdict functions
-│   └── backends/                  # CLI adapters (the `backend` parameter of pipeline.run)
-│       ├── opencode_backend.py    #   ``opencode run`` phase runners
-│       └── copilot_backend.py     #   Copilot CLI profiles, JSON events, budget kill
-├── gauntlet/                      # Engine regression suite (see above)
-│   ├── run_gauntlet.py            # Pre-flight runner (--weaver adds the Java JUnit)
-│   ├── test_skill_scripts.py      # Runner/writer normalization cases (owns compiler vocabulary)
-│   └── test_engine_decisions.py   # Engine decision cases (normalized fields only)
+│   └── backends/                  # CLI adapters (session mechanics the watchers reuse)
+│       ├── opencode_backend.py    #   ``opencode run`` command build + drain pass
+│       └── copilot_backend.py     #   Copilot CLI profiles, JSON events, budget kill (no plan-phase wrappers)
+├── gauntlet/                      # Engine + swarm regression suites (see above)
+│   ├── run_gauntlet.py            # Pre-flight runner; hashes the LIVE board around every suite
+│   ├── fixtures/                  # HERMETIC plan-fact snapshots (suites never read blackboard/)
+│   ├── test_skill_scripts.py      # carriers/writers/tables (owns compiler vocabulary)
+│   ├── test_engine_decisions.py   # engine decisions (normalized fields only)
+│   └── test_swarm_watchers.py     # wake propagation, claim races, park/heal, backend indication,
+│                                  #   the data-slip + one-law-one-carrier rules
+├── docs/adr/                      # 001-stigmergy-swarm.md (superseded control layer),
+│                                  #   002-distributed-watchers.md (the design law now in force)
 ├── seed/                          # Input business descriptions
 ├── ast_tools/                     # AST extractor executables (e.g. ast_extrator_java)
 ├── ast_weaver_tools/              # Code-weaver executables (e.g. ast_weaver_java)
@@ -770,6 +869,12 @@ live drains has a pinned case here — silent payload-key drops (W), javac line 
 │   ├── queue/                     # Tasks waiting to run
 │   ├── complete/                  # Completed tasks, execution strategies, security/performance/AI specs
 │   ├── error/                     # Invalid or failed tasks with error details
+│   ├── locks/                     # swarm: <watcher>.<key>.lock - the O_EXCL claim (stale = released)
+│   ├── parked/                    # swarm: hop-ceiling stops, carrying the input facts that would heal them
+│   ├── swarm-attempts/            # swarm: per (watcher,key) attempt counters (survive restarts)
+│   ├── ledger/                    # swarm: events.jsonl (claim/launch/done/refused/parked/healed) + beats + watcher logs
+│   ├── ...                        # red-phase, ast-context, coder-changes, weave-results,
+│   │                              #   evaluate-results, attempts, gate-cache, snapshots (TDD tiers)
 │   ├── archive/                   # A domain's retired PLAN (--replan): strategy, specs, stage 1-3 records
 │   ├── red-phase/                 # Red-phase test-run records produced by agent-tester
 │   ├── ast-context/               # AST context extracted for each stage-1 task
@@ -782,7 +887,7 @@ live drains has a pinned case here — silent payload-key drops (W), javac line 
 │   └── external-index.json        # Cached external classpath type index (per build manifest)
 ├── projects/                      # Generated source code
 ├── .opencode/
-│   ├── agents/                    # OpenCode agent definitions (bodies mirrored byte-identical; size/marker pins)
+│   ├── watchers/                    # OpenCode agent definitions (bodies mirrored byte-identical; size/marker pins)
 │   └── skills/                    # Architecture, stack, coding, testing, and AST guidance
 │       ├── tester-framework/      # Language/framework testing skills + run-test-tool.py
 │       ├── coder-framework/       # Coder rules (java-springboot, java-standard-best-practices)
@@ -795,7 +900,7 @@ live drains has a pinned case here — silent payload-key drops (W), javac line 
 │       ├── tech-stack-architect/  # Architect-tier stack guidance (java-reactive-patterns, spring-security-architect, spring-performance-architect, spring-ai-architect)
 │       └── mcp-server-alternatives/ # Docker MCP scaffolding skills (Spring Boot, FastAPI, NestJS)
 ├── .github/
-│   ├── agents/                    # Copilot agent profiles
+│   ├── watchers/                    # Copilot agent profiles
 │   └── skills/                    # Copilot-accessible skills (symlink to .opencode/skills)
 ├── mcp_server/                    # Docker image sources for the scaffolding MCP servers
 └── *.md (root)                    # Recorded reports: *-seed002.md benchmarks, RUN-SUPERVISION-<date>.md live-drain
@@ -804,7 +909,7 @@ live drains has a pinned case here — silent payload-key drops (W), javac line 
 
 ## Prerequisites
 
-- Python 3.9 or newer (the orchestrators and the gauntlet use the standard library only; OpenTelemetry packages are optional).
+- Python 3.9 or newer (the watchers, the witness tree and the gauntlet use the standard library only; OpenTelemetry packages are optional).
 - One configured agent backend:
   - [OpenCode](https://opencode.ai/) with access to the configured model, or
   - [GitHub Copilot CLI](https://docs.github.com/en/copilot) available as `copilot`.
@@ -839,10 +944,11 @@ NESTJS_MCP_IMAGE=caupolicanquerales/nestjs_mcp_server:latest
 
 Create a Markdown file in `seed/`. The first level-1 heading is used to derive the default output directory name.
 
-The repository includes two examples:
+The repository includes three examples:
 
 - `seed/001_description.md`: a core banking platform covering Accounts, General Ledger, Payments, Treasury/FX, and Compliance/Risk.
 - `seed/002_description.md`: a high-performance time-series telemetry ingestion pipeline — the benchmark used for the recorded evaluation runs.
+- `seed/003_description.md`: an AI chat agent service (WebFlux + Spring AI) — the first seed that exercises the AI-directive path and the swarm's agent-by-agent migration.
 
 ### 2. (Optional) run the gauntlet
 
@@ -850,77 +956,114 @@ The repository includes two examples:
 python3 gauntlet/run_gauntlet.py
 ```
 
-### 3. Run with OpenCode
+### 3. Wake the plan watchers (GitHub Copilot backend)
+
+The plan is produced by independent watchers, each named after the agent it runs.
+Start them agent-by-agent (the board decides the order) with the launch script, or a
+single watcher directly. `SWARM_SEED` pins the business description:
 
 ```bash
-python3 orchestrators/orchestrator_opencode.py --seed seed/001_description.md
+# the first two watchers, in watch mode; discovery's slice is what wakes mapping
+SWARM_SEED=seed/003_description.md ./launch-plan-github.sh launch
+
+# one watcher in isolation, one sweep in the foreground
+SWARM_SEED=seed/003_description.md ./launch-plan-github.sh once domain-boundary-discovery-specialist
+
+# status / logs / stop (stop kills the whole process group, copilot child included)
+./launch-plan-github.sh status
+./launch-plan-github.sh logs
+./launch-plan-github.sh stop
 ```
 
-### Or run with GitHub Copilot CLI
+Or drive a watcher directly (OpenCode backend, or the GitHub default):
 
 ```bash
-python3 orchestrators/orchestrator_github.py --seed seed/001_description.md
+python3 watchers/domain-boundary-discovery-specialist.py --once --backend github   --seed seed/003_description.md
+python3 watchers/agent-security-architect.py --watch --backend opencode --interval 10
+python3 watchers/agent-ai-architect.py --status            # shows the backend + profile file it starts
 ```
 
-To keep polling for newly emitted tasks, add `--watch`:
+Every watcher preflights its profile file before a claim, runs ONE headless session,
+publishes only through the gated writers, and parks loudly at its attempt ceiling.
+Order comes from the board: each watcher's `wake()` reads the same deterministic gates
+the old phase ladder called, so an upstream that is not lawful keeps every downstream
+watcher silent (zero sessions).
+
+### 4. Drain the queue (transitional OpenCode / GitHub entry)
+
+Once the watchers have filled `blackboard/queue/`, the TDD stages run from the
+transitional drain entry (its watchers are the next migration step, ADR-002):
 
 ```bash
-python3 orchestrators/orchestrator_github.py --seed seed/001_description.md --watch
+python3 witness/drain_github.py   --seed seed/003_description.md --watch
+python3 witness/drain_opencode.py --seed seed/003_description.md
 ```
 
 By default, output is written below `projects/<seed-title>/`. Use `--output` to choose another location:
 
 ```bash
-python3 orchestrators/orchestrator_opencode.py \
-  --seed seed/001_description.md \
-  --output projects/my-banking-platform
+python3 witness/drain_opencode.py \
+  --seed seed/003_description.md \
+  --output projects/my-platform
 ```
 
 Each domain is generated as a separate project:
 
 ```text
-projects/my-banking-platform/
+projects/my-platform/
 └── services/
-    ├── accounts/
-    ├── general-ledger/
-    ├── payments/
-    ├── treasury-fx/
-    └── compliance-risk/
+    ├── <context-a>/
+    ├── <context-b>/
+    └── <context-c>/
 ```
 
 While a run is in flight, get the cumulative picture with:
 
 ```bash
-python3 orchestrators/status.py
+python3 witness/status.py            # queue/complete/quarantine, token rollup
+./launch-plan-github.sh status       # per-watcher: backend, profile, locks, parks, wake list
 ```
 
 ## Common options
 
-Both orchestrators expose the same main pipeline options:
+The plan **watchers** share one CLI (each in `watchers/`):
 
 | Option | Description |
 | --- | --- |
-| `--seed FILE` | Business description to process. Defaults to the first Markdown seed. |
-| `--output DIR` | Root directory for generated projects. |
-| `--force` | Regenerate existing DDD discovery and context-map reports. |
-| `--watch` | Poll the queue continuously. |
-| `--interval N` | Seconds between polls in watch mode; default: `5`. |
-| `--timeout N` | Seconds before an agent run is stopped; default: `900`. |
-| `--verify MODE` | Verification mode: `none`, `typecheck`, or `build`; default: `typecheck`. |
-| `--verify-scope MODE` | Verification scope: `task` (default) or `global`. |
-| `--verify-timeout N` | Seconds allowed for each verification command; default: `300`. |
-| `--limit N` | Stop after N tasks; `0` means no limit. |
-| `--parallel N` | Concurrent domains during the drain; at most one task per project is in flight, so builds never share a `target/` directory. |
-| `--emit FILE ...` | Validate and enqueue task JSON files without running the pipeline. |
-| `--lint FILE` | Validate ONE planning draft file against the single-file law (schema, dangling forward pins); the batch laws — duty claims, step-log ownership, the shared-literal join, provider closure — are DEFERRED to the engine's batch `--emit`, then exit. This is the planner agent's finish gate. |
-| `--retry [ID ...]` | Move quarantined tasks from `blackboard/error/` back to the queue — all of them, or only ids matching the given patterns — then continue the run. |
-| `--replan SLUG ...` | Archive one or more domains' PLAN (execution strategy, security/performance/AI specs, stage 1-3 records) to `blackboard/archive/` and re-run the strategy, security, performance, AI and task phases for them on this launch. The remedy the pipeline prints when a strategy names no inbound surface or a spec predates its decomposition. Stage 0 and stage 4 records, and all delivered sources, stay. |
-| `--plan-only` | Run every PLAN phase (discovery through the planner sessions and the batch `--emit`), then STOP before the docker gate and the drain with exit 0 - the supervised way to measure plan cost: zero execution sessions billed, the queue holds the finished plan. Under the R2/R5 resume machine a relaunch re-validates compliant drafts for FREE (a law bump re-judges bytes without re-billing sessions), so a killed or refused plan phase never pays twice. |
-| `--skip-docker-check` | Do not gate the queue drain on a reachable Docker daemon. |
+| `--once` | One wake/claim/run sweep in the foreground (exit 1 if a key just parked). |
+| `--watch` | Poll the board forever; `--interval N` sets the pause (default `10`). |
+| `--ticks N` | With `--watch`, stop after N sweeps (tests/cron). |
+| `--status` | Print the resolved backend, the exact profile file, live locks, parked keys and the current `wake()` result. |
+| `--backend github\|opencode` | Which profile tree starts the agent: `github`→`.github/agents/<id>.agent.md`, `opencode`→`.opencode/agents/<id>.md`. Default: `SWARM_BACKEND` env, else the watcher's declared backend. |
+| `--seed FILE` | Run fact for seed-reading watchers (discovery); the tree-wide default is `SWARM_SEED`. |
 
-OpenCode also supports `--no-auto` to omit automatic approval. The GitHub backend supports `--copilot-bin` and `--allow-tool`; their defaults can also be set with `COPILOT_BIN` and `COPILOT_ALLOW_TOOL`.
+The writer verbs the carriers speak live in one scheduler-free CLI:
 
-Run `python3 orchestrators/orchestrator_opencode.py --help` or `python3 orchestrators/orchestrator_github.py --help` for the complete CLI reference.
+```bash
+python3 watchers/board.py --lint <draft.json>        # the planner's single-file finish gate
+python3 watchers/board.py --emit <draft.json> ...    # validate + queue task JSON, then exit
+```
+
+The transitional **drain** entries (`witness/drain_github.py`, `witness/drain_opencode.py`) expose the execution options:
+
+| Option | Description |
+| --- | --- |
+| `--seed FILE` / `--output DIR` | Business description / generated-project root. |
+| `--watch` / `--interval N` | Poll the queue continuously / seconds between polls. |
+| `--timeout N` | Seconds before an agent session is aborted (wall clock; default `900`). |
+| `--verify MODE` | Post-task gate: `none`, `typecheck`, or `build` (default `typecheck`). |
+| `--verify-scope` / `--verify-timeout N` | `task`/`global` scope; seconds per verification command. |
+| `--limit N` | Stop after N tasks (`0` = no limit). |
+| `--parallel N` | Concurrent domains during the drain; one task per project in flight. |
+| `--retry [ID ...]` | Move quarantined tasks from `blackboard/error/` back to the queue, then continue. |
+| `--skip-docker-check` | Do not gate the drain on a reachable Docker daemon. |
+
+OpenCode also supports `--no-auto`. The GitHub backend supports `--copilot-bin` and
+`--allow-tool` (defaults via `COPILOT_BIN` / `COPILOT_ALLOW_TOOL`). Run either drain
+entry or a watcher with `--help` for the full reference. The plan flags the old
+orchestrator carried (`--force`, `--replan`, `--plan-only`, `--lint`, `--emit`) are
+gone: a re-plan is now a fact change on the board (retire an artifact and the owning
+watcher wakes), and the writer verbs moved to `watchers/board.py`.
 
 ## The blackboard task model
 
@@ -961,22 +1104,32 @@ Important conventions:
 - New queue filenames follow `<id>-<project>.json`, such as `T0-023-treasury-fx.json`.
 - `ast_hints` (optional, required from the architect on planning stages) is validated structurally at emit time: its required keys are `package`, `implements`, `dependencies`, `methods`; dependencies pin each consumed type to its producing task; methods carry the exact signature and return spelling. The optional vocabulary keys `meters`, `routes` and `config` carry the shared literals (see rule (z)) — one owner per name/route, one shape per property path, cited VERBATIM by every consumer, joined by six emit checks. A cross-task gate rejects a plan whose pinned collaborator's own table does not spell the surface its consumers use. Older boards without the fields remain readable (planning-time enforcement only).
 - `observability` (optional, stage-2 units): `{"step_logs": [...]}` — the VERBATIM execution-strategy step logs this unit OWNS and its stage-1 test must assert. The field, not intent prose, is the machine surface: vocabulary overlap in prose proves nothing ("samples", "ingress" appear everywhere in an ingestion plan) while a claim is checkable. Emit refuses plans that leave a planned entry unowned, double-claim one, or claim an entry the strategy never planned — and refuses the strategy itself if its observability floor (correlation key, step logs, audit trail, metrics, export) is absent or incomplete: the audit + logging floor is UNCONDITIONAL for every executable context, whether or not the business description asked for it. Boards without a strategy file (legacy, unknown stacks) skip the rule; the attempt-ledger contract hash ignores absent optional fields, so introducing this key never re-armed budgets on resumed boards.
-- `execution-strategy-<slug>.json` (written by `agent-strategy-architect`, phase 1 of the split): the domain's plan — `bounded_contexts`, `modules`, `layers`, `build_order`, `module_layout`, `persistence`, the `observability` floor, `risks`, and `surfaces`: ONE entry per inbound surface (`{name, kind, context, operations, traced_from}`, `kind` in `http|consumer|job|cli|internal-call`). The `name` is a JOIN KEY, not a label — the spec's row and the enforcing unit's intent both copy it, which is what makes rule (y2) checkable. A bounded context that receives nothing from outside declares itself in `contexts_without_inbound` WITH a reason: silence is not a decision. `ddd.validate_strategy` is phase 1's post-check on both backends, so the file cannot land without its surfaces table; a strategy written before the contract existed stops the run with the `--replan <slug>` remedy.
-- `security-spec-<slug>.json` (written by `agent-security-architect` into `blackboard/complete/`, one per domain): the domain's access-control and data-protection contract — `principals`, `trust_boundaries`, `authorization_matrix` (one row per entry of the strategy's `surfaces` table, its `surface` field copying `surfaces[].name` verbatim, each carrying `ownership_rule`, `decision_point`, `effect_on_deny` and a `test_duty`), `data_classification` (class, PII/secret flags, at-rest/in-transit protection, log/error/export visibility), `invariants`, `secrets`, `error_policy`, and `duties` — the handoff that says which rule needs discharging, with what capability and in what shape. The byte contract is the skill's `references/security-spec.schema.json`, and the artifact is engine-gated, not merely documented: `ddd.validate_security_spec` refuses a row whose `default` is not deny, a row addressed by client-supplied ids with no ownership predicate (the IDOR law), `restricted` data allowed on any surface, a rule that discharges no duty, a dangling `spec_ref`, a capability token that is not an abstract kebab token, and any realization name — the language law that keeps this phase's output stack-agnostic instead of merely claiming to be. It carries no top-level `id` and queues no task, so the queue index, status board and drain never mistake it for work, and the security step writes exactly one file. It is checked by the orchestrator after the session ends (both backends pass `ddd.validate_security_spec` as the phase post-check) and the agent is never given a self-validation command: the judged party is not its own witness. Its inputs are routed deliberately too — the execution strategy arrives through the read tool, because the reader refuses files that carry no `schema_version`, while the boundary slice and context map go through the reader so their own gates run first.
+- `execution-strategy-<slug>.json` (written by `agent-strategy-architect`, phase 1 of the split): the domain's plan — `bounded_contexts`, `modules`, `layers`, `build_order`, `module_layout`, `persistence`, the `observability` floor, `risks`, and `surfaces`: ONE entry per inbound surface (`{name, kind, context, operations, traced_from}`, `kind` in `http|consumer|job|cli|internal-call`). The `name` is a JOIN KEY, not a label — the spec's row and the enforcing unit's intent both copy it, which is what makes rule (y2) checkable. A bounded context that receives nothing from outside declares itself in `contexts_without_inbound` WITH a reason: silence is not a decision. `ddd.validate_strategy` is the strategy watcher's post-check, so the file cannot land without its surfaces table; a strategy written before the contract existed stops the preflight — the remedy is a fact change on the board (retire the strategy file and the watcher re-fires its session), or `task_queue.replan_domain(slug)` to archive a whole domain plan.
+- `security-spec-<slug>.json` (written by `agent-security-architect` into `blackboard/complete/`, one per domain): the domain's access-control and data-protection contract — `principals`, `trust_boundaries`, `authorization_matrix` (one row per entry of the strategy's `surfaces` table, its `surface` field copying `surfaces[].name` verbatim, each carrying `ownership_rule`, `decision_point`, `effect_on_deny` and a `test_duty`), `data_classification` (class, PII/secret flags, at-rest/in-transit protection, log/error/export visibility), `invariants`, `secrets`, `error_policy`, and `duties` — the handoff that says which rule needs discharging, with what capability and in what shape. The byte contract is the skill's `references/security-spec.schema.json`, and the artifact is engine-gated, not merely documented: `ddd.validate_security_spec` refuses a row whose `default` is not deny, a row addressed by client-supplied ids with no ownership predicate (the IDOR law), `restricted` data allowed on any surface, a rule that discharges no duty, a dangling `spec_ref`, a capability token that is not an abstract kebab token, and any realization name — the language law that keeps this phase's output stack-agnostic instead of merely claiming to be. It carries no top-level `id` and queues no task, so the queue index, status board and drain never mistake it for work, and the security step writes exactly one file. It is checked by the security WATCHER's gate after every session (`ddd.validate_security_spec`, re-checked by the drain preflight before the planner wave) and the agent is never given a self-validation command: the judged party is not its own witness. Its inputs are routed deliberately too — the execution strategy arrives through the read tool, because the reader refuses files that carry no `schema_version`, while the boundary slice and context map go through the reader so their own gates run first.
 - `performance-spec-<slug>.json` (written by `agent-performance-architect`, one per domain, unconditional): `workload` (one entry per declared surface name, verbatim, or a reasoned exemption), `budgets` (each with a `measurement` from `PERFORMANCE_MEASUREMENT_KINDS` — there is no wall-clock member in that enum by design), worst-case `invariants`, and `duties` (`unit_kind` from `PERFORMANCE_UNIT_KINDS`). `ddd.validate_performance_spec` refuses paraphrased surface keys, off-plan exemptions, non-deterministic measurements, and budgets or invariants that discharge no duty; the pipeline prints its risk register every launch and stops on its open questions. The decomposition claims each duty (spec_ref + capability verbatim in a stage-2 unit) or the emit gate refuses; the mapping to pools, semaphores and cache mechanics lives in `tech-stack-architect/spring-performance-architect` (honest `no framework mechanism` cells where Boot supplies nothing).
 - `ai-spec-<slug>.json` (written by `agent-ai-architect` — which runs ONLY when the slice's `ai_directive{required:true, quote}` survives the verbatim check against the seed file): `model_roles` (statefulness + `memory_technique`, the tier decided by triggers the gate enforces where provable: an approval-bound role is durable, a durable role's concept must exist in `persistence.data_model`, semantic memory requires the retrieval-scope guard), `capabilities` keyed verbatim to surfaces/flows from the CLOSED 14-token vocabulary (`AI_CAPABILITY_TOKENS`) with deterministic `AI_MEASUREMENT_KINDS` proofs, `duties` whose `spec_ref` may cite ONLY rule rows (roles and assumptions are context — a duty discharging them has no token to match), and the mandatory `offline-model-port` invariant. `ddd.validate_ai_spec` additionally refuses delegation topologies without a `loop-budget-cap` invariant, approval gates around nothing, and TRANSPORT names (SSE/websocket/gRPC — the protocol is phase 2's mapping onto the concrete surface). Every token maps in `tech-stack-architect/spring-ai-architect` — identifiers grounded against the installed jars by the gauntlet, never recalled — and composes in `tech-stack/spring-ai`, split into `### Reactive` and `### Blocking` blocks exactly like the chain DSL precedent; the prompt contract's home is a Java SOURCE TYPE, because the writable-channel gate refuses template files for any unit.
 
-Tasks can be emitted manually through either backend:
+Tasks can be emitted through the gated writer CLI (the same one the planner/database carriers speak):
 
 ```bash
-python3 orchestrators/orchestrator_opencode.py --emit /tmp/tasks/T0-023.json
+python3 watchers/board.py --emit /tmp/tasks/T0-023.json
 ```
 
-The orchestrator validates the complete schema before writing to `blackboard/queue/`; task files should not be copied into the queue directly.
+The board writer validates the complete schema before writing to `blackboard/queue/`; task files should not be copied into the queue directly.
 
 ## Scheduling and failure handling
 
-At the start of a pass, the orchestrator loads and validates the queue, builds an in-memory dependency graph, and places ready tasks in a priority heap. Tasks are ordered by:
+Scheduling lives in two places, and neither is a central loop. **In the plan tier,
+there is no scheduler at all**: each watcher's `wake()` predicate over the board is
+the schedule — an obligation fires exactly when its inputs are lawful and its
+artifact is not, with O_EXCL renames for mutual exclusion, an attempt counter that
+parks a failing key at its ceiling, and a park that re-opens only when the input
+facts actually move (a re-plan heals; a retry storm cannot). Order is emergent: no
+watcher can wake before its upstream artifact exists and passes the same gates the
+old phase ladder called, and dead claims self-release by TTL because the hop was
+already spent at claim. **In the drain tier** the transitional entry drives the queue:
+
+At the start of a pass, the drain engine loads and validates the queue, builds an in-memory dependency graph, and places ready tasks in a priority heap. Tasks are ordered by:
 
 ```text
 (stage, project, path)
@@ -997,7 +1150,7 @@ Stage 2 supports up to three implementation attempts (`MAX_TDD_RETRIES` = 3) whe
 - A structural supertype conflict in the unit's own file is deferred, not charged, while the supertype's producing task is still unresolved: the adapter cannot converge on a moving port. The classification is the runner's typed `problem_kinds` verdict — the engine reads no phrase (O1).
 - A weaver *payload rejection* (bad grammar, no builder) bounces back for re-emission without counting an attempt at all.
 
-`python3 orchestrators/status.py` shows each quarantined unit's ledger state and whether a restore would advance, replay-close, or lock it.
+`python3 witness/status.py` shows each quarantined unit's ledger state and whether a restore would advance, replay-close, or lock it.
 
 ## Verification
 
@@ -1018,28 +1171,28 @@ OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
 OTEL_SERVICE_NAME=blackboard-evaluator
 ```
 
-The OpenTelemetry SDK and an OTLP HTTP or gRPC trace exporter must also be installed. If the endpoint or packages are missing, the orchestrators continue normally without tracing.
+The OpenTelemetry SDK and an OTLP HTTP or gRPC trace exporter must also be installed. If the endpoint or packages are missing, the watchers and the drain continue normally without tracing.
 
 ## Customizing the system
 
 - **Business input:** add or replace files in `seed/`.
 - **Agent behavior:** edit `.opencode/agents/` and the matching `.github/agents/` profiles — keep the bodies byte-identical across backends (pinned), respect each document's size cap, and remember the K-section pins doc-vs-schema truth: a profile that teaches what the writer/gate does not accept fails the suite.
-- **Plan contracts:** the `ast_hints` rules live in `orchestrators/task_contract/tasks.py` (schema) and `orchestrators/task_creation/task_queue.py` (the cross-task gate, the rule-(z) joins `_shared_literal_errors`, the writable-channel gate `_writable_channel_errors`, the planning-spec claim gate `_planning_claim_lines`); vocabulary and emission duties in the architect skill and profiles.
-- **Security posture:** the requirements laws live in `.opencode/skills/architect-practices/security-strategy/SKILL.md`, the byte contract in its `references/security-spec.schema.json`, and the machine gates in `orchestrators/ddd.py` (`validate_security_spec`, the key list, the leak vocabulary) plus `orchestrators/task_queue.py` (`_security_claim_errors`, the scaffold's export marker). Changing a key, an enum, or the allowed vocabulary means changing the skill, the reference, the gate and the Q/S gauntlet pins together — the pins exist precisely so that a rename on one side fails a case instead of blinding a gate. Mechanism naming for a stack belongs to the tech-stack skills and the architect, never to this phase.
+- **Plan contracts:** the `ast_hints` rules live in `witness/task_contract/tasks.py` (schema) and `witness/task_creation/task_queue.py` (the cross-task gate, the rule-(z) joins `_shared_literal_errors`, the writable-channel gate `_writable_channel_errors`, the planning-spec claim gate `_planning_claim_lines`); vocabulary and emission duties in the architect skill and profiles.
+- **Security posture:** the requirements laws live in `.opencode/skills/architect-practices/security-strategy/SKILL.md`, the byte contract in its `references/security-spec.schema.json`, and the machine gates in `witness/ddd.py` (`validate_security_spec`, the key list, the leak vocabulary) plus `witness/task_queue.py` (`_security_claim_errors`, the scaffold's export marker). Changing a key, an enum, or the allowed vocabulary means changing the skill, the reference, the gate and the Q/S gauntlet pins together — the pins exist precisely so that a rename on one side fails a case instead of blinding a gate. Mechanism naming for a stack belongs to the tech-stack skills and the architect, never to this phase.
 - **Performance posture:** same triangle for `performance-strategy` + its schema + `ddd.validate_performance_spec` (closed `PERFORMANCE_MEASUREMENT_KINDS` — adding a kind means touching skill, schema, gate and the PG/SF pins together; a timing kind is the refusal this enum exists to keep).
 - **AI posture:** `ai-strategy` + schema + `ddd.validate_ai_spec` (`AI_CAPABILITY_TOKENS`, `AI_UNIT_KINDS`, `AI_MEMORY_TECHNIQUES`, the directive witness `ai_required`/`validate_ai_directives`) + the claim gate; and because the vocabulary lives in five carriers, **PF12 parity is the merge check** — engine, skill table, schema enum, architect mapping table and profile list must agree exactly. Mechanisms map in `tech-stack-architect/spring-ai-architect` (grounded against the installed jars by PF8) and compose in `tech-stack/spring-ai`.
 - **Test conventions:** update `agent-tester` and the skills under `tester-framework/<language-framework>/`.
-- **Red-phase record:** change `read-write-file-ddd/writer-red-phase/write-red-phase.py` or `orchestrators/dispatchers.py`.
+- **Red-phase record:** change `read-write-file-ddd/writer-red-phase/write-red-phase.py` or `witness/dispatchers.py`.
 - **AST extraction:** add builders under `ast-dispatcher/builders/` and configure `AST_TOOL_ROOT`/`AST_JAR_NAME` in `.env`; the dispatchers build the JAR automatically when `target/` is missing (`TOOL_BUILD_TIMEOUT`).
 - **Code weaving:** add weavers under `code-weaver-dispatcher/builders/` and configure `WEAVER_TOOL_ROOT`/`WEAVER_JAR_NAME` in `.env`. Weaver grammar changes go with JUnit cases in `ast_weaver_tools`.
-- **Green-gate behavior:** verdict normalization lives in `tester-framework/run-test-tool.py` (it owns all compiler vocabulary); attribution, deferrals, and WOVEN-CLEAN policy live in `orchestrators/test_gate.py` and `orchestrators/tdd_engine.py`. Add a gauntlet case with every behavior change.
+- **Green-gate behavior:** verdict normalization lives in `tester-framework/run-test-tool.py` (it owns all compiler vocabulary); attribution, deferrals, and WOVEN-CLEAN policy live in `witness/test_gate.py` and `witness/tdd_engine.py`. Add a gauntlet case with every behavior change.
 - **Architecture rules:** update the skills under `.opencode/skills/architect-practices/`.
 - **Technology choices:** update `.opencode/skills/tech-stack/`, the stack-specific guidance under `tech-stack-architect/`, and the MCP scaffolding configuration (images in `.env`, sources under `mcp_server/`).
 - **Coding standards:** update the skills under `coder-framework/<language-framework>/`.
-- **Application assembly:** edit the per-stack skills under `assembly-framework/<language>-<framework>/` and the detection rules in `orchestrators/assembly.py`.
-- **Task closure:** tune gap detection and the auto-emitted producer tasks in `orchestrators/closure.py`.
-- **Cost control:** change the per-agent tool budgets and hard-kill factor in `orchestrators/settings.py` (`AGENT_CALL_BUDGETS`, `BUDGET_HARD_KILL_FACTOR`) and audit real spend with `orchestrators/session_audit.py` and `orchestrators/status.py`.
-- **Queue behavior:** change `orchestrators/task_creation/task_queue.py` and `orchestrators/tdd_engine.py`; both backends reuse them.
+- **Application assembly:** edit the per-stack skills under `assembly-framework/<language>-<framework>/` and the detection rules in `witness/assembly.py`.
+- **Task closure:** tune gap detection and the auto-emitted producer tasks in `witness/closure.py`.
+- **Cost control:** change the per-agent tool budgets and hard-kill factor in `witness/settings.py` (`AGENT_CALL_BUDGETS`, `BUDGET_HARD_KILL_FACTOR`) and audit real spend with `witness/session_audit.py` and `witness/status.py`.
+- **Queue behavior:** change `witness/task_creation/task_queue.py` and `witness/tdd_engine.py`; both backends reuse them.
 
 Keep both backends' agent profiles aligned when changing the workflow, and run `python3 gauntlet/run_gauntlet.py` before and after — no merge without a case.
 

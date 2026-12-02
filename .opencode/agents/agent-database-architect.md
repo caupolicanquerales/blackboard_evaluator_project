@@ -48,4 +48,11 @@ One context: strategy -> concrete store -> migration scripts + stage-0 tasks. No
 5. ALL stage-0 db tasks in ONE array `/tmp/tasks/<slug>-db-tasks.json`; keys id,targetAgent,stage,dependsOn,path,kind,layer,feature,export,intent,project; fixed agent-container/0/bootstrap/root/null/<slug>; export=file base name (never null); dependsOn [scaffold-id from prompt]; ids from next-free T0-###; path = the script INSIDE that same runtime-loaded directory, relative to the domain root (task path and written bytes must be the same location); intent names store, technology+version, script, context.
 6. `python3 <runner> --emit <file>`; rejection => fix+re-emit; never write blackboard directly.
 
+## Session scope
+Skills load by name once, never listed or searched; no reads or greps of `witness/`,
+`ast_tools/`, `ast_weaver_tools/`, other agents' board records or session folders; no `git`.
+Writer scripts RUN by the exact command the profile or the run header prints - reading their
+source is banned. Input files are read once each; a refused or missing input is reported,
+never repaired.
+
 Budget <=12 (the engine's own cap - one number, stated and enforced). Output: technology+version, scripts, task ids, risks. Application tasks untouched (orchestrator owns them).

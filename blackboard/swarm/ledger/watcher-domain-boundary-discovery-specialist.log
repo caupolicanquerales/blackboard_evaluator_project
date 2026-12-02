@@ -1,0 +1,25 @@
+[watch] copilot -s --agent "Domain Boundary Discovery Specialist" (.github/agents/domain-boundary-discovery-specialist.agent.md)
+[live  ] Domain Boundary Discovery Specialist: turn 1 open at 0m05s
+[live  ] Domain Boundary Discovery Specialist: call 1 (skill) at 0m06s
+[live  ] Domain Boundary Discovery Specialist: turn 1 closed, 1 call(s) so far at 0m06s
+[live  ] Domain Boundary Discovery Specialist: turn 2 open at 0m06s
+[live  ] Domain Boundary Discovery Specialist: call 2 (bash) at 0m24s
+[live  ] Domain Boundary Discovery Specialist: turn 2 closed, 2 call(s) so far at 0m25s
+[live  ] Domain Boundary Discovery Specialist: turn 3 open at 0m25s
+    | I wrote one slice, `blackboard/domain/domain-boundary-conversational-assistance.json`. The writer accepted it.
+
+- **Subdomain:** Conversational Assistance (core), kept as a single subdomain because the description names only one capability.
+- **Contexts (3):**
+  - Chat Session Management owns the user/tenant ownership rule (the 403) and the append-only history with token counts.
+  - Agent Turn Orchestration owns the 5-tool-call and 30-second limits, SSE streaming and non-blocking execution.
+  - Conversation Memory owns the last 12 messages, the rolling summary and the 16,000-token limit.
+- **Assumptions and ambiguities (4):**
+  - The description doesn't say how a retried message is told apart from a repeated one. I recorded the question of whether the message content is part of its identity.
+  - Tenant identity is assumed to come from an upstream authentication mechanism.
+  - Token counts are tracked with no limits or quotas.
+  - The summary refresh is assumed to run after a turn, so the next turn may see a slightly stale summary.
+- **Directives:** I set an AI directive, quoting the description's sentence about the agent running tools automatically and continuing to answer. There is no security waiver, so security stays required.
+[live  ] Domain Boundary Discovery Specialist: turn 3 closed, 2 call(s) so far at 0m28s
+    [tokens] {'usage': {'premiumRequests': 1, 'totalApiDurationMs': 23338, 'sessionDurationMs': 28167, 'codeChanges': {'linesAdded': 0, 'linesRemoved': 0, 'filesModified': []}}}
+    [calls] 2 tool call(s) in this session
+[domain-boundary-discovery-specialist] boot: DONE (attempt 1)

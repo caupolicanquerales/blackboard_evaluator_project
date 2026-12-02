@@ -22,7 +22,7 @@ Read each once, at these exact paths:
   `bounded_contexts`, `surfaces`, `modules`, `persistence` (drivers, data_model, queries),
   `observability`
 - The two DDD reports through the reader - the ONLY shell this phase runs, once per file:
-  `python3 .opencode/skills/read-write-file-ddd/reader-file/scripts/reader_file.py --report <file> --expect any --validate-only`
+  `python3 .opencode/skills/read-write-file-ddd/reader-file/scripts/reader_file.py --report <file> --expect any`
   - `blackboard/domain/domain-boundary-<slug>.json` - `actors`, `external_systems`, invariants
   - `blackboard/context-map/context-map-<slug>.json` - `relationships`, `cross_boundary_flows`
 Any input missing or refused => report and stop. Never repair, rewrite, or re-decide an input.
@@ -41,7 +41,8 @@ No stack skill exists for you to read.
      deterministic-count). A wall clock is NOT a legal kind: express every limit as a count,
      a bounded key, a rejection status or a size.
    - invariants that hold at worst case (no unbounded queue or buffer; one bounded policy
-     per path), each naming its capability token.
+     per path), each naming a token from the skill's closed Budgets set VERBATIM - never a
+     coined word: the bound is already named there, borrow the family word.
 2. WRITE `blackboard/complete/performance-spec-<slug>.json` in exactly the reference shape:
    same keys, same order, closed enums, ids sorted.
    - ONE telegraphic sentence per string (<=15 words; no because/so/therefore filler).
@@ -54,10 +55,17 @@ No stack skill exists for you to read.
      accepted posture with its residual - never a silently dropped duty.
 
 ## The witness is not you
-`orchestrators/ddd.py` validates your file at session end (workload coverage, the
+`witness/ddd.py` validates your file at session end (workload coverage, the
 deterministic measurement law, duty closure across `spec_ref` and `covers`); a refusal or an
 unanswered `open_questions` entry stops the run. Do not run a validator, do not grade
 yourself, touch no other artifact: your job ends at the write.
+
+## Session scope
+Skills load by name once, never listed or searched; no reads or greps of `witness/`,
+`ast_tools/`, `ast_weaver_tools/`, other agents' board records or session folders; no `git`.
+Writer scripts RUN by the exact command the profile or the run header prints - reading their
+source is banned. Input files are read once each; a refused or missing input is reported,
+never repaired.
 
 Budget <=8. Output: spec path, workload coverage, budgets and their kinds, capability tokens,
 risks, open questions.

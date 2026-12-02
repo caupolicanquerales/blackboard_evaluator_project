@@ -42,7 +42,10 @@ harness; a load run is a post-delivery ambition, never the proof.
 # Invariants: what holds at worst case
 No unbounded queue, buffer or retry anywhere; one bounded policy per path with its rejection
 behavior declared (status-code or drop-with-counter, never silent); saturation is answered,
-never absorbed. Each invariant names a capability token.
+never absorbed. Each invariant names a capability token - ONE of the closed set above,
+VERBATIM: an invariant is a bound that holds always, so it borrows its family word ("no
+unbounded buffer" -> bounded-buffer, "threads never wait" -> backpressure); a coinage has no
+mapping-table row and kills the phase.
 
 # Duties: closure, or the plan is prose
 Budgets are the duty rows. Every budget and every invariant is discharged by at least one

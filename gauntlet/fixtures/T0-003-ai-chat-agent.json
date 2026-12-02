@@ -1,0 +1,15 @@
+{
+  "id": "T0-003",
+  "targetAgent": "agent-container",
+  "stage": 0,
+  "dependsOn": [
+    "T0-001"
+  ],
+  "path": "src/main/resources/db/migration/V2__create_chat_history_entries.sql",
+  "kind": "bootstrap",
+  "layer": "root",
+  "feature": null,
+  "export": "V2__create_chat_history_entries.sql",
+  "intent": "Schema migration for context Chat History Log: PostgreSQL (Flyway, expand-only) script V2 creating append-only chat_history_entries with token counts, append_key uniqueness and (session_id, seq) index.",
+  "project": "ai-chat-agent"
+}

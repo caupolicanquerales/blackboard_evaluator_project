@@ -7,7 +7,7 @@ suite (run with ./mvnw test in ast_weaver_tools/ast_weaver_java).
 
 Language neutrality contract: THIS file is the only place compiler output text
 may appear - it tests the tool that owns syntax. Nothing here is imported by
-the orchestrators.
+the witness tree.
 """
 import importlib.util
 import inspect
@@ -438,10 +438,52 @@ check("P8 the stack skill names the WebFlux handler-marker law (isHandler accept
 #     the profiles are the execution contract. These pins fail the moment any of the four
 #     drifts - which is how the earlier shape leaked framework vocabulary and engine plumbing
 #     into a phase that owns neither.
-sys.path.insert(0, str(REPO / "orchestrators"))
+sys.path.insert(0, str(REPO / "witness"))
 import ddd  # noqa: E402
 import settings as engine_settings  # noqa: E402
 import prompts  # noqa: E402
+
+# ADR-002 final carrier shape: the markdown profile is the session's system prompt
+# (the ONE home of stable role law); the agent script sends a per-run header. The
+# pins below read what the SESSION reads - header + profile joined - so every law
+# phrase must exist in exactly one of those two homes (the old third copy inside a
+# bloated task message is gone; a law absent from both fails here, loudly).
+sys.path.insert(0, str(REPO / "watchers"))
+_agents = {}
+import importlib as _il
+for _mname in ("domain-boundary-discovery-specialist", "domain-context-mapping-specialist",
+               "agent-strategy-architect", "agent-database-architect",
+               "agent-security-architect", "agent-performance-architect",
+               "agent-ai-architect"):
+    _agents[_mname] = _il.import_module(_mname)
+_PROFILE_OF = {"domain-boundary-discovery-specialist": "domain-boundary-discovery-specialist.agent.md",
+               "domain-context-mapping-specialist": "domain-context-mapping-specialist.agent.md",
+               "agent-strategy-architect": "agent-strategy-architect.agent.md",
+               "agent-database-architect": "agent-database-architect.agent.md",
+               "agent-security-architect": "agent-security-architect.agent.md",
+               "agent-performance-architect": "agent-performance-architect.agent.md",
+               "agent-ai-architect": "agent-ai-architect.agent.md"}
+def _session_carrier(mname):
+    # ADR-002 end state: the profile IS the system prompt (identity, law, scope,
+    # budget) and the header is a pure data slip - scan pins read the profile.
+    return (REPO / ".github" / "agents" / _PROFILE_OF[mname]).read_text()
+prompts.DISCOVERY_PROMPT = _session_carrier("domain-boundary-discovery-specialist")
+prompts.MAPPING_PROMPT = _session_carrier("domain-context-mapping-specialist")
+prompts.ARCHITECT_STRATEGY_PROMPT = _session_carrier("agent-strategy-architect")
+prompts.DATABASE_PROMPT = _session_carrier("agent-database-architect")
+prompts.SECURITY_PROMPT = _session_carrier("agent-security-architect")
+prompts.PERFORMANCE_PROMPT = _session_carrier("agent-performance-architect")
+prompts.AI_PROMPT = _session_carrier("agent-ai-architect")
+# and the same law, held honest: a session carrier that lost its classification key
+# (session_audit.ROLE_MARKERS) or went empty must fail here, not silently pass
+# substring pins (the moved-carrier regression class)
+for _n, _v in (("DISCOVERY_PROMPT", prompts.DISCOVERY_PROMPT), ("MAPPING_PROMPT", prompts.MAPPING_PROMPT),
+               ("ARCHITECT_STRATEGY_PROMPT", prompts.ARCHITECT_STRATEGY_PROMPT),
+               ("DATABASE_PROMPT", prompts.DATABASE_PROMPT), ("SECURITY_PROMPT", prompts.SECURITY_PROMPT),
+               ("PERFORMANCE_PROMPT", prompts.PERFORMANCE_PROMPT), ("AI_PROMPT", prompts.AI_PROMPT)):
+    # discovery/mapping carry most law in their SKILL (SC3 pins that); the carrier
+    # floor here is: classification key present + a real template + a real profile
+    assert isinstance(_v, str) and "## Session scope" in _v and len(_v.split()) > 150, f"{_n} carrier mangled"
 
 
 def resolved_stack_line(language, framework):
@@ -542,7 +584,7 @@ check("Q10.3 the OpenCode profile grants exactly one skill and one write path: n
                   ("java-springboot3", "python-fastapi", "typescript-nestjs",
                    "task-decomposition-dag"))
       and '"services/*/security/**"' not in frontmatters[0] and '"/tmp/**"' not in frontmatters[0]
-      and "orchestrator_" not in frontmatters[0]
+      and "drain_" not in frontmatters[0]
       and '"blackboard/complete/security-spec-*.json": allow' in frontmatters[0])
 check("Q11 the skills symlink resolves the skill AND its machine reference for Copilot",
       (REPO / ".github/skills").is_symlink()
@@ -574,8 +616,8 @@ check("Q12 each split agent keeps ONE body across both backends (the workflow is
       and planner_bodies[0].strip() == planner_bodies[1].strip()
       and not (REPO / ".opencode/agents/agent-architect.md").exists()
       and not (REPO / ".github/agents/agent-architect.agent.md").exists()
-      and "agent-architect" not in (REPO / "orchestrators/settings.py").read_text()
-      and '"agent-architect"' not in (REPO / "orchestrators/prompts.py").read_text())
+      and "agent-architect" not in (REPO / "witness/settings.py").read_text()
+      and '"agent-architect"' not in (REPO / "witness/prompts.py").read_text())
 for index, arch in enumerate(strategy_bodies):
     FLAT = " ".join(arch.split())          # wrap-proof: rules wrap mid-clause by design
     check(f"Q13.{index + 1} strategy profile {index} states the split boundary as hard law "
@@ -623,8 +665,8 @@ check("Q14 the split moved the refusal restatement OUT of both profiles and INTO
       and all(tag in DAG_TEXT for tag in ("(y)", "(z)", "(b)"))
       and "(z)" in (REPO / ".opencode/skills/architect-practices/task-decomposition-dag/QUICKREF.md").read_text()
       and DAG_MARKERS == list(string.ascii_lowercase[:26])
-      and "ERR [" in (REPO / "orchestrators/task_creation/task_queue.py").read_text()
-      and "by EDITING the named task objects" in (REPO / "orchestrators/task_creation/task_queue.py").read_text())
+      and "ERR [" in (REPO / "witness/task_creation/task_queue.py").read_text()
+      and "by EDITING the named task objects" in (REPO / "witness/task_creation/task_queue.py").read_text())
 
 check("Q15 the architect is NOT granted the security rulebook: its interface to that phase is "
       "the artifact, so loading the authoring skill would duplicate a contract and pull another "
@@ -651,27 +693,33 @@ check("Q16b the skill states the machine reference by repo-root path AND notes t
       in security_skill and ".github/skills" in security_skill)
 check("Q17 the profile's single shell grant is the reader, named as an exact command: an "
       "agent told to use 'the reader' without the path cannot use it without searching, and "
-      "searching skill folders is what SCOPE_RULES forbids",
-      'python3 .opencode/skills/read-write-file-ddd/reader-file/scripts/reader_file.py --report <file> --expect any --validate-only'
-      in bodies[0] and bodies[0].count("reader_file.py") == 1
+      "searching skill folders is what SCOPE_RULES forbids; the taught command carries NO "
+      "--validate-only - a read instruction whose command prints nothing reads the board "
+      "blind (2026-12-02 live: the spec agents got exit-0 empty stdout for both DDD reports)",
+      'python3 .opencode/skills/read-write-file-ddd/reader-file/scripts/reader_file.py --report <file> --expect any'
+      in bodies[0] and "--validate-only" not in bodies[0]
+      and bodies[0].count("reader_file.py") == 1
       and frontmatters[0].count('": allow') == 2
       and '"*reader_file.py*": allow' in frontmatters[0]
-      and '"*": deny' in frontmatters[0] and "orchestrator_" not in frontmatters[0],
+      and '"*": deny' in frontmatters[0] and "drain_" not in frontmatters[0],
       f"quoted grants={frontmatters[0].count(chr(34) + ': allow')}")
-_ddd = (REPO / "orchestrators/ddd.py").read_text()
-_backends = [(REPO / "orchestrators/backends/opencode_backend.py").read_text(),
-             (REPO / "orchestrators/backends/copilot_backend.py").read_text()]
-_pipeline = (REPO / "orchestrators/orchestration/run_phases.py").read_text()
-_pflow = (REPO / "orchestrators/orchestration/plan_flow.py").read_text()
+_ddd = (REPO / "witness/ddd.py").read_text()
+_backends = [(REPO / "witness/backends/opencode_backend.py").read_text(),
+             (REPO / "witness/backends/copilot_backend.py").read_text()]
+_pipeline = (REPO / "witness/orchestration/run_phases.py").read_text()
+_pflow = (REPO / "witness/orchestration/plan_flow.py").read_text()
 check("Q18 the witness stays outside the judged session: no document offers the agent a "
-      "self-validation command, ddd.py exposes NO CLI for one, and both backends plus the "
-      "pipeline call the gate themselves - 'run python3 orchestrators/ddd.py --validate' "
-      "would hand the artifact's author its own grader (and the repo's rule is that no "
-      "agent claim is a completion criterion)",
+      "self-validation command, ddd.py exposes NO CLI for one, and the gate is called by "
+      "code, not by the agent's prose - since ADR-002 the security witness lives in "
+      "watchers/agent-security-architect.py (wake + gate), the preflight refuses before any drain "
+      "session bills, and neither backend may call it (the plan roles left the backends)",
       "--validate-security" not in SEC_DOC_TEXT and "argparse" not in _ddd
-      and all("ddd.validate_security_spec(slug)" in b or "validate_security_spec(slug)" in b
-              for b in _backends)
-      and "ddd.validate_security_spec(slug) is None" in _pipeline
+      and all("validate_security_spec" not in b for b in _backends)
+      and all("ddd.validate_security_spec" in (REPO / f"watchers/{r}.py").read_text()
+              for r in ("agent-security-architect",))
+      and "_security_reason(slug)" in _pipeline
+      and "ddd.validate_security_spec(slug)" in (REPO / "witness/orchestration/plan_gates.py").read_text()
+      and "run watchers/agent-security-architect.py" in _pipeline
       and "the witness is not you" in bodies[0].lower())
 
 # --- Q19-Q20: the security step's inputs, proven by running the tool it is told to run.
@@ -685,21 +733,21 @@ READER = REPO / ".opencode/skills/read-write-file-ddd/reader-file/scripts/reader
 _TMP = REPO / "gauntlet" / "__pycache__"
 
 
-def _reader_report(payload):
+def _reader_report(payload, extra=()):
     target = _TMP / "sec-docs-reader-fixture.json"
     target.write_text(json.dumps(payload))
     done = _sp.run([sys.executable, str(READER), "--report", str(target),
-                    "--expect", "any", "--validate-only"], capture_output=True, text=True,
+                    "--expect", "any", *extra], capture_output=True, text=True,
                    cwd=str(REPO))
-    return done.returncode, (done.stderr or done.stdout).strip()
+    return done.returncode, (done.stderr or done.stdout).strip(), done.stdout
 
 
-_rc_strategy, _msg_strategy = _reader_report({"slug": "demo", "modules": [], "layers": [],
-                                              "bounded_contexts": [], "persistence": {}})
+_rc_strategy, _msg_strategy, _ = _reader_report({"slug": "demo", "modules": [], "layers": [],
+                                                 "bounded_contexts": [], "persistence": {}})
 check("Q19a the reader really does refuse a strategy file (the fact the routing rests on, "
       "asserted against the tool rather than remembered in prose)",
       _rc_strategy != 0 and "schema_version" in _msg_strategy, f"{_rc_strategy} {_msg_strategy[:90]}")
-_rc_slice, _msg_slice = _reader_report({
+_rc_slice, _msg_slice, _out_slice = _reader_report({
     "schema_version": "1.0", "report_type": "domain-slice",
     "metadata": {"generated_at": "2026-11-17T00:00:00-03:00", "agent": "domain-boundary-discovery"},
     "subdomain": {"name": "Demo", "type": "core", "capability": "c", "why_distinct": "w"},
@@ -710,16 +758,42 @@ _rc_slice, _msg_slice = _reader_report({
                           "external_systems": [], "confidence": "high"}],
     "assumptions": []})
 check("Q19b and it really does accept the DDD report the same profile tells the agent to "
-      "read through it (a refusal test alone proves nothing about the working path)",
-      _rc_slice == 0, f"{_rc_slice} {_msg_slice[:90]}")
+      "read through it (a refusal test alone proves nothing about the working path) - and "
+      "ACCEPTANCE PRINTS THE PAYLOAD: the taught command must return the fields the carrier "
+      "orders the agent to use, exit-0-with-empty-stdout is a blind session (2026-12-02)",
+      _rc_slice == 0 and '"bounded_contexts"' in _out_slice,
+      f"{_rc_slice} out={len(_out_slice)}B {_msg_slice[:90]}")
+_rc_summary, _msg_summary, _out_summary = _reader_report(
+    json.loads((REPO / "gauntlet" / "__pycache__" / "sec-docs-reader-fixture.json").read_text()),
+    extra=("--summary",))
+check("Q19c the reader's --summary mode survives the single-slice schema (2026-12-02 live: "
+      "build_summary still indexed the retired report['subdomains'] list and answered a "
+      "lawful slice with a KeyError traceback - an agent's improvisation fallback must not "
+      "be a crash)",
+      _rc_summary == 0 and '"bounded_contexts"' in _out_summary,
+      f"{_rc_summary} {_msg_summary[:120]}")
 SEC_DOCS = [bodies[0], bodies[1],
-            (REPO / "orchestrators/prompts.py").read_text()]
+            # ADR-002: the routing law's single home is the profile itself
+            prompts.SECURITY_PROMPT]
 for name, doc in zip(("profile(opencode)", "profile(github)", "prompt"), SEC_DOCS):
     check(f"Q20.{name} routes the strategy to the read tool and only the two DDD reports to "
           "the reader, and says WHY, so the split survives the next editor",
           "read tool" in doc.lower() and "schema_version" in doc
           and not ("reader command" in doc.lower()
                    and "--report `blackboard/complete/execution-strategy" in doc))
+
+# --- Q20b: the security capability closure, taught (2026-12-02 live seed-003: the engine
+#     refused a coined duty token the carriers had taught as freely nameable - the same
+#     half-taught-law class PF14 pins for performance; PF15 already bans the silent reader
+#     command from these carriers).
+check("Q20b the family-table closure is taught in EVERY security carrier - skill lead-in, "
+      "phase prompt, both profiles - so the spec agent learns the bound the gate enforces "
+      "instead of discovering it at a fatal (the engine refuses duty tokens outside the "
+      "table since the session-access-check incident)",
+      "no mapping row, never a coinage" in " ".join(security_skill.split())
+      and all("family table, VERBATIM" in " ".join(doc.split()) for doc in (
+          prompts.SECURITY_PROMPT, bodies[0], bodies[1])),
+      " ".join(security_skill.split())[security_skill.find("Capability tokens"):][:160])
 
 
 # --- Q21-Q25: the token-to-mechanism table rule (y) copies from. The mapping is documentation
@@ -811,14 +885,15 @@ check("AG2 the resolver is DATA, not a Java table: each supported stack resolves
       and "NO tech-stack skill resolves" in resolved_stack_line("Go 1.23", "Gin 1.10")
       and all((REPO / p).is_file() for p in re.findall(
           r"\.opencode/skills/[\w./-]+/SKILL\.md", _JAVA_RESOLVED)))
-check("AG4 the strategy shape gate bills NOTHING before it fires (2026-11-24 v4 live stop):"
-      " validate_strategy's floor-shape refusal happened AFTER run_strategy returned, but on"
-      " a RESUMED launch the skip branch bypassed the post-check and the database session"
-      " would bill against the invalid plan before any loop reached the shape gate; the"
-      " pipeline now runs validate_strategy between phase 1 and the database loop - the"
-      " source order is the law",
-      _pipeline.find("SHAPE GATE FIRST")
-      < _pipeline.find("backend.run_database"))
+check("AG4 the strategy shape gate bills NOTHING before it fires (2026-11-24 v4 live stop:"
+      " validate_strategy's floor-shape refusal happened AFTER the strategy session returned,"
+      " but on a RESUMED launch the skip branch bypassed the post-check and the database phase"
+      " would bill against the invalid plan; the gate ran before anything downstream). The law"
+      " survived the ADR-002 migration in BOTH homes that read it: the strategy watcher gates"
+      " its own artifact, and the drain preflight re-checks the shape BEFORE the planner wave",
+      "validate_strategy" in (REPO / "watchers/agent-strategy-architect.py").read_text()
+      and _pipeline.index("ddd.validate_strategy(slug)")
+      < _pipeline.index("driving the planner wave"))
 check("AG3 TWO honest draft shapes, no conversion war (2026-11-24 v4 live stop: the "
       "compact-only law with a literal exemplar was VERIFIED present in the planner "
       "session prompt - the model still typed 81 expanded objects, spent 30 calls, and "
@@ -1275,11 +1350,19 @@ check("SC2 an absent directive is legal and means REQUIRED; a well-shaped waiver
       and "required\") is not False" in inspect.getsource(ddd._waiver_note)
       and "source_description" in inspect.getsource(ddd._waiver_note)
       and "not a sentence of" in inspect.getsource(ddd._waiver_note))
-check("SC3 discovery is TOLD the law where it reads it - in the prompt that carries the description, "
-      "in both profiles, and in the skill: transcribe, never infer, and no directive means required "
-      "(an agent that decides 'they did not ask for security' would be the hole, not the waiver)",
-      "ONLY if" in prompts.DISCOVERY_PROMPT and "VERBATIM" in prompts.DISCOVERY_PROMPT
-      and "No directive means security IS required" in prompts.DISCOVERY_PROMPT
+check("SC3 discovery is TOLD the law where it reads it (ADR-002 carrier truth): the full "
+      "directive law lives ONCE in the skill, both profiles state the default and point at "
+      "the skill, and the run header carries the description - transcribe never infer, and "
+      "no directive means required (an agent that decides 'they did not ask for security' "
+      "would be the hole, not the waiver)",
+      "Absent = SECURITY REQUIRED" in (REPO / ".opencode/skills/architect-practices/"
+                                       "domain-boundary-discovery/SKILL.md").read_text()
+      and "ONLY when the description itself states" in (REPO / ".opencode/skills/"
+                                       "architect-practices/domain-boundary-discovery/SKILL.md"
+                                       ).read_text()
+      and "VERBATIM" in prompts.DISCOVERY_PROMPT
+      and all("no directive = security required" in doc.read_text()
+              for doc in DOC_PAIRS["slice"][0])
       and all("security_directive" in doc.read_text() for doc in DOC_PAIRS["slice"][0])
       and "security_directive" in (REPO / ".opencode/skills/architect-practices/"
                                    "domain-boundary-discovery/SKILL.md").read_text())
@@ -1385,8 +1468,8 @@ check("Q31 the emission shape is ONE planning session per BOUNDED CONTEXT writin
       # and phase 2 never re-reads phase 1's inputs: the brief's input list is strategy +
       # digest + symbols, and the slice/map phrase belongs to the strategy prompt alone
       # (2026-11-18 burn report: 44,943 raw tokens of slice re-reads carried 381,965 - 11%)
-      and "read it together with its context map" not in prompts.ARCHITECT_PLANNER_PROMPT
-      and "read it together with its context map" in prompts.ARCHITECT_STRATEGY_PROMPT
+      and "via the reader" not in prompts.ARCHITECT_PLANNER_PROMPT
+      and "via the reader" in prompts.ARCHITECT_STRATEGY_PROMPT
       and "hard ceiling 180" in dag_skill
       and "**edit**" in dag_skill
       and "emit_draft_batch" in _pflow
@@ -1940,6 +2023,39 @@ check("PF13 the authoring skills stay inside their session's pocket (one read in
       f"{len((REPO / '.opencode/skills/architect-practices/performance-strategy/SKILL.md').read_text().split())}/"
       f"{len((REPO / '.opencode/skills/architect-practices/ai-strategy/SKILL.md').read_text().split())}")
 
+# --- PF14: the invariant-token closure law (2026-12-02 live: the Budgets paragraph taught
+#     VERBATIM closure, the Invariants line said only "names a capability token", the spec
+#     agent coined non-blocking-execution/per-session-serialization for the seed's OWN
+#     non-blocking rule, and the engine refused the phase - a law stated in one section but
+#     enforced across all duty rows is a law half the carriers break. All teaching surfaces
+#     now bound the invariant token to the closed set.)
+_perf_skill_inv = (REPO / ".opencode/skills/architect-practices/performance-strategy/SKILL.md"
+                   ).read_text().split("# Invariants")[1].split("# Duties")[0]
+check("PF14 an invariant's capability token is closed-set vocabulary in EVERY performance "
+      "carrier - skill Invariants section, phase prompt, both profiles (the engine refuses "
+      "any duty token outside the Budgets set; a carrier that says 'names a token' without "
+      "the bound teaches the coinage the gate will execute)",
+      "closed set" in " ".join(_perf_skill_inv.split())
+      and "VERBATIM" in " ".join(_perf_skill_inv.split())
+      and all("closed Budgets set VERBATIM" in " ".join(doc.split()) for doc in (
+          prompts.PERFORMANCE_PROMPT,
+          (REPO / ".opencode/agents/agent-performance-architect.md").read_text(),
+          (REPO / ".github/agents/agent-performance-architect.agent.md").read_text())))
+check("PF15 no reading carrier instructs the reader's --validate-only flag: it exits 0 "
+      "printing NOTHING, so a session told to read named fields through it reads blind "
+      "(2026-12-02 live: the three spec agents' only shell returned empty stdout for both "
+      "DDD reports); the flag stays legitimate ONLY inside the engine's own gate call",
+      all("--validate-only" not in (REPO / f).read_text() for f in (
+          ".opencode/agents/agent-security-architect.md",
+          ".github/agents/agent-security-architect.agent.md",
+          ".opencode/agents/agent-performance-architect.md",
+          ".github/agents/agent-performance-architect.agent.md",
+          ".opencode/agents/agent-ai-architect.md",
+          ".github/agents/agent-ai-architect.agent.md",
+          ".opencode/skills/architect-practices/domain-driven-architecture/SKILL.md"))
+      and "--validate-only" in (REPO / "witness/ddd.py").read_text()
+      and "--validate-only" not in (REPO / "witness/prompts.py").read_text())
+
 check("PF6 the deterministic-measurement law is the spine of BOTH authoring skills (wall "
       "clock refused in prose, closed kind sets named) and the AI skill carries the offline-"
       "port invariant as its mandatory law - the anti-R5 and anti-billing rules, taught where "
@@ -1948,7 +2064,7 @@ check("PF6 the deterministic-measurement law is the spine of BOTH authoring skil
       and "closed" in _pf_doc and "offline-model-port" in _pf_doc
       and "NO unit test" in _pf_doc.upper().replace("NO UNIT TEST", "NO unit test"))
 
-_ddd_src = (REPO / "orchestrators/ddd.py").read_text()
+_ddd_src = (REPO / "witness/ddd.py").read_text()
 check("SF1 the phase-2 duty digest is held by EVERY carrier the split planner reads, in its "
       "per-context form (2026-11-20: the context-blow-up fix, then the architect split): the "
       "engine exposes the whole-domain builder AND the per-context slicer, the pipeline calls "
@@ -1977,20 +2093,25 @@ check("SF1 the phase-2 duty digest is held by EVERY carrier the split planner re
 #     every context's draft; a 26-letter invariant wall the linter already enforced) is
 #     pinned to a carrier here, so no later edit can quietly re-fuse the agents or
 #     re-prose the gate.
-_oc_src = (REPO / "orchestrators/backends/opencode_backend.py").read_text()
-_cp_src = (REPO / "orchestrators/backends/copilot_backend.py").read_text()
-_tq_src = (REPO / "orchestrators/task_creation/task_queue.py").read_text()
-_pl_src = (REPO / "orchestrators/orchestration/plan_flow.py").read_text()
-_prp = (REPO / "orchestrators/orchestration/run_phases.py").read_text()
-_pbd = (REPO / "orchestrators/task_creation/plan_board.py").read_text()
-_pdr = (REPO / "orchestrators/task_creation/plan_drafts.py").read_text()
-check("AS1 the split is structural, not cosmetic: settings names the two agents; BOTH "
-      "backends expose run_strategy/run_planner/run_planner_repair and no longer expose the "
-      "monolith's run_architect; the pipeline's phase-2 block is the per-context loop",
+_oc_src = (REPO / "witness/backends/opencode_backend.py").read_text()
+_cp_src = (REPO / "witness/backends/copilot_backend.py").read_text()
+_tq_src = (REPO / "witness/task_creation/task_queue.py").read_text()
+_pl_src = (REPO / "witness/orchestration/plan_flow.py").read_text()
+_prp = (REPO / "witness/orchestration/run_phases.py").read_text()
+_pbd = (REPO / "witness/task_creation/plan_board.py").read_text()
+_pdr = (REPO / "witness/task_creation/plan_drafts.py").read_text()
+check("AS1 the split is structural, not cosmetic, and the ADR-002 cut held: settings names "
+      "the two planning agents; BOTH backends kept the transitional planner sessions and "
+      "lost EVERY plan-role driver (run_discovery..run_ai are agents now - a backend that "
+      "reacquires one is the orchestrator growing its head back); the pipeline's phase-2 "
+      "block is the per-context loop",
       settings.ARCHITECT_STRATEGY_AGENT == "agent-strategy-architect"
       and settings.ARCHITECT_PLANNER_AGENT == "agent-planner-architect"
-      and all("def run_strategy" in s and "def run_planner" in s
-              and "def run_planner_repair" in s and "def run_architect" not in s
+      and all("def run_planner" in s and "def run_planner_repair" in s
+              and "def run_architect" not in s and "def run_strategy" not in s
+              and "def run_discovery" not in s and "def run_security" not in s
+              and "def run_database" not in s and "def run_mapping" not in s
+              and "def run_performance" not in s and "def run_ai" not in s
               for s in (_oc_src, _cp_src))
       and "_plan_domain_tasks" in _pl_src and "run_architect" not in _pl_src
       and settings.call_budget(settings.ARCHITECT_STRATEGY_AGENT) == 14
@@ -2006,7 +2127,8 @@ check("AS3 the deterministic linter ships as the contract's enforcement tier: --
       "batch laws DEFERRED to the engine's emit; every refusal is an `ERR [pointer]` line; "
       "claim_draft renumbers colliding ids and remaps the file's own references IN PYTHON - "
       "arithmetic is never billed to a session or a repair turn",
-      '"--lint"' in (REPO / "orchestrators/orchestration/cli_args.py").read_text() and "lint_draft" in (REPO / "orchestrators/orchestration/run_phases.py").read_text()
+      '"--lint"' in (REPO / "watchers/board.py").read_text() and '"--emit"' in (REPO / "watchers/board.py").read_text()
+      and "lint_draft" in (REPO / "watchers/board.py").read_text()
       and "def lint_draft" in _tq_src and "DEFERRED" in _tq_src
       and "def _format_error" in _tq_src and "ERR [" in _tq_src
       and "def claim_draft" in _tq_src and "renumber" in _tq_src
@@ -2117,7 +2239,7 @@ check("AS10 the stage graph, the T1+T2+T3 triple, and the manifest task SHAPE ar
       and "planner emits all three" in DAG_TEXT.lower()
       and "kind bootstrap" not in _plf  # PHASE 1.5: no session types the manifest shape
       # the stage-0 targetAgent is the ENGINE's roster value, injected at build time
-      and "settings.STAGE_AGENTS[0]" in (REPO / "orchestrators/prompts.py").read_text()
+      and "settings.STAGE_AGENTS[0]" in (REPO / "witness/prompts.py").read_text()
       and ".opencode/skills/tech-stack-architect/java-reactive-patterns/SKILL.md"
       in _JAVA_RESOLVED)
 check("AS15 the manifest-WIRING law has carriers everywhere a claim is planned (live 2026-11-20 "
@@ -2146,13 +2268,13 @@ check("AS4f the build-manifest ONE-task law is taught where it is used: both pla
       "opens the coordinate paragraph with it and ends it with report-don't-duplicate (the "
       "machine half - lint/emit refusing a second manifest - is pinned by SP5; carriers "
       "and gate must say the same law or the session obeys whichever it read last)",
-      "def plan_build_manifest" in (REPO / "orchestrators/ddd.py").read_text()
+      "def plan_build_manifest" in (REPO / "witness/ddd.py").read_text()
       and "ddd.plan_build_manifest(slug)" in _pflow
-      and "def apply_coordinate_gaps" in (REPO / "orchestrators/task_creation/plan_drafts.py").read_text()
-      and "return [], []" in (REPO / "orchestrators/task_creation/plan_drafts.py").read_text()
+      and "def apply_coordinate_gaps" in (REPO / "witness/task_creation/plan_drafts.py").read_text()
+      and "return [], []" in (REPO / "witness/task_creation/plan_drafts.py").read_text()
       and "You NEVER schedule a manifest" in " ".join(
           prompts.ARCHITECT_PLANNER_PROMPT.split())
-      and "_stage0_family_errors" in (REPO / "orchestrators/task_creation/task_queue.py").read_text()
+      and "_stage0_family_errors" in (REPO / "witness/task_creation/task_queue.py").read_text()
       and "apply_coordinate_gaps" not in _pflow)
 for mirror_index, doc in enumerate(planner_bodies):
     check(f"AS4c.{mirror_index + 1} planner profile {mirror_index} carries NO fenced json "
@@ -2188,15 +2310,21 @@ check("AS14 the repair brief carries the pattern law the planning sessions learn
       "ONE grep" in " ".join(prompts.ARCHITECT_PLANNER_REPAIR_PROMPT.split())
       and "a repeating shape is ONE" in " ".join(prompts.ARCHITECT_PLANNER_REPAIR_PROMPT.split())
       and "never re-lint a file you did not" in " ".join(prompts.ARCHITECT_PLANNER_REPAIR_PROMPT.split())
-      and '"--plan-only"' in (REPO / "orchestrators/orchestration/cli_args.py").read_text()
-      and _prp.index("task phases finished") < _prp.index("if args.plan_only:")
-      and "[plan  ] --plan-only" in _prp)
+      # ADR-002 moved the supervision story: plan cost is bounded by WHICH watchers you
+      # launch (stop the agents, the plan stops; the drain entry refuses an unplanned
+      # board), so the old --plan-only pin retargets to that boundary:
+      and '"--plan-only"' not in (REPO / "witness/orchestration/cli_args.py").read_text()
+      and _prp.index("application tasks not queued") < _prp.index("[plan] the board is planned")
+      and "run watchers/" in _prp)
 import session_audit  # noqa: E402
 check("AS5 the cost audit sees the split: strategy, planner and repair sessions classify to "
       "distinct roles (the repair phrase is the longer prefix, tested FIRST), the historic "
       "monolith phrase still classifies, and the new budgets are in the audit table",
-      session_audit.classify(" ".join(prompts.ARCHITECT_STRATEGY_PROMPT.split())[:400])[0]
+      session_audit.classify("DOMAIN: demo\nWRITE: x", agent_name="Blackboard Strategy Architect")[0]
       == "strategy"
+      # historic + drain attribution by message still works (no agent_name):
+      and session_audit.classify(
+          "You are the blackboard strategy architect for this repository.")[0] == "strategy"
       and session_audit.classify(prompts.ARCHITECT_PLANNER_PROMPT)[0] == "planner"
       and session_audit.classify(prompts.ARCHITECT_PLANNER_REPAIR_PROMPT)[0] == "planner_repair"
       and session_audit.classify("You are the blackboard architect for this repository.")[0]
@@ -2225,7 +2353,7 @@ check("AS9 the carrier preflight is real: agent_profiles_problems parses both pr
       "profile, and the first planner spawn died 'No such agent' AFTER six billed sessions; "
       "a carrier the CLI cannot register must cost zero sessions and stop the launch)",
       settings.agent_profiles_problems() == []
-      and "def agent_profiles_problems" in (REPO / "orchestrators/settings.py").read_text()
+      and "def agent_profiles_problems" in (REPO / "witness/settings.py").read_text()
       and "agent_profiles_problems" in _prp
       and _prp.index("agent_profiles_problems") < _prp.index("resolve_seed"))
 import tempfile as _as_tmp

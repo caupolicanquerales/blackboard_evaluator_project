@@ -1,0 +1,303 @@
+{
+  "schema_version": "1.0",
+  "report_type": "ai-spec",
+  "slug": "ai-chat-agent",
+  "metadata": {
+    "generated_at": "2026-12-02T15:50:00-03:00",
+    "agent": "agent-ai-architect",
+    "inputs": [
+      "blackboard/complete/execution-strategy-ai-chat-agent.json",
+      "blackboard/domain/domain-boundary-ai-chat-agent.json",
+      "blackboard/context-map/context-map-ai-chat-agent.json"
+    ],
+    "confidence": "medium"
+  },
+  "assumptions": [
+    {
+      "id": "AA-01",
+      "text": "The agent is a single reasoning role looping over tool requests, so no delegation edge exists and no agent-handoff row is planned.",
+      "source": "the agent thinks through the request, calls backend tools when it needs real data or actions"
+    },
+    {
+      "id": "AA-02",
+      "text": "The enumerated tool catalog is read-only or reversible, so no propose/execute split or approval resume channel is planned because the strategy declares no such inbound surface.",
+      "source": "calls backend tools when it needs real data or actions"
+    },
+    {
+      "id": "AA-03",
+      "text": "Delivery is incremental: word-level chunks and tool status updates are emitted before a terminal completion event, and the transport is the architect's mapping.",
+      "source": "streams its answer back word by word in real time"
+    },
+    {
+      "id": "AA-04",
+      "text": "Memory is the persisted rolling summary plus the last 12 verbatim messages, so conversation continuity survives restarts and reloads.",
+      "source": "Rolling summary"
+    }
+  ],
+  "model_roles": [
+    {
+      "id": "AR-01",
+      "role": "generation",
+      "statefulness": "durable",
+      "memory_technique": "rolling-summary",
+      "data_classes": ["Chat Session", "Chat History", "Rolling summary"]
+    },
+    {
+      "id": "AR-02",
+      "role": "summarization",
+      "statefulness": "durable",
+      "memory_technique": "rolling-summary",
+      "data_classes": ["Chat History", "Rolling summary"]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "AC-01",
+      "surface_or_flow": "stream-chat-turn",
+      "requirement": "The turn emits incremental text-chunk and tool-status events before exactly one terminal completion event so the first words reach the user without waiting for the full answer.",
+      "capability": "incremental-progress-stream",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "deterministic-count",
+        "assertion": "A stub port scripted with N chunks yields N incremental events followed by exactly one terminal completion, and the first event is observed before the stub finishes."
+      }
+    },
+    {
+      "id": "AC-02",
+      "surface_or_flow": "stream-chat-turn",
+      "requirement": "The turn prompt is a versioned source type whose members hold version, role identity, input placeholders, output-schema reference and refusal text for out-of-scope asks.",
+      "capability": "prompt-contract",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "schema-validation",
+        "assertion": "The prompt source type exposes all five members non-empty and the assembled prompt fills every placeholder."
+      }
+    },
+    {
+      "id": "AC-03",
+      "surface_or_flow": "stream-chat-turn",
+      "requirement": "Turn behavior is pinned by a versioned golden set of inputs and expected properties that runs against the stub port only.",
+      "capability": "eval-golden-set",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "deterministic-count",
+        "assertion": "Every golden-set case run against the stub port satisfies its declared property and the case count equals the versioned set size."
+      }
+    },
+    {
+      "id": "AC-04",
+      "surface_or_flow": "Model and tool calls during a Turn",
+      "requirement": "Every tool the model requests is an enumerated operation and passes the same session ownership admission as the human path, otherwise it is refused.",
+      "capability": "tool-call-guard",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "status-code",
+        "assertion": "A tool request outside the catalog or for a session not owned by the caller is refused with 403 and the tool stub records zero invocations."
+      }
+    },
+    {
+      "id": "AC-05",
+      "surface_or_flow": "Model and tool calls during a Turn",
+      "requirement": "A model failure, tool failure or timeout degrades to a clean stop message delivered through the stream instead of an escaping server error.",
+      "capability": "fallback-model-route",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "stub-call-count",
+        "assertion": "With the stub port scripted to fail, the stream ends with the clean-stop completion, the status is not 500 and the stub is called no more than the declared attempts."
+      }
+    },
+    {
+      "id": "AC-06",
+      "surface_or_flow": "Model and tool calls during a Turn",
+      "requirement": "Every model access is a domain-owned port with an offline stand-in that wins over the production adapter in every test and boot context.",
+      "capability": "offline-model-port",
+      "roles": ["AR-01", "AR-02"],
+      "measurement": {
+        "kind": "stub-call-count",
+        "assertion": "The context resolves the model port to the stand-in, the stand-in counts every call, and the live adapter records zero calls."
+      }
+    },
+    {
+      "id": "AC-07",
+      "surface_or_flow": "Model and tool calls during a Turn",
+      "requirement": "Each turn carries a token budget with a named over-budget behavior of stopping cleanly and telling the user.",
+      "capability": "token-cost-cap",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "config-key",
+        "assertion": "The per-turn token budget key is read and a stub reporting usage above it ends the turn with the clean-stop outcome."
+      }
+    },
+    {
+      "id": "AC-08",
+      "surface_or_flow": "Build Context Window for a Turn",
+      "requirement": "Window assembly keeps the last 12 messages verbatim plus the rolling summary and never exceeds 16,000 tokens.",
+      "capability": "context-budget-cap",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "payload-size",
+        "assertion": "For histories longer than 12 messages the assembled window holds at most 12 verbatim messages plus one summary and its token count is at most 16,000."
+      }
+    },
+    {
+      "id": "AC-09",
+      "surface_or_flow": "get-context-window",
+      "requirement": "The generation role remembers durably through the persisted rolling summary with the last 12 verbatim messages and keeps no state outside the Chat Session it serves.",
+      "capability": "memory-boundary",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "config-key",
+        "assertion": "The window-size key equals 12 and a restarted stub-backed context rebuilds the same window from persisted history and summary."
+      }
+    },
+    {
+      "id": "AC-10",
+      "surface_or_flow": "refresh-summary-on-reply",
+      "requirement": "Summarization output is schema-validated and bounded before it replaces the stored rolling summary, and a violation leaves the previous summary untouched.",
+      "capability": "structured-output-guard",
+      "roles": ["AR-02"],
+      "measurement": {
+        "kind": "schema-validation",
+        "assertion": "A stub summary violating the schema or length bound is refused, the stored summary is unchanged, and a valid one replaces it."
+      }
+    },
+    {
+      "id": "AC-11",
+      "surface_or_flow": "refresh-summary-on-reply",
+      "requirement": "Summarization compaction is bounded by a named token limit so the running summary plus recent messages stays inside the context budget.",
+      "capability": "memory-boundary",
+      "roles": ["AR-02"],
+      "measurement": {
+        "kind": "payload-size",
+        "assertion": "After compaction over a long history the stored summary token count is at most its configured limit."
+      }
+    }
+  ],
+  "invariants": [
+    {
+      "id": "AM-01",
+      "rule": "Every model access is a port with an offline stand-in that takes precedence over the production adapter, and no unit test, slice or boot may reach a live endpoint.",
+      "capability": "offline-model-port",
+      "roles": ["AR-01", "AR-02"]
+    },
+    {
+      "id": "AM-02",
+      "rule": "The think-and-call-tool cycle stops after at most 5 tool calls or the 30-second timeout and ends in a clean stop outcome that tells the user, never an unbounded loop.",
+      "capability": "loop-budget-cap",
+      "roles": ["AR-01"]
+    }
+  ],
+  "duties": [
+    {
+      "spec_ref": "AC-01",
+      "obligation": "Deliver AR-01 output as incremental chunk and tool-status events followed by one terminal completion without blocking on full completion.",
+      "capability": "incremental-progress-stream",
+      "unit_kind": "stream-delivery"
+    },
+    {
+      "spec_ref": "AC-02",
+      "obligation": "Hold the turn prompt as a versioned source type whose table carries version, role identity, input placeholders, output-schema reference and refusal text.",
+      "capability": "prompt-contract",
+      "unit_kind": "prompt-contract"
+    },
+    {
+      "spec_ref": "AC-03",
+      "obligation": "Run the versioned golden set offline against the stub port and assert each expected property.",
+      "capability": "eval-golden-set",
+      "unit_kind": "eval-harness"
+    },
+    {
+      "spec_ref": "AC-04",
+      "obligation": "Admit each AR-01 tool request only if it is an enumerated operation and the session ownership check allows it.",
+      "capability": "tool-call-guard",
+      "unit_kind": "tool-guard"
+    },
+    {
+      "spec_ref": "AC-05",
+      "obligation": "Route model, tool and timeout failures of AR-01 to the clean-stop message with its declared trigger.",
+      "capability": "fallback-model-route",
+      "unit_kind": "fallback-policy"
+    },
+    {
+      "spec_ref": "AC-06",
+      "obligation": "Provide the model ports for AR-01 and AR-02 with domain-owned context types and the adapter kept outside the port.",
+      "capability": "offline-model-port",
+      "unit_kind": "model-port-adapter"
+    },
+    {
+      "spec_ref": "AC-07",
+      "obligation": "Enforce the configured per-turn token budget with the clean-stop over-budget behavior.",
+      "capability": "token-cost-cap",
+      "unit_kind": "context-budget"
+    },
+    {
+      "spec_ref": "AC-08",
+      "obligation": "Assemble the Context Window from the last 12 messages and the rolling summary under the 16,000-token bound.",
+      "capability": "context-budget-cap",
+      "unit_kind": "context-budget"
+    },
+    {
+      "spec_ref": "AC-09",
+      "obligation": "Hold the AR-01 durable rolling-summary memory per Chat Session and rebuild it from persisted history after restart.",
+      "capability": "memory-boundary",
+      "unit_kind": "memory-adapter"
+    },
+    {
+      "spec_ref": "AC-10",
+      "obligation": "Validate AR-02 summary output against its schema and length bound before replacing the stored summary.",
+      "capability": "structured-output-guard",
+      "unit_kind": "output-validator"
+    },
+    {
+      "spec_ref": "AC-11",
+      "obligation": "Bound AR-02 compaction by a named token limit on the stored summary.",
+      "capability": "memory-boundary",
+      "unit_kind": "memory-adapter"
+    },
+    {
+      "spec_ref": "AM-01",
+      "obligation": "Provide an offline stand-in for every model port that wins over the production adapter and fails any test that would reach a live endpoint.",
+      "capability": "offline-model-port",
+      "unit_kind": "offline-stub"
+    },
+    {
+      "spec_ref": "AM-02",
+      "obligation": "Govern the AR-01 tool cycle with a max-turns bound of 5 tool calls plus the timeout and a named clean-stop cycle-break outcome.",
+      "capability": "loop-budget-cap",
+      "unit_kind": "loop-governor"
+    }
+  ],
+  "risks": [
+    {
+      "id": "R-01",
+      "risk": "A runaway tool cycle spins the model and bills tokens without end.",
+      "mitigation": "AM-02",
+      "residual": ""
+    },
+    {
+      "id": "R-02",
+      "risk": "Live model calls from tests or CI bill real tokens and make tests non-deterministic.",
+      "mitigation": "AM-01",
+      "residual": ""
+    },
+    {
+      "id": "R-03",
+      "risk": "Context grows beyond the model limit and the turn fails or leaks old content.",
+      "mitigation": "AC-08",
+      "residual": ""
+    },
+    {
+      "id": "R-04",
+      "risk": "A model-requested tool acts on another user's or tenant's session data.",
+      "mitigation": "AC-04",
+      "residual": ""
+    },
+    {
+      "id": "R-05",
+      "risk": "The tool catalog is unspecified, so a tool with irreversible effect could be added later without an approval gate.",
+      "mitigation": "accepted: the catalog is assumed read-only or reversible and no approval resume surface exists in the strategy",
+      "residual": "Any later irreversible tool needs a new approval surface and a revised spec before it is enabled."
+    }
+  ],
+  "open_questions": []
+}

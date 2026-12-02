@@ -21,7 +21,7 @@ import shutil
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "orchestrators"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "witness"))
 import settings
 
 ROOT = Path("/tmp/opencode/gauntlet-engine")
@@ -609,11 +609,11 @@ import re
 
 import pipeline   # patches the tagged-line clock at import (entry-module side effect)
 def _phases_src():
-    # (2026-11-26 family split) run() is thin glue; the phase-order assertions
-    # read the three functions that now carry its body, in execution order.
+    # (2026-11-26 family split, 2026-12-02 ADR-002 cut) the seven plan-role drivers
+    # left the entry path for watchers/<role>.py watchers; what still reads as
+    # phase-order law is the slim entry plus the planned-board preflight.
     import pipeline as _pm
-    return "".join(inspect.getsource(f) for f in
-                   (_pm.entry, _pm.ddd_and_strategy, _pm.specs_and_tasks))
+    return "".join(inspect.getsource(f) for f in (_pm.entry, _pm.specs_and_tasks))
 
 
 
@@ -1958,7 +1958,7 @@ def sec_spec(mutate=None):
                               "to": "Intake", "untrusted_inputs": ["payload"],
                               "controls": ["AZ-01"]}],
         "principals": [{"id": "P-01", "name": "device", "kind": "device", "source": "actors",
-                        "authentication": "required", "credential_capability": "proof-of-possession",
+                        "authentication": "required", "credential_capability": "device-credential-proof",
                         "identity_claims": ["tenant_id"]}],
         "data_classification": [{"id": "DC-01", "concept": "location", "class": "confidential",
                                  "pii": True, "secret": False, "fields": ["latitude"],
@@ -2002,7 +2002,7 @@ def sec_spec(mutate=None):
             # discharged by SOME duty (seed-002: bearer-jwt-proof had no duty, so no consumer
             # chain was ever scheduled and the scope-check guarded an unauthenticated road).
             {"spec_ref": "AZ-01", "obligation": "establish the device proof before any row decides",
-             "capability": "proof-of-possession", "unit_kind": "credential-handling"}],
+             "capability": "device-credential-proof", "unit_kind": "credential-handling"}],
         "risks": [{"id": "R-01", "risk": "credential reuse", "likelihood": "medium",
                    "impact": "high", "mitigation": "SD-01 rotation", "residual": "rotation window"}],
         "open_questions": [],
@@ -2062,7 +2062,31 @@ check("S1p an in-matrix principal whose credential_capability is discharged by n
       "REFUSED (a row addressed to a credential nothing establishes is a guard on an "
       "unbuilt road - the bearer-jwt-proof hole, machine-killed at the spec)",
       "credential_capability" in str(ddd.validate_security_spec(SEC_SLUG))
-      and "proof-of-possession" in str(ddd.validate_security_spec(SEC_SLUG)))
+      and "device-credential-proof" in str(ddd.validate_security_spec(SEC_SLUG)))
+sec_spec(lambda s: s["duties"][0].update(capability="session-access-check"))
+check("S1v a duty capability OUTSIDE the skill's family table is REFUSED at the security spec "
+      "gate (2026-12-02 live seed-003: the v4 closure existed only for performance, so the "
+      "security spec coined session-access-check, the architect table missed it, the digest "
+      "carried table_row null, and the seed's core 403 rule arrived at the planner as a plain "
+      "port with no mechanism - a coinage is now refused at the spec, never discovered at the "
+      "plan)",
+      "session-access-check" in str(ddd.validate_security_spec(SEC_SLUG))
+      and "outside the closed security token vocabulary" in str(ddd.validate_security_spec(SEC_SLUG)))
+_sec_tokens = ddd._security_capability_tokens()
+_sec_map = (Path(__file__).resolve().parents[1]
+            / ".opencode/skills/tech-stack-architect/spring-security-architect/SKILL.md").read_text()
+check("S1w the closed security set is PARSED LIVE from the skill's family table (not a second "
+      "list to drift), carries the v4 additions (deny-by-default has a mapping row and a live "
+      "duty), and EVERY parsed token has a row in the architect table - the same closure the "
+      "performance gate enforces since v4",
+      {"bearer-jwt-proof", "device-credential-proof", "mutual-tls-proof", "service-credential-proof",
+       "role-check", "scope-check", "owner-scoped-query", "tenant-scoped-query",
+       "device-binding-check", "deny-by-default", "envelope-encryption", "field-encryption",
+       "hashing", "tokenization", "append-only-history", "key-separation", "credential-rotation",
+       "external-key-store", "log-redaction", "error-code-only", "audit-event", "metric-tag-bound",
+       "boundary-validation", "typed-deserialization", "opaque-reference"} == _sec_tokens
+      and all(f"`{tok}`" in _sec_map for tok in _sec_tokens),
+      str(sorted(_sec_tokens))[:220])
 sec_spec()
 # S1q (2026-11-24 seed-002 v2, the mirror hole): P-04 mutual-tls-proof addressed NO row -
 # the plan shipped a network identity with no route that ever admits it (SI-10 claimed on
@@ -2227,7 +2251,19 @@ print("== prompts and profiles")
 import prompts  # noqa: E402
 
 SEC_REPO = Path(__file__).resolve().parents[1]
-sec_msg = prompts.build_security_prompt(SEC_SLUG)
+# ADR-002: profile (system prompt) + header (message) joined = what the session reads
+sys.path.insert(0, str(SEC_REPO / "watchers"))
+import importlib  # noqa: E402
+_ag_security = importlib.import_module("agent-security-architect")
+_ag_strategy = importlib.import_module("agent-strategy-architect")
+def _session_carrier(mod_name, builder_arg):
+    _f = {"security": "agent-security-architect.agent.md",
+          "strategy": "agent-strategy-architect.agent.md"}[mod_name]
+    prof = (SEC_REPO / ".github" / "agents" / _f).read_text()
+    mod = {"security": _ag_security, "strategy": _ag_strategy}[mod_name]
+    return mod.build_brief(builder_arg) + "\n" + prof
+prompts.ARCHITECT_STRATEGY_PROMPT = _session_carrier("strategy", "x")
+sec_msg = _session_carrier("security", SEC_SLUG)
 SEC_FLAT = " ".join(sec_msg.split())
 sec_planner_msg = prompts.build_planner_prompt(
     ROOT, "runner", SEC_SLUG, "Intake", f"/tmp/tasks/{SEC_SLUG}-intake.json",
@@ -2257,15 +2293,19 @@ check("S17c the refusal is machine-enforced, not just taught: the emit gate itse
       "fails here)",
       "citation, not a mapping" in inspect.getsource(task_queue._security_claim_errors)
       and "duty_caps" in inspect.getsource(task_queue._security_claim_errors))
-check("S18 the security prompt renders its paths and ships no queue command",
+check("S18 the security session carrier renders its paths and ships no queue verb "
+      "(the reader command's python3 is law-allowed; --emit and draft paths are the "
+      "emitting roles' tools, and security must never see them)",
       f"security-spec-{SEC_SLUG}.json" in sec_msg
       and not any(token in sec_msg for token in
                   ("{slug}", "{spec_path}", "{strategy_path}", "{slice_path}", "{map_path}"))
-      and "python3" not in sec_msg and "/tmp/tasks" not in sec_msg)
-check("S19 the security prompt commands the prohibition its gate enforces",
-      "Your vocabulary is requirements only" in SEC_FLAT
-      and "never an invented answer" in SEC_FLAT
-      and "You queue nothing and you author no project file" in SEC_FLAT)
+      and "--emit" not in sec_msg and "/tmp/tasks" not in sec_msg)
+check("S19 the security session carrier commands the prohibitions its gate enforces "
+      "(ADR-002: the law's single home is the profile; the pin reads the profile's words)",
+      "no tasks, no project files, no code" in SEC_FLAT
+      and "never invented" in SEC_FLAT
+      and "nowhere in the artifact a framework, library, product" in SEC_FLAT.lower()
+      and "The witness is not you" in SEC_FLAT)
 _planner_docs = [(SEC_REPO / ".opencode/agents/agent-planner-architect.md").read_text(),
                  (SEC_REPO / ".github/agents/agent-planner-architect.agent.md").read_text()]
 check("S20 the PLANNER owns the mapping: the profile says the token-to-mechanism map is "
@@ -2280,7 +2320,7 @@ check("S20 the PLANNER owns the mapping: the profile says the token-to-mechanism
       and "{security_ids}" not in sec_planner_msg and "security_ids" not in sec_planner_msg
       and "{security_ids}" not in prompts.ARCHITECT_PLANNER_REPAIR_PROMPT)
 check("S21 phase 1 is told the security step reads its surfaces and data model",
-      "The security step runs after you" in prompts.ARCHITECT_STRATEGY_PROMPT)
+      "the phases after you (security" in " ".join(prompts.ARCHITECT_STRATEGY_PROMPT.split()))
 bodies = [(SEC_REPO / ".opencode/agents/agent-security-architect.md").read_text(),
           (SEC_REPO / ".github/agents/agent-security-architect.agent.md").read_text()]
 frontmatter = bodies[0].split("---\n", 2)[1]
@@ -2294,7 +2334,7 @@ check("S22 no tech-stack skill is granted to the security profile (the leak was 
 check("S23 the profile edits ONLY its spec and runs ONLY the reader: no runner, no /tmp draft, "
       "no project tree write - it queues nothing",
       '"services/*/security/**"' not in frontmatter and '"/tmp/**"' not in frontmatter
-      and "orchestrator_" not in frontmatter
+      and "drain_" not in frontmatter
       and '"blackboard/complete/security-spec-*.json": allow' in frontmatter)
 check("S24 both profiles teach the same body and no queueing step (the .github skills folder "
       "is a symlink: one skill, two profiles, zero drift)",
@@ -2403,9 +2443,11 @@ check("Z7 a principal whose source cites no `actors`/`external_systems` entry is
 z_spec(principals=None)
 z_spec(questions=["the read surface carries no row: no input declared it"])
 check("Z8 the pipeline reads what the spec leaves undecided (an open question is a STOP signal, "
-      "not a filed-away note)", ddd.security_open_questions(Z_SLUG) != []
+      "not a filed-away note; ADR-002: the lawful remedy moved from a scheduler flag to the "
+      "replan DOMAIN function the watchers' fact model triggers naturally)",
+      ddd.security_open_questions(Z_SLUG) != []
       and "open question(s)" in _phases_src()
-      and "--replan" in inspect.getsource(pipeline_mod.build_parser),
+      and hasattr(task_queue, "replan_domain"),
       str(ddd.security_open_questions(Z_SLUG))[:120])
 z_spec(questions=[])
 
@@ -2584,9 +2626,11 @@ check("Z15 --replan archives the PLAN (strategy, spec, stage 1-3 records) and no
                    .glob(f"T2-90*-{Z_SLUG}.json")),
       json.dumps(moved)[:200])
 check("Z16 the hint that made a late spec advisory is gone: the pipeline stops the run on "
-      "security claim gaps instead of printing and draining on",
+      "spec claim gaps instead of printing and draining on (ADR-002: the refusal now also "
+      "names the WATCHER that can lawfully close the gap)",
       "[hint ] security" not in _phases_src()
-      and "security claim gap(s)" in _phases_src())
+      and "claim gap(s)" in _phases_src()
+      and "run watchers/agent-security-architect.py" in _phases_src())
 z_reset()
 
 _strategy_docs = [(SEC_REPO / ".opencode/agents/agent-strategy-architect.md").read_text(),
@@ -2616,7 +2660,7 @@ check("S26 each split agent's stated budget is the ENGINE's budget, sized for th
 #     (2) an agent child must never outlive the orchestrator - v4: the kill left an
 #         orphan session streaming an unread transcript and billing turns.
 import re as _r1_re
-_pipe = (Path(__file__).resolve().parents[1] / "orchestrators/orchestration/plan_flow.py").read_text()
+_pipe = (Path(__file__).resolve().parents[1] / "witness/orchestration/plan_flow.py").read_text()
 _r1_i = _pipe.find("reason = _batch()")
 _r1_body = _pipe[_r1_i:_pipe.find("\n    if reason:", _r1_i)] if _r1_i >= 0 else ""
 _r1_claims = _pipe[:_r1_i]
@@ -2630,8 +2674,8 @@ check("R1a the batch repair loop guards the NO-OP round: fingerprint the drafts 
       and "_repair_fingerprint(slug, [context]) == before" in _r1_claims
       and "def _repair_fingerprint(slug, contexts):" in _pipe,
       _r1_body[:160])
-_ar = (Path(__file__).resolve().parents[1] / "orchestrators/agent_runners.py").read_text()
-_ar_cb = (Path(__file__).resolve().parents[1] / "orchestrators/backends/copilot_backend.py").read_text()
+_ar = (Path(__file__).resolve().parents[1] / "witness/agent_runners.py").read_text()
+_ar_cb = (Path(__file__).resolve().parents[1] / "witness/backends/copilot_backend.py").read_text()
 check("R1b every spawned child is ADOPTED and killed when the orchestrator dies: the "
       "adoption shim + SIGTERM/SIGINT handler live in agent_runners, BOTH backends call "
       "adopt_child, and both RELEASE on completion so the death handler only ever kills "
@@ -2661,7 +2705,7 @@ _R1D_PARENT = (
     "agent_runners.adopt_child(p)\n"
     "pid = int(p.stdout.readline())\n"
     "print('CHILD', pid, 'RUNNER', os.getpid(), flush=True)\n"
-    "time.sleep(200)\n" % (str(Path(__file__).resolve().parents[1] / "orchestrators"),)
+    "time.sleep(200)\n" % (str(Path(__file__).resolve().parents[1] / "witness"),)
 )
 # the grandchild sleep is captured by the PARENT's group, not the child's own group;
 # kill_child(process) SIGKILLs the registered child's GROUP, so a wrapper+native tree
@@ -2681,7 +2725,7 @@ _R1D_RUNNER = (
     "agent_runners.adopt_child(p)\n"
     "gp = int(p.stdout.readline())\n"
     "print('GRAND', gp, 'RUNNER', os.getpid(), flush=True)\n"
-    "time.sleep(200)\n" % (str(Path(__file__).resolve().parents[1] / "orchestrators"),
+    "time.sleep(200)\n" % (str(Path(__file__).resolve().parents[1] / "witness"),
                            _R1D_GRAND)
 )
 _r1d_r = _r1d_sub.Popen([sys.executable, "-c", _R1D_RUNNER],
@@ -2713,7 +2757,7 @@ check("R1d a SIGTERM'd orchestrator leaves NO agent process behind (behavioral: 
 #     planning session reads, and the mixed draft the law demands is accepted by the
 #     real validator (2026-11-24 v6: a mixing ban with no stated exception met the (p)
 #     law and the session resolved the contradiction by DROPPING the requirement).
-_p_brief = (Path(__file__).resolve().parents[1] / "orchestrators/prompts.py").read_text()
+_p_brief = (Path(__file__).resolve().parents[1] / "witness/prompts.py").read_text()
 _p_prof0 = (Path(__file__).resolve().parents[1] / ".github/agents/agent-planner-architect.agent.md").read_text()
 _p_prof1 = (Path(__file__).resolve().parents[1] / ".opencode/agents/agent-planner-architect.md").read_text()
 _p_qr = (Path(__file__).resolve().parents[1] / ".opencode/skills/architect-practices/task-decomposition-dag/QUICKREF.md").read_text()
@@ -2748,10 +2792,10 @@ _mixed_scaffold = {"id": "T0-001", "targetAgent": settings.STAGE_AGENTS[0],
                    "project": "mixing-smoke", "intent": "scaffold",
                    "ast_hints": {"package": "x", "implements": [], "dependencies": [],
                                   "methods": []}}
-_ar_src = (Path(__file__).resolve().parents[1] / "orchestrators/agent_runners.py").read_text()
-_cb_src = (Path(__file__).resolve().parents[1] / "orchestrators/backends/copilot_backend.py").read_text()
+_ar_src = (Path(__file__).resolve().parents[1] / "witness/agent_runners.py").read_text()
+_cb_src = (Path(__file__).resolve().parents[1] / "witness/backends/copilot_backend.py").read_text()
 _r1c_adopt = (_ar_src[:_ar_src.find("def _dying")].count("adopt_child(process)")
-              + _cb_src[:_cb_src.find("def run_discovery")].count("adopt_child(process)"))
+              + _cb_src[:_cb_src.find("def run_planner")].count("adopt_child(process)"))
 # the call sites, not the def: agent_runners adopts inside _run_agent (4-space call),
 # copilot_backend through the module reference; the helpers' own defs never match.
 _r1c = ("\n    adopt_child(process)\n" in _ar_src
@@ -2762,7 +2806,7 @@ check("R1c the adopt call sits on the SPAWN path of both backends (module import
       "import agent_runners" in _cb_src and _r1c
       and "start_new_session=True" in _ar_src
       and "start_new_session=True" in _cb_src,
-      "start_new_session=True" in _cb_src[:_cb_src.find("def run_discovery")])
+      "start_new_session=True" in _cb_src[:_cb_src.find("def run_planner")])
 check("R2b the MIXED draft the (p) law demands - a compact triad plus a lone stage-1 "
       "object - expands and validates without error: the gate accepts what the carriers "
       "teach (a law the validator contradicts is a format rule that eats requirements)",
@@ -2810,7 +2854,8 @@ check("SA6 the register is READ by the pipeline on every launch, including the r
       "spec was already valid and the phase printed nothing (an accepted exposure must be a line an "
       "operator saw, not a field that aged out of a JSON file)",
       "risk" in str(ddd.security_risks(SEC_SLUG)[0])
-      and _phases_src().count("_surface_security_risks(slug)") >= 2
+      and _phases_src().count("_surface_security_risks(slug)") >= 1
+      and "run watchers/agent-security-architect.py" in _phases_src()
       and '[risk  ]' in inspect.getsource(pipeline_mod._surface_security_risks))
 sec_spec()
 _arch_profile = (SEC_REPO / ".opencode/agents/agent-planner-architect.md").read_text()
@@ -2913,7 +2958,7 @@ check("SB6 the flow acts on a verified waiver out loud: the security phase print
       and "SECURITY WAIVED by directive" in src_tree and ddd.security_waived.__name__ in src_tree
       # and a waiver that arrives AFTER a spec was written discloses the contradiction instead of
       # letting the stale spec enforce claims silently (or the waived domain look un-waived)
-      and "it now contradicts" in src_run and "BUT A SPEC IS ON DISK" in src_tree)
+      and "contradicts the directive" in src_run and "BUT A SPEC IS ON DISK" in src_tree)
 check("SB6b a waiver is never a shortcut past planning: coverage and directive verification run "
       "BEFORE the security loop can skip anything (an unplanned domain cannot waive its way out), and "
       "the surfaces contract is untouched by the waiver",
@@ -2922,11 +2967,15 @@ check("SB6b a waiver is never a shortcut past planning: coverage and directive v
       and "validate_security_directives" in inspect.getsource(ddd.validate_domain_files)
       and "surfaces" in inspect.getsource(ddd.validate_strategy)
       and "security_directive" not in inspect.getsource(ddd.validate_strategy))
-_backend_src = "".join((SEC_REPO / "orchestrators" / "backends" / name).read_text()
+_backend_src = "".join((SEC_REPO / "witness" / "backends" / name).read_text()
                        for name in ("opencode_backend.py", "copilot_backend.py"))
-check("SB7 both backends refuse to finish phase 1 while any discovered slice lacks a strategy - the "
-      "repair happens inside the session that can still write it",
-      _backend_src.count("ddd.validate_strategy_coverage()") == 2
+_ag_strategy_src = (SEC_REPO / "watchers" / "agent-strategy-architect.py").read_text()
+check("SB7 coverage refuses to finish planning while any discovered slice lacks a strategy - "
+      "ADR-002 moved the check from the backends' phase wrapper to the two code paths that "
+      "remain: the strategy AGENT gates its own artifact, and the drain preflight re-runs "
+      "the law before decomposing",
+      _ag_strategy_src.count("ddd.validate_strategy_coverage()") == 1
+      and _phases_src().count("validate_strategy_coverage()") >= 1
       and "validate_security_directives" in inspect.getsource(ddd.validate_domain_files))
 for stale in (settings.DOMAIN_DIR / f"domain-boundary-{W_SLUG}.json",
               settings.COMPLETE_DIR / f"execution-strategy-{W_SLUG}.json", W_SEED):
@@ -3110,9 +3159,9 @@ check("SD10 the wave cache's grammar version is ONE constant shared by the per-u
       "of the tree was served the PRE-demand verdict by _shared_verdict - full evidence in the "
       "log, zero member_demands in the field, everyone deferred, zero progress passes forever)",
       test_gate.WAVE_GRAMMAR not in ("v9",)
-      and "-v9-" not in (SEC_REPO / "orchestrators/test_gate.py").read_text()
-      and "-v9-" not in (SEC_REPO / "orchestrators/tdd_engine.py").read_text()
-      and "WAVE_GRAMMAR" in (SEC_REPO / "orchestrators/tdd_engine.py").read_text())
+      and "-v9-" not in (SEC_REPO / "witness/test_gate.py").read_text()
+      and "-v9-" not in (SEC_REPO / "witness/tdd_engine.py").read_text()
+      and "WAVE_GRAMMAR" in (SEC_REPO / "witness/tdd_engine.py").read_text())
 _wave_src = inspect.getsource(test_gate.wave_gate_verdict)
 check("SD11 a wave-build environment fault is never served as a unit verdict: it would reach "
       "green_test_result's memo write and replay under the unit's own fingerprint as 'cached "
@@ -3639,6 +3688,53 @@ check("SF15 coverage is a WIRE, not a refusal and not a typing job (2026-11-25 P
       rc_sf is None
       and [str(e.get("path")) for e in _sf15_written["ast_hints"]["config"]] == ["demo.creds"]
       and _sf15_written["ast_hints"]["config"][0].get("kind") == "list", str(rc_sf)[:260])
+
+# --- SF17: the value-seed backfill must land on the HOST side only (2026-12-02 live
+#     seed-003: wire_config_coverage kept the FIRST binder's entry object in `seeded`, so a
+#     second binder's spelled value mutated T2-029 in place while its twin T1-029 kept the
+#     empty slot - the batch refused a pair the session had drafted IDENTICAL, the bucket
+#     went exhausted fighting an engine-made mismatch, and the host table itself silently
+#     kept the empty seed the spell was supposed to fill).
+_sf17 = [cfg_scaffold()]
+for _num, _val in ((634, ""), (635, "10")):
+    _hints = {"package": "com.cfg.rate", "implements": [], "dependencies": [], "methods": [],
+              "config": [{"path": "demo.rate", "kind": "value", "value": _val}]}
+    _t = gtask(f"T1-{_num}", f"Rate{_num}", 1, deps=("T0-631",), project=CFG_SLUG,
+               path=f"src/test/java/cfg/Rate{_num}Test.java", hints=_hints,
+               intent=f"binds demo.rate and reads the request limit of family {_num}")
+    _c = gtask(f"T2-{_num}", f"Rate{_num}", 2, deps=(f"T1-{_num}",), project=CFG_SLUG,
+               hints=_hints, path=f"src/main/java/com/cfg/rate/Rate{_num}.java",
+               intent=f"binds demo.rate and reads the request limit of family {_num}")
+    _t["layer"] = "application"
+    _c["layer"] = "application"
+    _sf17 += [_t, _c]
+_wt17 = gtask("T1-636", "AppYml", 1, deps=("T0-631",), project=CFG_SLUG,
+              path="src/test/java/cfg/AppYml636Test.java",
+              hints={"package": "com.cfg", "implements": [], "dependencies": [], "methods": []},
+              intent="the loader binds the seeded rate default")
+_w17 = gtask("T2-636", "AppYml", 2, deps=("T1-636",), project=CFG_SLUG,
+             path="src/main/resources/application.yml",
+             hints={"package": "com.cfg", "implements": [], "dependencies": [], "methods": []},
+             intent="runtime config application.yml seeds the rate default for every profile")
+_w17["layer"] = "shared"
+_wt17["layer"] = "shared"
+_w17["export"] = "application.yml"
+cfg_reset()
+rc_sf = emit(_sf17 + [_wt17, _w17])
+_sf17_host = json.loads((settings.QUEUE_DIR / "T2-636-cfg.json").read_text())
+_sf17_b1 = json.loads((settings.QUEUE_DIR / "T1-634-cfg.json").read_text())
+_sf17_b2 = json.loads((settings.QUEUE_DIR / "T2-634-cfg.json").read_text())
+check("SF17 a spelled value fills the empty seed on every HOST copy (unit and pair twin) and "
+      "mutates NO binder record: the first binder's pair stays one table, the host receives "
+      "the value, the batch emits - the engine must never manufacture the z4 divergence it "
+      "then refuses",
+      rc_sf is None
+      and [e for e in _sf17_host["ast_hints"]["config"] if e.get("path") == "demo.rate"][0]
+      .get("value") == "10"
+      and _sf17_b1["ast_hints"]["config"] == _sf17_b2["ast_hints"]["config"]
+      and _sf17_b2["ast_hints"]["config"][0].get("value", "") == "",
+      str(rc_sf)[:260])
+cfg_reset()
 
 
 CHN_SLUG = "chn"
@@ -4187,13 +4283,17 @@ check("PG12 --replan archives the performance and AI specs beside the strategy a
       and not (settings.COMPLETE_DIR / "performance-spec-pg2x.json").exists()
       and not (settings.COMPLETE_DIR / "ai-spec-pg2x.json").exists())
 _pg_src = _phases_src()
-check("PG13 the pipeline runs BOTH new phases between the specs' inputs and decomposition, "
-      "stops on their refusals and open questions, fatals on planning claim gaps, and "
-      "discloses the directive in the terminal verdict (source-order assertion, zero "
-      "billed sessions)",
-      _pg_src.index("validate_ai_directives") < _pg_src.index("run_performance")
-      < _pg_src.index("run_ai") < _pg_src.index("architect writing application tasks")
-      and "planning_claim_gaps" in _pg_src
+_ag_perf = (SEC_REPO / "watchers" / "agent-performance-architect.py").read_text()
+_ag_ai = (SEC_REPO / "watchers" / "agent-ai-architect.py").read_text()
+check("PG13 after ADR-002 the ORDER is data, not source lines: the specs' drivers left "
+      "run_phases for watchers/performance.py and watchers/ai.py (wake fires on the gap, the "
+      "gate re-runs the same ddd law); the drain preflight still verifies both specs BEFORE "
+      "decomposition, fatals on planning claim gaps, and discloses the directive in the "
+      "terminal verdict (zero billed sessions)",
+      "ddd.validate_performance_spec" in _ag_perf and "ddd.validate_ai_spec" in _ag_ai
+      and _pg_src.index("validate_performance_spec(slug)") < _pg_src.index("ai_directive(slug)")
+      and _pg_src.index("ai_directive(slug)") < _pg_src.index("_plan_domain_tasks")
+      and "claim gap(s)" in _pg_src
       and "AI BY DIRECTIVE" in inspect.getsource(pipeline_mod._terminal_tree_report))
 
 # --- DG. the phase-2 duty digest (2026-11-20): the engine must join duties to their rule
@@ -4811,7 +4911,7 @@ try:
         _sp8_qr.write_bytes(_sp8_qr_orig)
         _sp8_sk.write_bytes(_sp8_sk_orig)
     _sp8_restored = task_queue.draft_state(_SP8b_SLUG, "Alpha") == "fresh"
-    _sp8_src = (SEC_REPO / "orchestrators/orchestration/plan_flow.py").read_text()
+    _sp8_src = (SEC_REPO / "witness/orchestration/plan_flow.py").read_text()
     check("SP8 draft_state is the resume gate on the FACT/LAW/VERDICT split: a claimed "
           "draft whose fact hashes match is kept, a rewritten strategy flips it and "
           "re-writing the old bytes back re-heals it (hashes, not clocks), NEITHER a "
@@ -5278,9 +5378,9 @@ try:
     # being a semantic recovery layer. The law: every decision that can bill a token
     # binds ONLY to typed verdict fields, registry lookups, or filesystem facts.
     # Prose survives for display (_blame_lines, coder feedback digest) - never blame.
-    _sp16_tdd = (SEC_REPO / "orchestrators/tdd_engine.py").read_text()
-    _sp16_gate = (SEC_REPO / "orchestrators/test_gate.py").read_text()
-    _sp16_ver = (SEC_REPO / "orchestrators/verification.py").read_text()
+    _sp16_tdd = (SEC_REPO / "witness/tdd_engine.py").read_text()
+    _sp16_gate = (SEC_REPO / "witness/test_gate.py").read_text()
+    _sp16_ver = (SEC_REPO / "witness/verification.py").read_text()
     _sp16_tool = (SEC_REPO / ".opencode/skills/tester-framework/run-test-tool.py").read_text()
 
     # O1: the tool stamps the schema; the engine's phrase tables are DEAD TEXT.

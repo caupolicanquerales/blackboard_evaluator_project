@@ -1,0 +1,13 @@
+{
+  "id": "T0-001",
+  "targetAgent": "agent-container",
+  "stage": 0,
+  "dependsOn": [],
+  "kind": "bootstrap",
+  "layer": "root",
+  "feature": null,
+  "export": "project_scaffold",
+  "project": "ai-chat-agent",
+  "path": "pom.xml",
+  "intent": "Generate the ai-chat-agent project root and build scaffold using the matching mcp-server-alternatives skill (mcp-server-springboot, Spring Initializr), with language version Java 21 (javaVersion 21, <java.version>21), framework version Spring Boot 3 (WebFlux; bootVersion sent from this pin, never the generator default), and build dependencies webflux, data-r2dbc, flyway, h2, actuator, validation, spring-ai-openai, test, reactor-test. Structural requirements: (1) a SINGLE composition root - the @SpringBootApplication class sits at base package com.blackboard.aichat and no second boot class is added beside it; (2) test-run timeout guardrails - surefire forkedProcessTimeoutInSeconds written via the scaffold script flag --surefire-timeout so a hung test fails fast; (3) schema MIGRATION RUNNER (Flyway with classpath:db/migration scripts) wired into the build plus the embedded in-process H2 substitute activated only through the test profile (spring.profiles.active=test), so the scaffold boot test passes without external services."
+}

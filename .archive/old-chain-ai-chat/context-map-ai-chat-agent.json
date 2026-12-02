@@ -1,0 +1,134 @@
+{
+  "schema_version": "1.0",
+  "report_type": "context-map",
+  "metadata": {
+    "generated_at": "2026-12-02T15:35:00-03:00",
+    "agent": "domain-context-mapping",
+    "source_report": "blackboard/domain"
+  },
+  "context_map": [
+    {
+      "upstream": "Chat Session Management",
+      "downstream": "Agent Turn Execution",
+      "relationship": "Customer-supplier",
+      "direction": "Chat Session Management -> Agent Turn Execution",
+      "exchanged_information": "Synchronous query: ownership/access decision for a Chat Session (user+tenant), allow or 403 Forbidden. Initiated by Agent Turn Execution before starting a Turn.",
+      "boundary_protection": "Only the allow/deny decision and session identity cross; ownership records and tenant internals stay private."
+    },
+    {
+      "upstream": "Agent Turn Execution",
+      "downstream": "Chat History Log",
+      "relationship": "Open host service / published language",
+      "direction": "Agent Turn Execution -> Chat History Log",
+      "exchanged_information": "Async events UserMessageReceived, ToolCallExecuted, AssistantReplyCompleted (with token counts) appended to history.",
+      "boundary_protection": "Versioned event contract carrying an append identity; Turn internals (model prompts, stream chunks) never cross."
+    },
+    {
+      "upstream": "Agent Turn Execution",
+      "downstream": "Conversation Memory",
+      "relationship": "Customer-supplier",
+      "direction": "Agent Turn Execution -> Conversation Memory",
+      "exchanged_information": "Async event AssistantReplyCompleted triggers summary refresh.",
+      "boundary_protection": "Only the published event crosses; Memory never reaches into Turn state."
+    },
+    {
+      "upstream": "Conversation Memory",
+      "downstream": "Agent Turn Execution",
+      "relationship": "Customer-supplier",
+      "direction": "Conversation Memory -> Agent Turn Execution",
+      "exchanged_information": "Synchronous query: Context Window (last 12 messages + rolling summary, within 16,000 tokens) requested by Agent Turn Execution at the start of each Turn.",
+      "boundary_protection": "Turn receives a ready Context Window only; summarization logic and raw history stay inside Memory."
+    },
+    {
+      "upstream": "Chat History Log",
+      "downstream": "Conversation Memory",
+      "relationship": "Customer-supplier",
+      "direction": "Chat History Log -> Conversation Memory",
+      "exchanged_information": "Synchronous query: recent and older messages needed to build the window and summary; initiated by Conversation Memory.",
+      "boundary_protection": "Read-only access to history entries; Memory cannot append or alter the log."
+    },
+    {
+      "upstream": "external",
+      "downstream": "Agent Turn Execution",
+      "relationship": "Anticorruption layer",
+      "direction": "external (LLM API, Backend tools) -> Agent Turn Execution",
+      "exchanged_information": "Model completions/token chunks and tool results, requested by Turn.",
+      "boundary_protection": "Adapter translates vendor/tool models into Turn, Tool Call and Token Stream language; enforces 5-call cap and 30s timeout, non-blocking."
+    },
+    {
+      "upstream": "external",
+      "downstream": "Conversation Memory",
+      "relationship": "Anticorruption layer",
+      "direction": "external (LLM API) -> Conversation Memory",
+      "exchanged_information": "Summary text produced by the LLM, requested by Memory.",
+      "boundary_protection": "Adapter translates the LLM response into the rolling summary; vendor model never leaks."
+    }
+  ],
+  "cross_boundary_flows": [
+    {
+      "business_process": "Admit a user message to a Chat Session",
+      "contexts_involved": [
+        "Chat Session Management",
+        "Agent Turn Execution"
+      ],
+      "consistency_expectation": "immediate",
+      "notes": "Mechanism: query (request/response), from the slice's Turn `reads`. Deny returns 403 and no Turn starts. Quote: 'nobody can read or send messages into someone else's conversation (403 Forbidden)'."
+    },
+    {
+      "business_process": "Build Context Window for a Turn",
+      "contexts_involved": [
+        "Agent Turn Execution",
+        "Conversation Memory",
+        "Chat History Log"
+      ],
+      "consistency_expectation": "immediate",
+      "notes": "Mechanism: query (Turn reads Memory; Memory reads History), from slice `reads`. Read-after-event: history and summary are refreshed asynchronously by events. Staleness posture: SERIALIZE - the next Turn's window read in the same session waits until the previous Turn's history append and summary refresh have landed (a stale window would omit the latest reply and break the 'last 12 in full' invariant)."
+    },
+    {
+      "business_process": "Record turn activity in Chat History",
+      "contexts_involved": [
+        "Agent Turn Execution",
+        "Chat History Log"
+      ],
+      "consistency_expectation": "eventual",
+      "notes": "WIRED, async events UserMessageReceived, ToolCallExecuted, AssistantReplyCompleted. Deciding phrase: 'History is append-only: every user message, tool call and assistant reply is stored with token counts.' Delivery assumed at-least-once; append identity (client key / message id) is undecided in the slice, so duplicates are possible - planning-blocking decision: choose dedup identity on the event before the append path is planned (retry idempotency)."
+    },
+    {
+      "business_process": "Refresh rolling summary after a reply",
+      "contexts_involved": [
+        "Agent Turn Execution",
+        "Conversation Memory"
+      ],
+      "consistency_expectation": "eventual",
+      "notes": "WIRED, async event AssistantReplyCompleted consumed by Conversation Memory (slice `consumes`). Deciding phrase: 'older messages summarized into a running summary'. Coupling cycle named: Turn -> Memory (event) and Memory -> Turn (window query); kept acyclic at runtime because the event is fire-and-forget and the query is serialized per session."
+    },
+    {
+      "business_process": "Turn stopped at limit (TurnStoppedAtLimit)",
+      "contexts_involved": [
+        "Agent Turn Execution",
+        "Chat History Log"
+      ],
+      "consistency_expectation": "eventual",
+      "notes": "ADJUDICATED OPEN, planning-blocking: no slice sentence names a consumer. Candidate A: Chat History Log subscribes to TurnStoppedAtLimit and appends it as the assistant reply (history then records the 'stop cleanly' notice; extends History consumes). Candidate B: no subscriber; the stop notice is delivered only through the Token Stream and recorded by emitting AssistantReplyCompleted, so TurnStoppedAtLimit is dropped or kept as an internal signal. Choice A commits a new History consumer and event schema; B commits Turn to always emit AssistantReplyCompleted on limit stops."
+    },
+    {
+      "business_process": "Conversation summary change (ConversationSummaryUpdated)",
+      "contexts_involved": [
+        "Conversation Memory",
+        "Agent Turn Execution"
+      ],
+      "consistency_expectation": "eventual",
+      "notes": "ADJUDICATED OPEN, planning-blocking: no slice consumes it. Candidate A: no subscriber - Turn obtains the summary only through the synchronous Context Window query (already wired); the event is dropped. Candidate B: Agent Turn Execution subscribes and caches the summary, committing it to cache invalidation and staleness handling. Default recommendation A; must be confirmed before planning."
+    },
+    {
+      "business_process": "Model and tool calls during a Turn",
+      "contexts_involved": [
+        "external",
+        "Agent Turn Execution",
+        "Conversation Memory"
+      ],
+      "consistency_expectation": "immediate",
+      "notes": "Synchronous calls to the LLM API and Backend tools, initiated by Turn (and by Memory for summaries); suppliers are upstream, ACL on our side. Limits: 5 tool calls, 30s timeout; failure stops the Turn cleanly with a user message, no automatic retry assumed."
+    }
+  ]
+}

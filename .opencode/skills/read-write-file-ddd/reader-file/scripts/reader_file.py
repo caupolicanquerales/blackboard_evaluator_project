@@ -56,15 +56,20 @@ def read_report(path):
 
 
 def build_summary(report, path):
+    contexts = [c.get("name") for c in report.get("bounded_contexts") or []]
+    if report.get("subdomains"):
+        subdomain_count = len(report["subdomains"])
+    else:
+        subdomain_count = 1 if report.get("subdomain") else 0
     return {
         "report_type": report["report_type"],
         "path": str(path),
-        "bounded_contexts": [context["name"] for context in report["bounded_contexts"]],
-        "subdomain_count": len(report["subdomains"]),
-        "ubiquitous_language_count": len(report["ubiquitous_language"]),
-        "assumption_count": len(report["assumptions"]),
-        "context_relationships": len(report.get("context_map", [])),
-        "cross_boundary_flows": len(report.get("cross_boundary_flows", [])),
+        "bounded_contexts": contexts,
+        "subdomain_count": subdomain_count,
+        "ubiquitous_language_count": len(report.get("ubiquitous_language") or []),
+        "assumption_count": len(report.get("assumptions") or []),
+        "context_relationships": len(report.get("context_map") or []),
+        "cross_boundary_flows": len(report.get("cross_boundary_flows") or []),
     }
 
 

@@ -1,0 +1,15 @@
+{
+  "id": "T0-002",
+  "targetAgent": "agent-container",
+  "stage": 0,
+  "dependsOn": [
+    "T0-001"
+  ],
+  "path": "src/main/resources/db/migration/V1__create_chat_sessions.sql",
+  "kind": "bootstrap",
+  "layer": "root",
+  "feature": null,
+  "export": "V1__create_chat_sessions.sql",
+  "intent": "Store setup + schema migration for context Chat Session Management: PostgreSQL (Flyway, expand-only, classpath:db/migration) script V1 creating chat_sessions (owner user_id/tenant_id, version, owner index).",
+  "project": "ai-chat-agent"
+}

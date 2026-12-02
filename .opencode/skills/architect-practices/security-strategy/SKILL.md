@@ -19,11 +19,13 @@ Its shape is fixed by `.opencode/skills/architect-practices/security-strategy/re
 | concept and field names from the inputs | file path, package, property key, `stage 0`, `T2-004`, agent name | architect, scaffold, orchestrator |
 
 Capability tokens: lowercase kebab, 1-4 words, declared in `duties`, referenced elsewhere.
+Every duty token copies a family-table entry VERBATIM - a word the table does not name has
+no mapping row, never a coinage.
 
 | Family | Shapes |
 | --- | --- |
 | Identity | `bearer-jwt-proof`, `device-credential-proof`, `mutual-tls-proof`, `service-credential-proof` |
-| Decision | `role-check`, `scope-check`, `owner-scoped-query`, `tenant-scoped-query`, `device-binding-check` |
+| Decision | `role-check`, `scope-check`, `owner-scoped-query`, `tenant-scoped-query`, `device-binding-check`, `deny-by-default` |
 | Protection | `envelope-encryption`, `field-encryption`, `hashing`, `tokenization`, `append-only-history` |
 | Key custody | `key-separation`, `credential-rotation`, `external-key-store` |
 | Egress | `log-redaction`, `error-code-only`, `audit-event`, `metric-tag-bound` |
@@ -38,8 +40,8 @@ Per bounded context: every entrant, asset and surface traces to an input file.
 2. **Entrants** — from `actors` and `external_systems`; add anonymous and internal-service callers.
 3. **Surfaces** — the strategy's `surfaces` array IS the list (http, consumer, job, CLI,
    internal call). One matrix row per entry, `surface` copying `surfaces[].name` verbatim:
-   that string locates the guarding unit at decomposition. None
-   omitted, none merged, none invented - an unlisted surface is an `open_questions` entry.
+   that string locates the guarding unit at decomposition. None omitted, none invented - an
+   unlisted surface is an `open_questions` entry.
 4. **Crossings** — boundaries where data changes trust: persistence, another context, an external system, logs/metrics/traces, the export sink, an error response, a file.
 5. **Capabilities** — what must hold at each crossing, then the `duties` handoff.
 
@@ -63,7 +65,7 @@ Per bounded context: every entrant, asset and surface traces to an input file.
 - `ownership_rule` is required whenever `client_supplied_ids` is non-empty: path variable, body key, message header, cache key, filename. `public` is an explicit answer, never an empty field.
 - The predicate covers reads, writes, deletes, exports and aggregates over a collection.
 - One tenant clause per source-of-truth concept, defined once, referenced by id; cross-tenant access is its own row and audit event.
-- `decision_point` names the architectural layer and the component that decides - never a file.
+- `decision_point` names the deciding layer and component - never a file.
 - `test_duty` names three cases: permitted, denied, cross-owner. A row that constrains ids OWES it: the emit gate refuses a row no unit speaks.
 - One trust domain, one credential home: rows authenticating the same principal class share one owning row's store; a sibling references it, never re-declares the population.
 
@@ -78,7 +80,7 @@ Classify per concept, never per screen, endpoint or column.
 - Log keys and metric tags are bounded sets; an identifier or user text as a label is a disclosure channel.
 - Untrusted input is validated at the receiving boundary; deeper layers get typed values only.
 - Name injection surfaces on the carrying row: deserialization, uploads, redirects, templates, queries, paths, archives.
-- Key custody, rotation, and the separation of key access from data access are recorded.
+- Key custody, rotation, and key-vs-data access separation are recorded.
 - Identifiers never encode PII, and a public identifier is never a secret or an authorization token.
 - Audit floor as event classes: authentication failure, authorization denial, privilege change, service credential use, bulk export.
 
@@ -96,10 +98,9 @@ it also answers, `unit_kind` the shape from the reference file.
   by value, masking not.
 - Every `spec_ref` and `covers` id resolves to a declared entry.
 - `unit_kind` is a shape (port, adapter, predicate, validator, redaction, audit, credential handling, key custody, classification rule), never a technology.
-- Do not say whether a duty becomes code, configuration or schema: decomposition decides.
 
 # The gate
-`orchestrators/ddd.py` machine-checks the artifact before the phase may finish.
+`witness/ddd.py` machine-checks the artifact before the phase may finish.
 
 Refused on sight: a realization name, a non-deny `default`, an ownership-blind row, an
 undeclared principal, an in-row credential discharged by no duty, an

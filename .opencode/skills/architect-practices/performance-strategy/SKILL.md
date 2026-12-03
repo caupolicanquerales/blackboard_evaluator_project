@@ -1,6 +1,6 @@
 ---
 name: performance-strategy
-description: Use when designing a bounded context's performance posture - workload per declared surface, budgets with deterministic measurements, load invariants - as abstract capability tokens. Stack-agnostic: never names a product, library or annotation. No tasks, no files.
+description: "Use when designing a bounded context's performance posture - workload per declared surface, budgets with deterministic measurements, load invariants - as abstract capability tokens. Stack-agnostic: never names a product, library or annotation. No tasks, no files."
 ---
 # The load floor is unconditional
 Every executable context receives load: requests, events, rows, bytes. This phase plans it

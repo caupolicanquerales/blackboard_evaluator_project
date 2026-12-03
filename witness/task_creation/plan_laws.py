@@ -1121,6 +1121,16 @@ def _perf_budget_closure_errors(slug, staged, index=None):
         enforcers = sorted(str(r.get("id")) for r in records
                            if isinstance(r, dict) and int(r.get("stage") or 0) == 2
                            and pid in json.dumps(r))
+        if not enforcers:
+            # The law's own premise is "enforcement was wired" - with no stage-2 unit naming
+            # this budget there is no pair-test to demand. The LINT tier above already skips
+            # this case; the EMIT tier did not, so a stage-0-only batch was refused for a
+            # test only the planner can schedule: the strategy architect could never mint T0,
+            # the planner could never run, and the board deadlocked at stage 0 (2026-12-03
+            # live run: strategy and database both parked on 'ERR [PB-01] … NO stage-1 test').
+            # Nothing is lost at the terminal state - the duty-claim law still refuses a
+            # budget no stage-2 unit ever claims, and this rule fires the moment one does.
+            continue
         if index is None:
             if pid not in enforcers_text(staged) or not enforcers:
                 continue  # this context enforces nothing of it: the batch decides
@@ -1180,8 +1190,8 @@ def _slice_coverage_errors(slug, stem, staged):
     the slice files are absent: a draft with no planning session behind it is not
     judged against a slice that was never written."""
     errors = []
-    slice_file = Path(f"/tmp/{ddd.PHASE2_SLICE_PREFIX}{slug}-{stem}.json")
-    strat_file = Path(f"/tmp/{ddd.STRATEGY_SLICE_PREFIX}{slug}-{stem}.json")
+    slice_file = ddd.phase2_slice_path(slug, stem)   # the factory, not a re-derivation
+    strat_file = ddd.strategy_slice_path(slug, stem)
     try:
         digest = json.loads(slice_file.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):

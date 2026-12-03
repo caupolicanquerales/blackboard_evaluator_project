@@ -1,6 +1,6 @@
 ---
 name: java-springboot
-description: Assembly rules for Spring Boot (java). Booting the application context: reading dependency-failure chains, bean registration, port adapters, driver configuration.
+description: "Assembly rules for Spring Boot (java). Booting the application context: reading dependency-failure chains, bean registration, port adapters, driver configuration."
 ---
 # What the smoke proves
 `contextLoads` (@SpringBootTest) boots the ENTIRE context: component scan + every injection site. Red here = the app cannot start, regardless of unit green. Green here proves NOTHING unless the composition root can SEE the application: an entry point outside the domain packages boots an EMPTY context and passes 1/1 over a dead service (seed-002 rerun F3). The assembly gate now refuses that shape structurally: the entry package must contain every main-source package, or the entry must declare scan coverage (`scanBasePackages` / `basePackages` / `@ComponentScan`).

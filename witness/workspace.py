@@ -50,18 +50,40 @@ def resolve_output_path(output, description_path):
     return settings.PROJECTS_DIR / project_name_from_description(description_path)
 
 
-_PROJECT_ROOT = settings.ROOT
+_PROJECT_ROOT = None
 
 
-def set_project_root(path):
-    # Only records the path; the folder is created when a task actually runs.
+def set_project_root(path=None):
+    """Record the generated project root for this process; None returns to following
+    `settings.ROOT`. Returns the previous value so a caller restores what it found.
+
+    Only records the path; the folder is created when a task actually runs."""
     global _PROJECT_ROOT
-    _PROJECT_ROOT = Path(path).expanduser().resolve()
+    prev = _PROJECT_ROOT
+    _PROJECT_ROOT = Path(path).expanduser().resolve() if path else None
     return _PROJECT_ROOT
+
+
+def snapshot_project_root():
+    """The redirect in force (None = "follow settings.ROOT")."""
+    return _PROJECT_ROOT
+
+
+def restore_project_root(value):
+    return set_project_root(value)
 
 
 def get_project_root():
-    return _PROJECT_ROOT
+    """Where generated projects live, resolved AT ACCESS TIME.
+
+    This used to be `_PROJECT_ROOT = settings.ROOT` computed at import, which meant the value
+    froze to whichever settings object existed when the module was first imported. A harness
+    (or a rerun) that moves `settings.ROOT` to a sandbox then keeps writing - and reading -
+    the ORIGINAL tree: gates ask for files in a world they are not in, and the real repo
+    absorbs writes nobody directed there. Following `settings.ROOT` unless an operator pinned
+    a root explicitly is the same law `settings.model_for` and `watchers/_lib.board_root()`
+    follow: state is read when it is used."""
+    return _PROJECT_ROOT if _PROJECT_ROOT is not None else Path(settings.ROOT)
 
 
 def project_root_for(project):

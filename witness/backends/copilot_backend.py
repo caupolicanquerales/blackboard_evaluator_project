@@ -15,6 +15,7 @@ import os
 import shutil
 import time
 
+import agent_profiles
 import ddd
 import prompts
 import session_audit
@@ -94,7 +95,89 @@ def resolve_profile(target_agent, profiles):
     return None, f"no profile in .github/agents matches {target_agent!r}"
 
 
-def build_copilot_command(args, profile, message, add_project_root=True):
+def hard_kill_ceiling(budget):
+    """ONE kill policy for both launch paths.
+
+    The pipeline armed `max(budget + SLACK, budget * FACTOR)`; the swarm path
+    (`watchers/_lib.Agent._session`) armed the raw `max_calls` instead - so the same role
+    was allowed 24 calls through `drain_*.py` and 12 through its watcher. Every watcher
+    session on 2026-12-03 died 'one call past the cap' (database 13/12, container 11/10,
+    security 9/8) with the work unfinished: the agent was killed while writing, not while
+    looping. A guard that differs per entry point is not a guard."""
+    if budget is None:
+        return None
+    return max(budget + settings.BUDGET_HARD_KILL_SLACK,
+               int(budget * settings.BUDGET_HARD_KILL_FACTOR))
+
+
+def _agent_id_of(profile):
+    """The agent id a resolved profile belongs to: `.github/agents/<id>.agent.md` or
+    `.opencode/agents/<id>.md`. It is NOT the profile's display name (which is what
+    `--agent` selects) and it is the only key the model split can be read by."""
+    base = os.path.basename(str(profile.get("file") or ""))
+    stem = base.rsplit(".", 1)[0] if base.endswith(".md") else base
+    return stem[:-len(".agent")] if stem.endswith(".agent") else stem
+
+
+def _grant_source(agent_id, profile_file):
+    """The file carrying the machine-readable grants for this agent.
+
+    Derived from the profile path itself, NOT from `settings.ROOT`: a test world redirects
+    settings.ROOT away from the repo (that is what hermetic means), and a first version of
+    this helper silently produced no rules there - a permission guard that disappears when
+    the board is isolated is worse than no guard at all."""
+    if not profile_file:
+        return None
+    p = os.path.abspath(str(profile_file))
+    if os.sep + ".opencode" + os.sep in p:
+        return p if os.path.isfile(p) else None
+    root = os.path.dirname(os.path.dirname(os.path.dirname(p)))
+    cand = os.path.join(root, ".opencode", "agents", f"{agent_id}.md")
+    return cand if os.path.isfile(cand) else None
+
+
+def profile_deny_rules(agent_id, profile_file=None):
+    """The `--deny-tool` rules this agent's own contract already declares.
+
+    WHY: `.opencode/agents/<id>.md` carries a machine-readable permission map (scalar `deny`
+    entries, plus a shell allow-list) that the opencode harness ENFORCES - which is why `git`
+    is ungrantable there. The copilot path passes `--allow-all-tools`, so on that backend the
+    same contract was advice rather than enforcement: a live 2026-12-03 session ran
+    `git diff --stat` and self-reported the break. Deny rules beat every allow in copilot, so
+    mirroring them is strictly subtractive - it can never remove a capability the grants give.
+
+    Returns [] when no grant file can be found: a missing file must not invent restrictions,
+    and must never block a run that used to work."""
+    path = _grant_source(agent_id, profile_file)
+    if not path:
+        return []
+    try:
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+    except OSError:
+        return []
+    # ONE profile parser for the whole repo (witness/agent_profiles): the same file also
+    # answers "who owns this artifact", and two readers of one front matter is how they
+    # start disagreeing. Only the WHOLE-TOOL denials count - a nested `"*": deny` under
+    # `shell:` is a default inside that tool's path list, not a denial of the tool, and
+    # denying it here would strip the reader/queue commands the grants give.
+    tools = [t for t, decision in agent_profiles.scalars(text).items()
+             if decision == "deny" and t not in ("edit", "skill")]
+    # bare name = the whole tool (the CLI rejects `name()` - probed 2026-12-03)
+    rules = list(tools)
+    # The shared scope law's single command ban - declared in prose today, never run `git`:
+    # promoted to data so the backend that ignores profile grants still enforces it.
+    rules += [f"shell({c}:*)" for c in getattr(settings, "CLI_DENY_SHELL_COMMANDS", ())]
+    # NOT included: path-scoped rules like `glob(.opencode/skills)`. The CLI
+    # ACCEPTS that syntax (rc=0) and then does not enforce it - probed live 2026-12-03
+    # (`GLOB=allowed`). A rule that only looks enforced is worse than none: the argv
+    # and the operator's confidence both lie. Skill hunting is instead removed at the
+    # source - the brief now prints the engine-resolved tier map, so there is nothing
+    # to search for.
+    return rules
+
+
+def build_copilot_command(args, profile, message, add_project_root=True, agent=None):
     command = [
         args.copilot_bin,
         "-p", message,
@@ -103,6 +186,13 @@ def build_copilot_command(args, profile, message, add_project_root=True):
         "--no-ask-user",
         "--add-dir", str(settings.ROOT),
     ]
+    # The model is an operator decision (SWARM_SUPERVISOR_MODEL / SWARM_MODEL), keyed on the
+    # AGENT ID, and it must reach BOTH backends: on 2026-12-03 a live github run billed
+    # 1,707,649 input tokens because copilot_backend never passed --model and the CLI
+    # silently chose its own default. Empty env => no flag => the pre-flag argv exactly.
+    model = settings.model_for(agent or _agent_id_of(profile))
+    if model:
+        command += ["--model", model]
     # The project folder is created by agent-container (stage 0), never here.
     # copilot rejects --add-dir for a missing path, so pass it only once it exists.
     if add_project_root and workspace.get_project_root().is_dir():
@@ -113,6 +203,10 @@ def build_copilot_command(args, profile, message, add_project_root=True):
         "--allow-all-paths",
         "--output-format", "json",
     ]
+    # Appended AFTER the allows on purpose: copilot states that deny rules beat every allow,
+    # including --allow-all-tools, so the order cannot silently weaken them.
+    for rule in profile_deny_rules(agent or _agent_id_of(profile), profile.get("file")):
+        command += ["--deny-tool", rule]
     return command
 
 
@@ -292,15 +386,15 @@ def _run_phase(agent, message, args, post_check=None, span_name=None,
     print(f"[    ] profile {profile['file'].relative_to(settings.ROOT)} -> --agent {profile['name']}")
     span = telemetry.span(span_name, dict(span_attributes or {})) if span_name else contextlib.nullcontext()
     with span as current:
-        command = build_copilot_command(args, profile, message)
+        command = build_copilot_command(args, profile, message, agent=agent)
         print(f"[cmd ] {args.copilot_bin} -p <{cmd_note or 'task'}> -s --agent {profile['name']} "
-              f"--no-ask-user --add-dir {settings.ROOT} --allow-all-tools "
+              + (f"--model {settings.model_for(agent)} " if settings.model_for(agent) else "")
+              + f"--no-ask-user --add-dir {settings.ROOT} --allow-all-tools "
               f"--allow-tool {args.allow_tool} --allow-all-paths")
         budget = settings.call_budget(agent, units)
         hard = None
         if budget is not None:
-            hard = max(budget + settings.BUDGET_HARD_KILL_SLACK,
-                       int(budget * settings.BUDGET_HARD_KILL_FACTOR))
+            hard = hard_kill_ceiling(budget)
             print(f"[live] hard kill armed at {hard} tool calls (budget {budget})")
         started = time.time()
         ok, reason, calls = run_agent(command, timeout or args.timeout, settings.ROOT, hard_calls=hard)

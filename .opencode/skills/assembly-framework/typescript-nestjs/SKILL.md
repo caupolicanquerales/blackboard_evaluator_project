@@ -1,6 +1,6 @@
 ---
 name: typescript-nestjs
-description: Assembly rules for NestJS (typescript). Booting the application module graph: reading DI resolution errors, providers, module wiring, env configuration.
+description: "Assembly rules for NestJS (typescript). Booting the application module graph: reading DI resolution errors, providers, module wiring, env configuration."
 ---
 # What the smoke proves
 The e2e spec compiles the module graph and boots the app via TestingModule: every controller/service/provider resolves.

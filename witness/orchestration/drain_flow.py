@@ -13,6 +13,7 @@ import ddd
 import settings
 import task_queue
 import tdd_engine
+import wave_review
 import workspace
 
 from run_phases import docker_gate
@@ -177,6 +178,15 @@ def drain(args, backend):
                     # fingerprint: a converged board costs file hashes, never builds.
                     if not any(settings.QUEUE_DIR.glob("*.json")):
                         if tdd_engine.terminal_suite_gate():
+                            # Wave convergence: ONE bounded outcome gate. A finding is
+                            # routed once (replan_domain - the remedy its own law text
+                            # prescribes); a finding that survives its replan quarantines
+                            # to error/. Strict on process, permissive on structure, and
+                            # no permanent inspector: the sweep after quarantine is pure
+                            # file reads (zero sessions, zero actions).
+                            rev = wave_review.sweep()
+                            if rev:
+                                print(f"[review] {json.dumps(rev)[:400]}")
                             idle_passes = 0
                             continue
                     # Nothing was produced this pass: every unit is idle (empty queue)

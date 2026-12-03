@@ -1,6 +1,6 @@
 ---
 name: spring-performance
-description: Coder/tester tier for performance units (reached from java-springboot §Performance units and java-junit5 §Performance tests): how to WRITE the counting decorator, the bounded retry/concurrency/timeout bodies, the cache activation and the deterministic saturation assertions. Plan facts and config keys come from tech-stack-architect/spring-performance-architect; this file is composition only.
+description: "Coder/tester tier for performance units (reached from java-springboot §Performance units and java-junit5 §Performance tests): how to WRITE the counting decorator, the bounded retry/concurrency/timeout bodies, the cache activation and the deterministic saturation assertions. Plan facts and config keys come from tech-stack-architect/spring-performance-architect; this file is composition only."
 ---
 # Who reads this
 A stage-2 coder whose unit's table carries a performance claim (a PB-/PI- id in its intent),

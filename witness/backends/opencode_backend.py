@@ -22,6 +22,11 @@ def build_command(agent, message, auto_approve):
     # subprocess cwd, which run_agent() already sets to settings.ROOT. Passing --dir makes the
     # CLI exit 1 ("Unrecognized flag") BEFORE any agent session starts (observed live 2026-11-18).
     command = ["opencode", "run", "--agent", agent]
+    model = settings.model_for(agent)
+    if model:
+        # provider/model or provider/model#variant; empty means "the CLI config decides",
+        # so an unset environment reproduces the pre-flag command byte for byte.
+        command += ["--model", model]
     if auto_approve:
         command.append("--auto")
     command.append(message)
@@ -32,7 +37,9 @@ def _run_phase(span_name, agent, message, timeout, auto_approve, post_check=None
                attributes=None, cmd_note=""):
     span_attributes = dict(attributes or {})
     with telemetry.span(span_name, span_attributes) as current:
-        print(f"[cmd ] opencode run --agent {agent} {cmd_note}".rstrip())
+        print(f"[cmd ] opencode run --agent {agent}"
+              + (f" --model {settings.model_for(agent)}" if settings.model_for(agent) else "")
+              + f" {cmd_note}".rstrip(" "))
         ok, reason = agent_runners.run_agent(build_command(agent, message, auto_approve),
                                              timeout, settings.ROOT)
         if ok and post_check is not None:
@@ -46,14 +53,18 @@ def _run_phase(span_name, agent, message, timeout, auto_approve, post_check=None
 
 def invoke_agent_batch(tasks, auto_approve, timeout, feedback=None):
     message = prompts.build_batch_message(tasks, feedback)
-    print(f"[cmd ] opencode run --agent {tasks[0]['targetAgent']} (batch x{len(tasks)})")
+    _m = settings.model_for(tasks[0]["targetAgent"])
+    print(f"[cmd ] opencode run --agent {tasks[0]['targetAgent']}"
+          + (f" --model {_m}" if _m else "") + f" (batch x{len(tasks)})")
     return agent_runners.run_agent(
         build_command(tasks[0]["targetAgent"], message, auto_approve), timeout, settings.ROOT)
 
 
 def invoke_agent(task, auto_approve, timeout, feedback=None):
     message = prompts.build_task_message(task, feedback)
-    print(f"[cmd ] opencode run --agent {task['targetAgent']}")
+    _m = settings.model_for(task["targetAgent"])
+    print(f"[cmd ] opencode run --agent {task['targetAgent']}"
+          + (f" --model {_m}" if _m else ""))
     return agent_runners.run_agent(build_command(task["targetAgent"], message, auto_approve),
                                    timeout, settings.ROOT)
 

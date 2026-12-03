@@ -133,7 +133,7 @@ def _plan_domain_tasks(args, backend, slug):
         identical serial or parallel: the claim gate, not the session exit, judges."""
         symbols_path = None
         if drafted:
-            symbols_path = (task_queue.DRAFT_DIR
+            symbols_path = (task_queue.draft_dir()
                             / f"{slug}-symbols-{ddd.context_stem(context)}.json")
             symbols_path, write_problems = task_queue.draft_symbol_table(
                 slug, drafted, symbols_path)

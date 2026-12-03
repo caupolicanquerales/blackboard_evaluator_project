@@ -16,7 +16,7 @@ import shutil
 import test_gate
 
 # stable public API across the split (2026-11-26)
-from plan_drafts import DRAFT_DIR, LAW_VERSION, MAX_REDRAFTS, PLAN_SNAPSHOT_VERSION, _INPUT_VALIDATORS, _input_hashes, _plan_input_paths, _shape, _snapshot_input_files, apply_coordinate_gaps, clear_drafts, draft_is_fresh, draft_meta_path, draft_path, draft_state, record_redraft_attempt, snapshot_plan_inputs, stamp_draft_meta, verify_plan_inputs
+from plan_drafts import LAW_VERSION, draft_dir, MAX_REDRAFTS, PLAN_SNAPSHOT_VERSION, _INPUT_VALIDATORS, _input_hashes, _plan_input_paths, _shape, _snapshot_input_files, apply_coordinate_gaps, clear_drafts, draft_is_fresh, draft_meta_path, draft_path, draft_state, record_redraft_attempt, snapshot_plan_inputs, stamp_draft_meta, verify_plan_inputs
 from plan_board import BUILD_MANIFEST_EXPORT, BUILD_MANIFEST_EXPORT, DB_TASKS_SUFFIX, SCAFFOLD_EXPORT, ScaffoldUnresolved, _quarantined_scaffold_reasons, complete_task_ids, database_task_ids, draft_symbol_table, draft_world, load_index, load_valid_tasks, next_task_id, read_queue, recover_lost_scaffold, reopen_completed, replan_domain, retry_error_tasks, scaffold_task_id, send_to_error, stage_task_summary
 from plan_wiring import OBSERVABILITY_SURFACES, ROUTE_PROSE_RE, SHORTHAND_KEYS, _claim_norm, _closest_spelling, _config_canon, _config_entry_shape, _duty_context_probe, _route_key, _route_prose, _signature_param_text, _strategy_meter_floor, _unit_family, _wire_guard_visibility, _wire_manifest_edges, _z_has_table, _z_tables, complete_board_draft, enforcers_text, expand_unit_draft, hydrate_batch, mirror_pair_tables, synthesize_triples, wire_config_coverage, wire_pin_edges, wire_root_gate
 from plan_laws import CROSS_OWNER_RE, LANGUAGE_RESERVED_SEGMENTS, SECURITY_REF_RE, SECURITY_TOKEN_SECTIONS, SECURITY_TRACE_FIELDS, _inbound_units, _manifest_order_errors, _perf_budget_closure_errors, _pins, _planning_claim_lines, _reserved_segment_errors, _security_claim_errors, _security_declared_ids, _security_reach_errors, _security_secret_inventory, _security_spec, _shared_literal_errors, _slice_coverage_errors, _slice_isolation_problems, _stage0_family_errors, _steplog_claim_errors, _strategy_language, _unit_text, _writable_channel_errors, _z3_prose_problems, planning_claim_gaps, security_claim_gaps
@@ -67,6 +67,28 @@ def emit_tasks(paths):
                     batch_ids.setdefault(task["id"], task)
         index.update(batch_ids)
         seen_batch_ids = set()
+        next_free = {}
+
+        def _next_free_id(colliding):
+            """The next T<stage>-### that no board record, no batch id and no earlier
+            suggestion of THIS emit occupies. Briefs compute next_task_id BEFORE the
+            session runs, so a concurrent agent can take that id mid-flight; naming
+            the replacement in the refusal is what lets the retry proceed in one
+            turn instead of re-deriving (and re-colliding on) the same number."""
+            match = settings.ID_PATTERN.match(str(colliding))
+            if not match:
+                return None
+            stage = int(match.group(1))
+            if stage not in next_free:
+                numbers = [int(m.group(2)) for m in
+                           (settings.ID_PATTERN.match(tid)
+                            for tid in tuple(board_ids) + tuple(seen_batch_ids))
+                           if m and int(m.group(1)) == stage]
+                next_free[stage] = max(numbers) + 1 if numbers else 1
+            free = f"T{stage}-{next_free[stage]:03d}"
+            next_free[stage] += 1
+            return free
+
         for source, batch in loaded_batches:
             for position, task in enumerate(batch, start=1):
                 # The POINTER is the label: a task id where one exists, else file[entry].
@@ -83,7 +105,13 @@ def emit_tasks(paths):
                     errors.append(f"{label}: {reason}")
                     continue
                 if task["id"] in board_ids:
-                    errors.append(f"{task['id']}: id already exists in queue or complete")
+                    free = _next_free_id(task["id"])
+                    errors.append(f"{task['id']}: id already exists in queue or complete - "
+                                  + (f"renumber this task to {free} and move every "
+                                     "dependsOn/ast_hints reference that points at it "
+                                     "(another agent took the id the brief named); "
+                                     if free else "")
+                                  + "ids are never reused")
                     continue
                 if task["id"] in seen_batch_ids:
                     errors.append(f"{task['id']}: id already exists in this batch - one "

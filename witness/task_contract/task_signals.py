@@ -43,6 +43,28 @@ STEP_STOP_TOKENS = {"the", "and", "for", "with", "into", "from", "that", "this",
                     "per", "each", "once", "after", "before", "when", "than", "then",
                     "over", "under", "not", "new", "raw", "all", "same", "every",
                     "their", "there", "which", "being", "was", "were", "been"}
+# Words that join mechanism NAMES rather than spelling one. VIA_TOKEN_RE reads up to three
+# words, so a coordinate list ends on the connective ("via Reactor Context and micrometer
+# context-propagation" -> "Reactor Context and"); kept verbatim, rule (t) would demand a
+# duty whose prose repeats that connective - a promise the plan can honor and still never
+# satisfy. (Found live 2026-12-03 by bench_live: the strategy architect bounced three
+# attempts on 'Reactor Context and' while its own draft named the library correctly.)
+VIA_CONNECTIVES = STEP_STOP_TOKENS | {"and", "or", "plus", "a", "an", "the", "to", "of",
+                                       "in", "on", "at", "by", "as", "using", "its", "it",
+                                       "is", "no", "not", "via", "into", "that", "which"}
+
+
+def via_token(seg):
+    """The mechanism name a strategy promises after 'via', connectives trimmed."""
+    m = VIA_TOKEN_RE.search(str(seg or ""))
+    if not m:
+        return ""
+    words = m.group(1).split()
+    while words and words[0].lower() in VIA_CONNECTIVES:
+        words.pop(0)
+    while words and words[-1].lower() in VIA_CONNECTIVES:
+        words.pop()
+    return " ".join(words)
 
 
 def _step_tokens(text):

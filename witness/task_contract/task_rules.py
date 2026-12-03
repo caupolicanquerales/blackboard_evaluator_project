@@ -9,7 +9,7 @@ import workspace
 import re
 import settings
 from task_identity import STATIC_CALL_RE, _instance_members, _returns_publisher, _simple_return_type, exported_product, step_log_entries
-from task_signals import CONFIG_TRIGGER_RE, FAIL_OUTCOME_RE, FILE_ARTIFACT_RE, MECHANISM_PROMISE_RE, METER_CLAIM_RE, VIA_TOKEN_RE, _mechanism_claimed, _meter_pairs, _path_is_config_artifact, _signature_parameters, _surface_norm, per_record_signal_problems
+from task_signals import CONFIG_TRIGGER_RE, FAIL_OUTCOME_RE, FILE_ARTIFACT_RE, MECHANISM_PROMISE_RE, METER_CLAIM_RE, _mechanism_claimed, _meter_pairs, _path_is_config_artifact, _signature_parameters, _surface_norm, per_record_signal_problems, via_token
 
 
 STREAM_REQUEST_TYPES = ("Flux<", "Observable<", "ReadableStream", "AsyncGenerator",
@@ -76,6 +76,14 @@ VALUE_AXIS_RE = re.compile(
     r"|not in|included|covered|discriminat|compared?|dedup\w*|no-op|revision)"
     r"|(?:identity|key)[^.;\n]{0,60}(?:includes?|excludes?|covers)[^.;\n]{0,40}"
     r"(?:value|payload)"
+    # 2026-12-03: a plan that answers the axis by REFUSING the changed payload is the
+    # strongest of the three postures - nothing is dropped silently - but the law only
+    # enumerated no-op and revision, so a live board stating "same key + different content
+    # = conflict refused" was refused as undeclared. Narrow branch: sameness of the KEY,
+    # difference of the PAYLOAD, and an explicit refusal, all in one segment - so ordinary
+    # input validation ("malformed payload is rejected") still does not satisfy it.
+    r"|(?:same|identical|existing) (?:key|id)[^.;\n]{0,60}"
+    r"(?:different|changed|mismatch\w*|same)[^.;\n]{0,40}(?:refus\w*|conflict|reject\w*|409)"
     r"|correction flag|client[- ]supplied (?:version|sequence|counter)"
     r"|value (?:comparison|hash)|compare[sd]? (?:the )?(?:value|payload)"
     r"|payload (?:differs|changed|comparison)", re.I)
@@ -94,6 +102,46 @@ SELF_REGISTRATION_RES = {
 GENERIC_SELF_REGISTRATION_RE = re.compile(r"self[- ]?registers?|registers? itself", re.I)
 
 
+STACK_KEYS = ("tech_stack", "tech stack", "stack")
+
+
+def stack_table(strategy):
+    """The strategy's stack table, under any spelling the plan used to write it.
+
+    One reader for one fact. Three call sites each re-implemented this lookup with their
+    own aliases and none of them accepted `stack` - the spelling a live model chose - so
+    the engine read an EMPTY stack on a strategy that plainly named Java 21 / Spring Boot
+    3.4.0. The planner brief then resolved no tech-stack skill and refused to draft (the
+    refusal was correct; the blindness was not). Tolerant of SPELLING, not of ABSENCE:
+    {} means the plan really did name no stack, and language-keyed rules skip as before."""
+    if not isinstance(strategy, dict):
+        return {}
+    for key in STACK_KEYS:
+        value = strategy.get(key)
+        if isinstance(value, dict) and value:
+            return value
+    return {}
+
+
+def stack_terms(strategy):
+    """(language, framework) exactly as the readers resolve them - so the GATE can never be
+    stricter or looser than the code it protects.
+
+    `tech_stack` is the current spelling; a top-level `language` is the pre-split one that
+    every reader still accepts (ddd's table map, prompts' skill resolution, the language-keyed
+    plan rules). A gate that demands the table while the readers accept either makes a legal
+    plan unlawful, which is how the 2026-12-03 wave parked: the strategy named Java 21 at the
+    top level, passed nothing, and the planner saw no stack."""
+    table = stack_table(strategy)
+    if not isinstance(strategy, dict):
+        return "", ""
+    language = (str(table.get("language") or "").strip()
+                or str(strategy.get("language") or "").strip())
+    framework = (str(table.get("framework") or "").strip()
+                 or str(strategy.get("framework") or "").strip())
+    return language, framework
+
+
 def strategy_language(slug):
     """Lowercase first token of the strategy's planned language ("" with no strategy
     file or unknown shape - language-keyed rules then skip, legacy-safe)."""
@@ -102,9 +150,30 @@ def strategy_language(slug):
         strategy = json.loads(file.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return ""
-    stack = strategy.get("tech_stack") or strategy.get("tech stack") or {}
-    language = str(stack.get("language") or strategy.get("language") or "").strip().lower()
-    return language.split()[0] if language else ""
+    language, _fw = stack_terms(strategy)
+    return (language.lower().split() or [""])[0]
+
+
+def strategy_layers(slug):
+    """The layer names the PLAN declares (strategy `layers`). The engine is strict on
+    process and permissive on structure: a task's layer must be a name THE PLAN ITSELF
+    uses - hexagonal, flat, ports-adapters, kernel/plugins - the vocabulary belongs to
+    the seed, never to a Python tuple. Empty set = the strategy declares no vocabulary
+    (legacy board), and the caller falls back to settings.LAYERS."""
+    file = settings.COMPLETE_DIR / f"execution-strategy-{slug}.json"
+    try:
+        strategy = json.loads(file.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return set()
+    declared = set()
+    for entry in (strategy.get("layers") or []):
+        if isinstance(entry, str) and entry.strip():
+            declared.add(entry.strip())
+        elif isinstance(entry, dict):
+            for key in ("name", "layer"):
+                if str(entry.get(key, "")).strip():
+                    declared.add(str(entry[key]).strip())
+    return declared
 
 
 def _strategy_text(slug):
@@ -116,7 +185,7 @@ def _strategy_text(slug):
 
 
 def plan_consistency(staged, index):
-    """Cross-unit emit checks (FINAL-EVALUATION-seed002 §6 items 1a/1b/1c).
+    """Cross-unit emit checks (live seed-002 run, 2026-11: the three consistency roots).
 
     Returns [error line]s; every rule is grounded in task records only - file
     artifacts, config duties, and the pinned request-parameter shape versus the
@@ -531,13 +600,20 @@ def plan_consistency(staged, index):
         #     dependency + boot wiring, correlation survived only as hand-passed
         #     arguments, and every gate stayed green because prose and code never get
         #     compared).
-        if stext:
-            duty_texts = [str(u.get("intent", "")) for u in live if u.get("stage") == 2]
+        duty_texts = [str(u.get("intent", "")) for u in live if u.get("stage") == 2]
+        # A batch with no stage-2 unit anywhere carries no prose to compare the promise
+        # against. The strategy architect mints the scaffold task BEFORE the planner
+        # writes the units that install the mechanism, so judging the promise there is a
+        # wall, not a gate: it refuses the only record the phase is allowed to emit, and
+        # the watcher retries until its budget dies (2026-12-03 bench_live: three strategy
+        # attempts refused on 'Reactor Context and' with no stage-2 unit existing anywhere
+        # on the board). The plan is still graded the moment any stage-2 unit joins - from
+        # the batch or from the board - so the law loses nothing at the terminal state.
+        if stext and duty_texts:
             for seg in re.split(r"[.;\n]", stext):
                 if not MECHANISM_PROMISE_RE.search(seg):
                     continue
-                tok = VIA_TOKEN_RE.search(seg)
-                token = tok.group(1).strip() if tok else ""
+                token = via_token(seg)
                 if not token or _mechanism_claimed(token, duty_texts):
                     continue
                 errors.append(

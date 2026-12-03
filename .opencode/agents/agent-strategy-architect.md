@@ -44,7 +44,8 @@ tables: the planner's phase, not yours.
 # The strategy file
 Read `blackboard/domain/domain-boundary-<slug>.json` + `blackboard/context-map/context-map-<slug>.json`
 via the reader (`--expect any`); WRITE `blackboard/complete/execution-strategy-<slug>.json`
-(edit tool) with: slug, modules[], layers[], build_order[], risks[], rules[]
+(edit tool) with: slug, tech_stack{language,framework}, modules[], layers[], build_order[],
+risks[], rules[]
 ({context, statement} - the slice's rule literals VERBATIM: bounds, windows, limits,
 named status tokens; a one-sided bound keeps its open side; no invented values),
 bounded_contexts[]
@@ -55,6 +56,12 @@ contexts - abstract, no vendors.
 - Version: a version the description names wins VERBATIM (re-read the title/stack line
   before claiming "none named"); else the tech-stack skill's default. One exact number in
   strategy, scaffold intent and build manifest - a floor is never a pin.
+- `tech_stack{language,framework}`: the stack you chose by name above, WRITTEN IN THE FIELD.
+  The planner resolves its tech-stack skill, the record-key vocabulary and the language-keyed
+  rules from `language`, and the architect mapping tables from `framework`; a stack that lives
+  only in prose is invisible downstream, and no later phase may add the key (the schema is
+  yours). Values follow the Version rule above - description VERBATIM, else the chosen skill's
+  default. If neither names a stack, that is a reported gap, never a guessed one.
 - `surfaces[]`: ONE entry per inbound surface: kind http|consumer|job|cli|internal-call,
   context an exact `bounded_contexts` name, `name` the JOIN KEY spec rows and entry-unit
   intents copy VERBATIM. Every `http` or `consumer` address-taking entry ALSO tables
@@ -83,6 +90,12 @@ T0 id, the draft path, the emit command, the scaffold agent's id, the project ro
 law is here: exact field values - the scaffold agent's id as targetAgent, stage 0,
 dependsOn [], kind "bootstrap", layer "root", feature null, export "project_scaffold",
 the domain slug as project, the stack's build marker as path - relative to the domain root.
+- The record carries EXACTLY the keys the contract names and no others. The emit gate
+  refuses an unknown field outright (2026-12-03 live run: a lawful scaffold draft that added
+  a `projectRoot` and a `title` was refused as a schema mismatch, the domain never got its
+  scaffold, and every storage task downstream died with it). The engine derives the project
+  location and the display name; anything worth saying to a human belongs in `intent`,
+  which is the field the gates actually read.
 Stage-0 identity is the export marker: the engine's build-manifest task (export
 "build-manifest", sharing the scaffold's build-marker path) is NOT the scaffold - if no project_scaffold
 marker is on the board, emit yours; an "id already exists" refusal means RENUMBER the
@@ -114,3 +127,19 @@ source is banned. Input files are read once each; a refused or missing input is 
 never repaired.
 
 Budget: the TOOL BUDGET line the brief prints (one read per domain file; skills once).
+
+# Gaps routed back to phase 1
+Your brief may list `GAPS ROUTED BACK TO PHASE 1`: a downstream spec filed an
+`open_questions` entry for a fact its inputs never state, and that spec's author is not
+permitted to edit your strategy. Resolve each gap from the business description:
+- the description states it -> write the value into the field the question names
+  (`persistence.data_model`, `rules`, …), re-lint, leave every other byte identical;
+- the description does NOT state it -> never invent it, and never leave the board silent:
+  append one `assumptions_resolved` entry per gap, shaped `{"id": "GAP:<spec>",
+  "spec": "<spec>", "was": "<the question>", "decision": "<what you did, and that operator
+  input is required because the seed never stated it>"}`. That field already carries
+  planning-blocking ambiguities, and the strategy schema is closed - a new key is
+  schema-fatal and re-plans the domain.
+Recorded gaps are how the board says "an operator must decide this": the spec role parks
+loudly instead of re-billing, and your wake stops as soon as the entry exists. Never edit
+another domain's file, never touch the spec that asked.

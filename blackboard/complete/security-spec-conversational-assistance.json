@@ -1,0 +1,707 @@
+{
+  "schema_version": "1.0",
+  "report_type": "security-spec",
+  "slug": "conversational-assistance",
+  "metadata": {
+    "generated_at": "2026-12-03T16:33:05-03:00",
+    "agent": "agent-security-architect",
+    "inputs": [
+      "execution-strategy-conversational-assistance.json",
+      "domain-boundary-conversational-assistance.json",
+      "context-map-conversational-assistance.json"
+    ],
+    "confidence": "medium"
+  },
+  "assumptions": [
+    {
+      "id": "AS-01",
+      "text": "Principal is resolved at the inbound edge; token format stays outside the domain.",
+      "source": "User",
+      "excludes": "Identity inferred from any client-supplied field or request body."
+    },
+    {
+      "id": "AS-02",
+      "text": "No role or scope grants access; the ownership predicate alone decides each instance.",
+      "source": "baseline rule",
+      "excludes": "Role-based widening of session access."
+    },
+    {
+      "id": "AS-03",
+      "text": "Retry identity is the client Idempotency-Key header; message content is never identity.",
+      "source": "chat-turn-stream",
+      "excludes": "Content-hash deduplication and silent merging of deliberate repeats."
+    },
+    {
+      "id": "AS-04",
+      "text": "A turn starts only after ownership admission succeeds.",
+      "source": "chat-turn-stream",
+      "excludes": "Turn execution on an unverified or cached session verdict."
+    },
+    {
+      "id": "AS-05",
+      "text": "Context window read is synchronous and keyed by an already admitted session.",
+      "source": "conversation-window-query",
+      "excludes": "Window reads by a session identifier that was not admitted."
+    },
+    {
+      "id": "AS-06",
+      "text": "Memory accepts message and completion events only from the owning context.",
+      "source": "chat-message-appended-consumer",
+      "excludes": "Consumption of events from any other publisher."
+    },
+    {
+      "id": "AS-07",
+      "text": "Clean-stop notice is stored as an assistant reply, not as a separate record.",
+      "source": "Agent Turn Orchestration",
+      "excludes": "A limit record outside the append-only history."
+    },
+    {
+      "id": "AS-08",
+      "text": "Token usage is tracked without quota; no enforcement point exists for usage.",
+      "source": "Chat Session Management",
+      "excludes": "Quota-based denial of turns."
+    }
+  ],
+  "trust_boundaries": [
+    {
+      "id": "TB-01",
+      "name": "client request into session surfaces",
+      "from": "User",
+      "to": "Chat Session Management",
+      "untrusted_inputs": ["sessionId", "Idempotency-Key", "cursor", "message body"],
+      "controls": ["AZ-01", "AZ-02", "AZ-03", "AZ-04", "SI-09"]
+    },
+    {
+      "id": "TB-02",
+      "name": "turn to session ownership admission",
+      "from": "Agent Turn Orchestration",
+      "to": "Chat Session Management",
+      "untrusted_inputs": ["sessionId"],
+      "controls": ["AZ-04", "SI-01", "SI-05"]
+    },
+    {
+      "id": "TB-03",
+      "name": "appended message to memory",
+      "from": "Chat Session Management",
+      "to": "Conversation Memory",
+      "untrusted_inputs": ["ChatMessageAppended payload"],
+      "controls": ["AZ-06", "SI-09"]
+    },
+    {
+      "id": "TB-04",
+      "name": "turn to model provider",
+      "from": "Agent Turn Orchestration",
+      "to": "LLM provider",
+      "untrusted_inputs": ["completion stream", "provider error"],
+      "controls": ["SI-06", "SI-09"]
+    },
+    {
+      "id": "TB-05",
+      "name": "turn to backend tools",
+      "from": "Agent Turn Orchestration",
+      "to": "Backend tools",
+      "untrusted_inputs": ["tool result"],
+      "controls": ["SI-04", "SI-09"]
+    },
+    {
+      "id": "TB-06",
+      "name": "memory to summarizer",
+      "from": "Conversation Memory",
+      "to": "LLM provider (summarization)",
+      "untrusted_inputs": ["summary text"],
+      "controls": ["SI-09"]
+    },
+    {
+      "id": "TB-07",
+      "name": "context to history store",
+      "from": "Chat Session Management",
+      "to": "store",
+      "untrusted_inputs": ["message text"],
+      "controls": ["SI-02", "SI-03", "SI-10"]
+    },
+    {
+      "id": "TB-08",
+      "name": "logs, metrics and audit export sink",
+      "from": "Chat Session Management",
+      "to": "store",
+      "untrusted_inputs": ["message text", "owner identifiers"],
+      "controls": ["SI-07", "SI-08"]
+    },
+    {
+      "id": "TB-09",
+      "name": "error response to client",
+      "from": "Agent Turn Orchestration",
+      "to": "User",
+      "untrusted_inputs": ["error detail"],
+      "controls": ["SI-06"]
+    }
+  ],
+  "principals": [
+    {
+      "id": "P-01",
+      "name": "User",
+      "kind": "human",
+      "source": "User",
+      "authentication": "required",
+      "credential_capability": "bearer-jwt-proof",
+      "identity_claims": ["tenant_id", "owner_id"]
+    },
+    {
+      "id": "P-02",
+      "name": "AI agent",
+      "kind": "service",
+      "source": "AI agent",
+      "authentication": "not-applicable",
+      "credential_capability": "service-credential-proof",
+      "identity_claims": ["owner_id", "tenant_id"]
+    },
+    {
+      "id": "P-03",
+      "name": "System",
+      "kind": "job",
+      "source": "System",
+      "authentication": "not-applicable",
+      "credential_capability": "service-credential-proof",
+      "identity_claims": ["source_context"]
+    },
+    {
+      "id": "P-04",
+      "name": "LLM provider",
+      "kind": "service",
+      "source": "LLM provider",
+      "authentication": "not-applicable",
+      "credential_capability": "service-credential-proof",
+      "identity_claims": ["source_context"]
+    },
+    {
+      "id": "P-05",
+      "name": "Backend tools",
+      "kind": "service",
+      "source": "Backend tools",
+      "authentication": "not-applicable",
+      "credential_capability": "service-credential-proof",
+      "identity_claims": ["source_context"]
+    },
+    {
+      "id": "P-06",
+      "name": "LLM provider (summarization)",
+      "kind": "service",
+      "source": "LLM provider (summarization)",
+      "authentication": "not-applicable",
+      "credential_capability": "service-credential-proof",
+      "identity_claims": ["source_context"]
+    }
+  ],
+  "data_classification": [
+    {
+      "id": "DC-01",
+      "concept": "chat_session",
+      "class": "confidential",
+      "pii": true,
+      "secret": false,
+      "fields": ["session_id", "tenant_id", "owner_user_id", "created_at", "version"],
+      "at_rest": "envelope-encryption",
+      "in_transit": "tls",
+      "masking": "partial",
+      "retention": "unbounded; no policy stated",
+      "deletion": "none stated",
+      "log_visibility": "masked",
+      "error_visibility": "forbidden",
+      "export_visibility": "masked",
+      "reason": "owner and tenant identifiers of a person"
+    },
+    {
+      "id": "DC-02",
+      "concept": "chat_message",
+      "class": "confidential",
+      "pii": true,
+      "secret": false,
+      "fields": ["message_id", "role", "text", "token_count", "turn_id", "idempotency_key", "created_at"],
+      "at_rest": "envelope-encryption",
+      "in_transit": "tls",
+      "masking": "redact",
+      "retention": "unbounded; no policy stated",
+      "deletion": "none stated",
+      "log_visibility": "forbidden",
+      "error_visibility": "forbidden",
+      "export_visibility": "masked",
+      "reason": "user conversation content"
+    },
+    {
+      "id": "DC-03",
+      "concept": "conversation_summary",
+      "class": "confidential",
+      "pii": true,
+      "secret": false,
+      "fields": ["summary_text", "summary_token_count", "covers_through_sequence_no"],
+      "at_rest": "envelope-encryption",
+      "in_transit": "tls",
+      "masking": "redact",
+      "retention": "unbounded; no policy stated",
+      "deletion": "none stated",
+      "log_visibility": "forbidden",
+      "error_visibility": "forbidden",
+      "export_visibility": "masked",
+      "reason": "derived from user content"
+    },
+    {
+      "id": "DC-04",
+      "concept": "audit_trail",
+      "class": "confidential",
+      "pii": true,
+      "secret": false,
+      "fields": ["actor", "action", "outcome", "timestamp", "correlationId"],
+      "at_rest": "envelope-encryption",
+      "in_transit": "tls",
+      "masking": "partial",
+      "retention": "unbounded; no policy stated",
+      "deletion": "none stated",
+      "log_visibility": "masked",
+      "error_visibility": "forbidden",
+      "export_visibility": "masked",
+      "reason": "records actions by identified persons"
+    }
+  ],
+  "authorization_matrix": [
+    {
+      "id": "AZ-01",
+      "surface": "chat-session-create",
+      "operation": "POST",
+      "principal_ids": ["P-01"],
+      "roles": [],
+      "scopes": [],
+      "ownership_rule": "owner-and-tenant",
+      "client_supplied_ids": [],
+      "decision_point": {"layer": "application", "component": "Chat Session Management"},
+      "default": "deny",
+      "effect_on_deny": "unauthenticated",
+      "fields_read": [],
+      "fields_written": ["DC-01"],
+      "audit_event": "none",
+      "test_duty": "permitted: create own session; denied: unauthenticated request; cross-owner: body-supplied owner ignored"
+    },
+    {
+      "id": "AZ-02",
+      "surface": "chat-session-list",
+      "operation": "GET",
+      "principal_ids": ["P-01"],
+      "roles": [],
+      "scopes": [],
+      "ownership_rule": "owner-and-tenant",
+      "client_supplied_ids": ["cursor"],
+      "decision_point": {"layer": "application", "component": "Chat Session Management"},
+      "default": "deny",
+      "effect_on_deny": "unauthenticated",
+      "fields_read": ["DC-01"],
+      "fields_written": [],
+      "audit_event": "none",
+      "test_duty": "permitted: list own sessions; denied: unauthenticated request; cross-owner: foreign sessions absent from page"
+    },
+    {
+      "id": "AZ-03",
+      "surface": "chat-session-history",
+      "operation": "GET",
+      "principal_ids": ["P-01"],
+      "roles": [],
+      "scopes": [],
+      "ownership_rule": "owner-and-tenant",
+      "client_supplied_ids": ["sessionId", "cursor"],
+      "decision_point": {"layer": "application", "component": "Chat Session Management"},
+      "default": "deny",
+      "effect_on_deny": "forbidden-not-found",
+      "fields_read": ["DC-01", "DC-02"],
+      "fields_written": [],
+      "audit_event": "authorization-denied",
+      "test_duty": "permitted: reload own session history; denied: unauthenticated request; cross-owner: foreign session refused and audited"
+    },
+    {
+      "id": "AZ-04",
+      "surface": "chat-turn-stream",
+      "operation": "POST",
+      "principal_ids": ["P-01"],
+      "roles": [],
+      "scopes": [],
+      "ownership_rule": "owner-and-tenant",
+      "client_supplied_ids": ["sessionId", "Idempotency-Key"],
+      "decision_point": {"layer": "application", "component": "Agent Turn Orchestration"},
+      "default": "deny",
+      "effect_on_deny": "forbidden-not-found",
+      "fields_read": ["DC-01", "DC-02"],
+      "fields_written": ["DC-02"],
+      "audit_event": "authorization-denied",
+      "test_duty": "permitted: append and stream own turn; denied: unauthenticated request; cross-owner: foreign session refused and no row written"
+    },
+    {
+      "id": "AZ-05",
+      "surface": "conversation-window-query",
+      "operation": "internal-call",
+      "principal_ids": ["P-02"],
+      "roles": [],
+      "scopes": [],
+      "ownership_rule": "owner-and-tenant",
+      "client_supplied_ids": [],
+      "decision_point": {"layer": "application", "component": "Conversation Memory"},
+      "default": "deny",
+      "effect_on_deny": "no-op",
+      "fields_read": ["DC-02", "DC-03"],
+      "fields_written": [],
+      "audit_event": "none",
+      "test_duty": "permitted: window for admitted session; denied: window for non-admitted session; cross-owner: other owner's window never returned"
+    },
+    {
+      "id": "AZ-06",
+      "surface": "chat-message-appended-consumer",
+      "operation": "consume",
+      "principal_ids": ["P-03"],
+      "roles": [],
+      "scopes": [],
+      "ownership_rule": "none",
+      "client_supplied_ids": [],
+      "decision_point": {"layer": "application", "component": "Conversation Memory"},
+      "default": "deny",
+      "effect_on_deny": "reject-drop",
+      "fields_read": ["DC-02"],
+      "fields_written": ["DC-03"],
+      "audit_event": "none",
+      "test_duty": "permitted: owning-context event consumed; denied: event from other publisher dropped; cross-owner: foreign session event not folded into summary"
+    }
+  ],
+  "invariants": [
+    {
+      "id": "SI-01",
+      "rule": "Never read or write a session unless its owner matches the authenticated principal.",
+      "capability": "owner-scoped-query",
+      "enforcement_layer": "application",
+      "owner_context": "Chat Session Management",
+      "failure_mode": "closed"
+    },
+    {
+      "id": "SI-02",
+      "rule": "Every session lookup carries the tenant clause; cross-tenant access is always denied.",
+      "capability": "tenant-scoped-query",
+      "enforcement_layer": "store",
+      "owner_context": "Chat Session Management",
+      "failure_mode": "closed"
+    },
+    {
+      "id": "SI-03",
+      "rule": "Never update or delete a history row; one row per session idempotency key.",
+      "capability": "append-only-history",
+      "enforcement_layer": "store",
+      "owner_context": "Chat Session Management",
+      "failure_mode": "closed"
+    },
+    {
+      "id": "SI-04",
+      "rule": "Never invoke a tool that the tool port has not declared.",
+      "capability": "deny-by-default",
+      "enforcement_layer": "application",
+      "owner_context": "Agent Turn Orchestration",
+      "failure_mode": "closed"
+    },
+    {
+      "id": "SI-05",
+      "rule": "Always deny the turn when the ownership admission source is unavailable.",
+      "capability": "deny-by-default",
+      "enforcement_layer": "application",
+      "owner_context": "Chat Session Management",
+      "failure_mode": "closed"
+    },
+    {
+      "id": "SI-06",
+      "rule": "Error responses expose only reason code, human-safe message and correlation key.",
+      "capability": "error-code-only",
+      "enforcement_layer": "edge",
+      "owner_context": null,
+      "failure_mode": "closed"
+    },
+    {
+      "id": "SI-07",
+      "rule": "Always emit a security audit event for each audit class.",
+      "capability": "audit-event",
+      "enforcement_layer": "pipeline",
+      "owner_context": null,
+      "failure_mode": "closed"
+    },
+    {
+      "id": "SI-08",
+      "rule": "Never use an identifier or user text as a log key or metric tag.",
+      "capability": "metric-tag-bound",
+      "enforcement_layer": "pipeline",
+      "owner_context": null,
+      "failure_mode": "closed"
+    },
+    {
+      "id": "SI-09",
+      "rule": "Always validate path, header, query and body at the receiving boundary.",
+      "capability": "boundary-validation",
+      "enforcement_layer": "edge",
+      "owner_context": null,
+      "failure_mode": "closed"
+    },
+    {
+      "id": "SI-10",
+      "rule": "Session identifiers are opaque and never encode owner, tenant or personal data.",
+      "capability": "opaque-reference",
+      "enforcement_layer": "application",
+      "owner_context": "Chat Session Management",
+      "failure_mode": "closed"
+    }
+  ],
+  "secrets": {
+    "must_not_appear_in": ["source", "logs", "error responses", "test fixtures", "build artifacts"],
+    "inventory": [
+      {
+        "id": "SD-01",
+        "name": "llm-provider-credential",
+        "owner": "Agent Turn Orchestration",
+        "custody": "operator-supplied",
+        "rotation": "operator-defined; not stated"
+      },
+      {
+        "id": "SD-02",
+        "name": "persistence-connection-credential",
+        "owner": "Chat Session Management",
+        "custody": "runtime-injection",
+        "rotation": "operator-defined; not stated"
+      }
+    ],
+    "handling_rules": [
+      "Migration and runtime connection credentials are distinct and never shared.",
+      "Provider credential is never written to logs, errors or artifacts."
+    ]
+  },
+  "error_policy": {
+    "allowed_fields": ["code", "message", "correlation_key"],
+    "never_expose": ["stack traces", "internal identifiers", "queries", "paths", "secrets", "input echo"],
+    "security_audit_events": {
+      "classes": ["authentication-failure", "authorization-denied", "bulk-export", "service-credential-use"],
+      "fields": ["actor", "action", "resource", "outcome", "reason", "timestamp", "correlation_key"]
+    }
+  },
+  "duties": [
+    {
+      "spec_ref": "AZ-02",
+      "obligation": "Predicate on owner identity for every session read and write.",
+      "capability": "owner-scoped-query",
+      "unit_kind": "ownership-predicate",
+      "owner_context": "Chat Session Management",
+      "covers": ["AZ-01", "AZ-03", "AZ-04", "SI-01"]
+    },
+    {
+      "spec_ref": "AZ-05",
+      "obligation": "Window read only for an already admitted session identifier.",
+      "capability": "owner-scoped-query",
+      "unit_kind": "ownership-predicate",
+      "owner_context": "Conversation Memory",
+      "covers": []
+    },
+    {
+      "spec_ref": "AZ-06",
+      "obligation": "Consume only owning-context events; deny all other publishers.",
+      "capability": "deny-by-default",
+      "unit_kind": "policy-port",
+      "owner_context": "Conversation Memory",
+      "covers": []
+    },
+    {
+      "spec_ref": "SI-02",
+      "obligation": "Tenant clause on every session lookup; cross-tenant access denied.",
+      "capability": "tenant-scoped-query",
+      "unit_kind": "ownership-predicate",
+      "owner_context": "Chat Session Management",
+      "covers": ["AZ-01", "AZ-02", "AZ-03", "AZ-04"]
+    },
+    {
+      "spec_ref": "SI-03",
+      "obligation": "Insert-only history with unique session idempotency key.",
+      "capability": "append-only-history",
+      "unit_kind": "policy-adapter",
+      "owner_context": "Chat Session Management",
+      "covers": ["DC-02"]
+    },
+    {
+      "spec_ref": "SI-04",
+      "obligation": "Deny tool invocation not declared to the tool port.",
+      "capability": "deny-by-default",
+      "unit_kind": "policy-port",
+      "owner_context": "Agent Turn Orchestration",
+      "covers": ["AZ-04"]
+    },
+    {
+      "spec_ref": "SI-05",
+      "obligation": "Admission source unavailable denies; never assumed owned.",
+      "capability": "deny-by-default",
+      "unit_kind": "policy-port",
+      "owner_context": "Chat Session Management",
+      "covers": ["AZ-01", "AZ-02", "AZ-03", "AZ-04"]
+    },
+    {
+      "spec_ref": "SI-06",
+      "obligation": "Error responses expose code, message and correlation key only.",
+      "capability": "error-code-only",
+      "unit_kind": "redaction",
+      "covers": ["TB-09"]
+    },
+    {
+      "spec_ref": "SI-07",
+      "obligation": "Emit security audit event for each declared audit class.",
+      "capability": "audit-event",
+      "unit_kind": "audit-event",
+      "covers": ["AZ-03", "AZ-04"]
+    },
+    {
+      "spec_ref": "SI-08",
+      "obligation": "Log keys and metric tags drawn from bounded sets only.",
+      "capability": "metric-tag-bound",
+      "unit_kind": "redaction",
+      "covers": ["DC-04"]
+    },
+    {
+      "spec_ref": "SI-09",
+      "obligation": "Validate path, header, query and body before any context access.",
+      "capability": "boundary-validation",
+      "unit_kind": "validator",
+      "covers": ["AZ-01", "AZ-02", "AZ-03", "AZ-04", "TB-01"]
+    },
+    {
+      "spec_ref": "SI-10",
+      "obligation": "Session identifiers opaque; never encode owner or personal data.",
+      "capability": "opaque-reference",
+      "unit_kind": "validator",
+      "owner_context": "Chat Session Management",
+      "covers": ["DC-01"]
+    },
+    {
+      "spec_ref": "DC-02",
+      "obligation": "Redact message text and owner identifiers from logs and exports.",
+      "capability": "log-redaction",
+      "unit_kind": "redaction",
+      "owner_context": "Chat Session Management",
+      "covers": ["DC-01", "DC-04"]
+    },
+    {
+      "spec_ref": "DC-03",
+      "obligation": "Redact summary text from logs, errors and exports.",
+      "capability": "log-redaction",
+      "unit_kind": "redaction",
+      "owner_context": "Conversation Memory",
+      "covers": []
+    },
+    {
+      "spec_ref": "DC-02",
+      "obligation": "Encrypt session and history data at rest with envelope keys.",
+      "capability": "envelope-encryption",
+      "unit_kind": "key-custody",
+      "owner_context": "Chat Session Management",
+      "covers": ["DC-01", "DC-04"]
+    },
+    {
+      "spec_ref": "DC-03",
+      "obligation": "Encrypt summary data at rest with envelope keys.",
+      "capability": "envelope-encryption",
+      "unit_kind": "key-custody",
+      "owner_context": "Conversation Memory",
+      "covers": []
+    },
+    {
+      "spec_ref": "SD-02",
+      "obligation": "Separate migration and runtime credentials; never shared.",
+      "capability": "key-separation",
+      "unit_kind": "key-custody",
+      "owner_context": "Chat Session Management",
+      "covers": []
+    },
+    {
+      "spec_ref": "SD-01",
+      "obligation": "Provider credential rotated by operator; never logged.",
+      "capability": "credential-rotation",
+      "unit_kind": "key-custody",
+      "owner_context": "Agent Turn Orchestration",
+      "covers": []
+    },
+    {
+      "spec_ref": "P-01",
+      "obligation": "Authenticate caller; reject unauthenticated before admission.",
+      "capability": "bearer-jwt-proof",
+      "unit_kind": "credential-handling",
+      "owner_context": "Chat Session Management",
+      "covers": []
+    },
+    {
+      "spec_ref": "P-04",
+      "obligation": "Model and tool service credentials scoped; never client-visible.",
+      "capability": "service-credential-proof",
+      "unit_kind": "credential-handling",
+      "owner_context": "Agent Turn Orchestration",
+      "covers": ["P-02", "P-05"]
+    },
+    {
+      "spec_ref": "P-06",
+      "obligation": "Summarizer credential scoped to summarization calls only.",
+      "capability": "service-credential-proof",
+      "unit_kind": "credential-handling",
+      "owner_context": "Conversation Memory",
+      "covers": ["P-03"]
+    }
+  ],
+  "risks": [
+    {
+      "id": "R-01",
+      "risk": "Identity mechanism and token lifetime are unspecified by the strategy.",
+      "likelihood": "medium",
+      "impact": "high",
+      "mitigation": "accepted: identity deferred to inbound edge; credential duty on P-01",
+      "residual": "Token format, lifetime and revocation remain unknown until operator input."
+    },
+    {
+      "id": "R-02",
+      "risk": "Strategy mandates 403 on foreign sessions, which reveals session existence.",
+      "likelihood": "high",
+      "impact": "medium",
+      "mitigation": "accepted: strategy mandates the 403 response; AZ-03 and AZ-04 deny effect",
+      "residual": "Session identifiers can be probed for existence by non-owners."
+    },
+    {
+      "id": "R-03",
+      "risk": "Retention and deletion of user content are unstated; PII persists indefinitely.",
+      "likelihood": "high",
+      "impact": "high",
+      "mitigation": "accepted: retention recorded on DC-01, DC-02, DC-03 as unbounded",
+      "residual": "User text and owner identifiers persist with no deletion path until policy is set."
+    },
+    {
+      "id": "R-04",
+      "risk": "Message text leaks into logs, errors or exports.",
+      "likelihood": "medium",
+      "impact": "high",
+      "mitigation": "DC-02 log and error visibility forbidden; log-redaction duty on DC-02",
+      "residual": "Text remains readable to the owning user and to store operators."
+    },
+    {
+      "id": "R-05",
+      "risk": "Backend tools may act beyond the owning user's authority.",
+      "likelihood": "medium",
+      "impact": "high",
+      "mitigation": "SI-04 deny-by-default tool invocation; AZ-04 ownership predicate",
+      "residual": "Per-tool permission scope is not stated by the strategy; accepted until operator input."
+    },
+    {
+      "id": "R-06",
+      "risk": "Pinned framework line is past community support by the strategy date.",
+      "likelihood": "medium",
+      "impact": "medium",
+      "mitigation": "accepted: operator may re-pin within the same line; no spec control",
+      "residual": "Unpatched known flaws in the pinned line remain exposed."
+    },
+    {
+      "id": "R-07",
+      "risk": "Client may omit the retry key, so duplicate messages are stored.",
+      "likelihood": "medium",
+      "impact": "medium",
+      "mitigation": "AS-03 retry identity; SI-03 unique idempotency key per session",
+      "residual": "Requests without the key are not deduplicated."
+    }
+  ],
+  "open_questions": []
+}

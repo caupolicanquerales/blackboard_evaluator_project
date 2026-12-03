@@ -1,6 +1,6 @@
 ---
 name: ai-strategy
-description: Use when a description-verified ai_directive requires AI capability inside the generated backend - plan model roles, closed-vocabulary capability tokens, deterministic evaluation and guardrail duties, and the offline model-port invariant. Stack-agnostic: no framework, SDK, vendor or model product names. No tasks, no files.
+description: "Use when a description-verified ai_directive requires AI capability inside the generated backend - plan model roles, closed-vocabulary capability tokens, deterministic evaluation and guardrail duties, and the offline model-port invariant. Stack-agnostic: no framework, SDK, vendor or model product names. No tasks, no files."
 ---
 # The trigger is the user's sentence, not your judgment
 This phase runs ONLY when the domain's slice carries `ai_directive{required:true, quote}`

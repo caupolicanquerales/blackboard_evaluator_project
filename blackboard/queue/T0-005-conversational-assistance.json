@@ -1,0 +1,15 @@
+{
+  "id": "T0-005",
+  "targetAgent": "agent-container",
+  "stage": 0,
+  "dependsOn": [
+    "T0-001"
+  ],
+  "path": "src/main/resources/db/migration/V4__create_audit_trail.sql",
+  "kind": "bootstrap",
+  "layer": "root",
+  "feature": null,
+  "export": "V4__create_audit_trail.sql",
+  "intent": "Store: PostgreSQL (version unpinned by strategy; gen_random_uuid needs 13+). Migration V4 create_audit_trail (packaged classpath db/migration), after V3, expand-only Flyway migration. Context: cross-context audit sink. Creates append-only audit_trail with audit_id UUID primary key defaulting to gen_random_uuid(), actor_user_id, action CHECK over the six strategy action tokens, outcome CHECK over the six outcome tokens, recorded_at timestamptz, correlation_id. No update or delete path is declared.",
+  "project": "conversational-assistance"
+}

@@ -13,6 +13,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _lib  # noqa: E402
 import settings  # noqa: E402
+import ddd  # noqa: E402  (the law tree is on sys.path from _lib's import)
+import prompts  # noqa: E402  (the state of the artifact this session owns)
 
 
 
@@ -27,11 +29,14 @@ def build_brief(slug):
     r = settings.COMPLETE_DIR.relative_to(settings.ROOT)
     d = settings.DOMAIN_DIR.relative_to(settings.ROOT)
     m = settings.CONTEXT_MAP_DIR.relative_to(settings.ROOT)
-    return ("DOMAIN: {s}\n"
+    head = ("DOMAIN: {s}\n"
             "STRATEGY: {r}/execution-strategy-{s}.json\n"
             "SLICE: {d}/domain-boundary-{s}.json\n"
             "MAP: {m}/context-map-{s}.json\n"
             "WRITE: {r}/security-spec-{s}.json\n").format(s=slug, r=r, d=d, m=m)
+    return (head + prompts.spec_state_lines(slug, "security")
+            + "SKILL TIERS (engine-resolved - read these paths, never glob or list "
+              "a skills folder):\n" + prompts.skill_tier_map() + "\n")
 
 
 class Security(_lib.Agent):
@@ -45,13 +50,10 @@ class Security(_lib.Agent):
                                  # (SWARM_BACKEND=opencode or --backend switches
                                  # the tree; the file is preflighted before billing)
     def _slugs(self):
-        import settings
         return sorted(f.stem.removeprefix("domain-boundary-")
                       for f in Path(settings.DOMAIN_DIR).glob("domain-boundary-*.json"))
 
     def _needs(self):
-        _lib._law_paths()
-        import ddd
         need = []
         for slug in self._slugs():
             if not ddd.strategy_path(slug).is_file() \
@@ -61,35 +63,34 @@ class Security(_lib.Agent):
                 # existence test is explicit - the old pipeline got this for free
                 # because its slug list was derived from strategy files on disk).
                 continue
-            if ddd.security_waived(slug):
-                continue        # waived by the description's own sentence
-            reason = ddd.validate_security_spec(slug)
-            if reason is None and ddd.security_open_questions(slug):
-                reason = "open questions unanswered"
-            if reason is not None:
+            if self.gate(slug) is not None:
                 need.append(slug)
         return need
 
     def wake(self):
-        import settings
-        _lib._law_paths()
         return self._needs()
 
     def facts(self, key):
-        _lib._law_paths()
-        import ddd
-        paths = [ddd.strategy_path(key)]
-        return {str(p): _lib.sha256(p) for p in paths}
+        # the obligation reads all three inputs: the waiver quote lives IN the
+        # slice and the spec joins the strategy against the map, so a fix that
+        # touches only the slice or the map must move the park's facts too
+        return _lib.facts_of((ddd.strategy_path(key), ddd.domain_path(key),
+                              ddd.context_map_path(key)))
 
     def brief(self, key):
         return build_brief(key)
 
     def gate(self, key):
-        _lib._law_paths()
-        import ddd
         if ddd.security_waived(key):
-            return None
-        return ddd.validate_security_spec(key)
+            return None       # waived by the description's own sentence
+        # the open-question stop is PART of the law, not only of the wake: a
+        # schema-valid spec that still asks questions is unfinished work - if the
+        # gate passed it, the run would reset its attempts and the wake would fire
+        # again on the next tick forever, bypassing the park ceiling
+        reason = ddd.validate_security_spec(key)
+        if reason is None and ddd.security_open_questions(key):
+            reason = "open questions unanswered"
+        return reason
 
 
 if __name__ == "__main__":

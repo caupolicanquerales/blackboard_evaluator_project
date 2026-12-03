@@ -10,7 +10,7 @@ import settings
 import ddd
 import tasks
 import telemetry
-from plan_drafts import DRAFT_DIR, draft_path
+from plan_drafts import draft_dir, draft_path
 
 
 SCAFFOLD_EXPORT = settings.SCAFFOLD_EXPORT
@@ -132,7 +132,7 @@ def recover_lost_scaffold(slug):
             if (isinstance(task, dict) and str(task.get("project", "")) == slug
                     and str(task.get("export", "")).strip() == SCAFFOLD_EXPORT):
                 return None  # board intact
-    draft = DRAFT_DIR / f"T0-{slug}.json"
+    draft = draft_dir() / f"T0-{slug}.json"
     if not draft.is_file():
         return None
     try:
@@ -320,13 +320,13 @@ def replan_domain(slug):
             shutil.move(str(file), str(archive / file.name))
             moved["tasks"].append(str(record.get("id", file.stem)))
     moved["tasks"] = sorted(set(moved["tasks"]))
-    # /tmp planning state of the archived plan is stale by definition: drafts, the digest,
+    # the scratch planning state of an archived plan is stale by definition: drafts, the digest,
     # every per-context slice and every symbol table join the archive decision (the loop
     # rebuilds them; leaving the old bytes would let a next launch's claim step number
     # itself against a plan that no longer exists).
-    for stale in (DRAFT_DIR.glob(f"{slug}-*.json"),
-                  Path("/tmp").glob(f"phase2-digest-{slug}.json"),
-                  Path("/tmp").glob(f"phase2-slice-{slug}-*.json")):
+    for stale in (draft_dir().glob(f"{slug}-*.json"),
+                  ddd.tmp_base().glob(f"{ddd.PHASE2_DIGEST_PREFIX}{slug}.json"),
+                  ddd.tmp_base().glob(f"{ddd.PHASE2_SLICE_PREFIX}{slug}-*.json")):
         for file in stale:
             file.unlink(missing_ok=True)
     return moved
@@ -336,7 +336,7 @@ def draft_world(slug, exclude=None):
     """Ids of everything a session may lawfully pin: queue + complete + the drafted
     context files already claimed for this domain (excluding one path when told)."""
     world = load_index()
-    for path in sorted(DRAFT_DIR.glob(f"{slug}-*.json")):
+    for path in sorted(draft_dir().glob(f"{slug}-*.json")):
         if path == exclude or path.name.startswith(f"T0-{slug}") \
                 or path.name.endswith((".gaps.json", DB_TASKS_SUFFIX)):
             continue

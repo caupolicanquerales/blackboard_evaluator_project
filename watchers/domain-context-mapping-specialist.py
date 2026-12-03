@@ -11,6 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _lib  # noqa: E402
 import settings  # noqa: E402
+import ddd  # noqa: E402  (the law tree is on sys.path from _lib's import)
 
 
 
@@ -39,13 +40,9 @@ class Mapping(_lib.Agent):
                                  # (SWARM_BACKEND=opencode or --backend switches
                                  # the tree; the file is preflighted before billing)
     def _slices(self):
-        import settings
         return sorted(Path(settings.DOMAIN_DIR).glob("domain-boundary-*.json"))
 
     def wake(self):
-        import settings
-        _lib._law_paths()
-        import ddd
         if not self._slices():
             return []
         return [] if ddd.validate_context_maps() is None else ["maps"]
@@ -57,8 +54,6 @@ class Mapping(_lib.Agent):
         return build_brief()
 
     def gate(self, key):
-        _lib._law_paths()
-        import ddd
         return ddd.validate_context_maps()
 
 

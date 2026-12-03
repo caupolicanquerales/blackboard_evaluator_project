@@ -1,0 +1,178 @@
+{
+  "schema_version": "1.0",
+  "report_type": "context-map",
+  "metadata": {
+    "generated_at": "2026-12-03T00:00:00Z",
+    "agent": "domain-context-mapping-specialist",
+    "source_report": "blackboard/domain"
+  },
+  "context_map": [
+    {
+      "upstream": "Chat Session Management",
+      "downstream": "Agent Turn Orchestration",
+      "relationship": "Partnership",
+      "direction": "Chat Session Management -> Agent Turn Orchestration",
+      "exchanged_information": "CSM supplies authoritative session-ownership verdicts (synchronous admission QUERY) and is the durable history of record: ATO issues a synchronous inbound APPEND COMMAND for the user message and assistant reply inside its turn, and CSM consumes ATO's asynchronous ToolCallExecuted event carrying token counts. ATO initiates every call; CSM owns the source of truth. Co-evolving: ATO cannot run a turn without CSM admission, and CSM cannot satisfy 'every user message, tool call and assistant reply is stored with token counts' without records ATO produces.",
+      "boundary_protection": "ATO never owns session identity or the log; it goes through CSM admission + append, and CSM rejects foreign-session writes (403). Bidirectional coupling (CSM <-> ATO) is a NAMED cycle, not hidden: authority flows CSM->ATO while record content flows ATO->CSM."
+    },
+    {
+      "upstream": "Chat Session Management",
+      "downstream": "Conversation Memory",
+      "relationship": "Conformist",
+      "direction": "Chat Session Management -> Conversation Memory",
+      "exchanged_information": "CSM publishes ChatMessageAppended (role, text, token count, session id); CM adopts that message model as the input to its Context Window. CM is the subscriber; CSM is the system of record and does not adapt to CM.",
+      "boundary_protection": "CM needs only message content + token count from the event; CSM session/ownership internals never cross. CM keeps its own window/summary model."
+    },
+    {
+      "upstream": "Agent Turn Orchestration",
+      "downstream": "Conversation Memory",
+      "relationship": "Conformist",
+      "direction": "Agent Turn Orchestration -> Conversation Memory",
+      "exchanged_information": "ATO publishes TurnCompleted (turn outcome, final reply reference, token totals); CM adopts that schema to trigger rolling-summary refresh.",
+      "boundary_protection": "CM consumes the completion fact only; ATO turn-execution internals (5-tool/30s caps, event-loop handling) do not leak into CM."
+    },
+    {
+      "upstream": "Conversation Memory",
+      "downstream": "Agent Turn Orchestration",
+      "relationship": "Conformist",
+      "direction": "Conversation Memory -> Agent Turn Orchestration",
+      "exchanged_information": "ATO reads CM's Context Window (last 12 messages in full + rolling summary, bounded to 16,000 tokens) via a SYNCHRONOUS QUERY at turn start; ATO adopts CM's projection as-is, no reshaping.",
+      "boundary_protection": "CM's summarization algorithm and provider usage stay internal; only the finished window is exposed. READ-AFTER-EVENT: this window is refreshed by async ChatMessageAppended/TurnCompleted, so the synchronous read can lag the previous turn's writes. Committed posture = BOUNDED-LAG TOLERANCE: the invariant 'Last 12 messages are kept in full' guarantees the most recent turns are never stale (only older-message compression may lag), costing at most a slightly larger, still 16k-bounded window, not correctness. This is half of the ATO <-> CM coupling cycle (the other half is the TurnCompleted event above)."
+    },
+    {
+      "upstream": "external",
+      "downstream": "Agent Turn Orchestration",
+      "relationship": "Anticorruption layer",
+      "direction": "external -> Agent Turn Orchestration",
+      "exchanged_information": "LLM provider completions/token stream and Backend tools (Spring AI) results. ATO is the caller/initiator; external supplies the answers, so external is upstream. Spring AI adapter + ATO translate provider-native models into Turn / Tool Call / Token Stream.",
+      "boundary_protection": "Provider error/quota/stream formats never leak into the turn model; on hitting the 5-tool or 30s limit ATO stops cleanly and maps to a user notice, never blocking Netty event-loop threads."
+    },
+    {
+      "upstream": "external",
+      "downstream": "Conversation Memory",
+      "relationship": "Anticorruption layer",
+      "direction": "external -> Conversation Memory",
+      "exchanged_information": "LLM provider (summarization) output. CM is the caller; the provider supplies the summary text, so external is upstream. CM folds it into its own rolling summary.",
+      "boundary_protection": "CM enforces the 16,000-token window over provider output; a failed or oversized summary falls back to last-12-full and drops oldest rather than exceeding the limit."
+    },
+    {
+      "upstream": "external",
+      "downstream": "Chat Session Management",
+      "relationship": "Anticorruption layer",
+      "direction": "external -> Chat Session Management",
+      "exchanged_information": "Authenticated principal (user id + tenant id) from the upstream authentication mechanism; CSM translates it into session ownership for the 403 invariant. CSM is the consumer of identity, so external (auth provider) is upstream.",
+      "boundary_protection": "CSM keeps its own User/Tenant concept; token format is not part of the domain model. NOTE: derived from the stated assumption 'Tenant and user identity are supplied by an upstream authentication mechanism not described' - the mechanism is PLANNING-BLOCKING/under-specified and is not elaborated here."
+    },
+    {
+      "upstream": "Agent Turn Orchestration",
+      "downstream": "external",
+      "relationship": "Open host service / published language",
+      "direction": "Agent Turn Orchestration -> external",
+      "exchanged_information": "ATO publishes its OWN contract to the end-user client: the SSE Token Stream (text chunks) plus tool/turn status updates and clean-stop notices. The client is external DOWNSTREAM here because ATO exposes a published language for it to consume (this is the only edge pointing outward at external).",
+      "boundary_protection": "Stable event/status vocabulary owned by ATO; LLM-provider internals are not part of this published language. ai_directive: 'run that step automatically, let the user know what it's doing, and continue answering.'"
+    }
+  ],
+  "cross_boundary_flows": [
+    {
+      "business_process": "Admit a turn's traffic to the owning session",
+      "contexts_involved": [
+        "Agent Turn Orchestration",
+        "Chat Session Management"
+      ],
+      "consistency_expectation": "Immediate - synchronous QUERY at turn start.",
+      "notes": "Initiator ATO; supplier CSM (owns the verdict). Deciding phrases: ATO reads 'Chat Session Management (ownership admission)'; CSM invariant 'Every chat session belongs to a specific user and tenant; nobody can read or send messages into someone else's conversation (403 Forbidden)'. Failure: non-owner request -> 403, turn aborted."
+    },
+    {
+      "business_process": "Persist turn records into the append-only history",
+      "contexts_involved": [
+        "Agent Turn Orchestration",
+        "Chat Session Management"
+      ],
+      "consistency_expectation": "Mixed - SYNCHRONOUS inbound COMMAND (append user message + assistant reply, transactional/immediate within the turn step) plus ASYNCHRONOUS EVENT ToolCallExecuted (eventual).",
+      "notes": "Initiator ATO; consumer CSM. This wires ToolCallExecuted (a previously unmatched publish) to its deciding consumer: CSM invariant 'History is append-only: every user message, tool call and assistant reply is stored with token counts'. Failure: append-only, so writes are idempotent ONLY IF a dedup key exists - see the retry/dedup planning-blocking flow."
+    },
+    {
+      "business_process": "Publish appended message to memory",
+      "contexts_involved": [
+        "Chat Session Management",
+        "Conversation Memory"
+      ],
+      "consistency_expectation": "Eventual - ASYNCHRONOUS EVENT ChatMessageAppended.",
+      "notes": "Initiator CSM on append; consumer CM (CM 'consumes ChatMessageAppended'). Payload: role, text, token count, session id. Failure posture: retry with message-id idempotency; CM tolerates duplicate deliveries while rebuilding the window."
+    },
+    {
+      "business_process": "Signal turn completion to drive summarization",
+      "contexts_involved": [
+        "Agent Turn Orchestration",
+        "Conversation Memory"
+      ],
+      "consistency_expectation": "Eventual - ASYNCHRONOUS EVENT TurnCompleted.",
+      "notes": "Initiator ATO; consumer CM (CM 'consumes TurnCompleted'). Payload: turn outcome, final reply reference, token totals. Triggers CM rolling-summary refresh; may arrive after CM has already been read by the next turn -> see staleness posture on the Context Window read."
+    },
+    {
+      "business_process": "Load the Context Window for a new turn",
+      "contexts_involved": [
+        "Conversation Memory",
+        "Agent Turn Orchestration"
+      ],
+      "consistency_expectation": "Immediate - SYNCHRONOUS QUERY (request/response).",
+      "notes": "Initiator ATO; supplier CM (owns Context Window). Deciding phrases: ATO reads 'Conversation Memory (Context Window)'; CM invariant 'Last 12 messages are kept in full; older messages are summarized into a running summary so the context never exceeds the model's 16,000-token limit'. READ-AFTER-EVENT staleness posture = BOUNDED-LAG TOLERANCE (recent 12 always full). This read is NOT the event RollingSummaryUpdated; per rule it is an immediate query, never an invented event pair. Failure: if the window is unavailable, ATO runs with raw recent messages or aborts the turn."
+    },
+    {
+      "business_process": "Model call and tool execution during a turn",
+      "contexts_involved": [
+        "Agent Turn Orchestration",
+        "external"
+      ],
+      "consistency_expectation": "Immediate - synchronous COMMAND/QUERY per step; token delivery is incremental streaming; non-blocking.",
+      "notes": "Initiator ATO; external (LLM provider + Backend tools Spring AI) supplies the answer, so external is upstream. Caps: 'A turn performs at most 5 tool calls and runs at most 30 seconds; on hitting either limit it stops cleanly and tells the user'; 'Streaming and waiting on LLM APIs never block Netty event-loop threads'. ai_directive quote: 'When the agent needs to look something up or run an action (via Spring AI tools), it should run that step automatically, let the user know what it's doing, and continue answering.'"
+    },
+    {
+      "business_process": "Summarize older messages via the provider",
+      "contexts_involved": [
+        "Conversation Memory",
+        "external"
+      ],
+      "consistency_expectation": "Eventual - asynchronous external call feeding CM's rolling summary.",
+      "notes": "Initiator CM (after ChatMessageAppended / TurnCompleted); external LLM provider (summarization) is upstream, CM downstream via ACL. Failure posture: if the provider fails or the summary is oversized, CM keeps last-12-full and drops oldest so the window stays under 16,000 tokens."
+    },
+    {
+      "business_process": "Stream the answer and status to the client",
+      "contexts_involved": [
+        "Agent Turn Orchestration",
+        "external"
+      ],
+      "consistency_expectation": "Immediate - ASYNCHRONOUS outbound publication (SSE) as ATO's published language.",
+      "notes": "Initiator ATO; external end-user client is downstream (ATO exposes its own contract). Payload: Token Stream text chunks + tool/turn status + clean-stop notice. Failure posture: on limit, a clean-stop notice is part of the published language. ai_directive: 'let the user know what it's doing'."
+    },
+    {
+      "business_process": "ADJUDICATED OPEN - who consumes TurnLimitReached (planning-blocking)",
+      "contexts_involved": [
+        "Agent Turn Orchestration",
+        "Chat Session Management",
+        "external"
+      ],
+      "consistency_expectation": "Undecided - currently an unmatched ASYNCHRONOUS EVENT publish.",
+      "notes": "No slice sentence names an internal consumer of TurnLimitReached. Candidate wiring (a): Chat Session Management SUBSCRIBES to TurnLimitReached to record the truncated turn / clean-stop notice in the append-only history (commits CSM to a transient signal, gives usage tracking an explicit limit record). Candidate wiring (b): the clean-stop notice is persisted through ATO's existing synchronous APPEND COMMAND and surfaced to the client through the Token Stream, making TurnLimitReached client-only (external) and NOT an internal integration event. Both preserve the 5-tool/30s invariant; the difference is whether history/usage sees the limit as its own record. Planner must choose before the truncated-turn write path is designed."
+    },
+    {
+      "business_process": "ADJUDICATED OPEN - how RollingSummaryUpdated reaches the next turn (planning-blocking)",
+      "contexts_involved": [
+        "Conversation Memory",
+        "Agent Turn Orchestration"
+      ],
+      "consistency_expectation": "Undecided - either an asynchronous push or replaced by the immediate read.",
+      "notes": "RollingSummaryUpdated has no internal subscriber; the Context Window already reaches ATO via the synchronous read (immediate flow above). Candidate wiring (a): ATO (or an orchestrator) SUBSCRIBES to RollingSummaryUpdated and caches the window, invalidating on the event - a push model that adds cache-coherence obligation and removes the lag. Candidate wiring (b): the event is NOT an integration edge; the window is delivered ONLY by ATO's synchronous read and RollingSummaryUpdated is internal/observability - which keeps the bounded-lag posture of the read as authoritative. Assumption 'Summary refresh is assumed asynchronous after a turn; the Context Window read by the next turn may lag' leans (b), but no sentence forbids (a). Planner must fix delivery before caching/ordering logic is written."
+    },
+    {
+      "business_process": "ADJUDICATED OPEN - inbound message delivery and append dedup identity (planning-blocking)",
+      "contexts_involved": [
+        "external",
+        "Agent Turn Orchestration",
+        "Chat Session Management"
+      ],
+      "consistency_expectation": "Undecided - delivery posture for the inbound append is unspecified.",
+      "notes": "From the assumption: 'Retries of an inbound message: delivery posture (at-most-once vs at-least-once) and dedup identity for the append-only history are unstated. Ambiguity: is a client-supplied key used, or is the message content part of identity, and what separates a retry from a deliberately repeated message?' This blocks the idempotency of the append command (every user message stored) - without a dedup key, retries inflate the history and usage tracking. Planner must decide the append identity before the append-only write path is built."
+    }
+  ]
+}

@@ -13,17 +13,21 @@ import ddd
 import tasks
 
 
-DRAFT_DIR = Path("/tmp") / "tasks"
+def draft_dir():
+    """The draft channel. A module CONSTANT used to freeze Path("/tmp")/tasks at
+    import time, so a world that redirected the channel afterwards still wrote (and
+    cleared) the old directory."""
+    return ddd.tmp_base() / "tasks"
 
 
 def draft_path(slug, context):
-    return DRAFT_DIR / f"{slug}-{ddd.context_stem(context)}.json"
+    return draft_dir() / f"{slug}-{ddd.context_stem(context)}.json"
 
 
 def clear_drafts(slug):
     """A stale draft of a previous (aborted) plan must not join this one's batch."""
     removed = []
-    for path in sorted(DRAFT_DIR.glob(f"{slug}-*.json")):
+    for path in sorted(draft_dir().glob(f"{slug}-*.json")):
         if path.name.startswith(f"T0-{slug}") or path.name.endswith(".draft-meta.json"):
             continue
         path.unlink(missing_ok=True)
@@ -127,7 +131,7 @@ def _input_hashes(slug):
 
 
 def draft_meta_path(slug, context):
-    return DRAFT_DIR / f"{slug}-{ddd.context_stem(context)}.draft-meta.json"
+    return draft_dir() / f"{slug}-{ddd.context_stem(context)}.draft-meta.json"
 
 
 def stamp_draft_meta(slug, context, clean=True, state="rejected"):

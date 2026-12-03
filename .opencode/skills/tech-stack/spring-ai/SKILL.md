@@ -1,6 +1,6 @@
 ---
 name: spring-ai
-description: Coder/tester composition tier for AI units (reached by path from java-springboot §AI units and java-junit5 §AI tests): port adapters, offline stub, validation, memory, multi-agent bodies, golden-set tests.
+description: "Coder/tester composition tier for AI units (reached by path from java-springboot §AI units and java-junit5 §AI tests): port adapters, offline stub, validation, memory, multi-agent bodies, golden-set tests."
 ---
 # The one import law
 Coder/tester of any AC-/AM- unit. The adapter is the ONLY class importing

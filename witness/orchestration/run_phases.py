@@ -159,13 +159,13 @@ def specs_and_tasks(args, backend):
                       "sized/planned")
                 for line in gaps[:5]:
                     print(f"[fatal]   {line[:300]}")
-                print(f"[hint ] re-plan with watchers/planner.py (once migrated) so the units "
+                print(f"[hint ] re-plan with watchers/agent-planner-architect.py so the units "
                       "are re-issued against the specs")
                 return 1
         print("[skip] application tasks already queued")
     else:
         print("[plan] application tasks not queued: driving the planner wave "
-              "(TRANSITIONAL - watchers/planner.py + watchers/emitter.py replace this)")
+              "(watchers/agent-planner-architect.py runs this same wave off the board)")
         for slug in slugs:
             ok, reason = _plan_domain_tasks(args, backend, slug)
             if not ok:

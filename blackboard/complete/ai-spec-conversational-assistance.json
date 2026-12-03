@@ -1,0 +1,166 @@
+{
+  "schema_version": "1.0",
+  "report_type": "ai-spec",
+  "slug": "conversational-assistance",
+  "metadata": {
+    "generated_at": "2026-12-03T16:33:04-03:00",
+    "agent": "agent-ai-architect",
+    "inputs": [
+      "blackboard/complete/execution-strategy-conversational-assistance.json",
+      "blackboard/domain/domain-boundary-conversational-assistance.json",
+      "blackboard/context-map/context-map-conversational-assistance.json"
+    ],
+    "confidence": "medium"
+  },
+  "assumptions": [
+    {
+      "id": "AA-01",
+      "text": "The agent runs each requested tool step automatically without a human approval pause, as the directive mandates.",
+      "source": "run that step automatically, let the user know what it's doing, and continue answering"
+    },
+    {
+      "id": "AA-02",
+      "text": "The model role keeps no state of its own; continuity is rebuilt each turn from the Context Window owned by Conversation Memory.",
+      "source": "Conversation Memory (Context Window)"
+    }
+  ],
+  "model_roles": [
+    {
+      "id": "AR-01",
+      "role": "generation",
+      "statefulness": "durable",
+      "memory_technique": "rolling-summary",
+      "data_classes": ["chat_session", "chat_message", "conversation_summary"]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "AC-01",
+      "surface_or_flow": "Model call and tool execution during a turn",
+      "requirement": "Every tool the model requests during a turn passes the same ownership admission as the human path and runs only from the enumerated tool operations, otherwise it is refused.",
+      "capability": "tool-call-guard",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "stub-call-count",
+        "assertion": "A tool request outside the enumerated operations or from a non-admitted session produces zero calls on the stub tool port and a refusal outcome."
+      }
+    },
+    {
+      "id": "AC-02",
+      "surface_or_flow": "chat-turn-stream",
+      "requirement": "A turn executes at most 5 automatic tool calls and stops within a 30-second budget, ending with a named tool_limit or timeout outcome and a clean-stop notice.",
+      "capability": "loop-budget-cap",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "stub-call-count",
+        "assertion": "With a stub model that always requests a tool, the stub tool port is called exactly 5 times, the sixth request is never executed, and an injected deterministic time source that exceeds the budget yields the timeout outcome."
+      }
+    },
+    {
+      "id": "AC-03",
+      "surface_or_flow": "chat-turn-stream",
+      "requirement": "Before each automatic tool step the user receives a status event describing the step, followed by the answer tokens and a single terminal completion.",
+      "capability": "incremental-progress-stream",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "deterministic-count",
+        "assertion": "A turn with one tool call emits exactly one tool status event before the token events, and exactly one terminal completion event last."
+      }
+    },
+    {
+      "id": "AC-04",
+      "surface_or_flow": "conversation-window-query",
+      "requirement": "The context supplied to the model at turn start never exceeds the 16,000-token window, holding the last 12 messages in full plus the rolling summary.",
+      "capability": "context-budget-cap",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "payload-size",
+        "assertion": "A window built from an oversized history is at most 16,000 tokens and contains exactly the last 12 messages in full."
+      }
+    },
+    {
+      "id": "AC-05",
+      "surface_or_flow": "conversation-window-query",
+      "requirement": "The generation role remembers only the Context Window read from Conversation Memory and no other state across turns.",
+      "capability": "memory-boundary",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "deterministic-count",
+        "assertion": "Two consecutive turns on the same session receive windows whose message counts are exactly 12 full messages plus one summary, with no hidden history."
+      }
+    }
+  ],
+  "invariants": [
+    {
+      "id": "AM-01",
+      "rule": "Every model and tool port has an offline stand-in that wins over production wiring, the test context proves the port resolves to the stand-in, and no unit test, slice or boot path reaches a live model endpoint or live tool backend.",
+      "capability": "offline-model-port",
+      "roles": ["AR-01"]
+    },
+    {
+      "id": "AM-02",
+      "rule": "Every automatic tool cycle of the generation role is bounded by a maximum of 5 tool calls per turn and a 30-second budget, with a named cycle-break outcome and no unbounded retry.",
+      "capability": "loop-budget-cap",
+      "roles": ["AR-01"]
+    }
+  ],
+  "duties": [
+    {
+      "spec_ref": "AC-01",
+      "obligation": "The tool guard admits each model-requested tool operation through the same ownership check as the human path and refuses anything not enumerated for AR-01.",
+      "capability": "tool-call-guard",
+      "unit_kind": "tool-guard"
+    },
+    {
+      "spec_ref": "AC-02",
+      "obligation": "The turn loop governor counts AR-01 tool calls and enforces the 5-call and 30-second limits with the tool_limit and timeout outcomes.",
+      "capability": "loop-budget-cap",
+      "unit_kind": "loop-governor"
+    },
+    {
+      "spec_ref": "AC-03",
+      "obligation": "The stream delivery emits a status event before each automatic tool step, then token events, then one terminal completion for AR-01 turns.",
+      "capability": "incremental-progress-stream",
+      "unit_kind": "stream-delivery"
+    },
+    {
+      "spec_ref": "AC-04",
+      "obligation": "The context window assembly for AR-01 keeps the last 12 messages in full and the rolling summary within the 16,000-token bound.",
+      "capability": "context-budget-cap",
+      "unit_kind": "context-budget"
+    },
+    {
+      "spec_ref": "AC-05",
+      "obligation": "The memory adapter for AR-01 reads only the Context Window from the owning context and retains no state between turns.",
+      "capability": "memory-boundary",
+      "unit_kind": "memory-adapter"
+    },
+    {
+      "spec_ref": "AM-01",
+      "obligation": "The offline stand-ins for the model and tool ports are registered so the test context resolves those ports to them and no test path reaches a live endpoint.",
+      "capability": "offline-model-port",
+      "unit_kind": "offline-stub"
+    },
+    {
+      "spec_ref": "AM-02",
+      "obligation": "The loop governor for AR-01 terminates every automatic tool cycle at the declared limits with a named cycle-break outcome.",
+      "capability": "loop-budget-cap",
+      "unit_kind": "loop-governor"
+    }
+  ],
+  "risks": [
+    {
+      "id": "R-01",
+      "risk": "Action tools run automatically with no human approval, so a tool the admission check passes can change state without a human in the loop.",
+      "mitigation": "accepted: the directive mandates automatic execution and no approval gate is declared in this spec",
+      "residual": "Any admitted tool action executes without confirmation and is visible to the user only through the status event."
+    },
+    {
+      "id": "R-02",
+      "risk": "The model may keep requesting tools and stall the turn.",
+      "mitigation": "AC-02",
+      "residual": "Up to 5 tool calls and a 30-second budget are spent before the clean stop."
+    }
+  ],
+  "open_questions": []
+}

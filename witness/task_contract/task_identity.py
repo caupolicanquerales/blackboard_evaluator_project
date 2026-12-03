@@ -10,7 +10,7 @@ import settings
 
 CAMEL_TYPE_RE = re.compile(r"\b[A-Z][A-Za-z0-9]{2,}\b")
 
-# Plan validity (FINAL-EVALUATION-seed002 §5.1, D1/D2/D3 roots): duties without an
+# Plan validity (live seed-002 run, 2026-11: the D1/D2/D3 root causes): duties without an
 # owning artifact, config-less runtime plans and request-encoding contradictions are
 # dead on arrival at the frozen-test gate, so the EMIT refuses them - zero agent
 # sessions spent. The tables are STACK-NEUTRAL: they match artifact tails and generic

@@ -10,6 +10,9 @@ import subprocess
 import sys
 
 import settings
+from task_rules import STACK_KEYS, stack_table, stack_terms, strategy_layers  # noqa: E402  (one representation of the
+# plan-declared architecture read: task records and the security gate ask the SAME
+# strategy `layers` vocabulary; the engine never keeps its own copy of a domain's shape)
 
 
 SECURITY_SPEC_PREFIX = "security-spec-"
@@ -21,6 +24,19 @@ STRATEGY_PREFIX = "execution-strategy-"
 SURFACE_KEYS = ("name", "kind", "context", "operations")
 SURFACE_OPTIONAL_KEYS = ("traced_from", "method", "path")
 SURFACE_KINDS = ("http", "consumer", "job", "cli", "internal-call")
+
+# The keys phase 1's OWN gate refuses a strategy for missing. Declared once because it has
+# two users that must never drift: the refusal messages below print these names, and the
+# contracts suite asserts the artifact's PRODUCER profile names every one of them.
+#
+# That assertion is the fix for the class, not the instance (2026-12-03): `tech_stack` was
+# required by three readers, refused by nothing, and named in NO profile and NO skill. The
+# strategy agent therefore produced a strategy that satisfied every gate it was shown while
+# omitting a field it had never been told existed, and the planner parked with no stack to
+# resolve its skills from. A model cannot violate a rule it was never given - so either the
+# rule is in the profile, or the gate is a trap.
+STRATEGY_CONTRACT_KEYS = ("tech_stack", "bounded_contexts", "surfaces",
+                          "contexts_without_inbound", "observability")
 # A `principals[].source` may cite an entry of the slice (the law) or, on boards written
 # before the trace was machine-checked, the NAME of the section it came from.
 SECURITY_SOURCE_SECTIONS = ("actors", "external_systems", "external system", "context-map",
@@ -37,6 +53,10 @@ SECURITY_ID_SECTIONS = ("assumptions", "trust_boundaries", "principals", "data_c
                         "authorization_matrix", "invariants", "risks")
 SECURITY_VISIBILITY_FIELDS = ("log_visibility", "error_visibility", "export_visibility")
 SECURITY_CAPABILITY_RE = re.compile(r"^[a-z][a-z0-9]*(?:-[a-z0-9]+){0,3}$")
+# FALLBACK ONLY: decision_point.layer is checked against the PLAN's declared
+# strategy `layers` first (task_rules.strategy_layers); this legacy set applies only
+# to strategies that declare no vocabulary. The engine owns consistency, the seed
+# owns the architecture.
 SECURITY_LAYER_WORDS = ("interface", "application", "domain", "infrastructure")
 SECURITY_UNIT_KINDS = ("policy-port", "policy-adapter", "ownership-predicate", "validator",
                        "redaction", "audit-event", "credential-handling", "key-custody",
@@ -205,7 +225,7 @@ def phase2_stack_tables(slug):
     sometimes exists is a field every session must hunt to disprove). A strategy with no
     tech_stack at all (legacy boards, pre-split fixtures) keeps today's default map."""
     default = dict(PHASE2_TABLES)
-    stack = (strategy_for(slug) or {}).get("tech_stack") or {}
+    stack = stack_table(strategy_for(slug) or {})
     fw = re.findall(r"[a-z]+", str(stack.get("framework") or "").strip().lower())
     lg = re.findall(r"[a-z]+", str(stack.get("language") or "").strip().lower())
     if not fw and not lg:
@@ -228,9 +248,17 @@ def phase2_stack_tables(slug):
     return out
 
 
+def tmp_base():
+    """The scratch-channel root: ONE source of truth for every planning file. Reads
+    settings at call time (a module constant would freeze the path before an isolated
+    world re-points it)."""
+    return Path(getattr(settings, "TMP_BASE", "/tmp"))
+
+
 def phase2_digest_path(slug):
-    """Same /tmp channel the drafts use (edit grants already cover it; the repo stays clean)."""
-    return Path("/tmp") / f"{PHASE2_DIGEST_PREFIX}{slug}.json"
+    """Same scratch channel the drafts use (edit grants already cover it; the repo
+    stays clean)."""
+    return tmp_base() / f"{PHASE2_DIGEST_PREFIX}{slug}.json"
 
 
 def _digest_rule_index(spec, sections):
@@ -476,7 +504,7 @@ def write_phase2_digest(slug):
     # have loaded a dead generation's duties)
     keep = {context_stem(c) for c in digest["draft_order"]} | {context_stem(ROOT_CONTEXT)}
     for prefix in (PHASE2_SLICE_PREFIX, STRATEGY_SLICE_PREFIX):
-        for stale_slice in Path("/tmp").glob(f"{prefix}{slug}-*.json"):
+        for stale_slice in tmp_base().glob(f"{prefix}{slug}-*.json"):
             stem = stale_slice.name[len(prefix) + len(slug) + 1:-len(".json")]
             if stem not in keep:
                 stale_slice.unlink(missing_ok=True)
@@ -515,11 +543,12 @@ SLICE_DUTY_KEYS = ("spec", "spec_ref", "capability", "unit_kind", "obligation",
 
 
 def strategy_slice_path(slug, context):
-    return Path("/tmp") / f"{STRATEGY_SLICE_PREFIX}{slug}-{context_stem(context)}.json"
+    return tmp_base() / f"{STRATEGY_SLICE_PREFIX}{slug}-{context_stem(context)}.json"
 
 
 def write_strategy_slice(slug, context):
-    """Write /tmp/strategy-slice-<slug>-<context>.json - the planner's ONLY view of phase 1.
+    """Write strategy-slice-<slug>-<context>.json in the scratch channel - the
+    planner's ONLY view of phase 1.
 
     Context-scoped by field: surfaces and step logs carry a context key, so they filter
     exactly; packages filter to shared + this context's own; risks and build_order are
@@ -545,7 +574,7 @@ def write_strategy_slice(slug, context):
         root_payload = {
             "slug": slug, "context": ROOT_CONTEXT,
             "project_root": strategy.get("project_root"),
-            "tech_stack": strategy.get("tech_stack"),
+            "tech_stack": stack_table(strategy),
             "layers": strategy.get("layers"),
             "module_layout": strategy.get("module_layout") or {},
             "bounded_contexts": strategy_contexts(slug),
@@ -579,7 +608,7 @@ def write_strategy_slice(slug, context):
         "slug": slug,
         "context": context,
         "project_root": strategy.get("project_root"),
-        "tech_stack": strategy.get("tech_stack"),
+        "tech_stack": stack_table(strategy),
         "layers": strategy.get("layers"),
         "module_layout": module_layout,
         "surfaces": surfaces,
@@ -613,7 +642,7 @@ def context_stem(context):
 
 
 def phase2_slice_path(slug, context):
-    return Path("/tmp") / f"{PHASE2_SLICE_PREFIX}{slug}-{context_stem(context)}.json"
+    return tmp_base() / f"{PHASE2_SLICE_PREFIX}{slug}-{context_stem(context)}.json"
 
 
 def context_draft_order(slug):
@@ -1023,6 +1052,14 @@ def validate_strategy(slug):
     strategy = _read_json(path)
     if strategy is None:
         return f"{path.name} is not readable JSON"
+    # (0) THE STACK IS NAMED IN A FIELD THE ENGINE READS, not only in prose. Three consumers
+    # resolve from it: the planner brief's tech-stack skill paths, the phase-2 mapping-table
+    # map, and the language-keyed plan rules. A strategy that describes its stack in
+    # sentences leaves all three blind - observed live 2026-12-03: the phase-1 session wrote a
+    # strategy that passed every gate it was shown, omitted the table (no gate asked, and the
+    # profile never named the key), the planner then resolved no tech-stack skill, and the wave
+    # parked after two sessions of two calls each. This asks that A stack be NAMED, never WHICH
+    # stack: the values come from the description or the chosen tech-stack skill.
     contexts = [str(name).strip() for name in (strategy.get("bounded_contexts") or [])
                 if str(name).strip()] if isinstance(strategy.get("bounded_contexts"), list) else []
     surfaces = strategy.get("surfaces")
@@ -1118,6 +1155,24 @@ def validate_strategy(slug):
             "{context: [logs]} mapping - the claim law flattens exactly these two shapes")
     if problems:
         return "; ".join(problems)
+    # the stack-language rule runs LAST: the specific phase-1 rules (surfaces,
+    # route columns, ownership, floor shape) must report their own defect first,
+    # or a generic message masks them.
+    language, framework = stack_terms(strategy)
+    if not language:
+        # The gate demands exactly what the readers can use - and nothing else. A language is
+        # what `tech-stack/<language>-*` resolves from, so without it the planner brief carries
+        # no skill at all and the wave parks (live 2026-12-03). A FRAMEWORK is not demanded:
+        # it only unlocks the architect mapping tables, and a plan without them is still a plan.
+        # Naming no stack here is not a legal posture either - that is what makes the next
+        # phase fail silently instead of saying so.
+        return (f"{path.name} names no stack language: the planner resolves the tech-stack "
+                f"skill, the record-key vocabulary and the language-keyed plan rules from it "
+                f"(under {STACK_KEYS[0]!r}.language, or the pre-split top-level `language`), so "
+                "a stack that exists only in prose is invisible downstream. Copy the value from "
+                "the business description - do not invent one.")
+    _ = framework  # informational: absent framework => no mapping tables, empty coordinates
+
     return None
 
 
@@ -1393,9 +1448,13 @@ def validate_security_spec(slug):
         point = row.get("decision_point")
         if not isinstance(point, dict) or not point:
             problems.append(f"{rid}: no decision_point naming the layer and component that enforce it")
-        elif str(point.get("layer", "")).strip() not in SECURITY_LAYER_WORDS:
-            problems.append(f"{rid}: decision_point.layer {point.get('layer')!r} must be one of "
-                            f"{list(SECURITY_LAYER_WORDS)} (an architectural layer, never a file)")
+        elif str(point.get("layer", "")).strip() not in (
+                strategy_layers(slug) or SECURITY_LAYER_WORDS):
+            problems.append(
+                f"{rid}: decision_point.layer {point.get('layer')!r} is not a layer this "
+                "plan declares (strategy `layers`; the legacy default set only when the "
+                "strategy declares none) - name a declared layer, never a file: the "
+                "architecture belongs to the seed, the consistency check belongs to us")
         clients = row.get("client_supplied_ids") or []
         if clients and str(row.get("ownership_rule", "none")) == "none":
             problems.append(f"{rid}: addresses client-supplied ids {clients} with ownership_rule 'none' "

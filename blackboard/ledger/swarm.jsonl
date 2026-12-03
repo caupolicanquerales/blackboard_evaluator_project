@@ -1,6 +1,0 @@
-{"ts": "2026-12-02T18:48:10", "event": "claim", "role": "domain-boundary-discovery-specialist", "key": "boot", "attempt": 1}
-{"ts": "2026-12-02T18:48:10", "event": "launch", "role": "domain-boundary-discovery-specialist", "key": "boot", "backend": "github", "agent": "domain-boundary-discovery-specialist", "profile": ".github/agents/domain-boundary-discovery-specialist.agent.md"}
-{"ts": "2026-12-02T18:51:50", "event": "reset", "role": "domain-boundary-discovery-specialist", "key": "boot", "note": "lock+attempt cleared: previous session died by operator stop, not agent failure"}
-{"ts": "2026-12-02T18:51:50", "event": "claim", "role": "domain-boundary-discovery-specialist", "key": "boot", "attempt": 1}
-{"ts": "2026-12-02T18:51:50", "event": "launch", "role": "domain-boundary-discovery-specialist", "key": "boot", "backend": "github", "agent": "domain-boundary-discovery-specialist", "profile": ".github/agents/domain-boundary-discovery-specialist.agent.md"}
-{"ts": "2026-12-02T18:52:20", "event": "done", "role": "domain-boundary-discovery-specialist", "key": "boot", "attempt": 1}

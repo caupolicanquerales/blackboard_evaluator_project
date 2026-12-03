@@ -27,11 +27,10 @@ def _resolved_stack_skills(slug):
     `tech-stack-architect/<language>-*/SKILL.md` (counterpart) and
     `tech-stack-architect/<framework>-*-architect/SKILL.md` (mapping tables)."""
     strategy = ddd.strategy_for(slug) or {}
-    stack = strategy.get("tech_stack") or {}
-    language = str(stack.get("language") or strategy.get("language") or "").strip().lower()
-    lang_tokens = re.findall(r"[a-z]+", language)
+    language, framework = ddd.stack_terms(strategy)
+    lang_tokens = re.findall(r"[a-z]+", language.lower())
     lang_token = lang_tokens[0] if lang_tokens else ""
-    framework_tokens = re.findall(r"[a-z]+", str(stack.get("framework") or "").strip().lower())
+    framework_tokens = re.findall(r"[a-z]+", (framework or "").lower())
     fam_token = framework_tokens[0] if framework_tokens else ""
     base = settings.ROOT / ".opencode" / "skills"
     stack_docs, counterpart, tables = [], [], []
@@ -50,6 +49,32 @@ def _resolved_stack_skills(slug):
             elif fam_token and name.startswith(fam_token + "-") and name.endswith("-architect"):
                 tables.append(rel)
     return stack_docs, counterpart, tables
+
+
+SKILL_TIERS = (("tech-stack", "the language/framework spelling source: version pins, record keys, `# Scaffold facts` - THIS is the tier a plan reads"),
+               ("tech-stack-architect", "the architect mapping tables (capability token -> mechanism) for the active stack"),
+               ("assembly-framework", "stage-4 assembly only - NOT a planning input; loading it here wastes a call and names no scaffold fact"))
+
+
+def skill_tier_map():
+    """Every skill tier and the directories it actually contains, read from the tree.
+
+    WHY (2026-12-03 live run): `java-springboot` lives in the assembly tier while
+    `java-springboot3` is the tech-stack one, and `python-fastapi` / `typescript-nestjs`
+    exist under BOTH tiers. The strategy session - which is the role that DECIDES the stack,
+    so nothing can resolve it for it - discovered that by trial: 15 `skill`, 5 `glob` and 14
+    `bash` calls of hunting, killed at its call budget before writing a byte. The tree is the
+    only source of truth here: this prints what exists, so no name, tier or stack is
+    hardcoded and a new stack directory appears on its own."""
+    base = settings.ROOT / ".opencode" / "skills"
+    out = []
+    for tier, purpose in SKILL_TIERS:
+        d = base / tier
+        names = sorted(p.parent.name for p in d.glob("*/SKILL.md")) if d.is_dir() else []
+        if names:
+            out.append(f"  .opencode/skills/{tier}/  ({purpose})")
+            out.append("      " + ", ".join(names))
+    return "\n".join(out) if out else "  (no skill tree found - report it, do not search)"
 
 
 def build_stack_skills_line(slug):
@@ -85,7 +110,7 @@ def write_planner_context(slug, context, strategy_slice_path, slice_path, symbol
     root = settings.ROOT
     quickref = root / ".opencode/skills/architect-practices/task-decomposition-dag/QUICKREF.md"
     stem = ddd.context_stem(context)
-    path = _P(f"/tmp/planner-context-{slug}-{stem}.md")
+    path = ddd.tmp_base() / f"planner-context-{slug}-{stem}.md"
     # (2026-11-26 call-budget root fix) the two ALWAYS-read stack skills ride the same
     # file: the engine resolves their paths deterministically, so making the session
     # open them separately only multiplies windowed reads of bytes already chosen.
@@ -221,7 +246,6 @@ def build_planner_prompt(project_root, runner, slug, context, draft, slice_path,
         .replace("{context}", str(context))
         .replace("{ownership_line}", ownership_line)
         .replace("{draft}", str(draft))
-        .replace("{gaps}", str(gaps_path or ""))
         .replace("{slice}", str(slice_path))
         .replace("{strategy_path}",
                   str(settings.COMPLETE_DIR / f"execution-strategy-{slug}.json"))
@@ -230,22 +254,107 @@ def build_planner_prompt(project_root, runner, slug, context, draft, slice_path,
         .replace("{undrafted_line}", undrafted_line)
         .replace("{next_free}", ", ".join(f"{stage}: {tid}" for stage, tid in next_free.items()))
         .replace("{worked_example}", worked_draft_example(slug))
-        .replace("{scaffold_agent}", settings.STAGE_AGENTS[0])
         .replace("{db_ids}", task_queue.stage_task_summary(0))
         .replace("{runner}", runner)
         + _discipline(settings.ARCHITECT_PLANNER_AGENT)
     )
 
 
+CITED_ROW_FIELDS = (
+    # the specs' own contract vocabulary (schemas in artifact_schemas / the ddd trio) -
+    # field NAMES, never a domain value, so this resolves for any stack or seed
+    "id", "spec_ref", "capability", "unit_kind", "owner_context", "covers", "test_duty",
+    "obligation", "rule", "measurement", "limit", "target", "surface", "operation",
+    "principal_ids", "roles", "ownership_rule", "enforcement_layer", "failure_mode")
+
+_CITED_ID_RE = re.compile(r"\b(?:AZ|SI|SD|P|R|AS|DC|PB|PI|WB|PA|AC|AM|AA|AR)-\d{2}\b")
+
+
+def cited_rows(slug, problems, max_rows=40, budget=6000, per_artifact_rows=14):
+    """Every spec row a refusal cites, resolved VERBATIM from the domain's own artifacts.
+
+    THE ROOT CAUSE THIS REMOVES: the repair round is instructed to discharge a duty by
+    spelling its `spec_ref` + `capability` beside the mechanism copied from `table_row`, and
+    to carry the row's `test_duty` into the pair test - and then it is handed the refusal
+    text, a file list and a digest PATH. Re-finding a dozen rows in a 74 KB digest plus three
+    specs costs the round most of its call budget, and a bucket that runs out changes no
+    byte: the engine correctly starves it and reports 'exhausted without progress' (observed
+    live 2026-12-03: 7 security duty/row claims outstanding after 3 repair rounds).
+
+    The rows are the engine's own data, already joined and validated - so the engine passes
+    them. Nothing here names a rule letter's meaning, a stack, or a domain: any id token that
+    appears in the refusal is looked up in whichever registered artifact holds it.
+
+    The budget is SPLIT across the artifacts that were cited, and the header is emitted even
+    when rows are dropped: a round handed 22 security rows and no performance rows would fix
+    the half it can see and exhaust again on the half it cannot (both found by K6's bound)."""
+    tokens = sorted(set(_CITED_ID_RE.findall(problems or "")))
+    if not tokens:
+        return ""
+    found, artifacts = [], []
+    for name in ("security", "performance", "ai"):
+        getter = getattr(ddd, f"{name}_spec_path", None)
+        if getter is None:
+            continue
+        path = getter(slug)
+        if not path.is_file():
+            continue
+        try:
+            doc = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(doc, dict):
+            continue
+        rows = []
+        for section, entries in doc.items():
+            if not isinstance(entries, list):
+                continue
+            for row in entries:
+                if not isinstance(row, dict):
+                    continue
+                rid = str(row.get("id") or row.get("spec_ref") or "")
+                if rid in tokens:
+                    keep = {k: row[k] for k in CITED_ROW_FIELDS if k in row}
+                    rows.append(f"{rid} [{name}:{section}] "
+                                f"{json.dumps(keep, ensure_ascii=False)}")
+        if rows:
+            artifacts.append(name)
+            found.append((name, rows))
+    if not found:
+        return ""
+    share = max(1200, budget // len(artifacts))
+    lines, dropped = [], 0
+    for name, rows in found:
+        used, taken = 0, 0
+        for line in rows:
+            if taken >= per_artifact_rows or used + len(line) > share:
+                dropped += len(rows) - taken
+                break
+            lines.append(line)
+            used += len(line) + 1
+            taken += 1
+    out = ("\nCITED ROWS (verbatim from the domain's own specs - claim THESE, do not "
+           "re-read the artifacts to find them):\n" + "\n".join(lines))
+    if dropped:
+        out += (f"\n(+{dropped} further cited rows not printed - read those from the digest "
+                "and the named specs)")
+    return out + "\n"
+
+
 def build_planner_repair_prompt(runner, slug, problems, drafts, digest_path):
-    """The bounded remedy after an engine-run refusal: the error text and the named files,
-    nothing else - the repair window starts EMPTY of the planning turns that produced the
-    defect (each of which would re-send the transcript it failed on)."""
+    """The bounded remedy after an engine-run refusal: the error text, the named files and
+    the CITED ROWS themselves, nothing else - the repair window starts EMPTY of the planning
+    turns that produced the defect (each of which would re-send the transcript it failed on).
+
+    `cited_rows` is why this round can finish at all: the laws command the session to carry a
+    duty's `spec_ref` + `capability` and the row's `test_duty` VERBATIM, and a round that must
+    hunt those rows through a 74 KB digest burns its bounded calls and changes no byte."""
     return (
         ARCHITECT_PLANNER_REPAIR_PROMPT.replace("{slug}", slug)
         .replace("{problems}", problems.strip()[:8000])
         .replace("{drafts}", " ".join(str(d) for d in drafts))
         .replace("{digest}", str(digest_path))
+        .replace("{cited_rows}", cited_rows(slug, problems))
         .replace("{runner}", runner)
         + _discipline(settings.ARCHITECT_PLANNER_AGENT)
     )
@@ -254,6 +363,39 @@ def build_planner_repair_prompt(runner, slug, problems, drafts, digest_path):
 
 
 
+
+
+def spec_state_lines(slug, name):
+    """The state of one spec artifact, printed into the brief of the role that owns it.
+
+    Facts, not law: the profiles already require a lawful, question-free spec. What no
+    profile can know is whether the file exists yet, whether it validates, and WHICH
+    questions remain - and a session that has to answer one open question while its brief
+    implies a blank page spends its whole call budget re-reading the domain. (2026-12-03
+    live run: two security attempts died at 9 calls against a cap of 8, with a single
+    open question left; the strategy role went from three parked attempts to one DONE
+    once the same three lines were in its brief.)
+
+    `name` is the registry key (security | performance | ai) and resolves the ddd trio by
+    the established naming law, so a new spec role needs no change here."""
+    path = getattr(ddd, f"{name}_spec_path")(slug)
+    reason = getattr(ddd, f"validate_{name}_spec")(slug)
+    questions = getattr(ddd, f"{name}_open_questions")(slug) or []
+    if not path.is_file():
+        state = "ABSENT - this session writes it"
+    elif reason:
+        state = f"present but REFUSED by the gate: {str(reason)[:280]}"
+    elif questions:
+        state = ("present and VALID - the ONLY remaining work is the open question(s) below; "
+                 "answer them, do not rewrite the artifact")
+    else:
+        state = "present, lawful, no open questions - nothing remains"
+    lines = [f"SPEC ON DISK: {path.name} - {state}",
+             f"OPEN QUESTIONS REMAINING: {len(questions)}"]
+    for q in questions[:5]:
+        text = str(q)[:240].replace("{", "<").replace("}", ">")
+        lines.append(f"  - {text}")
+    return "".join(ln + "\n" for ln in lines)
 
 
 def _coder_contract(task_ids):
@@ -514,280 +656,86 @@ def append_feedback(message, task, feedback):
     return message + template.format(path=task["path"], id=task["id"], log=feedback)
 
 
-ARCHITECT_PLANNER_PROMPT = """You are the blackboard planning architect for this repository.
-Phase 2 of 2 (the split planner): the tasks of ONE bounded context, in this session.
-Domain: {slug} - project root {project_root}/services/{slug}/; every task `path` is relative to it.
-Context: {context} - draft file: {draft}.
+ARCHITECT_PLANNER_PROMPT = """Phase 2 of 2 (the split planner): the tasks of ONE bounded context, in this session.
+Your profile IS the role contract. The SECTION CONTRACT QUICKREF inside your context file
+IS the contract map: draft shapes, the stage graph and edges, the (p) slice, the reference
+keys, the claim form, persistence/config and security law, intent economy. This message
+restates NEITHER. It carries the run's facts, and the handful of prohibitions that a
+static file cannot know about a board it has not seen.
+
+DOMAIN: {slug}
+CONTEXT: {context}
 {ownership_line}
+PROJECT ROOT (task `path` values resolve inside services/{slug}/): {project_root}
+PATHS: every path printed below is a REPOSITORY path; only a task `path` INSIDE your JSON
+is domain-root-relative.
+CONTEXT FILE - ONE read, IN FULL: {context_path}
+STRATEGY: {strategy_path}
+STACK SKILLS (engine-resolved for this plan; read each ONCE, never glob a skills folder):
+{stack_skills}
+DRAFT FILE (the FULL JSON array, written with your edit tool): {draft}
+LINT (the exact and only command): python3 {runner} --lint {draft}
+NEXT FREE IDS: {next_free}
+STAGE-0 TASKS ON THE BOARD (pin these ids; units that use the store list them): {db_ids}
+SYMBOL TABLE: {symbols_line}
+{undrafted_line}
 
-INPUT - ONE FILE, ONE FULL READ: {context_path} - the engine PRE-CONCATENATED every input
-of this session (STRATEGY SLICE, DIGEST SLICE, SYMBOL TABLE, CONTRACT QUICKREF, and the
-resolved STACK SKILLS) into this ONE file, with `===== SECTION: <name> =====` banners.
-Read it ONCE and IN FULL: the file outgrows a windowed `view` page, and a windowed crawl
-pays five calls where one complete read pays one - the whole-file-`cat` ban in your scope
-covers SOURCE files of the project, NEVER your input brief. Nothing else is input; the
-numbered items below describe the SECTIONS of that file - they are not files to open:
-1. SECTION STRATEGY SLICE - phase 1's plan FILTERED to this context by Python: your surfaces
-   (the `surfaces[].name` join keys), your persistence, your step logs, the module layout.
-   Two fields are WHOLE-ROOT and must be read as such: `composition_root_surfaces` - every
-   inbound surface the domain hosts, any context, each with its `method`+`path` where the
-   strategy tables a route: the root gets ONE entry gate (see the ROOT-WIDE ADMISSION law;
-   a later context PINs the gate it finds in the symbol table instead of adding a second
-   one) - and `rules` - the description's numeric bounds, windows and status literals
-   verbatim, your ONLY copy: plan the numbers from here, never from memory.
-   The full file at {strategy_path} stays CLOSED - a fact the slice lacks is a reported
-   gap for phase 1, never a silent re-read. Paths in this brief are repository paths;
-   only a task `path` INSIDE your JSON is domain-root-relative. Do not rewrite the
-   strategy; the ONE lawful edit: a promised mechanism the plan will not install - amend
-   the promise to what ships (the skill's rule (t)) and report the amendment. Scope is
-   literal: you may reword SENTENCES inside existing fields, you NEVER add, rename or
-   delete keys - the strategy schema belongs to phase 1, and an out-of-process
-   boundary or at-most-once posture belongs in an EXISTING text segment the gate can
-   read - or, cheapest of all, in the PUBLISHING unit's OWN intent: the gate reads the
-   marker words per source there too (a made-up strategy key is refused by the shape
-   gate and re-plans the whole domain; live 2026-11-25 an SSE feed's repair invented
-   exactly that).
-2. SECTION DIGEST SLICE - this context's duty digest, and every duty arrives COMPLETE: `surface`,
-   The slice also carries `commitments` - behavior the strategy committed beyond the rule
-   values (an ordering, a fallback, a serialization the context map adjudicated). Each one
-   must land in the enforcing unit's intent HERE, or be reported as a phase-1 gap: a
-   commitment no unit carries ships as documentation, and a map decision nobody implements
-   is a map decision that was never made. ("accepted:" risk lines are NOT commitments -
-   those exposures stay unplanned by choice.)
-   `test_duty`, `measurement`, `surface_kind` (+ `surface_method`/`surface_path` for
-   addressed surfaces) are joined ONTO the duty; `covers` is expanded, and the matched
-   mapping-table row rides as the duty's `table_row` (the identifier the intent must
-   spell and the key the config unit owns, copied, not recalled). `build_coordinates`
-   is ALWAYS present and may be EMPTY: empty = no coordinate beyond the scaffold is
-   needed, schedule no manifest; a duty with `table_row: null` has NO row mapped to its
-   token - report the flow defect for phase 1, NEVER borrow a mechanism from a
-   neighbouring row. The raw specs and the mapping tables STAY CLOSED unless this file
-   lists `unmapped_duties` - then open ONLY that spec's table.
-3. SECTION SYMBOL TABLE - {symbols_line}
-4. SECTION CONTRACT QUICKREF - the contract map (schema keys, stage graph, the reference
-   law, claim form, vocabulary fields); the FULL contract SKILL.md opens ONLY on an ERR
-   pointer citing a shape the map does not summarize.
-
-STACK SKILLS (the paths below are resolved by the ENGINE from this strategy's planned
-stack - read each named file ONCE, never glob a skills folder, never assume a name this
-brief does not print): {stack_skills}
-
-DRAFT one JSON array at {draft} - the stage 1-3 units of context "{context}" - every
-record's `project` is the slug {slug} (the human context names in your slices are NOT
-project values), created with your edit tool: the FULL array in the fewest calls the tool allows. A generator script is forbidden: no python/shell/heredoc that produces or patches drafts. Never
-touch another context's file.
-
-Id and pin law (the split makes this exact): number from {next_free}; the suffix matches
-the stage. A pin goes ONLY to queue/complete ids, to ids inside this file, or to the
-symbol table - a context not yet drafted cannot be referenced, because its ids do not
-exist yet: {undrafted_line} Units that use the store list these queued database ids in
-`dependsOn`: {db_ids}
-
-Stage shape - the graph is law, because the drain orders units ONLY by dependsOn and
-red must precede green: every unit of work is a T1+T2+T3 TRIPLE. TWO honest draft shapes
-exist and the engine expands BOTH: the COMPACT UNIT FORM {"n": 7, "test": {...},
-"code": {...}} (one record per unit, ids derived from `n`) or the BOARD TASK OBJECTS
-(full T1/T2/T3 records). The active tech-stack skill's `# Record keys` mapping gives
-every board key its language reality (and says which are not applicable). Pick the shape you
-write fluently, keep ONE shape for the whole file; the ONE lawful extra object in a
-compact file is the (p) slice's lone stage-1 - the ONLY extra (the build-manifest is
-ENGINE-queued, PHASE 1.5; the config unit and the root gate belong to the ROOT pass). stage 1 -> agent-tester (path = the TEST file, never a production
-file); stage 2 -> agent-coder (path = the production file); stage 3 -> agent-evaluator
-(stage 2's file, kind refactor) - all Python's boilerplate, not your tokens; in a
-BOARD file the engine COMPLETES the triple (R4): omit stage-3 records and the
-stage-1 table freely - claim issues and mirrors them. A T1
-dependsOn the domain scaffold + earlier units' T1 tasks - NEVER a stage-2 task (emit
-refuses the inverted edge); a T2 dependsOn its own T1 + the T2 tasks of pinned
-producers; a T3 dependsOn its own T2. The (p) request-path slice: a project with an
-inbound adapter unit is REFUSED at emit without it - its stage-1 intent spells the
-marker the gate greps (`end-to-end`, `integration slice` or `request-path` - naming is
-part of the law, describing alone is not), asserts ONLY outcomes the chained units
-already TABLE, citing them, and NAMES the isolation choice for the shared substitute:
-each case seeds a UNIQUE identity, asserts a RELATIVE delta against its own baseline,
-or the support unit provides a CLEANUP between cases - a bare global count on a store
-siblings also write freezes test order into the contract. It may stand as a lone
-stage-1 (its green belongs to the terminal suite). The T1/T2 pair carries the IDENTICAL ast_hints table - the engine
-mirrors it; type the table ONCE, on the code side.
-
-REFERENCING IS LAW, COPYING IS THE ENGINE'S (batch hygiene): a shared fact you consume
-you REFERENCE on the code side, never re-spell -
-  "uses_meters": ["<owner's exact meter name>", ...]
-  "uses_routes": ["<METHOD> /path", ...]
-  "uses_config": ["<dotted.property.path>", ...]
-  "claims_steps": ["<strategy floor step-log string>", ...]
-At claim the ENGINE tables the canonical `ast_hints.meters`/`ast_hints.routes`/
-`ast_hints.config` entries VERBATIM from their owning units (or the strategy floor and
-surface table), writes your `observability.step_logs`, and tables EVERY addressed
-surface of the composition root into your gate's routes. An unresolvable reference is
-refused at LINT naming the closest tabled spelling - fix the reference or the owner's
-table; hand-copying what the engine derives is the drift the batch joins refuse (rule
-(z)). What remains YOUR typing: `owns`/`serves` entries, the `dependencies` pins,
-methods with `semantics` (REQUIRED when the intent rejects null or bounds an argument),
-claims and intents. A published `returns` type no other unit names in its
-`dependencies` is a DEAD source (rule (k)): the consumer pins the PRODUCER task.
+HARD PROHIBITIONS (the run cannot derive these from a file it has not read):
+- Every record's `project` is the slug {slug}. The human context names in your slices are
+  NOT project values.
+- No generator script: no python, shell or heredoc that produces or patches drafts. Never
+  another context's file.
+- Never `--emit`, never a queue write: the engine claims, hydrates, wires, emits and
+  repairs. What you type is the draft file - and the ONE strategy amendment for a promised
+  mechanism the plan will not install (reword a SENTENCE in an existing field; adding,
+  renaming or deleting a key is schema-fatal and re-plans the domain).
+- The strategy file stays CLOSED beyond its slice: a fact the slice lacks is a REPORTED gap
+  for phase 1, never a silent re-read, and never an invented mechanism.
+- Pins go only to queued/complete ids, ids inside this file, or the symbol table.
 
 {worked_example}
-
-DOMAIN SINGLETONS (PHASE 1.5 - the rule that makes this session symmetric): the
-ONE stage-0 build-manifest was queued by the ENGINE from the stack table's Build
-coordinates rows before any planning session ran - it appears in the stage-0 summary
-above. You NEVER schedule a manifest, never write a gaps file, and never edit another
-context's draft: a coordinate neither the manifest nor the scaffold carries is a
-REPORTED gap for phase 1, never a second bootstrap. The ONE configuration-artifact
-unit and the ONE root admission gate belong to the ROOT pass drafted BEFORE you: the
-symbol table shows their ids - pin them like any collaborator. Your units' bound
-property paths need no seeding duty: you table {path, kind, value?} on the BINDING
-unit and the engine copies it into the config unit at the batch (coverage wiring).
-A unit whose copied mechanism needs a coordinate lists the build-manifest task id in
-its `dependsOn` (the batch wires the edge mechanically if you omit it).
-
-Lead duties: the strategy's decomposition of this context - its `layers`,
-`module_layout` and the operations its surfaces name - becomes the unit list, one unit
-per behavior the strategy owns; persistence units follow the strategy's `persistence`
-object, and the schema itself is the database phase's stage-0 duty (never planned here);
-the strategy's observability floor decomposes into units here: audit records get their
-unit, the floor's step logs are claimed via `claims_steps` (one owner per string - a
-meter never claims a step), correlation lives in exactly ONE unit unless the symbol
-table already shows one; the ONE externalized-config unit belongs to the ROOT PASS -
-pin it from the symbol table, schedule no second one. Your binders table
-{path, kind, value?} on the unit whose record reads the key, and the batch WIRES every
-tabled path into the config unit's coverage - no seeding duty and no gaps file rides
-your draft.
-
-DUTY CLAIMS, machine-enforced at emit: YOU ALONE map a capability token to a real
-mechanism, and you map it FROM its row - the digest already carries each duty's matched
-`table_row`; a name no row carries is a defect to report, never a recall. Every duty of
-the slice is discharged INSIDE the enforcing STAGE-2 unit by spelling its `spec_ref`
-AND `capability` VERBATIM beside the mechanism copied from that duty's `table_row`. Security duties add row coverage (rule (y1-row)): every id in the duty's `covers` is spelled at the unit that IS that covered row's surface entry, with the duty's capability and the row's inherited test_duty case in the pair test; a covered row spoken nowhere is refused at emit as an unclaimed authorization. Security duties add the reach geometry:
-the unit that IS a surface (its intent names the strategy's `surfaces[].name`) pins the
-enforcing unit in `ast_hints.dependencies` + `dependsOn`, and that entry unit's stage-1
-pair carries the row id and its `test_duty` CROSS-OWNER case. Performance (PB-/PI-, WB-
-only where no PB- covers the capability) and AI (AC-/AM-) duties ride the same (y1)
-form: Performance and AI duties follow the same STAGE-2 placement without the reach
-law - the digest's `spec` label names each family; PA- assumptions and AI
-roles/assumptions never carry claims. The HOME OF THE ARTIFACT is a SOURCE unit and the writable channel is language
-source or configuration document ONLY - a template file has no writer on this board.
-
-ROOT-WIDE ADMISSION - ONE GATE PER ROOT (batch law): the composition root has ONE
-entry-admission decision - whatever mechanism the active stack uses to decide which
-inbound work is reachable - owned by ONE unit, scheduled by the ROOT PASS and marked
-there with the key `root_gate: true`. The engine tables the whole root's
-addressed surfaces into its routes (own guarded, foreign admitted unguarded; the
-terminal default-closure ends only what the table leaves) - you cite NO foreign address
-yourself. A LATER context NEVER installs a second root-wide admission - check the
-symbol table: if a root_gate unit exists, PIN it like any guard, add at most
-authorization rules scoped to your own surfaces, and table no foreign address.
-ENTRY IS PER-KIND: a surface's declared `kind` picks its entry unit - a surface with a
-tabled inbound address: the unit whose `routes` table answers that address, cross-owner
-= a valid identifier owned by another; an `internal-call` or unrouted `consumer`
-surface: the adapter the events ARRIVE at, cross-owner = a forged producer's VALID
-event refused and audited, and no address is tabled or required of it; `job`/`cli`
-surfaces enter at the runner.
-
-RULE VALUES (batch law): every `rules` literal lands in the enforcing unit - numeric
-bound in the validator's intent or an `ast_hints.config` default, window length in the
-buffer's config key, the seed's status token spelled exactly - with ONE owner per value
-and VERBATIM citation (l)/(z); a one-sided bound stays one-sided, never a closed range
-the seed did not state; a refusal status no tabled source names is not a plan fact -
-assert the behavior or report the gap, never invent the number the frozen test
-will demand. intent 40-80 words (180 refused at emit): the claim, the config
-literals, both branches of a signal - a fact `ast_hints` pins is never re-spelled in
-prose, a collaborator's method is NAMED, never spelled with its parameter list.
-
-The FULL contract (a)-(z) is `task-decomposition-dag` SKILL.md - the linter and the
-batch emit quote the violated rule by letter; the history behind each rule is
-DECISIONS.md and is not your read.
-
-FINISH with the lint, then stop - AT MOST THREE LINT RUNS: the loop is draft -> lint (1)
--> fix EVERY ERR line in ONE batched edit turn -> lint (2) -> if one defect shape remains,
-reread that rule and rewrite the WHOLE file in ONE create call -> lint (3) -> stop. A fourth
-lint means the loop is eating your calls: stop, end your report with the remaining ERR lines
-verbatim - the ENGINE's claim gate and its bounded repair rounds carry them from there.
-    python3 {runner} --lint {draft}
-Lint pointers name the EXPANDED objects: T1-007 is your unit 7 test side, T2-007 its
-code side; fix the unit record that produced them. EDIT every ERR [id]: line into
-existence-proof (one lint pass of edits costs hundreds of tokens; a rewrite costs
-10-30k), lint again. If ONE defect shape repeats across tasks it is a law you missed,
-not N typos: reread that rule, rewrite the WHOLE file in ONE create call, lint once.
-A `LINT-CLEAN` line is your exit. Do NOT run `--emit`: when every context of the
-domain is drafted, the ENGINE emits the batch in one command - the ENGINE emits the
-batch, and only a refusal then comes back to a repair session.
-
-Output: task ids + deps, the duty-by-duty closure (`spec_ref -> claiming unit ids ->
-mechanism named -> surface unit`), any `unmapped_duties` you had to open, risks.
 """
 
-ARCHITECT_PLANNER_REPAIR_PROMPT = """You are the blackboard planning architect for this repository. Repair
-pass for domain `{slug}`: the engine validated the planning drafts and REFUSED the batch -
-no planning session ran yet in this context window, these lines are your only input besides
-the named files.
+ARCHITECT_PLANNER_REPAIR_PROMPT = """Repair pass for domain `{slug}`: the engine validated the planning drafts and REFUSED
+the batch. No planning session ran in this window, so the ERR lines below and the named
+files are your whole input. Your profile governs the edit-lint cycle; the QUICKREF shapes
+and claim forms govern what a fix must satisfy. Stated here is only the repair-specific
+law - each rule below was learned from a repair session that exploited its absence.
 
 ERRORS (each `ERR [pointer]` names the exact task object and field):
 {problems}
 
-Files of this domain's plan: {drafts}
-The full duty digest (duties, rule rows, matched mechanism rows): {digest}
-The contract (a)-(z): task-decomposition-dag SKILL.md.
-
-Work: read ONLY the files the pointers name. Locate every object one pointer SHAPE
-covers with ONE grep over the named draft files - then fix them: a repeating shape is ONE
-defect, not N typos, so batch the repairs (several edits in one pass, or one rewrite of
-the affected file), never one edit per task object across a dozen turns. Re-lint each
-edited file ONCE with `python3 {runner} --lint <file>`; never re-lint a file you did not
-change; then stop - the ENGINE re-runs the batch emit.
-The stage-shape law binds the repair: fix objects INSIDE the existing units; the ONE task a
-refusal may add is the (p) request-path slice (a lone stage-1 test whose green belongs to the
-terminal suite) - its intent spells the marker the gate greps (`end-to-end`, `integration
-slice`, `request-path`) and it asserts only what the chained units already TABLE, citing
-their ids: never a fresh status, retention or tag behavior the plan froze elsewhere - one
-input, two contracts, no implementation satisfies either.
-A refusal that contradicts a spec (a duty the mechanism rows cannot realize) is a reported
-flow defect you NAME, never a spec rewrite: the operator re-runs the phase that wrote it.
-THE STRATEGY FILE IS NOT YOURS EVEN TO AMEND unless the refusal's own remedy names it
-(rule (t)'s promise mismatch, or an out-of-process/at-most-once boundary sentence) - and then the edit is a SENTENCE inside an existing field, never
-a new key: an invented field is schema-fatal and re-plans the whole domain (live
-2026-11-25: a repair answered the (k) remedy by adding an out-of-process KEY to a
-surfaces row; the gate reads text, not the key; the next launch died at the shape
-gate before any session ran).
-
-REPAIR LAWS (each learned from a repair session that exploited it; history in the skill's
-DECISIONS.md):
-- EDIT, NEVER GENERATE: change drafts with file edits the pointers name. A script that
-  rewrites task objects is a batch edit with a hidden diff - it renumbers, reorders and
-  rewrites fields no refusal mentioned, and the next emit refuses what the script broke.
-- A literal-join refusal names an OWNER: fix the owner's `owns`/`serves`/binding entry,
-  or make the consumer cite it VERBATIM - a twin-table refusal is fixed by making BOTH
-  records cite the SAME plan fact (the strategy surfaces table's `method`+`path`, the
-  shared meter, the config key), never by importing another context's route into your own
-  guard, and never by deleting the citation: if one context's chain owns the route, the
-  other context PINS that chain (ONE ROOT GATE).
-- A CONFIG refusal is now one of TWO shapes, and coverage copying is NOT your job:
-  NO-UNIT (the board has no configuration-artifact unit at all) is repaired in the ROOT
-  draft - schedule the ONE config unit there; VALUE-CONFLICT (one path, two seeded
-  values) is repaired at the OWNING binder's table - one path, one default. The engine
-  wires every tabled path into the config unit's coverage mechanically; editing a
-  second config unit or a hand-copied seed is always wrong.
-- A missing-claim refusal (an unowned floor step log, an unscheduled request-path slice,
-  an unpinned published type) is repaired by ADDING what the law names to the unit that
-  owns the behavior: the step string VERBATIM into `observability.step_logs`, the slice
-  with its marker words, the consumer pin naming the PRODUCER task and type - never by
-  dropping the strategy floor, renaming the step, or deleting the publisher.
-- Never reword a duty claim, intent or capability to escape a classification, and never
-  relabel a unit's `layer` to satisfy a checker: the refusal names a missing WIRING or
-  ASSERTION - add the pin or the cross-owner case. A claim that vanishes because the
-  token was paraphrased is a dropped requirement wearing a green board.
-- Fix only what the pointers cover, in ONE grep-and-batch pass: unmentioned fields stay
-  byte-identical; N repetitions of one shape are ONE edit rule applied N times, not N
-  investigations.
-- IDS ARE BORROWED, NEVER INVENTED: every id you type into dependsOn or a pin exists in
-  a named draft file, the digest, or the board - if the collaborator you wish existed
-  has no id, the claim belongs to the unit that OWES it (or the refusal is a reported
-  flow defect), not to a fabricated T2-0NN (a made-up id converts a repairable pointer
-  into a claim-grade refusal and burns the round).
-- The pair's table is the ENGINE's mirror (z4): edit the CODE-side record once and the
-  test twin follows at the next emit - never chase a twin-dr refusal by hand-copying
-  tables, and never re-spell a shared literal: reference it (`uses_meters`,
-  `uses_routes`, `uses_config`) or the coverage wire copies it.
+DRAFT FILES: {drafts}
+FULL DUTY DIGEST (duties, rule rows, matched mechanism rows): {digest}
+LINT each edited file ONCE - never a file you did not change: python3 {runner} --lint <file>
+Then stop: the ENGINE re-runs the batch emit, you never run it.
+{cited_rows}
+REPAIR LAWS:
+- IDS ARE BORROWED, NEVER INVENTED: every id you put in a dependsOn or a pin exists in a
+  named draft file, the digest, or the board. If the collaborator you wish existed has no
+  id, the claim belongs to the unit that OWES it - or the refusal is a reported flow defect.
+  A fabricated T2-0NN turns a repairable pointer into a claim-grade refusal and burns the
+  round.
+- A CONFIG refusal is one of TWO shapes, and coverage copying is NOT your job: NO-UNIT (the
+  board has no configuration-artifact unit) is repaired in the ROOT draft - schedule the ONE
+  config unit there; VALUE-CONFLICT (one path, two seeded values) is repaired at the OWNING
+  binder's table - one path, one default. The engine wires every tabled path into the config
+  unit's coverage mechanically; editing a second config unit or a hand-copied seed is always
+  wrong.
+- NEVER REWORD to escape a classification, and never relabel a unit's `layer` to satisfy a
+  checker: the refusal names a missing WIRING or ASSERTION - add the pin or the cross-owner
+  case. A claim that disappears because its token was paraphrased is a dropped requirement
+  wearing a green board.
+- A literal-join refusal names an OWNER: fix the owner's entry, or make the consumer cite
+  the SAME plan fact VERBATIM. Never import another context's route into your own guard, and
+  never delete the citation - if one context's chain owns the route, the other PINS it.
+- Fix ONLY what the pointers cover, in ONE grep-and-batch pass: unmentioned fields stay
+  byte-identical, and N repetitions of one shape are ONE edit rule applied N times.
+- A refusal that contradicts a spec (a duty the mechanism rows cannot realize) is a reported
+  flow defect you NAME, never a spec rewrite: the operator re-runs the phase that wrote it.
+- The strategy file is NOT yours even to amend unless the refusal's own remedy names it -
+  and then the edit is a SENTENCE inside an existing field, never a new key (an invented
+  field is schema-fatal and re-plans the whole domain).
 """
 
 STAGE_INSTRUCTIONS = {

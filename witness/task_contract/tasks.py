@@ -13,7 +13,7 @@ import settings
 # stable public API across the split (2026-11-26)
 from task_identity import CAMEL_TYPE_RE, MIGRATION_SCRIPT_NAME_RE, PUBLISHER_FORMS, SIGNAL_FORMS, STATIC_CALL_RE, UNCONSTRUCTIBLE_RE, _instance_members, _is_static, _member_name, _returns_publisher, _returns_signal, _simple_return_type, _table_signatures, depends_transitively, exported_product, is_database_task, is_type_shape, produced_types, step_log_entries, task_file_name, task_sort_key, validate_ast_hints
 from task_signals import CONFIG_ARTIFACT_TAILS, CONFIG_TRIGGER_RE, CONSTRUCTOR_CLAIM_RE, FAIL_OUTCOME_RE, FILE_ARTIFACT_RE, INTENT_WORD_CEILING, INTENT_WORD_TARGET, MECHANISM_PROMISE_RE, METER_CLAIM_RE, NULL_REJECT_RE, STEP_STOP_TOKENS, VIA_TOKEN_RE, _mechanism_claimed, _meter_pairs, _path_is_config_artifact, _signature_parameters, _step_tokens, _surface_norm, per_record_signal_problems
-from task_rules import APPEND_CHAIN_RE, ARRAY_BODY_RE, ARRAY_REQUEST_TYPES, BOUNDARY_MARKER_RE, CORRECTION_RE, CWD_RELATIVE_LOCATION_RE, DEDUP_RE, DML_CLAIM_RE, GENERIC_SELF_REGISTRATION_RE, INBOUND_RE, INTEGRATION_MARK_RE, MIGRATION_SCHEME_RE, REAL_SUBSTRATE_RE, SELF_REGISTRATION_RES, STREAM_BODY_RE, STREAM_REQUEST_TYPES, VALUE_AXIS_RE, _strategy_text, plan_consistency, strategy_language
+from task_rules import APPEND_CHAIN_RE, ARRAY_BODY_RE, ARRAY_REQUEST_TYPES, BOUNDARY_MARKER_RE, CORRECTION_RE, CWD_RELATIVE_LOCATION_RE, DEDUP_RE, DML_CLAIM_RE, GENERIC_SELF_REGISTRATION_RE, INBOUND_RE, INTEGRATION_MARK_RE, MIGRATION_SCHEME_RE, REAL_SUBSTRATE_RE, SELF_REGISTRATION_RES, STREAM_BODY_RE, STREAM_REQUEST_TYPES, VALUE_AXIS_RE, _strategy_text, plan_consistency, strategy_language, strategy_layers
 
 
 
@@ -68,8 +68,18 @@ def validate(task, index, planning=False):
                     "they write INSIDE the tree it creates)")
         return None
 
-    if task["layer"] not in settings.LAYERS:
-        return f"layer must be one of {list(settings.LAYERS)}"
+    # PROCESS-STRICT, STRUCTURE-PERMISSIVE: the layer must be a name the PLAN declares
+    # (strategy `layers` - seed-scoped architecture). Only with no declared vocabulary
+    # does the historical default set apply (legacy boards). "root"/"features" are
+    # ENGINE-level locations, not architecture: root holds the manifest and assembly
+    # records, features carries the feature-consistency rule checked below.
+    declared = strategy_layers(str(task.get("project", "")))
+    known = (declared | {"root", "features"}) if declared else set(settings.LAYERS)
+    if task["layer"] not in known:
+        return (f"layer {task['layer']!r} is not declared by this plan "
+                f"(declared: {sorted(known)}). The strategy owns the architecture: "
+                "declare the layer there or use a declared one - the engine will not "
+                "invent a global vocabulary for your domain")
     has_feature = isinstance(task["feature"], str) and bool(task["feature"])
     if task["layer"] == "features" and not has_feature:
         return "feature required when layer is features"

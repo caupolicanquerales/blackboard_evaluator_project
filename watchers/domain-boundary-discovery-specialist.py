@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _lib  # noqa: E402
 import settings  # noqa: E402
-from pathlib import Path  # noqa: E402
+import ddd  # noqa: E402  (the law tree is on sys.path from _lib's import)
 
 
 
@@ -55,13 +55,9 @@ class Discovery(_lib.Agent):
             p = Path(self.seed)
             p = p if p.is_absolute() else _lib.ROOT / p
             return [p] if p.is_file() else []
-        import settings
         return sorted(Path(settings.SEED_DIR).glob("*_description.md"))
 
     def wake(self):
-        import settings
-        _lib._law_paths()
-        import ddd
         seeds = self._seeds()
         if not seeds:
             return []
@@ -74,8 +70,6 @@ class Discovery(_lib.Agent):
         return build_brief(self._seeds()[0])
 
     def gate(self, key):
-        _lib._law_paths()
-        import ddd
         return ddd.validate_domain_files()
 
 

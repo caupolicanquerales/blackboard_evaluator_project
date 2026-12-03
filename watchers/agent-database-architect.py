@@ -7,12 +7,15 @@ agent's own obligation, not a scheduler branch. The database agent itself calls
 `python3 watchers/board.py --emit` for its task array (the writer CLI is law, the
 wake is here).
 """
+import json
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _lib  # noqa: E402
 import settings  # noqa: E402
+import ddd  # noqa: E402
+import prompts  # noqa: E402  (the law tree is on sys.path from _lib's import)
 import task_queue  # noqa: E402
 import workspace  # noqa: E402
 
@@ -27,15 +30,47 @@ import workspace  # noqa: E402
 # working set the profile cannot know - facts, no sentences about law.
 def build_brief(slug, runner=None):
     r = settings.COMPLETE_DIR.relative_to(settings.ROOT)
+    root = workspace.project_root_for(slug)
+    queued = sorted(task_queue.database_task_ids(slug))
+    on_disk = sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.is_file()) \
+        if root.is_dir() else []
+    draft = Path(ddd.tmp_base()) / "tasks" / f"{slug}-db-tasks.json"
+    if queued and on_disk:
+        state = f"tasks queued ({len(queued)}) and {len(on_disk)} file(s) on disk"
+    elif on_disk:
+        state = (f"{len(on_disk)} storage file(s) exist under the project root but NO task "
+                 "is queued: the queue record is the deliverable, the file alone is invisible "
+                 "to the board")
+    elif queued:
+        state = f"{len(queued)} task(s) queued, no script on disk yet"
+    else:
+        state = "nothing queued and nothing on disk: the whole phase is this session's work"
+    _scaffold = task_queue.scaffold_task_id(slug)
+    # T0-000 is the SENTINEL for "no scaffold record exists", not an id to pin: printing it
+    # as "SCAFFOLD TASK (pin it)" invited exactly the dangling dependsOn the emit refuses.
+    _sc_line = (_scaffold if _scaffold != "T0-000" else
+                "none yet (T0-000 is the sentinel: phase 1 has not minted the scaffold - "
+                "pin nothing, and let the batch resolve the edge)")
     return ("DOMAIN: {s}\n"
             "PROJECT ROOT: {pr}\n"
             "STRATEGY: {r}/execution-strategy-{s}.json\n"
-            "SCAFFOLD TASK (pin it): {sc}\n"
+            "SCAFFOLD TASK ON THE BOARD: {sc}\n"
             "NEXT FREE T0 ID: {nid}\n"
-            "DRAFT (one array, all tasks): /tmp/tasks/{s}-db-tasks.json\n"
-            "QUEUE: python3 watchers/board.py --emit /tmp/tasks/{s}-db-tasks.json\n").format(
-        s=slug, r=r, pr=workspace.project_root_for(slug),
-        sc=task_queue.scaffold_task_id(slug), nid=task_queue.next_task_id(0))
+            "TASKS ALREADY QUEUED: {queued}\n"
+            "FILES ALREADY UNDER THE PROJECT ROOT: {disk}\n"
+            f"STATE OF THIS RUN: {state}\n"
+            "DRAFT (one array, all tasks): {dd}/{s}-db-tasks.json\n"
+            "DRAFT ALREADY IN THE CHANNEL: {draft}\n"
+            "QUEUE: python3 watchers/board.py --emit {dd}/{s}-db-tasks.json\n").format(
+        s=slug, r=r, dd=str(Path(ddd.tmp_base()) / "tasks"),
+        pr=root,
+        queued=", ".join(queued) or "none",
+        disk=", ".join(on_disk[:8]) + (f" (+{len(on_disk) - 8} more)" if len(on_disk) > 8 else "")
+        if on_disk else "none",
+        draft=draft if draft.is_file() else "none",
+        sc=_sc_line, nid=task_queue.next_task_id(0))
+    return head + ("SKILL TIERS (engine-resolved - read these paths, never glob "
+                     "or list a skills folder):\n" + prompts.skill_tier_map() + "\n")
 
 
 class Database(_lib.Agent):
@@ -50,13 +85,10 @@ class Database(_lib.Agent):
                                  # (SWARM_BACKEND=opencode or --backend switches
                                  # the tree; the file is preflighted before billing)
     def _slugs(self):
-        import settings
         return sorted(f.stem.removeprefix("domain-boundary-")
                       for f in Path(settings.DOMAIN_DIR).glob("domain-boundary-*.json"))
 
     def _needs(self):
-        _lib._law_paths()
-        import ddd, json, settings, task_queue
         index = task_queue.load_index()
         need = []
         for slug in self._slugs():
@@ -81,14 +113,21 @@ class Database(_lib.Agent):
         return need
 
     def wake(self):
-        import settings
-        _lib._law_paths()
         return self._needs()
 
     def facts(self, key):
-        _lib._law_paths()
-        import ddd
-        return {str(ddd.strategy_path(key)): _lib.sha256(ddd.strategy_path(key))}
+        # the obligation is a JOIN of the strategy and the queue: a park caused
+        # by a missing scaffold/task is only healed when a human (or another
+        # agent) moves the queue state itself - hashing the strategy alone would
+        # leave such a park shut even after the board was fixed by hand
+        cur = _lib.facts_of((ddd.strategy_path(key), ddd.domain_path(key),
+                             ddd.context_map_path(key)))
+        stage0 = sorted(str(t.get("id")) for t in task_queue.load_index().values()
+                        if str(t.get("project", "")) == key
+                        and int(t.get("stage") or 0) == 0)
+        cur[f"queue:{key}"] = _lib.sha256_text(json.dumps(
+            {"scaffold": task_queue.scaffold_task_id(key), "stage0": stage0}))
+        return cur
 
     def brief(self, key):
         return build_brief(key, self.RUNNER)

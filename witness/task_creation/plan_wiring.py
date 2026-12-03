@@ -162,8 +162,7 @@ def wire_root_gate(staged, index):
     for gate in gates:
         slug = str(gate.get("project", ""))
         try:
-            digest = json.loads((Path("/tmp") / f"phase2-digest-{slug}.json")
-                                .read_text(encoding="utf-8"))
+            digest = json.loads(ddd.phase2_digest_path(slug).read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             notes.append(f"{gate.get('id')}: root gate kept as drafted - no readable "
                          "digest to close its chain composition")

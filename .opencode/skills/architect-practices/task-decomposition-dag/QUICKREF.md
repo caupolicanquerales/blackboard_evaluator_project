@@ -62,6 +62,37 @@ defense. A published `returns` type needs its consumer's pin or an out-of-proces
 boundary (k); the engine closes guarded-surface wiring (z6) and budget pair-tests (z7). A BOARD-object draft carries the same reference
 keys directly on the stage-2 record - hydration is identical for both shapes.
 
+## Digest slice & claims (the planning input you are graded on)
+
+The digest slice arrives per context with every duty COMPLETE: `surface`, `test_duty`,
+`measurement`, `surface_kind` (+ `surface_method`/`surface_path` for addressed surfaces)
+joined onto the duty, `covers` expanded, and the matched mapping-table row attached as
+`table_row` - the identifier the intent spells and the key the config unit owns: COPIED,
+never recalled. A duty whose `table_row` is `null` has NO row mapped to its token: report
+the flow defect for phase 1, NEVER borrow a mechanism from a neighbouring row.
+`build_coordinates` is ALWAYS present and may be EMPTY: empty means nothing beyond the
+scaffold is needed - schedule no manifest. `commitments` are behavior the strategy promised
+beyond the rule values (an ordering, a fallback, a serialization the context map
+adjudicated): each one lands in the ENFORCING unit's intent here, or it is a reported
+phase-1 gap - a commitment no unit carries ships as documentation, and a map decision
+nobody implements was never made (`accepted:` risk lines are NOT commitments; those
+exposures stay unplanned by choice).
+- Claim form (y1): discharge a duty INSIDE the enforcing STAGE-2 unit, spelling its
+  `spec_ref` AND `capability` VERBATIM beside the mechanism copied from that duty's
+  `table_row`. Security adds row coverage (y1-row) and the reach geometry (y5): the entry
+  unit pins the enforcing unit; its T1 carries the row id and the cross-owner case.
+  Performance (PB-/PI-, WB- only where no PB- covers the capability) and AI (AC-/AM-) ride
+  the same form and placement WITHOUT the reach law; the digest's `spec` label names each
+  family. PA- assumptions and AI roles/assumptions NEVER carry claims.
+- The HOME OF THE ARTIFACT is a SOURCE unit, and the writable channel is language source or
+  configuration document ONLY - a template file has no writer on this board.
+- Parallel siblings: when the brief names siblings drafting NOW, their ids do not exist
+  yet. Never type one. To consume a sibling unit add the anchor entry
+  `{"type": <sibling's exported name>, "context": "<exact sibling context name>"}` to
+  `ast_hints.dependencies` with NO `task_id` - the engine binds the concrete id and the
+  mirrored test-side edge at the batch. `dependsOn` still cites only symbol-table ids,
+  queued/complete ids and ids inside this file.
+
 ## Persistence & config (emit-checked)
 
 - (o) statements against a schema => the paired test demands the REAL migrated

@@ -4,6 +4,7 @@ Roots and script locations derive from this file's position: the repository root
 is one level above the ``witness/`` folder. Backend and entry scripts import
 this module as a namespace (``settings.ROOT``) so tests can patch values at runtime.
 """
+import os
 import re
 from pathlib import Path
 
@@ -15,6 +16,12 @@ import family_paths  # noqa: F401  - puts the family folders (orchestration,
 
 ROOT = Path(__file__).resolve().parents[1]
 BLACKBOARD = ROOT / "blackboard"
+# The planning scratch channel: digests, per-context slices, drafts, symbol tables,
+# the planner context file. Live it is the machine temp dir the prompts name; an
+# isolated world (a test boot, a parallel worker) re-points it so two boots on one
+# machine cannot share a slug-keyed file - the channel was hardcoded in 6 modules
+# and keyed only by slug (2026-12-03 audit).
+TMP_BASE = Path(os.environ.get("BLACKBOARD_TMP_BASE") or "/tmp")
 QUEUE_DIR = BLACKBOARD / "queue"
 COMPLETE_DIR = BLACKBOARD / "complete"
 ERROR_DIR = BLACKBOARD / "error"
@@ -77,6 +84,37 @@ STAGE_KINDS = {
 SCAFFOLD_EXPORT = "project_scaffold"
 BUILD_MANIFEST_EXPORT = "build-manifest"
 ALLOWED_AGENTS = tuple(STAGE_AGENTS.values())
+
+# --- model choice: an OPERATOR decision, never a prompt or profile one -------------
+# The two roles in this swarm think differently: the planning wave reasons over specs
+# (and its refusals ARE the quality gate), the execution wave writes code inside a
+# gate-enforced contract. Naming a model per class - from the environment, not from a
+# profile file - keeps the profiles model-free (a prompt must not know which model runs
+# it) and makes a graded run reproducible: record the two names, rerun the same.
+SUPERVISOR_AGENTS = frozenset({
+    DISCOVERY_AGENT, MAPPING_AGENT, ARCHITECT_STRATEGY_AGENT, ARCHITECT_PLANNER_AGENT,
+    DATABASE_AGENT, SECURITY_AGENT, PERFORMANCE_AGENT, AI_AGENT,
+})
+
+
+def model_for(agent):
+    """The --model value for one role ('' = no override, the CLI config decides).
+
+    Read at call time: an operator, a bench run or a test sets the environment and every
+    later session follows without a reload."""
+    return ((os.environ.get("SWARM_SUPERVISOR_MODEL")
+             if agent in SUPERVISOR_AGENTS else os.environ.get("SWARM_MODEL")) or "").strip()
+
+
+# The scope law's bans, machine-readable. `SCOPE_RULES` (appended to EVERY agent message)
+# says "never run `git`" and "do not list or search skill folders", yet the copilot path runs
+# with `--allow-all-tools` - so on that backend both sentences were advice: a live session ran
+# `git diff --stat` and self-reported it, and another burned 15 `skill` + 5 `glob` + 14 `bash`
+# calls hunting the skill-tier layout before its budget killed it without writing (2026-12-03).
+# Verified by probe: `shell(git:*)` IS denied live; path-scoped rules for other tools are
+# accepted by the CLI but NOT enforced, so they are deliberately absent here.
+CLI_DENY_SHELL_COMMANDS = ("git",)
+
 
 # Tool calls per agent session. Every turn re-sends the whole transcript, so a session's cost is
 # its number of calls: these caps are stated in the prompt and checked again when the session ends.
@@ -253,6 +291,10 @@ CONFIG_KINDS = ("value", "list", "map")
 PROMPT_KEYS = ("id", "path", "kind", "layer", "feature", "export", "intent", "dependsOn",
                "project", "ast_hints", "observability")
 PROJECTS_SUBDIR = "services"
+# FALLBACK ONLY (2026-12-03 boundary law: strict on process, permissive on
+# structure): tasks.py accepts any layer the PLAN declares in its strategy
+# `layers`; this tuple serves solely for legacy plans that declare none.
+# Do NOT widen it for a new architecture - the architecture belongs to the seed.
 LAYERS = ("root", "domain", "application", "infrastructure", "interface", "shared", "features")
 # The build manifest of each supported stack. A stage-0 bootstrap task whose path names one of
 # these files is a BUILD-MANIFEST duty: it rewrites the classpath the red-phase gap check reads.

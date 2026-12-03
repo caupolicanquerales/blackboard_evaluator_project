@@ -1,6 +1,6 @@
 ---
 name: python-fastapi
-description: Assembly rules for FastAPI (python). Booting the application: import wiring, settings/env defaults, routers registration, dependency providers.
+description: "Assembly rules for FastAPI (python). Booting the application: import wiring, settings/env defaults, routers registration, dependency providers."
 ---
 # What the smoke proves
 TestClient builds the app and fires one request: every import resolves and the app object constructs (routers, middleware, settings).

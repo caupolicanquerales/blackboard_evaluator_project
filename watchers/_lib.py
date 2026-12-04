@@ -474,7 +474,26 @@ class Agent:
             lock = claim(self.role, key, ttl=self.timeout + 180)
             if lock is None:
                 outcomes.append((key, "busy-elsewhere"))
+                # A lock wait is NOT silence. Every other waiting state in this engine
+                # announces itself (the planner's blockers, the container's generator
+                # line) - the generic skip here was the one that stayed mute, so a
+                # watcher waiting on a dead holder's ttl was indistinguishable from a
+                # watcher with nothing to do, or a hung one (2026-12-04: thirteen silent
+                # minutes read as a broken mapping watcher). Printed ONCE per reason
+                # (the age changes every tick; the reason does not), cleared ONCE on
+                # takeover - the container's idiom at the seam every role can meet.
+                reason = f"{self.role}.{key}: lock held elsewhere"
+                if reason != getattr(self, "_last_lock_wait", None):
+                    self._last_lock_wait = reason
+                    rec = _lock_record(locks_dir() / f"{self.role}.{key}.lock")
+                    age = (f" (age {int(rec[2])}s / ttl {self.timeout + 180}s)"
+                           if rec else "")
+                    print(f"[{self.role}] waiting (nothing billed) - {reason}{age}; "
+                          "a dead holder's lock is stolen once its own ttl passes")
                 continue
+            if getattr(self, "_last_lock_wait", None):
+                self._last_lock_wait = None
+                print(f"[{self.role}] wait cleared - claim taken for {key}")
             attempt = attempts_bump(self.role, key)
             ledger("claim", role=self.role, key=key, attempt=attempt)
             try:

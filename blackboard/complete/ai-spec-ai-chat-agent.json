@@ -1,0 +1,272 @@
+{
+  "schema_version": "1.0",
+  "report_type": "ai-spec",
+  "slug": "ai-chat-agent",
+  "metadata": {
+    "generated_at": "2026-12-04T14:28:48-03:00",
+    "agent": "agent-ai-architect",
+    "inputs": [
+      "blackboard/complete/execution-strategy-ai-chat-agent.json",
+      "blackboard/domain/domain-boundary-ai-chat-agent.json",
+      "blackboard/context-map/context-map-ai-chat-agent.json"
+    ],
+    "confidence": "medium"
+  },
+  "assumptions": [
+    {
+      "id": "AA-01",
+      "text": "A Tool Call is a backend function the generation role may request during a Turn, and each request passes the same session ownership decision as the human path.",
+      "source": "Tool Call"
+    },
+    {
+      "id": "AA-02",
+      "text": "The generation model call is single-turn, and its only memory is the Context Window assembled from history entries and the Running summary.",
+      "source": "Context Window"
+    },
+    {
+      "id": "AA-03",
+      "text": "Streamed output is delivered as text chunks and status updates while the reply is produced, never held until completion.",
+      "source": "Token Stream"
+    },
+    {
+      "id": "AA-04",
+      "text": "Consecutive Turns in one Chat Session are serialized so the prior Turn's history and summary are applied before the next Context Window query.",
+      "source": "Consecutive turns in one chat session read state refreshed asynchronously (read-after-event)"
+    },
+    {
+      "id": "AA-05",
+      "text": "No high-impact or irreversible tool is declared, so no tool action is split into propose and execute.",
+      "source": "Tool Call"
+    },
+    {
+      "id": "AA-06",
+      "text": "The summarization role summarizes only messages older than the last 12 and keeps no state between calls.",
+      "source": "Running summary"
+    }
+  ],
+  "model_roles": [
+    {
+      "id": "AR-01",
+      "role": "generation",
+      "statefulness": "durable",
+      "memory_technique": "rolling-summary",
+      "data_classes": ["chat_session", "chat_turn", "history_entry", "running_summary"]
+    },
+    {
+      "id": "AR-02",
+      "role": "summarization",
+      "statefulness": "none",
+      "data_classes": ["history_entry", "running_summary"]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "AC-01",
+      "surface_or_flow": "Send message and stream reply",
+      "requirement": "The reply reaches the user as ordered text chunks and status updates while it is produced, ending in exactly one terminal completion event.",
+      "capability": "incremental-progress-stream",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "deterministic-count",
+        "assertion": "A scripted model stand-in emitting N chunks yields N incremental events followed by one terminal completion, asserted without waiting for the full reply."
+      }
+    },
+    {
+      "id": "AC-02",
+      "surface_or_flow": "Send message and stream reply",
+      "requirement": "A Tool Call requested by the model passes the same session ownership decision as the human path, and only enumerated operations may run.",
+      "capability": "tool-call-guard",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "stub-call-count",
+        "assertion": "The tool registry stand-in records zero executions when the request targets a foreign session or an unlisted operation."
+      }
+    },
+    {
+      "id": "AC-03",
+      "surface_or_flow": "Send message and stream reply",
+      "requirement": "Tool Call arguments proposed by the model are schema-validated before any tool executes, and a violation is refused rather than coerced.",
+      "capability": "structured-output-guard",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "schema-validation",
+        "assertion": "A request whose arguments fail the declared schema is refused and the tool registry stand-in records zero executions."
+      }
+    },
+    {
+      "id": "AC-04",
+      "surface_or_flow": "Send message and stream reply",
+      "requirement": "The generation prompt is a versioned artifact carrying its version, role identity, input placeholders, output-schema reference and refusal text.",
+      "capability": "prompt-contract",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "schema-validation",
+        "assertion": "Each of the five elements is asserted present as a member of the prompt artifact table, never as an assembled string."
+      }
+    },
+    {
+      "id": "AC-05",
+      "surface_or_flow": "Context Window query",
+      "requirement": "The Context Window holds at most the last 12 messages verbatim and stays within the 16,000-token limit.",
+      "capability": "context-budget-cap",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "deterministic-count",
+        "assertion": "A fixed history fixture longer than 12 entries yields at most 12 verbatim messages and a window whose token total is at or below 16,000."
+      }
+    },
+    {
+      "id": "AC-06",
+      "surface_or_flow": "Context Window query",
+      "requirement": "Generation may remember only the Running summary and history entries of one Chat Session, bounded by the window technique.",
+      "capability": "memory-boundary",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "config-key",
+        "assertion": "The window size and token limit are read from configuration values rather than literals, and the summary covers only messages older than the window."
+      }
+    },
+    {
+      "id": "AC-07",
+      "surface_or_flow": "Context Window query",
+      "requirement": "The window is read only for a Chat Session the caller is authorized to read, and no other session's entries are returned.",
+      "capability": "retrieval-scope-guard",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "status-code",
+        "assertion": "A window request for a session the caller does not own is refused with the forbidden status and returns no entries."
+      }
+    },
+    {
+      "id": "AC-08",
+      "surface_or_flow": "Send message and stream reply",
+      "requirement": "A model failure or an exceeded 30-second Turn limit ends the Turn with a user-visible stop message rather than an unhandled error.",
+      "capability": "fallback-model-route",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "deterministic-count",
+        "assertion": "A scripted failing model stand-in produces exactly one terminal event naming the stop and zero unhandled errors."
+      }
+    },
+    {
+      "id": "AC-09",
+      "surface_or_flow": "Record a completed turn",
+      "requirement": "The summarization role updates the Running summary once per distinct completed Turn, including when the same completion event is redelivered.",
+      "capability": "memory-boundary",
+      "roles": ["AR-02"],
+      "measurement": {
+        "kind": "stub-call-count",
+        "assertion": "The summarization stand-in is called once per distinct TurnCompleted identity even when the same event is delivered twice."
+      }
+    }
+  ],
+  "invariants": [
+    {
+      "id": "AM-01",
+      "rule": "Every model and tool registry access is a port with an offline stand-in that a test-only substitute wins over the production binding, witnessed by a boot test resolving the port type to the stand-in, and no unit test, slice or boot test reaches a live model endpoint.",
+      "capability": "offline-model-port",
+      "roles": ["AR-01", "AR-02"]
+    },
+    {
+      "id": "AM-02",
+      "rule": "Each Turn's model and tool cycle runs at most 5 Tool Calls and ends with the named outcome stopped by limit that tells the user, proved by the model stand-in call count and never by the wall clock.",
+      "capability": "loop-budget-cap",
+      "roles": ["AR-01"]
+    }
+  ],
+  "duties": [
+    {
+      "spec_ref": "AC-01",
+      "obligation": "Deliver the reply to the user as ordered incremental events over a non-blocking push channel that end in one terminal completion, verified by N chunk events followed by one completion.",
+      "capability": "incremental-progress-stream",
+      "unit_kind": "stream-delivery"
+    },
+    {
+      "spec_ref": "AC-02",
+      "obligation": "Route every Tool Call requested by the generation role through the session ownership decision and an enumerated operation list before execution.",
+      "capability": "tool-call-guard",
+      "unit_kind": "tool-guard"
+    },
+    {
+      "spec_ref": "AC-03",
+      "obligation": "Validate Tool Call arguments against their declared schema before dispatch and refuse violations without coercion.",
+      "capability": "structured-output-guard",
+      "unit_kind": "output-validator"
+    },
+    {
+      "spec_ref": "AC-04",
+      "obligation": "Hold the generation prompt as a versioned source artifact whose five elements are members of its table.",
+      "capability": "prompt-contract",
+      "unit_kind": "prompt-contract"
+    },
+    {
+      "spec_ref": "AC-05",
+      "obligation": "Assemble the Context Window with the 12-message verbatim bound and the 16,000-token limit enforced as truncation.",
+      "capability": "context-budget-cap",
+      "unit_kind": "context-budget"
+    },
+    {
+      "spec_ref": "AC-06",
+      "obligation": "Store and read the Running summary and history entries only within the scope of one Chat Session under the declared rolling-summary technique of the generation role.",
+      "capability": "memory-boundary",
+      "unit_kind": "memory-adapter"
+    },
+    {
+      "spec_ref": "AC-07",
+      "obligation": "Read window entries only after the session authorization decision for that Chat Session returns allow.",
+      "capability": "retrieval-scope-guard",
+      "unit_kind": "retrieval-adapter"
+    },
+    {
+      "spec_ref": "AC-08",
+      "obligation": "Map a model failure and the 30-second Turn limit to exactly one terminal stop event carrying a user message.",
+      "capability": "fallback-model-route",
+      "unit_kind": "fallback-policy"
+    },
+    {
+      "spec_ref": "AC-09",
+      "obligation": "Apply each TurnCompleted identity to the Running summary of the summarization role at most once, so a redelivered event changes nothing.",
+      "capability": "memory-boundary",
+      "unit_kind": "memory-adapter"
+    },
+    {
+      "spec_ref": "AM-01",
+      "obligation": "Provide offline stand-ins for the model and tool registry ports, with the test-only substitute winning over the production binding and a boot test proving resolution to the stand-in.",
+      "capability": "offline-model-port",
+      "unit_kind": "offline-stub"
+    },
+    {
+      "spec_ref": "AM-02",
+      "obligation": "Cap Tool Calls per Turn at 5 and end the cycle with the stopped-by-limit outcome, proven by model stand-in call counts.",
+      "capability": "loop-budget-cap",
+      "unit_kind": "loop-governor"
+    }
+  ],
+  "risks": [
+    {
+      "id": "R-01",
+      "risk": "Token usage and cost are not capped per call or per flow, so spend is unbounded until an operator sets a limit.",
+      "mitigation": "operator: an operator decides per-call and per-flow token limits.",
+      "residual": "Token spend stays unbounded until that decision is recorded."
+    },
+    {
+      "id": "R-02",
+      "risk": "A model-requested tool action with side effects executes without a human confirmation step.",
+      "mitigation": "accepted: tools run under the same session ownership admission as the human path and no approval gate is declared.",
+      "residual": "Actions requested by the model commit without a human pause."
+    },
+    {
+      "id": "R-03",
+      "risk": "Messages from a Turn stopped by a limit are not summarized, so the Running summary omits them.",
+      "mitigation": "accepted: limit-stopped messages remain in the recent window read from history.",
+      "residual": "Once limit-stopped messages leave the 12-message window they are absent from the summary and the model context."
+    },
+    {
+      "id": "R-04",
+      "risk": "Concurrent Turns in one Chat Session could read a stale Context Window.",
+      "mitigation": "AA-04",
+      "residual": "Turns queue behind the per-session serialization, so a second message waits for the first to finish."
+    }
+  ],
+  "open_questions": []
+}

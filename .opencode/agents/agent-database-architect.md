@@ -55,4 +55,4 @@ Writer scripts RUN by the exact command the profile or the run header prints - r
 source is banned. Input files are read once each; a refused or missing input is reported,
 never repaired.
 
-Budget <=12 (the engine's own cap - one number, stated and enforced). Output: technology+version, scripts, task ids, risks. Application tasks untouched (orchestrator owns them).
+Budget <=14 (the engine's own cap - one number, stated and enforced). Output: technology+version, scripts, task ids, risks. Application tasks untouched (orchestrator owns them).

@@ -168,7 +168,19 @@ def strategy_layers(slug):
     declared = set()
     for entry in (strategy.get("layers") or []):
         if isinstance(entry, str) and entry.strip():
-            declared.add(entry.strip())
+            name = entry.strip()
+            # 2026-12-04: a live strategy wrote 'interface: WebFlux controllers and SSE
+            # endpoints, ...' - sentence entries are how architects naturally annotate a
+            # vocabulary, and every consumer resolves BARE names (tasks.py layer join, the
+            # security decision_point join, planner mapping). The accessor normalizes; the
+            # producer law states bare names. Rule: a single-token head before ':' IS the
+            # name; anything else stays whole. One spelling, decided here, never re-derived.
+            head, sep, rest = name.partition(":")
+            head = head.strip()
+            if sep and head and " " not in head:
+                declared.add(head)
+            else:
+                declared.add(name)
         elif isinstance(entry, dict):
             for key in ("name", "layer"):
                 if str(entry.get(key, "")).strip():

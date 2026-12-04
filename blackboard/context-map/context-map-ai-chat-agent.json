@@ -1,0 +1,162 @@
+{
+  "schema_version": "1.0",
+  "report_type": "context-map",
+  "metadata": {
+    "generated_at": "2026-12-04T14:26:09-03:00",
+    "agent": "domain-context-mapping-specialist",
+    "source_report": "blackboard/domain"
+  },
+  "context_map": [
+    {
+      "upstream": "Chat Session Ownership",
+      "downstream": "Agent Turn Orchestration",
+      "relationship": "Customer-supplier",
+      "direction": "Chat Session Ownership -> Agent Turn Orchestration",
+      "exchanged_information": "Synchronous query: authorization decision for a Chat Session (allow or 403). Initiated by Agent Turn Orchestration before each Turn starts; the supplier stays upstream because it owns the decision.",
+      "boundary_protection": "Only the session identity and the allow/deny decision cross. Ownership internals (user and tenant binding) stay inside Chat Session Ownership."
+    },
+    {
+      "upstream": "Chat Session Ownership",
+      "downstream": "Chat History Log",
+      "relationship": "Customer-supplier",
+      "direction": "Chat Session Ownership -> Chat History Log",
+      "exchanged_information": "Asynchronous event ChatSessionCreated (session identity). Consumed per the slice: Chat History Log consumes ChatSessionCreated.",
+      "boundary_protection": "Event carries session identity only; no message content and no ownership internals beyond the published fields."
+    },
+    {
+      "upstream": "Agent Turn Orchestration",
+      "downstream": "Chat History Log",
+      "relationship": "Customer-supplier",
+      "direction": "Agent Turn Orchestration -> Chat History Log",
+      "exchanged_information": "Asynchronous events TurnCompleted and TurnStoppedByLimit carrying the turn outcome from which History log entries (user message, Tool Calls, assistant reply, token counts) are appended. Payload field list is not yet specified in the slices.",
+      "boundary_protection": "Chat History Log accepts only published turn-outcome payloads; it never reads Turn execution state. Entries are append-only on its side."
+    },
+    {
+      "upstream": "Conversation Memory",
+      "downstream": "Agent Turn Orchestration",
+      "relationship": "Customer-supplier",
+      "direction": "Conversation Memory -> Agent Turn Orchestration",
+      "exchanged_information": "Synchronous query: current Context Window (last 12 messages plus Running summary) for the model call. Initiated by Agent Turn Orchestration during a Turn. Subject to the read-after-event staleness decision in the cross-boundary flows.",
+      "boundary_protection": "Only the assembled Context Window crosses. Summary internals and the 16,000-token sizing logic stay inside Conversation Memory."
+    },
+    {
+      "upstream": "Agent Turn Orchestration",
+      "downstream": "Conversation Memory",
+      "relationship": "Customer-supplier",
+      "direction": "Agent Turn Orchestration -> Conversation Memory",
+      "exchanged_information": "Asynchronous event TurnCompleted. Consumed by Conversation Memory to update the Running summary. Per the slice, Conversation Memory consumes only TurnCompleted, not TurnStoppedByLimit.",
+      "boundary_protection": "Event carries the completed-turn outcome only; Conversation Memory does not read Turn execution state."
+    },
+    {
+      "upstream": "Chat History Log",
+      "downstream": "Conversation Memory",
+      "relationship": "Customer-supplier",
+      "direction": "Chat History Log -> Conversation Memory",
+      "exchanged_information": "Synchronous query: recent messages for the Context Window (per slice reads of Chat History Log by Conversation Memory). Immediate request/response, not an event pair.",
+      "boundary_protection": "Read-only view of History log entries with token counts. Conversation Memory never writes to or modifies the append-only log."
+    },
+    {
+      "upstream": "external",
+      "downstream": "Agent Turn Orchestration",
+      "relationship": "Anticorruption layer",
+      "direction": "external (AI model provider) -> Agent Turn Orchestration",
+      "exchanged_information": "Model replies, streamed text chunks and Tool Call requests supplied by the AI model provider during a Turn. The provider is upstream because it supplies the answer.",
+      "boundary_protection": "Agent Turn Orchestration translates provider responses into its own Turn and Token Stream model. Provider model types do not leak into the domain."
+    },
+    {
+      "upstream": "external",
+      "downstream": "Agent Turn Orchestration",
+      "relationship": "Anticorruption layer",
+      "direction": "external (Spring AI tool registry) -> Agent Turn Orchestration",
+      "exchanged_information": "Tool definitions and Tool Call results supplied by the Spring AI tool registry. The registry is upstream because it supplies the capability and the result.",
+      "boundary_protection": "Agent Turn Orchestration wraps registry tools behind its own Tool Call concept and enforces the 5-call cap itself. Framework tool types do not leak into other contexts."
+    },
+    {
+      "upstream": "external",
+      "downstream": "Conversation Memory",
+      "relationship": "Anticorruption layer",
+      "direction": "external (AI model provider, summarization) -> Conversation Memory",
+      "exchanged_information": "Summary text supplied by the AI model provider for messages older than the last 12. The provider is upstream because it supplies the summary.",
+      "boundary_protection": "Conversation Memory translates the provider summary into its Running summary. Provider response shapes stay inside its boundary."
+    }
+  ],
+  "cross_boundary_flows": [
+    {
+      "business_process": "Create a chat session",
+      "contexts_involved": [
+        "Chat Session Ownership",
+        "Chat History Log"
+      ],
+      "consistency_expectation": "Eventual consistency. Chat Session Ownership is the source of truth for the session; Chat History Log learns of it asynchronously.",
+      "notes": "Mechanism: asynchronous event ChatSessionCreated. Wired: the slice states Chat History Log consumes ChatSessionCreated. Failure posture: not specified in the slices; retry and idempotency to be decided by the planner."
+    },
+    {
+      "business_process": "Send a message and stream the agent reply",
+      "contexts_involved": [
+        "Chat Session Ownership",
+        "Agent Turn Orchestration",
+        "Conversation Memory",
+        "Chat History Log",
+        "external"
+      ],
+      "consistency_expectation": "Immediate for the authorization query, the Context Window query and the Token Stream back to the user. Eventual for history persistence after TurnCompleted.",
+      "notes": "Mechanisms: synchronous query Chat Session Ownership -> Agent Turn Orchestration (authorization, slice reads entry); synchronous query Conversation Memory -> Agent Turn Orchestration (Context Window, slice reads entry); synchronous calls to the AI model provider and Spring AI tool registry via anticorruption layers. The slice states that Agent Turn Orchestration reads both Chat Session Ownership and Conversation Memory before the Turn starts. Retry posture for at-least-once client sends has no dedup identity named (slice assumption, ambiguity). Planning-blocking: Agent Turn Orchestration and Chat History Log must decide whether a client-supplied message key identifies a retry and whether the mutable payload is part of that identity."
+    },
+    {
+      "business_process": "Record a completed turn",
+      "contexts_involved": [
+        "Agent Turn Orchestration",
+        "Chat History Log",
+        "Conversation Memory"
+      ],
+      "consistency_expectation": "Eventual consistency for history entries and the Running summary.",
+      "notes": "Mechanism: asynchronous event TurnCompleted. Wired: the slices state that Chat History Log consumes TurnCompleted and Conversation Memory consumes TurnCompleted. Delivery is assumed at-least-once; idempotency is not named, see the send-message flow."
+    },
+    {
+      "business_process": "Record a turn stopped by a limit",
+      "contexts_involved": [
+        "Agent Turn Orchestration",
+        "Chat History Log"
+      ],
+      "consistency_expectation": "Eventual consistency for history entries.",
+      "notes": "Mechanism: asynchronous event TurnStoppedByLimit. Wired: the slices state that Chat History Log consumes TurnStoppedByLimit. Open decision, not planning-blocking: Conversation Memory does not consume TurnStoppedByLimit, and no slice sentence says whether a limit-stopped turn must update the Running summary. Current map follows the slice consumer list as written."
+    },
+    {
+      "business_process": "Consecutive turns in one chat session read state refreshed asynchronously (read-after-event)",
+      "contexts_involved": [
+        "Agent Turn Orchestration",
+        "Conversation Memory",
+        "Chat History Log"
+      ],
+      "consistency_expectation": "Eventual for the Context Window. The staleness posture is an open decision, see notes.",
+      "notes": "Hazard: Conversation Memory reads recent messages from Chat History Log synchronously, but those entries are appended after the asynchronous TurnCompleted event. A second turn started right after the first can read a Context Window that lacks the previous turn's messages, which conflicts with the slice invariant 'The Context Window keeps the last 12 messages in full detail'. Planning-blocking decision, the design must commit to one posture: (a) bounded-lag tolerance, which requires amending the 12-message invariant and naming the cost of a stale answer; (b) refresh-before-ack, where Agent Turn Orchestration waits for the history append before acknowledging the Turn, which turns the event into a synchronous command dependency; or (c) serialization, where the next Turn in the same session waits until Conversation Memory has applied the prior TurnCompleted. No slice sentence selects one of these."
+    },
+    {
+      "business_process": "Reload past chats for an authorized user",
+      "contexts_involved": [
+        "Chat Session Ownership",
+        "Chat History Log"
+      ],
+      "consistency_expectation": "Immediate for the authorization decision. Chat History Log data is read as stored at the time of the query.",
+      "notes": "Wiring gap: Chat History Log declares 'Reloading past chats' in scope and lists access enforcement as owned by Chat Session Ownership, but no slice entry for Chat History Log reads Chat Session Ownership. Planning-blocking decision, with two candidate wirings: (a) Chat History Log issues a synchronous query to Chat Session Ownership before reloading (Chat Session Ownership upstream, Chat History Log initiator); or (b) the caller path authorizes through Chat Session Ownership first and then requests the history from Chat History Log, leaving Chat History Log without a dependency on Chat Session Ownership. Option (a) adds a runtime dependency on the ownership context for every reload; option (b) puts the authorization obligation on the caller."
+    },
+    {
+      "business_process": "Publish of HistoryEntryAppended with no consumer in the slices",
+      "contexts_involved": [
+        "Chat History Log",
+        "Conversation Memory"
+      ],
+      "consistency_expectation": "Not determined. Depends on the decision below.",
+      "notes": "Unmatched publish: Chat History Log publishes HistoryEntryAppended and no slice consumes it. Planning-blocking decision, with two candidate wirings: (a) Conversation Memory subscribes to HistoryEntryAppended to refresh its recent-message window, which closes the read-after-event hazard above as option (a) of that flow; or (b) no subscriber, and Conversation Memory and the usage analyst read history only by synchronous query. Option (a) adds a consumer dependency from Conversation Memory on Chat History Log; option (b) leaves the read-after-event hazard unresolved unless the posture above is chosen."
+    },
+    {
+      "business_process": "Publish of RunningSummaryUpdated with no consumer in the slices",
+      "contexts_involved": [
+        "Conversation Memory",
+        "Agent Turn Orchestration"
+      ],
+      "consistency_expectation": "Not determined. Depends on the decision below.",
+      "notes": "Unmatched publish: Conversation Memory publishes RunningSummaryUpdated and no slice consumes it. Planning-blocking decision, with two candidate wirings: (a) Agent Turn Orchestration subscribes to RunningSummaryUpdated to refresh a cached Context Window; or (b) no subscriber, and the summary reaches the model only through the synchronous Context Window query from Conversation Memory to Agent Turn Orchestration. The slice 'reads' entry for Agent Turn Orchestration supports option (b), but does not forbid option (a)."
+    }
+  ]
+}

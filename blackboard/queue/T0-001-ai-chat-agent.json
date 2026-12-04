@@ -1,0 +1,13 @@
+{
+  "id": "T0-001",
+  "targetAgent": "agent-container",
+  "stage": 0,
+  "dependsOn": [],
+  "kind": "bootstrap",
+  "layer": "root",
+  "feature": null,
+  "export": "project_scaffold",
+  "project": "ai-chat-agent",
+  "path": "pom.xml",
+  "intent": "Bootstrap the ai-chat-agent Maven project. Language Java 21 (java.version 21 exactly). Framework Spring Boot 3.4.1 (bootVersion 3.4.1 exactly, WebFlux). Spring AI 1.0.0 via its BOM aligned to Spring Boot 3.4.1. Base package com.blackboard.aichat; the single @SpringBootApplication class sits in com.blackboard.aichat and is the only boot class in the project. Dependencies by generator short id: webflux, data-r2dbc, flyway, actuator, validation, test, reactor-test; add the Spring AI model and tool-registry starters from the Spring AI BOM. The test id must be present and reactor-test must be present. Test-run timeout guardrail via the scaffold script flag --surefire-timeout so a hung test fails fast. Schema migration runner (Flyway) wired into the build. Embeddable in-process relational substitute (H2) on the test classpath so the scaffold boot test passes without external services. Wrapper ./mvnw only."
+}

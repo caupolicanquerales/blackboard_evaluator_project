@@ -76,7 +76,7 @@ def build_brief(slug, runner=None):
 class Database(_lib.Agent):
     role = 'agent-database-architect'
     target_agent = settings.DATABASE_AGENT
-    max_calls = 12
+    max_calls = settings.call_budget(settings.DATABASE_AGENT)  # derived from the one registry number
     timeout = 900
     RUNNER = f"python3 {Path(__file__).resolve().parent / 'board.py'}"
 

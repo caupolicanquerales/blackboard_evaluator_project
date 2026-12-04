@@ -73,7 +73,9 @@ class Planner(_lib.Agent):
     target_agent = settings.ARCHITECT_PLANNER_AGENT
     session_timeout = 900        # ONE context session (what the flow passes to the backend)
     timeout = 3600               # ONE wake = the whole wave; also the claim's lock TTL
-    max_calls = 12
+    max_calls = settings.call_budget(settings.ARCHITECT_PLANNER_AGENT)  # was a stale 12 vs registry 22:
+                               # the watcher path would arm 24 against a session the registry
+                               # measured at 22 - the exact 2026-12-03 one-past-cap shape
     max_attempts = 2             # a wave is many sessions; a third try is an operator call
 
     backend = "github"           # INDICATION: this watcher starts

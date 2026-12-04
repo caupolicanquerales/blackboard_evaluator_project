@@ -6,12 +6,14 @@ from ._shared import (
     SEC_SLUG,
     ddd,
     emit,
+    gtask,
     json,
     sec_reset,
     sec_spec,
     sec_task,
     settings,
     task_queue,
+    tasks_mod,
 )
 
 
@@ -216,3 +218,37 @@ def test_sep_concerns(engine_world):
     check("S17 the legacy fallback still finds the dependency-free non-migrations task, and a "
           "migration task is never mistaken for the scaffold",
           task_queue.scaffold_task_id(SEC_SLUG) == "T0-510", task_queue.scaffold_task_id(SEC_SLUG))
+
+
+def test_lv_layer_vocabulary_one_spelling(engine_world):
+    """LV: strategy `layers` has ONE spelling, decided by the accessor. Live defect
+    2026-12-04: the strategy wrote 'interface: WebFlux controllers and SSE endpoints,
+    request/response mapping...' - a natural architect annotation - while every
+    consumer resolves bare names; the security decision_point join became UNFIXABLE
+    (the refusal told the spec role to 'name a declared layer', but no layer word
+    equals a paragraph). The same field/two-spelings disease as tech_stack and the
+    task path; the same cure: single accessor + producer law + pin from both ends."""
+    import task_rules
+    W = engine_world
+    check = W.check
+    slug = "layq"
+    (settings.COMPLETE_DIR / f"execution-strategy-{slug}.json").write_text(json.dumps({
+        "schema_version": "1.0", "report_type": "execution-strategy", "slug": slug,
+        "layers": ["domain",
+                   "interface: WebFlux controllers and SSE endpoints; imports application only",
+                   "composition root: the single app class and wiring"],
+    }), encoding="utf-8")
+    declared = task_rules.strategy_layers(slug)
+    check("LV1 a sentence entry resolves to its single-token head name (the live deadlock class)",
+          "interface" in declared and "domain" in declared, str(sorted(declared)))
+    check("LV2 a multi-token head is NOT chopped: normalization is delimiter arithmetic "
+          "on name-shaped heads only, never a silent rename of an odd vocabulary",
+          "composition root: the single app class and wiring" in declared
+          and "composition" not in declared, str(sorted(declared)))
+    unit = gtask("T2-770", "BoxL", 2, project=slug, intent="pins the declared layer")
+    unit["layer"] = "interface"
+    err = tasks_mod.validate(unit, {}, planning=True)
+    check("LV3 the consumer join accepts the bare layer against the sentence-shaped plan "
+          "(before the fix this exact call refused the name the plan declares)",
+          err is None or "not declared" not in str(err), str(err)[:140])
+    (settings.COMPLETE_DIR / f"execution-strategy-{slug}.json").unlink()

@@ -47,3 +47,34 @@
 {"ts": "2026-12-04T14:22:42", "event": "claim", "role": "domain-boundary-discovery-specialist", "key": "boot", "attempt": 1}
 {"ts": "2026-12-04T14:22:42", "event": "launch", "role": "domain-boundary-discovery-specialist", "key": "boot", "backend": "github", "agent": "domain-boundary-discovery-specialist", "profile": ".github/agents/domain-boundary-discovery-specialist.agent.md"}
 {"ts": "2026-12-04T14:23:18", "event": "done", "role": "domain-boundary-discovery-specialist", "key": "boot", "attempt": 1}
+{"ts": "2026-12-04T14:25:24", "event": "claim", "role": "domain-boundary-discovery-specialist", "key": "boot", "attempt": 1}
+{"ts": "2026-12-04T14:25:24", "event": "launch", "role": "domain-boundary-discovery-specialist", "key": "boot", "backend": "github", "agent": "domain-boundary-discovery-specialist", "profile": ".github/agents/domain-boundary-discovery-specialist.agent.md"}
+{"ts": "2026-12-04T14:26:04", "event": "claim", "role": "domain-context-mapping-specialist", "key": "maps", "attempt": 1}
+{"ts": "2026-12-04T14:26:04", "event": "launch", "role": "domain-context-mapping-specialist", "key": "maps", "backend": "github", "agent": "domain-context-mapping-specialist", "profile": ".github/agents/domain-context-mapping-specialist.agent.md"}
+{"ts": "2026-12-04T14:26:16", "event": "done", "role": "domain-boundary-discovery-specialist", "key": "boot", "attempt": 1}
+{"ts": "2026-12-04T14:27:01", "event": "done", "role": "domain-context-mapping-specialist", "key": "maps", "attempt": 1}
+{"ts": "2026-12-04T14:27:04", "event": "claim", "role": "agent-strategy-architect", "key": "strategies", "attempt": 1}
+{"ts": "2026-12-04T14:27:04", "event": "launch", "role": "agent-strategy-architect", "key": "strategies", "backend": "github", "agent": "agent-strategy-architect", "profile": ".github/agents/agent-strategy-architect.agent.md"}
+{"ts": "2026-12-04T14:28:44", "event": "claim", "role": "agent-ai-architect", "key": "ai-chat-agent", "attempt": 1}
+{"ts": "2026-12-04T14:28:44", "event": "launch", "role": "agent-ai-architect", "key": "ai-chat-agent", "backend": "github", "agent": "agent-ai-architect", "profile": ".github/agents/agent-ai-architect.agent.md"}
+{"ts": "2026-12-04T14:28:44", "event": "claim", "role": "agent-security-architect", "key": "ai-chat-agent", "attempt": 1}
+{"ts": "2026-12-04T14:28:44", "event": "claim", "role": "agent-database-architect", "key": "ai-chat-agent", "attempt": 1}
+{"ts": "2026-12-04T14:28:44", "event": "claim", "role": "agent-performance-architect", "key": "ai-chat-agent", "attempt": 1}
+{"ts": "2026-12-04T14:28:44", "event": "launch", "role": "agent-security-architect", "key": "ai-chat-agent", "backend": "github", "agent": "agent-security-architect", "profile": ".github/agents/agent-security-architect.agent.md"}
+{"ts": "2026-12-04T14:28:44", "event": "launch", "role": "agent-performance-architect", "key": "ai-chat-agent", "backend": "github", "agent": "agent-performance-architect", "profile": ".github/agents/agent-performance-architect.agent.md"}
+{"ts": "2026-12-04T14:28:44", "event": "launch", "role": "agent-database-architect", "key": "ai-chat-agent", "backend": "github", "agent": "agent-database-architect", "profile": ".github/agents/agent-database-architect.agent.md"}
+{"ts": "2026-12-04T14:28:55", "event": "done", "role": "agent-strategy-architect", "key": "strategies", "attempt": 1}
+{"ts": "2026-12-04T14:29:04", "event": "claim", "role": "agent-container", "key": "ai-chat-agent", "attempt": 1}
+{"ts": "2026-12-04T14:29:04", "event": "launch", "role": "agent-container", "key": "ai-chat-agent", "backend": "github", "agent": "agent-container", "profile": ".github/agents/agent-container.agent.md"}
+{"ts": "2026-12-04T14:30:04", "event": "done", "role": "agent-ai-architect", "key": "ai-chat-agent", "attempt": 1}
+{"ts": "2026-12-04T14:30:13", "event": "done", "role": "agent-performance-architect", "key": "ai-chat-agent", "attempt": 1}
+{"ts": "2026-12-04T14:30:21", "event": "refused", "role": "agent-database-architect", "key": "ai-chat-agent", "attempt": 1, "note": "agent killed at the hard tool budget: 25 calls, cap 24 (each further turn re-sends the whole transcript)"}
+{"ts": "2026-12-04T14:30:41", "event": "claim", "role": "agent-database-architect", "key": "ai-chat-agent", "attempt": 2}
+{"ts": "2026-12-04T14:30:41", "event": "launch", "role": "agent-database-architect", "key": "ai-chat-agent", "backend": "github", "agent": "agent-database-architect", "profile": ".github/agents/agent-database-architect.agent.md"}
+{"ts": "2026-12-04T14:31:01", "event": "refused", "role": "agent-container", "key": "ai-chat-agent", "attempt": 1, "note": "T0-001: projects/ai-chat-agent/pom.xml still missing - the scaffold session reported success without delivering the build marker"}
+{"ts": "2026-12-04T14:31:17", "event": "refused", "role": "agent-security-architect", "key": "ai-chat-agent", "attempt": 1, "note": "AZ-01: decision_point.layer 'interface' is not a layer this plan declares (strategy `layers`; the legacy default set only when the strategy declares none) - name a declared layer, never a file: the architecture belongs to the seed, the consistency check belongs to us; AZ-02: decision_point.layer 'application' is not a layer this plan declares (strategy `layers`; the legacy default set only when the strategy declares none) - name a declared layer, never a file: the architecture belongs to the seed, the consistency check belongs to us; AZ-03: decision_point.layer 'application' is not a layer thi"}
+{"ts": "2026-12-04T14:31:21", "event": "claim", "role": "agent-container", "key": "ai-chat-agent", "attempt": 2}
+{"ts": "2026-12-04T14:31:21", "event": "launch", "role": "agent-container", "key": "ai-chat-agent", "backend": "github", "agent": "agent-container", "profile": ".github/agents/agent-container.agent.md"}
+{"ts": "2026-12-04T14:31:37", "event": "claim", "role": "agent-security-architect", "key": "ai-chat-agent", "attempt": 2}
+{"ts": "2026-12-04T14:31:37", "event": "launch", "role": "agent-security-architect", "key": "ai-chat-agent", "backend": "github", "agent": "agent-security-architect", "profile": ".github/agents/agent-security-architect.agent.md"}
+{"ts": "2026-12-04T14:31:37", "event": "done", "role": "agent-database-architect", "key": "ai-chat-agent", "attempt": 2}

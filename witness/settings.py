@@ -119,7 +119,14 @@ CLI_DENY_SHELL_COMMANDS = ("git",)
 # Tool calls per agent session. Every turn re-sends the whole transcript, so a session's cost is
 # its number of calls: these caps are stated in the prompt and checked again when the session ends.
 AGENT_CALL_BUDGETS = {
-    STAGE_AGENTS[0]: 10,
+    STAGE_AGENTS[0]: 14,   # 2026-12-04 recalibrated on two measured sessions: the live
+                           # Initializr catalog retired Boot 3.x, so EVERY compliant scaffold
+                           # now runs metadata-check + generate + surefire-inspect +
+                           # sanctioned repin-parent + profile-file + composition-root
+                           # relocation + test + move + emit inside one session. At 10 the
+                           # compliant attempt-1 died honestly mid-flow (calls ~10, marker
+                           # not yet moved); the planner-22 precedent applies: size the
+                           # budget to the work the law demands, then pin it.
     STAGE_AGENTS[1]: 8,
     STAGE_AGENTS[2]: 6,
     STAGE_AGENTS[3]: 12,
@@ -144,7 +151,11 @@ AGENT_CALL_BUDGETS = {
                                    # calls, draft complete, 7 ERRs of a single shape left).
                                    # 22 + cap 44 leaves an honest loop room without arming a
                                    # runaway: the [budget] line still logs every overshoot.
-    DATABASE_AGENT: 12,    # 14 was needed ONLY because the profile had no exact skill
+    DATABASE_AGENT: 14,    # 2026-12-04: measured twice at 25/24 - the draft channel resumed
+                           # to done, but a compliant fix-pass loop (lint ERRs -> edit
+                           # passes -> emit) is the same shape the planner-22 note records.
+                           # One unit over cap on two consecutive waves is calibration, not
+                           # behaviour. (14 was needed ONLY because the profile had no exact skill
                            # paths and the agent globbed tech-stack/** (A4, 2026-11-18);
                            # with paths given, 12 is the honest ceiling and it is pinned
     SECURITY_AGENT: 8,

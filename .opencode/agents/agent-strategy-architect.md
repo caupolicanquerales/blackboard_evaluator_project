@@ -44,7 +44,7 @@ tables: the planner's phase, not yours.
 # The strategy file
 Read `blackboard/domain/domain-boundary-<slug>.json` + `blackboard/context-map/context-map-<slug>.json`
 via the reader (`--expect any`); WRITE `blackboard/complete/execution-strategy-<slug>.json`
-(edit tool) with: slug, tech_stack{language,framework}, modules[], layers[], build_order[],
+(edit tool) with: slug, tech_stack{language,framework}, modules[], layers[] BARE single-word names (the vocabulary every later join resolves - tasks, security decision points, the architect map; an annotation belongs nowhere in this list, a sentence entry is unreadable as a name), build_order[],
 risks[], rules[]
 ({context, statement} - the slice's rule literals VERBATIM: bounds, windows, limits,
 named status tokens; a one-sided bound keeps its open side; no invented values),

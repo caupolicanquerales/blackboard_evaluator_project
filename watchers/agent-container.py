@@ -70,7 +70,10 @@ def artifact_of(task):
 class Container(_lib.Agent):
     role = 'agent-container'
     target_agent = settings.STAGE_AGENTS[0]
-    max_calls = 10               # the profile's own budget: skill, generate, one regenerate, move
+    max_calls = settings.call_budget(settings.STAGE_AGENTS[0])  # the ONE registry number
+                               # (2026-12-04: was a duplicated literal; drift of exactly
+                               # this kind — watcher 12 vs registry 22 for the planner —
+                               # is why the number is now DERIVED, never restated)
     timeout = 1200               # a generator run waits on Docker, not on tokens
     max_attempts = 3
 

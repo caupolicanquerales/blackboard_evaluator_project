@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS chat_sessions (
+    id UUID NOT NULL PRIMARY KEY,
+    owner_user_id VARCHAR(128) NOT NULL,
+    tenant_id VARCHAR(128) NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    version BIGINT NOT NULL DEFAULT 0
+);

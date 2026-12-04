@@ -1,0 +1,247 @@
+{
+  "schema_version": "1.0",
+  "report_type": "domain-slice",
+  "metadata": {
+    "generated_at": "2026-12-04T14:25:28-03:00",
+    "agent": "domain-boundary-discovery",
+    "source_description": "seed/003_description.md"
+  },
+  "subdomain": {
+    "name": "AI Conversational Assistance",
+    "type": "core",
+    "capability": "Interactive chat sessions in which an AI agent answers users turn by turn, streams the answer back, calls backend tools, and keeps bounded conversation memory with a durable history.",
+    "why_distinct": "Single expertise area: conversational agent orchestration over a model with tool calling. The contexts below (session ownership, turn orchestration, conversation memory, history log) are responsibilities of one cooperating workflow serving one outcome, so they are contexts of this subdomain, not separate subdomains."
+  },
+  "ai_directive": {
+    "required": true,
+    "quote": "Users send messages in a conversation, the agent thinks through the request, calls backend tools when it needs real data or actions, and streams its answer back word by word in real time so the UI feels fast and responsive.",
+    "source": "description"
+  },
+  "ubiquitous_language": [
+    {
+      "term": "Chat Session",
+      "context": "Chat Session Ownership",
+      "definition": "A continuous conversation thread owned by one user within one tenant."
+    },
+    {
+      "term": "Turn",
+      "context": "Agent Turn Orchestration",
+      "definition": "One round-trip where the user sends a message and the agent replies."
+    },
+    {
+      "term": "Tool Call",
+      "context": "Agent Turn Orchestration",
+      "definition": "A backend function the AI invokes during a turn to fetch data or perform an action."
+    },
+    {
+      "term": "Token Stream",
+      "context": "Agent Turn Orchestration",
+      "definition": "The live Server-Sent Events (SSE) feed sending text chunks and status updates back to the client."
+    },
+    {
+      "term": "Context Window",
+      "context": "Conversation Memory",
+      "definition": "The recent messages plus a rolling summary sent to the model on each turn."
+    },
+    {
+      "term": "Running summary",
+      "context": "Conversation Memory",
+      "definition": "The rolling summary of messages older than the last 12 messages."
+    },
+    {
+      "term": "History log entry",
+      "context": "Chat History Log",
+      "definition": "An append-only record of a user message, tool call, or assistant reply, with token counts."
+    }
+  ],
+  "bounded_contexts": [
+    {
+      "name": "Chat Session Ownership",
+      "responsibility": "Owns chat sessions and decides who may read or send messages into them.",
+      "in_scope": [
+        "Creating and identifying Chat Sessions",
+        "Binding each Chat Session to one user and one tenant",
+        "Authorizing reads and message sends per session"
+      ],
+      "out_of_scope": [
+        "Model invocation",
+        "Storing message content",
+        "Summarizing history",
+        "Tool execution"
+      ],
+      "ubiquitous_language": [
+        "Chat Session"
+      ],
+      "invariants": [
+        "Every Chat Session belongs to a specific user and tenant.",
+        "Nobody can read or send messages into another user's conversation; such attempts return 403 Forbidden."
+      ],
+      "source_of_truth": [
+        "Chat Session owner (user and tenant) and its identity"
+      ],
+      "publishes": [
+        "ChatSessionCreated"
+      ],
+      "consumes": [],
+      "reads": [],
+      "actors": [
+        "End user"
+      ],
+      "external_systems": [],
+      "confidence": "high"
+    },
+    {
+      "name": "Agent Turn Orchestration",
+      "responsibility": "Runs one Turn: calls the model, streams the Token Stream, executes Tool Calls, and stops cleanly when a limit is reached.",
+      "in_scope": [
+        "Executing a Turn for an authorized Chat Session",
+        "Streaming text chunks and status updates over SSE",
+        "Running Tool Calls via Spring AI tools",
+        "Enforcing the tool-call and time limits"
+      ],
+      "out_of_scope": [
+        "Deciding session ownership (access enforced by Chat Session Ownership)",
+        "Storing the history log",
+        "Computing the rolling summary"
+      ],
+      "ubiquitous_language": [
+        "Turn",
+        "Tool Call",
+        "Token Stream"
+      ],
+      "invariants": [
+        "A Turn executes at most 5 Tool Calls.",
+        "A Turn is limited to a 30-second timeout.",
+        "When the tool-call cap or the timeout is hit, the Turn stops cleanly and tells the user rather than hanging the request.",
+        "Model and LLM waits run non-blocking and never block Netty event-loop threads."
+      ],
+      "source_of_truth": [
+        "Turn execution state (in progress, streaming, completed, stopped by limit)"
+      ],
+      "publishes": [
+        "TurnCompleted",
+        "TurnStoppedByLimit"
+      ],
+      "consumes": [],
+      "reads": [
+        "Chat Session Ownership (authorization of the Chat Session before the Turn starts)",
+        "Conversation Memory (current Context Window for the model call)"
+      ],
+      "actors": [
+        "End user",
+        "AI model"
+      ],
+      "external_systems": [
+        "AI model provider",
+        "Spring AI tool registry"
+      ],
+      "confidence": "high"
+    },
+    {
+      "name": "Conversation Memory",
+      "responsibility": "Assembles the Context Window and maintains the rolling summary so the model context limit is respected.",
+      "in_scope": [
+        "Keeping the last 12 messages in full detail",
+        "Summarizing older messages into the Running summary",
+        "Keeping the Context Window within the 16,000-token limit"
+      ],
+      "out_of_scope": [
+        "Persisting the append-only history",
+        "Authorizing access to the Chat Session"
+      ],
+      "ubiquitous_language": [
+        "Context Window",
+        "Running summary"
+      ],
+      "invariants": [
+        "The Context Window keeps the last 12 messages in full detail.",
+        "Older messages are represented only through the Running summary.",
+        "The Context Window never exceeds the 16,000-token context limit of the model."
+      ],
+      "source_of_truth": [
+        "Running summary of each Chat Session"
+      ],
+      "publishes": [
+        "RunningSummaryUpdated"
+      ],
+      "consumes": [
+        "TurnCompleted"
+      ],
+      "reads": [
+        "Chat History Log (recent messages for the window)"
+      ],
+      "actors": [
+        "AI model"
+      ],
+      "external_systems": [
+        "AI model provider (summarization)"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "name": "Chat History Log",
+      "responsibility": "Stores the append-only history of messages, tool calls, and replies with token counts so chats can be reloaded and usage tracked.",
+      "in_scope": [
+        "Appending user messages, Tool Calls, and assistant replies",
+        "Recording token counts per entry",
+        "Reloading past chats"
+      ],
+      "out_of_scope": [
+        "Deciding session ownership (access enforced by Chat Session Ownership)",
+        "Producing model replies",
+        "Building the Context Window"
+      ],
+      "ubiquitous_language": [
+        "History log entry"
+      ],
+      "invariants": [
+        "Every user message, Tool Call, and assistant reply is stored as a History log entry.",
+        "History log entries are append-only; entries are never modified or removed."
+      ],
+      "source_of_truth": [
+        "Append-only History log entries with token counts"
+      ],
+      "publishes": [
+        "HistoryEntryAppended"
+      ],
+      "consumes": [
+        "TurnCompleted",
+        "TurnStoppedByLimit",
+        "ChatSessionCreated"
+      ],
+      "reads": [],
+      "actors": [
+        "End user",
+        "Usage analyst"
+      ],
+      "external_systems": [],
+      "confidence": "high"
+    }
+  ],
+  "assumptions": [
+    {
+      "item": "Token count limits and usage quantities for history tracking are named but not bounded; no range is invented.",
+      "type": "Open question",
+      "impact_on_boundaries": "Chat History Log and any usage reporting need an operator decision on retention/limits; posture is unbounded until answered.",
+      "confidence": "high"
+    },
+    {
+      "item": "The Running summary has no stated size bound beyond the 16,000-token Context Window limit.",
+      "type": "Assumption",
+      "impact_on_boundaries": "Conversation Memory owns summary sizing within the window; no separate summary cap is modeled.",
+      "confidence": "medium"
+    },
+    {
+      "item": "Retries of a client message send over at-least-once delivery have no dedup identity named.",
+      "type": "Ambiguity",
+      "impact_on_boundaries": "Turn Orchestration and Chat History Log must decide whether a client-supplied message key identifies a retry; the axis question is whether the mutable message payload is part of that identity or excluded, and what then separates a retry from a new message.",
+      "confidence": "medium"
+    },
+    {
+      "item": "Who the usage analyst actor is and what rules they hold is not described; treated as a reader of Chat History Log data.",
+      "type": "Assumption",
+      "impact_on_boundaries": "No separate subdomain opened for usage tracking; it stays inside Chat History Log.",
+      "confidence": "medium"
+    }
+  ]
+}

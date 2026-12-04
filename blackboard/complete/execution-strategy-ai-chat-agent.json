@@ -1,0 +1,151 @@
+{
+  "slug": "ai-chat-agent",
+  "tech_stack": {
+    "language": "Java 21",
+    "framework": "Spring Boot 3 (WebFlux)"
+  },
+  "modules": [
+    {"name": "chatsession", "context": "Chat Session Ownership", "layers": ["domain", "application", "infrastructure", "interface"]},
+    {"name": "turn", "context": "Agent Turn Orchestration", "layers": ["domain", "application", "infrastructure", "interface"]},
+    {"name": "memory", "context": "Conversation Memory", "layers": ["domain", "application", "infrastructure"]},
+    {"name": "history", "context": "Chat History Log", "layers": ["domain", "application", "infrastructure", "interface"]},
+    {"name": "shared", "context": "cross-cutting (correlation filter, error mapping, configuration)", "layers": ["interface", "infrastructure"]},
+    {"name": "app", "context": "composition root (single boot class)", "layers": ["composition-root"]}
+  ],
+  "layers": [
+    "domain: entities, value objects, domain events, invariants; stdlib only; no framework annotations",
+    "application: use cases, inbound ports, outbound ports (named by business role), transaction and turn-lifecycle orchestration; no framework or transport types",
+    "infrastructure: adapters for persistence, the AI model provider, the Spring AI tool registry, the event bus, the audit and log sinks; never imported inward",
+    "interface: WebFlux controllers and SSE endpoints, request/response mapping, ProblemDetail mapping; imports application only",
+    "composition-root: the single @SpringBootApplication class and @Configuration wiring of adapters to ports"
+  ],
+  "build_order": [
+    "T0 scaffold (project_scaffold, all dependencies and pins from rules[scaffold])",
+    "chatsession: domain and application for Chat Session Ownership (session identity, owner and tenant binding, authorization port)",
+    "history: append-only History log entry model and append port, ChatSessionCreated consumer, expand-only schema for chat sessions and history entries",
+    "memory: Context Window assembly port, Running summary model, read of recent history, TurnCompleted consumer",
+    "turn: Turn state machine, tool-call cap, timeout, per-session single-flight gate, model and tool-registry anticorruption adapters, SSE Token Stream",
+    "interface: chat session create endpoint, send-message SSE endpoint, reload history endpoint",
+    "app: composition root wiring, correlation filter, observability export, integration slice"
+  ],
+  "risks": [
+    {"context": "Chat History Log", "statement": "Token count limits and usage quantities are named but not bounded by the description; no limit is enforced and usage reporting is unbounded until an operator decides retention and limits."},
+    {"context": "Conversation Memory", "statement": "The Running summary has no size bound beyond the 16,000-token Context Window limit; summary sizing is owned by Conversation Memory within that window."},
+    {"context": "Conversation Memory", "statement": "Conversation Memory does not consume TurnStoppedByLimit, so a turn stopped by a limit does not update the Running summary; its messages still appear in the recent-message window read from Chat History Log."},
+    {"context": "Chat History Log", "statement": "HistoryEntryAppended has no subscriber; the event is published for observability and future consumers only."},
+    {"context": "Conversation Memory", "statement": "RunningSummaryUpdated has no subscriber; the summary reaches the model only through the synchronous Context Window query."},
+    {"context": "Agent Turn Orchestration", "statement": "Usage analyst actor rights are not described; treated as a read-only consumer of Chat History Log data with no separate subdomain."}
+  ],
+  "rules": [
+    {"context": "Chat Session Ownership", "statement": "Every Chat Session belongs to a specific user and tenant."},
+    {"context": "Chat Session Ownership", "statement": "Nobody can read or send messages into another user's conversation; such attempts return 403 Forbidden."},
+    {"context": "Chat Session Ownership", "statement": "Authorization of a Chat Session is a synchronous decision (allow or 403) that Agent Turn Orchestration requests before each Turn starts; Chat History Log reloads are authorized by the caller through this same decision before the history is requested."},
+    {"context": "Agent Turn Orchestration", "statement": "A Turn executes at most 5 Tool Calls."},
+    {"context": "Agent Turn Orchestration", "statement": "A Turn is limited to a 30-second timeout."},
+    {"context": "Agent Turn Orchestration", "statement": "When the tool-call cap or the timeout is hit, the Turn stops cleanly and tells the user rather than hanging the request."},
+    {"context": "Agent Turn Orchestration", "statement": "Turn execution state values are: in progress, streaming, completed, stopped by limit."},
+    {"context": "Agent Turn Orchestration", "statement": "Model and LLM waits run non-blocking and never block Netty event-loop threads."},
+    {"context": "Agent Turn Orchestration", "statement": "Read-after-event posture (committed): Agent Turn Orchestration serializes Turns per Chat Session with a single-flight gate; a new Turn for a session is admitted only after the prior Turn's TurnCompleted or TurnStoppedByLimit has been applied by Chat History Log and TurnCompleted has been applied by Conversation Memory. Bounded-lag tolerance and refresh-before-acknowledge are rejected."},
+    {"context": "Agent Turn Orchestration", "statement": "Retry identity (committed): a client message key scoped to one Chat Session identifies a retry. The message payload is not part of the identity. A resend with a known key returns the original Turn outcome and appends no new history entries and triggers no new model call. A resend with a known key and different content is refused as a conflict and appends nothing. A new message always carries a new key."},
+    {"context": "Conversation Memory", "statement": "The Context Window keeps the last 12 messages in full detail."},
+    {"context": "Conversation Memory", "statement": "The Running summary is the rolling summary of messages older than the last 12 messages."},
+    {"context": "Conversation Memory", "statement": "Older messages are represented only through the Running summary."},
+    {"context": "Conversation Memory", "statement": "The Context Window never exceeds the 16,000-token context limit of the model."},
+    {"context": "Chat History Log", "statement": "Every user message, Tool Call, and assistant reply is stored as a History log entry."},
+    {"context": "Chat History Log", "statement": "History log entries are append-only; entries are never modified or removed."},
+    {"context": "Chat History Log", "statement": "History log entries carry token counts; no token count limit is stated and none is enforced."},
+    {"context": "Chat History Log", "statement": "Chat History Log accepts only published turn-outcome payloads from Agent Turn Orchestration and never reads Turn execution state."},
+    {"context": "Cross-context", "statement": "Collaborators are addressed only through the owning context's port or event; Chat History Log and Conversation Memory exchange data through a synchronous read port."},
+    {"context": "scaffold", "statement": "Pinned versions: Java 21; Spring Boot 3.4.1 (WebFlux); Spring AI 1.0.0 (BOM aligned to Spring Boot 3.4.1). Dependencies by generator short id: webflux, data-r2dbc, flyway, actuator, validation, test, reactor-test, plus the Spring AI model and tool-registry starters from the Spring AI BOM."},
+    {"context": "scaffold", "statement": "Exactly one composition root class in the base package; test-run timeout guardrail set on the surefire fork; schema migration runner wired into the build; an embeddable in-process relational substitute used by the boot test only, activated through the test profile."}
+  ],
+  "bounded_contexts": [
+    "Chat Session Ownership",
+    "Agent Turn Orchestration",
+    "Conversation Memory",
+    "Chat History Log"
+  ],
+  "surfaces": [
+    {"name": "Create chat session", "kind": "http", "context": "Chat Session Ownership", "method": "POST", "path": "/api/chat/sessions", "operations": ["create Chat Session bound to user and tenant", "publish ChatSessionCreated"], "traced_from": "description: Chat Session owned by one user within one tenant"},
+    {"name": "Authorize chat session", "kind": "internal-call", "context": "Chat Session Ownership", "operations": ["allow or deny read and send for a Chat Session"], "traced_from": "context map: Chat Session Ownership -> Agent Turn Orchestration"},
+    {"name": "Send message and stream reply", "kind": "http", "context": "Agent Turn Orchestration", "method": "POST", "path": "/api/chat/sessions/{sessionId}/messages", "operations": ["execute Turn", "stream Token Stream over SSE", "run Tool Calls up to 5", "30-second timeout"], "traced_from": "description: chat endpoint streams over SSE"},
+    {"name": "Context Window query", "kind": "internal-call", "context": "Conversation Memory", "operations": ["return last 12 messages plus Running summary within 16,000 tokens"], "traced_from": "context map: Conversation Memory -> Agent Turn Orchestration"},
+    {"name": "Reload chat history", "kind": "http", "context": "Chat History Log", "method": "GET", "path": "/api/chat/sessions/{sessionId}/history", "operations": ["return History log entries of an authorized Chat Session"], "traced_from": "description: users reload past chats"},
+    {"name": "Append turn outcome", "kind": "internal-call", "context": "Chat History Log", "operations": ["consume TurnCompleted, TurnStoppedByLimit and ChatSessionCreated; append History log entries"], "traced_from": "context map: Agent Turn Orchestration -> Chat History Log"}
+  ],
+  "contexts_without_inbound": [],
+  "module_layout": {
+    "base_package": "com.blackboard.aichat",
+    "packages": [
+      "com.blackboard.aichat.chatsession (domain, application, infrastructure, interface)",
+      "com.blackboard.aichat.turn (domain, application, infrastructure, interface)",
+      "com.blackboard.aichat.memory (domain, application, infrastructure)",
+      "com.blackboard.aichat.history (domain, application, infrastructure, interface)",
+      "com.blackboard.aichat.shared (interface, infrastructure)",
+      "com.blackboard.aichat (composition root only)"
+    ],
+    "integration": "Modular monolith in one deployable. Cross-context synchronous queries (authorization, Context Window, recent messages) go through application ports. Asynchronous domain events TurnCompleted, TurnStoppedByLimit and ChatSessionCreated are delivered in-process at-least-once; their consumers are idempotent on the Turn or Session identity. The AI model provider and the Spring AI tool registry are reached only through anticorruption adapters in the turn module."
+  },
+  "persistence": {
+    "drivers": ["reactive non-blocking relational driver", "schema migration runner (ordered, recorded, expand-only)", "in-process embeddable relational substitute for the boot and slice tests only"],
+    "storage_paradigm": {
+      "primary": "relational, single consistency boundary per aggregate, one engine for the context",
+      "derived": "none; the Context Window is assembled on each Turn and is not stored"
+    },
+    "data_model": {
+      "concepts": [
+        {"name": "chat_session", "owner": "Chat Session Ownership", "key": "id", "fields": ["id", "owner_user_id (not null)", "tenant_id (not null)", "created_at", "version"], "invariants": ["Every session has exactly one owner user and one tenant"], "versioning": "optimistic version", "sensitivity": "owner_user_id is personal data; tenant-scoped access only"},
+        {"name": "chat_turn", "owner": "Agent Turn Orchestration", "key": "id", "fields": ["id", "session_id", "client_message_key", "status (in progress | streaming | completed | stopped by limit)", "tool_call_count (at most 5)", "started_at", "finished_at", "version"], "invariants": ["Unique (session_id, client_message_key)", "tool_call_count never exceeds 5"], "versioning": "optimistic version", "sensitivity": "no message content stored on this concept"},
+        {"name": "history_entry", "owner": "Chat History Log", "key": "id", "fields": ["id", "session_id", "turn_id", "sequence", "kind (user message | tool call | assistant reply)", "content", "token_count", "created_at"], "invariants": ["Unique (session_id, sequence)", "append-only: no update and no delete"], "versioning": "none (immutable)", "sensitivity": "content is personal data; retained until an operator decides retention"},
+        {"name": "running_summary", "owner": "Conversation Memory", "key": "session_id", "fields": ["session_id", "summary_text", "covers_through_sequence", "version"], "invariants": ["Covers only messages older than the last 12"], "versioning": "optimistic version", "sensitivity": "derived from message content; same retention as history_entry"}
+      ],
+      "relationships": ["chat_session 1..* chat_turn", "chat_turn 1..* history_entry", "chat_session 1..* history_entry", "chat_session 0..1 running_summary"],
+      "cross_aggregate_references": "by identifier only"
+    },
+    "queries": [
+      {"caller": "Chat Session Ownership authorization", "access": "by session identifier and owner/tenant", "consistency": "strong", "staleness": "none"},
+      {"caller": "Conversation Memory Context Window", "access": "last 12 history entries of a session by descending sequence, plus running_summary by session", "consistency": "strong, after the per-session single-flight gate", "staleness": "none"},
+      {"caller": "reload chat history", "access": "history entries of a session by ascending sequence, keyset paginated", "consistency": "strong", "staleness": "none"}
+    ],
+    "performance": "Per-session access paths only; results bounded; no unbounded scans or offsets; Context Window query reads at most 12 entries plus one summary row.",
+    "migration_plan": "Ordered expand-only migrations, one directory per context inside the single database; each migration recorded; no destructive change; rollback by forward compensation.",
+    "backup_recovery": "Owned by the platform operator; recovery point and time are open questions.",
+    "open_questions": [
+      "Retention period and token count limits for history_entry are not stated by the description.",
+      "Backup frequency and recovery time objective are not stated by the description."
+    ]
+  },
+  "observability": {
+    "step_logs": {
+      "Chat Session Ownership": ["session created", "session authorization denied"],
+      "Agent Turn Orchestration": ["turn started", "tool call executed", "turn stopped by limit", "turn completed"],
+      "Conversation Memory": ["context window assembled", "running summary updated"],
+      "Chat History Log": ["history entry appended", "history reloaded"]
+    },
+    "correlation_key": "requestId, carried in the Reactor Context and written to every audit record; propagated to log lines via context propagation",
+    "audit_trail": {
+      "fields": ["actor", "action", "outcome", "timestamp", "correlationId"],
+      "events": ["session created", "session access denied (403)", "turn completed", "turn stopped by limit"]
+    },
+    "metrics": [
+      {"name": "chat.turn.completed", "tags": ["outcome"]},
+      {"name": "chat.turn.toolcalls", "tags": ["outcome"]},
+      {"name": "chat.session.denied", "tags": ["reason"]},
+      {"name": "chat.context.assembled", "tags": ["outcome"]},
+      {"name": "chat.summary.updated", "tags": ["outcome"]},
+      {"name": "chat.history.appended", "tags": ["kind"]},
+      {"name": "chat.history.reloaded", "tags": ["outcome"]}
+    ],
+    "export": {
+      "schema": "ecs",
+      "sink": "local append-only file logs/ai-chat-agent.log with rolling policy; external tools read the sink, never the application"
+    }
+  },
+  "assumptions_resolved": [
+    {"id": "DECISION:read-after-event", "was": "Consecutive turns in one session may read a Context Window lacking the prior turn's messages; posture unselected.", "decision": "Option (c): per-session single-flight serialization in Agent Turn Orchestration. Option (a) rejected because it violates the 12-message invariant; option (b) rejected to keep the Turn stream non-blocking on history append. Operator confirmation required because the description does not state a posture."},
+    {"id": "DECISION:retry-identity", "was": "Client message retries have no dedup identity; unclear whether the payload is part of identity.", "decision": "Identity is (session, client message key). Payload is excluded from identity and used only to detect a conflicting resend, which is refused. A new message gets a new key. Operator confirmation required because the description does not state a key."},
+    {"id": "DECISION:reload-authorization", "was": "Reload of history has no declared wiring to Chat Session Ownership.", "decision": "Option (b): the caller authorizes through Chat Session Ownership, then requests history from Chat History Log; Chat History Log has no dependency on Chat Session Ownership. Operator confirmation required because the description does not state an authorization wiring."},
+    {"id": "DECISION:history-appended-consumer", "was": "HistoryEntryAppended has no consumer in the slices.", "decision": "Option (b): no subscriber. Conversation Memory reads history by synchronous query. Operator confirmation required."},
+    {"id": "DECISION:summary-updated-consumer", "was": "RunningSummaryUpdated has no consumer in the slices.", "decision": "Option (b): no subscriber. The summary reaches the model only through the Context Window query. Operator confirmation required."}
+  ]
+}

@@ -28,7 +28,7 @@ import sys
 from itertools import count
 from pathlib import Path
 
-_HERE = Path(__file__).resolve().parent
+_HERE = Path(__file__).resolve().parents[1]
 _REPO = _HERE.parent
 sys.path.insert(0, str(_REPO / "witness"))
 sys.path.insert(0, str(_HERE))
@@ -298,4 +298,3 @@ def w_smoke(engine_world):
         for k, v in saved_set.items():
             setattr(w.settings, k, v)
         _ws.restore_project_root(saved_project_root)
-

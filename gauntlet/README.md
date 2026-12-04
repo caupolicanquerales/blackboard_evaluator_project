@@ -10,11 +10,24 @@ python3 gauntlet/run_gauntlet.py            # DEFAULT layer (fast, prompt-refact
 python3 gauntlet/run_gauntlet.py --deep     # + the per-law incident suites (witness-change pre-flight)
 python3 gauntlet/run_gauntlet.py --weaver   # + the Java weaver JUnit (needs maven)
 python3 gauntlet/run_gauntlet.py --shuffle  # randomize module order (independence proof)
-python3 gauntlet/mini_pytest.py [module]    # just the pytest layer (no pytest needed)
+python3 gauntlet/mini_pytest.py [module]    # just the pytest layer (no pytest needed);
+                                            # a module may be a suite folder (expands to
+                                            # its section files) or one section file
 python3 gauntlet/bench_live.py seed/003_description.md --backend opencode   # the live
                                             # prompt/agent benchmark (bills sessions;
                                             # grades the FINAL STATE deterministically)
 ```
+
+## Layout
+
+Every suite is a FOLDER, not a monolith. Pytest suites carry `_shared.py`
+(plan-shaped constants + builders, module scope on purpose) and one `test_*.py`
+per section family - the letter families keep their a/b/c chain inside one file
+(source order = the chain, the folder is the module). Script suites carry
+`_carrier.py` (check/recorder/preamble) and `sec_*.py` fragments executed in ONE
+shared namespace by `suite.py` - the identical semantics the old single function
+body had, filed by section. Every module passes ALONE (`mini_pytest.py <module>`),
+and `--shuffle` proves the modules need nothing from each other.
 
 ## The rule of thumb (why each surviving test survives)
 
@@ -86,19 +99,19 @@ prompt reflow broke the suite while no test caught a real semantic break. Now:
 
 | file | tests | vocabulary |
 |---|---|---|
-| `test_skill_scripts.py` | the skill TOOLS executed: writer payload schemas, run-test-tool normalization, multi-doc YAML, scaffold tooling, DDD writer waiver-shape, the reader on real reports; DOC1/DOC2 structural floor | **compiler output text lives only here** - this tool owns syntax; NO check greps .md prose |
-| `test_swarm_watchers.py` | wake predicates, claim races + takeover markers, park/heal, atomic state files, ledger flock, W5 backend indication, rendered brief slips | filesystem + rendered contracts |
-| `test_agent_contracts.py` | profile headers parse (the launch preflight), write grants==ROLE_WRITES (machine config the CLI enforces), mirrors, SpecContract suite, artifact schemas==gate constants, driver stdout routing, mapping-table registry | registry data + machine config - no prose, no budget-text checks |
-| `test_smoke_e2e.py` | THREE deterministic fixture runs with scripted LLM responses: happy path (seed->planned board, schema-valid records, TDD close), failure loop (verify fails once -> retry runs INFORMED -> green), hard stop (lawless watcher parks at max_attempts and heals on a fact move; TDD ceiling terminates) | behavior only |
+| `test_skill_scripts/` | the skill TOOLS executed: writer payload schemas, run-test-tool normalization, multi-doc YAML, scaffold tooling, DDD writer waiver-shape, the reader on real reports; DOC1/DOC2 structural floor | **compiler output text lives only here** - this tool owns syntax; NO check greps .md prose |
+| `test_swarm_watchers/` | wake predicates, claim races + takeover markers, park/heal, atomic state files, ledger flock, W5 backend indication, rendered brief slips | filesystem + rendered contracts |
+| `test_agent_contracts/` | profile headers parse (the launch preflight), write grants==ROLE_WRITES (machine config the CLI enforces), mirrors, SpecContract suite, artifact schemas==gate constants, driver stdout routing, mapping-table registry | registry data + machine config - no prose, no budget-text checks |
+| `test_smoke_e2e/` | THREE deterministic fixture runs with scripted LLM responses: happy path (seed->planned board, schema-valid records, TDD close), failure loop (verify fails once -> retry runs INFORMED -> green), hard stop (lawless watcher parks at max_attempts and heals on a fact move; TDD ceiling terminates) | behavior only |
 
 **DEEP layer** (`--deep`) - the per-incident gate tests. Engine behavior, immune to
 prompt refactors; run on any witness/ change:
 
 | file | tests | vocabulary |
 |---|---|---|
-| `test_plan_gates.py` | emit/lint refusals, plan-validity classes, spec joins, (z)/(y)/(k-m-n) laws, replan archival, duty digest | structured fields only - no compiler strings |
-| `test_tdd_attribution.py` | blame attribution, charge precedence, tester batch, import repair, hollow-boot/assembly, quarantine rollback, the behavioral SIGTERM adoption probe | structured fields only - no compiler strings |
-| `test_ledger_and_waves.py` | wave gate sharing, attempt ledger + grants, auto-grant | structured fields only - no compiler strings |
+| `test_plan_gates/` | emit/lint refusals, plan-validity classes, spec joins, (z)/(y)/(k-m-n) laws, replan archival, duty digest | structured fields only - no compiler strings |
+| `test_tdd_attribution/` | blame attribution, charge precedence, tester batch, import repair, hollow-boot/assembly, quarantine rollback, the behavioral SIGTERM adoption probe | structured fields only - no compiler strings |
+| `test_ledger_and_waves/` | wave gate sharing, attempt ledger + grants, auto-grant | structured fields only - no compiler strings |
 
 The pytest modules run under real pytest when installed, else under
 `mini_pytest.py` (same files: fixtures, parametrize, monkeypatch, tmp_path).
@@ -109,7 +122,7 @@ The pytest modules run under real pytest when installed, else under
 Orchestrator modules must stay stack-agnostic: they read the runner's normalized
 fields (`status`, `missing_symbols`, `member_demands`, `classes`) and never parse a
 toolchain's text. A case that needs a compiler phrase to exist belongs in
-`test_skill_scripts.py` feeding the normalization, not in the engine suite.
+`test_skill_scripts/` feeding the normalization, not in the engine suite.
 
 ## History pinned here
 

@@ -87,11 +87,27 @@ class MonkeyPatch:
             self._undo = []
 
 def load_module(name):
-    spec = importlib.util.spec_from_file_location(name, HERE / f"{name}.py")
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules[name] = mod
-    spec.loader.exec_module(mod)
-    return mod
+    """Resolve a suite module: a dotted name inside a test folder package
+    (test_plan_gates.test_pg_v) or a flat legacy module (test_x). Package modules
+    load through the normal import machinery (parent first) so their relative
+    imports (_shapes, _carrier) resolve exactly as pytest would resolve them."""
+    dotted = name.replace("/", ".")
+    if (HERE / dotted.replace(".", "/")).is_dir():
+        # a package folder always outranks a same-named flat module (mid-migration,
+        # both exist; the folder is the suite now)
+        return importlib.import_module(dotted)
+    if "." in dotted:
+        parent, _, child = dotted.rpartition(".")
+        load_module(parent)                 # registers the package first
+        return importlib.import_module(dotted)
+    path = HERE / f"{name}.py"
+    if path.is_file():
+        spec = importlib.util.spec_from_file_location(name, path)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[name] = mod
+        spec.loader.exec_module(mod)
+        return mod
+    raise FileNotFoundError(path)
 
 def run(modules, shuffle=False, verbose=True, keyword=None):
     if shuffle:
@@ -234,8 +250,30 @@ if __name__ == "__main__":
             del argv[i:i + 2]
             break
     args = [a.removesuffix(".py") for a in argv]
-    non_pytest = {"test_skill_scripts", "test_swarm_watchers", "test_engine_decisions"}
-    mods = args or sorted(p.stem for p in HERE.glob("test_*.py")
-                          if p.stem not in non_pytest)
+    non_pytest = {"test_skill_scripts/suite", "test_swarm_watchers/suite",
+                  "test_engine_decisions"}
+
+    def _discover(folder=HERE):
+        out = []
+        for path in sorted(folder.rglob("test_*.py")):
+            parts = list(path.relative_to(HERE).with_suffix("").parts)
+            if not any(p.startswith("_") for p in parts):
+                if "/".join(parts) in non_pytest or "test_engine_decisions" in parts:
+                    continue
+                out.append(".".join(parts))
+        return out
+
+    def _expand(target):
+        """a module name, a flat file stem, or a folder (expands to its modules)"""
+        slashed = target.replace(".", "/")
+        if (HERE / slashed).is_dir():
+            return _discover(HERE / slashed)
+        return [target]
+
+    mods = []
+    for a in args:
+        mods.extend(_expand(a))
+    if not args:
+        mods = _discover()
     # boot BEFORE any module import (module-level constants read redirected settings)
     sys.exit(run(mods, shuffle=bool(os.environ.get("GAUNTLET_SHUFFLE")), keyword=keyword))

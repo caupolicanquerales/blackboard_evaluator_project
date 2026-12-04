@@ -15,12 +15,12 @@ misroute a failed task, or let invalid code through a gate. Prompt wording and
 mocked-agent-turns are NOT tested here - prompt quality belongs to the live
 benchmark (gauntlet/bench_live.py: real backend, deterministic final-state grading).
 The default layer judges BEHAVIOR and STRUCTURE only:
-  * tools run and are judged on their output           (test_skill_scripts.py)
-  * watchers run against temp boards, no sessions      (test_swarm_watchers.py)
-  * machine config is policed as DATA registries       (test_agent_contracts.py:
+  * tools run and are judged on their output           (test_skill_scripts/)
+  * watchers run against temp boards, no sessions      (test_swarm_watchers/)
+  * machine config is policed as DATA registries       (test_agent_contracts/:
     headers, write grants, mirrors, SpecContract suite, artifact schemas -
     NO assertion reads prompt prose; rewriting any .md breaks ZERO tests)
-  * the whole pipeline runs end to end three ways      (test_smoke_e2e.py: happy
+  * the whole pipeline runs end to end three ways      (test_smoke_e2e/: happy
     path, informed-retry failure loop, bounded park/hard-stop + healing)
 The --deep layer keeps the per-law incident suites (the ones that refuse a specific
 board shape); they are engine behavior tests, so they survive prompt refactors too.
@@ -49,11 +49,14 @@ HERE = Path(__file__).resolve().parent
 
 REPO = HERE.parent
 
-SUITES = [HERE / "test_skill_scripts.py", HERE / "test_swarm_watchers.py"]
+SUITES = [HERE / "test_skill_scripts" / "suite.py", HERE / "test_swarm_watchers" / "suite.py"]
 
-PYTEST_MODULES = ["test_agent_contracts.py", "test_smoke_e2e.py"]
+# One folder per suite, files split by section family; the folder is the unit for
+# both loaders: pytest collects the directory recursively, mini_pytest loads every
+# test_* module inside it (helpers are _-prefixed and never items).
+PYTEST_MODULES = ["test_agent_contracts", "test_smoke_e2e"]
 
-DEEP_MODULES = ["test_plan_gates.py", "test_tdd_attribution.py", "test_ledger_and_waves.py"]
+DEEP_MODULES = ["test_plan_gates", "test_tdd_attribution", "test_ledger_and_waves"]
 
 def pytest_command(deep=False):
     mods = PYTEST_MODULES + (DEEP_MODULES if deep else [])

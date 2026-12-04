@@ -1,0 +1,183 @@
+{
+  "schema_version": "1.0",
+  "report_type": "domain-slice",
+  "metadata": {
+    "generated_at": "2026-12-04T12:24:26-03:00",
+    "agent": "domain-boundary-discovery",
+    "source_description": "seed/003_description.md"
+  },
+  "subdomain": {
+    "name": "Conversational AI Assistance",
+    "type": "core",
+    "capability": "Let users hold interactive chat conversations with an AI agent that streams answers in real time and invokes backend tools to fetch data or perform actions.",
+    "why_distinct": "Distinct expertise in LLM-driven conversation: token streaming, tool-calling loops with limits, and context-window memory management. The described outcome is a single chat assistant serving users; the session/history and turn-execution responsibilities are contexts of this one subdomain, not separate subdomains."
+  },
+  "ubiquitous_language": [
+    {
+      "term": "Chat Session",
+      "context": "Chat Session Management",
+      "definition": "A continuous conversation thread owned by one user within one tenant."
+    },
+    {
+      "term": "Turn",
+      "context": "Agent Turn Orchestration",
+      "definition": "One round-trip where the user sends a message and the agent replies."
+    },
+    {
+      "term": "Tool Call",
+      "context": "Agent Turn Orchestration",
+      "definition": "A backend function the AI invokes during a turn to fetch data or perform an action."
+    },
+    {
+      "term": "Context Window",
+      "context": "Agent Turn Orchestration",
+      "definition": "The recent messages plus a rolling summary sent to the model on each turn."
+    },
+    {
+      "term": "Token Stream",
+      "context": "Agent Turn Orchestration",
+      "definition": "The live SSE feed sending text chunks and status updates back to the client."
+    },
+    {
+      "term": "Rolling Summary",
+      "context": "Agent Turn Orchestration",
+      "definition": "A running summary of messages older than the last 12 messages, kept so the Context Window stays within the 16,000-token limit."
+    },
+    {
+      "term": "History Log",
+      "context": "Chat Session Management",
+      "definition": "The append-only record of every user message, tool call, and assistant reply in a Chat Session, with token counts."
+    },
+    {
+      "term": "Tenant",
+      "context": "Chat Session Management",
+      "definition": "The organization boundary to which a Chat Session and its owning user belong."
+    }
+  ],
+  "bounded_contexts": [
+    {
+      "name": "Chat Session Management",
+      "responsibility": "Own chat sessions and their append-only history, and enforce that only the owning user within the owning tenant can read or send messages in a session.",
+      "in_scope": [
+        "Creating and identifying Chat Sessions owned by one user and tenant",
+        "Recording every user message, tool call, and assistant reply in the append-only History Log with token counts",
+        "Letting users reload past chats from the History Log"
+      ],
+      "out_of_scope": [
+        "Streaming tokens to the client and running tool-calling loops (Agent Turn Orchestration)",
+        "Summarizing messages and building the Context Window (Agent Turn Orchestration)",
+        "Authentication mechanics for issuing identities (access enforced by the platform identity layer)"
+      ],
+      "ubiquitous_language": [
+        "Chat Session",
+        "History Log",
+        "Tenant",
+        "User"
+      ],
+      "invariants": [
+        "Every chat session belongs to a specific user and tenant.",
+        "Nobody should ever be able to read or send messages into someone else's conversation (return `403 Forbidden` if they try).",
+        "Every user message, tool call, and assistant reply is stored as an append-only history log entry along with token counts."
+      ],
+      "source_of_truth": [
+        "Chat Session ownership (user, tenant)",
+        "History Log entries and token counts"
+      ],
+      "publishes": [
+        "ToolCallRecorded",
+        "AssistantTurnRecorded"
+      ],
+      "consumes": [
+        "AssistantTurnCompleted",
+        "ToolCallExecuted"
+      ],
+      "reads": [
+        "Agent Turn Orchestration (synchronously, to load the recent history and rolling summary when a turn starts)"
+      ],
+      "actors": [
+        "End User",
+        "Tenant Member"
+      ],
+      "external_systems": [],
+      "confidence": "high"
+    },
+    {
+      "name": "Agent Turn Orchestration",
+      "responsibility": "Run one Turn end to end: call the AI model, stream the answer as a Token Stream, execute Tool Calls within limits, and maintain the Context Window and Rolling Summary without blocking event-loop threads.",
+      "in_scope": [
+        "Streaming model tokens and status updates over SSE",
+        "Executing Tool Calls automatically and notifying the user of the step being taken",
+        "Enforcing the limit of 5 Tool Calls per message and the 30-second timeout per message, stopping cleanly and informing the user when either is hit",
+        "Keeping the last 12 messages in full and summarizing older messages into the Rolling Summary within the 16,000-token Context Window limit",
+        "Non-blocking execution of model and tool calls"
+      ],
+      "out_of_scope": [
+        "Deciding whether a user may read or send to a Chat Session (access enforced by Chat Session Management)",
+        "Persisting the History Log entries (Chat Session Management)"
+      ],
+      "ubiquitous_language": [
+        "Turn",
+        "Tool Call",
+        "Context Window",
+        "Token Stream",
+        "Rolling Summary"
+      ],
+      "invariants": [
+        "At most 5 Tool Calls run per message.",
+        "A message's processing stops after 30 seconds and the user is told it stopped.",
+        "The last 12 messages are kept in full detail in the Context Window.",
+        "The Context Window sent to the model never exceeds the 16,000-token context limit.",
+        "Streaming responses and waiting on LLM APIs never block Netty event-loop threads."
+      ],
+      "source_of_truth": [
+        "Turn state and the Token Stream of the current turn",
+        "Rolling Summary of older messages"
+      ],
+      "publishes": [
+        "AssistantTurnCompleted",
+        "ToolCallExecuted",
+        "TurnLimitReached"
+      ],
+      "consumes": [],
+      "reads": [
+        "Chat Session Management (synchronously, to verify ownership and load recent history before a turn starts)"
+      ],
+      "actors": [
+        "End User",
+        "AI Model",
+        "Backend Tools"
+      ],
+      "external_systems": [
+        "LLM provider API",
+        "Backend tool endpoints"
+      ],
+      "confidence": "high"
+    }
+  ],
+  "assumptions": [
+    {
+      "item": "The Rolling Summary has no stated size bound beyond keeping the Context Window within 16,000 tokens; its own token budget is unspecified.",
+      "type": "Open question",
+      "impact_on_boundaries": "Determines how Agent Turn Orchestration sizes summaries; no boundary change.",
+      "confidence": "medium"
+    },
+    {
+      "item": "Where the Rolling Summary is persisted (in-turn only, or in Chat Session Management's history) is not stated.",
+      "type": "Ambiguity",
+      "impact_on_boundaries": "If persisted, Chat Session Management would own it as source of truth; otherwise it stays with Agent Turn Orchestration.",
+      "confidence": "medium"
+    },
+    {
+      "item": "Delivery of a user message may be retried by the client over SSE (at-least-once). The description names no dedup identity. Axis question: is the message content part of the identity used to detect a retry, or excluded, and what separates a network retry from a deliberately re-sent identical message?",
+      "type": "Ambiguity",
+      "impact_on_boundaries": "Chat Session Management must decide whether a retried user message appends a duplicate History Log entry.",
+      "confidence": "medium"
+    },
+    {
+      "item": "Tool execution failures (backend tool errors) are not described; treatment is assumed to be reported to the user within the turn.",
+      "type": "Assumption",
+      "impact_on_boundaries": "Affects how Agent Turn Orchestration records failed Tool Calls in the History Log.",
+      "confidence": "medium"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "T0-001",
+  "targetAgent": "agent-container",
+  "stage": 0,
+  "dependsOn": [],
+  "kind": "bootstrap",
+  "layer": "root",
+  "feature": null,
+  "export": "project_scaffold",
+  "project": "conversational-ai-assistance",
+  "path": "pom.xml",
+  "intent": "Generate the conversational-ai-assistance project root and build scaffold using the mcp-server-springboot skill (Spring Initializr), with language version Java 21 (javaVersion 21, <java.version>21), framework version Spring Boot 3.4.0 (WebFlux; bootVersion 3.4.0 sent from this pin, never the generator default), Spring AI 1.0.0 managed BOM (no provider starter at scaffold time), and build dependencies webflux, data-r2dbc, flyway, actuator, validation, h2 (test scope), test, reactor-test. Structural requirements: (1) a SINGLE composition root - the @SpringBootApplication class sits at base package com.blackboard.conversationalai and no second boot class is added beside it; (2) test-run timeout guardrails - surefire forkedProcessTimeoutInSeconds written via the scaffold script flag --surefire-timeout 300 so a hung test fails fast; (3) schema MIGRATION RUNNER (Flyway dependency wired into the build; migration scripts are scheduled by the persistence units) plus the embedded in-process H2 substitute on the test classpath, activated only for tests by the surefire systemPropertyVariables spring.profiles.active=test in pom.xml, so the scaffold boot test passes without external services."
+}

@@ -1,0 +1,204 @@
+{
+  "report_type": "execution-strategy",
+  "schema_version": "1.0",
+  "slug": "conversational-ai-assistance",
+  "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/enterprise-core-banking-ledger-platform/services/conversational-ai-assistance/",
+  "tech_stack": {
+    "language": "Java 21",
+    "framework": "Spring Boot 3.4.0 (WebFlux)",
+    "ai": "Spring AI 1.0.0",
+    "build": "Maven (./mvnw)",
+    "persistence_access": "Spring Data R2DBC (reactive) with Flyway migrations",
+    "testing": "JUnit 5, spring-boot-starter-test, reactor-test"
+  },
+  "bounded_contexts": [
+    "Chat Session Management",
+    "Agent Turn Orchestration"
+  ],
+  "modules": [
+    {
+      "name": "conversational-ai-assistance",
+      "kind": "single-deployable",
+      "contexts": ["Chat Session Management", "Agent Turn Orchestration"]
+    }
+  ],
+  "layers": ["interface", "application", "domain", "infrastructure", "shared"],
+  "module_layout": {
+    "base_package": "com.blackboard.conversationalai",
+    "packages": {
+      "Chat Session Management": "com.blackboard.conversationalai.session",
+      "Agent Turn Orchestration": "com.blackboard.conversationalai.turn",
+      "shared": "com.blackboard.conversationalai.shared"
+    },
+    "integration": "Modular monolith, hexagonal topology, packages by feature within layer (interface/application/domain/infrastructure). Single @SpringBootApplication at the base package. Chat Session Management exposes reactive (Mono) inbound ports for access check, user message acceptance and history read; Agent Turn Orchestration consumes them as outbound ports. ToolCallExecuted and AssistantTurnCompleted travel as in-process asynchronous events with a versioned contract carrying a per-entry append identity. The LLM provider API and Backend tool endpoints sit behind anticorruption adapters in infrastructure of Agent Turn Orchestration."
+  },
+  "build_order": [
+    "shared (correlation, audit port, configuration properties, error mapping)",
+    "Chat Session Management (sessions, History Log, access decision, message acceptance, event consumers)",
+    "Agent Turn Orchestration (turn execution, Token Stream, tool call loop, Rolling Summary)",
+    "wiring configuration and single composition root"
+  ],
+  "surfaces": [
+    {
+      "name": "create-chat-session",
+      "kind": "http",
+      "method": "POST",
+      "path": "/api/chat/sessions",
+      "context": "Chat Session Management",
+      "operations": ["create a Chat Session owned by the caller's user and tenant"],
+      "traced_from": "Chat Session Management: Creating and identifying Chat Sessions owned by one user and tenant"
+    },
+    {
+      "name": "stream-chat-turn",
+      "kind": "http",
+      "method": "POST",
+      "path": "/api/chat/sessions/{sessionId}/messages",
+      "context": "Agent Turn Orchestration",
+      "operations": ["accept a user message with its message key and stream the Token Stream over SSE (text chunks and status updates)"],
+      "traced_from": "Agent Turn Orchestration: Streaming model tokens and status updates over SSE; description: stream responses over SSE"
+    },
+    {
+      "name": "reload-chat-history",
+      "kind": "http",
+      "method": "GET",
+      "path": "/api/chat/sessions/{sessionId}/history",
+      "context": "Chat Session Management",
+      "operations": ["reload the History Log entries of an owned Chat Session in order"],
+      "traced_from": "Chat Session Management: Letting users reload past chats from the History Log"
+    },
+    {
+      "name": "check-session-access",
+      "kind": "internal-call",
+      "context": "Chat Session Management",
+      "operations": ["decide allow or 403 Forbidden for a Chat Session by caller user and tenant"],
+      "traced_from": "context-map: Chat Session Management -> Agent Turn Orchestration (customer-supplier query, turn start)"
+    },
+    {
+      "name": "accept-user-message",
+      "kind": "internal-call",
+      "context": "Chat Session Management",
+      "operations": ["append the user message to the History Log under its message key before the Turn starts; a repeated key returns the existing entry and appends nothing"],
+      "traced_from": "context-map: User message append to the History Log (synchronous command, writer decided in rules)"
+    },
+    {
+      "name": "read-turn-context-history",
+      "kind": "internal-call",
+      "context": "Chat Session Management",
+      "operations": ["read-only History Log read model of a Chat Session: the last 12 messages in full and the older entries for summarization"],
+      "traced_from": "context-map: Turn start: ownership check and history load"
+    },
+    {
+      "name": "record-turn-activity",
+      "kind": "consumer",
+      "method": "EVENT",
+      "path": "ToolCallExecuted|AssistantTurnCompleted",
+      "context": "Chat Session Management",
+      "operations": ["append tool call and assistant reply entries with token counts to the History Log, idempotent on the event's append identity"],
+      "traced_from": "Chat Session Management consumes ToolCallExecuted and AssistantTurnCompleted"
+    }
+  ],
+  "contexts_without_inbound": [],
+  "rules": [
+    {"context": "Chat Session Management", "statement": "Every chat session belongs to a specific user and tenant."},
+    {"context": "Chat Session Management", "statement": "Nobody can read or send messages into someone else's conversation; return 403 Forbidden if they try."},
+    {"context": "Chat Session Management", "statement": "Every user message, tool call, and assistant reply is stored as an append-only history log entry along with token counts."},
+    {"context": "Chat Session Management", "statement": "Decided: the user message is appended by Chat Session Management (accept-user-message) after the ownership check and before the Turn starts; Agent Turn Orchestration never writes the History Log."},
+    {"context": "Chat Session Management", "statement": "Decided message identity: each user message carries a client-supplied message key unique within its Chat Session. A repeated key (network retry) returns the existing entry and appends nothing; identical text under a new key is a new user message (deliberate resend)."},
+    {"context": "Chat Session Management", "statement": "Decided event identity: each tool call and assistant reply entry is keyed by turn identity plus entry sequence; a redelivered ToolCallExecuted or AssistantTurnCompleted appends nothing."},
+    {"context": "Chat Session Management", "statement": "Decided: a failed Tool Call is recorded as a Tool Call entry with a failed outcome and is reported to the user within the Turn (tool error payload format is not stated)."},
+    {"context": "Chat Session Management", "statement": "Decided: ToolCallRecorded and AssistantTurnRecorded have no subscriber in this plan and are not emitted until a consumer is decided."},
+    {"context": "Agent Turn Orchestration", "statement": "At most 5 Tool Calls run per message."},
+    {"context": "Agent Turn Orchestration", "statement": "A message's processing stops after 30 seconds and the user is told it stopped."},
+    {"context": "Agent Turn Orchestration", "statement": "The last 12 messages are kept in full detail in the Context Window."},
+    {"context": "Agent Turn Orchestration", "statement": "Older messages (beyond the last 12 messages) are summarized into the Rolling Summary."},
+    {"context": "Agent Turn Orchestration", "statement": "The Context Window sent to the model never exceeds the 16,000-token context limit."},
+    {"context": "Agent Turn Orchestration", "statement": "Streaming responses and waiting on LLM APIs never block Netty event-loop threads."},
+    {"context": "Agent Turn Orchestration", "statement": "Decided turn-start posture: at most one Turn is in flight per Chat Session; the next Turn's history read starts only after the previous Turn's ToolCallExecuted and AssistantTurnCompleted appends are acknowledged by Chat Session Management (serialized read, no stale history)."},
+    {"context": "Agent Turn Orchestration", "statement": "Decided: the Rolling Summary is persisted per Chat Session in an Agent Turn Orchestration store and replaced on each refresh; Agent Turn Orchestration is its source of truth. Chat Session Management reads it through no port; the turn-start read is Chat Session Management's history read model only."},
+    {"context": "Agent Turn Orchestration", "statement": "Decided: ToolCallExecuted, AssistantTurnCompleted and TurnLimitReached are published as in-process events; TurnLimitReached has no subscriber, the user notice travels on the Token Stream as an SSE status."}
+  ],
+  "persistence": {
+    "drivers": [
+      "append-only history durability and reload",
+      "session ownership lookup by user and tenant",
+      "message-key and event-identity idempotency inside a Chat Session",
+      "rolling summary read and refresh per Chat Session"
+    ],
+    "storage_paradigm": "Relational store accessed reactively (non-blocking). History is an append-only table keyed by Chat Session and append identity; sessions are keyed by session identity with owner user and tenant; the rolling summary is one row per Chat Session, replaced on refresh.",
+    "data_model": [
+      {"concept": "Chat Session", "context": "Chat Session Management", "notes": "session identity, owner user identity, tenant identity; source of truth for ownership"},
+      {"concept": "History Entry", "context": "Chat Session Management", "notes": "append-only entries of kind user message, tool call (succeeded or failed), assistant reply; each with token counts, turn identity, sequence and append identity (message key or turn identity plus sequence); unique per Chat Session and append identity"},
+      {"concept": "Rolling Summary", "context": "Agent Turn Orchestration", "notes": "one running summary per Chat Session, replaced on refresh; rebuildable from History Entry"},
+      {"concept": "Audit trail", "context": "shared", "notes": "append-only actor, action, outcome, timestamp, correlationId records"}
+    ],
+    "queries": [
+      "find Chat Session by identity and verify owner user and tenant",
+      "insert History Entry with append identity, ignoring a repeated identity",
+      "list History Entry rows of a Chat Session in order (reload)",
+      "read the last 12 History Entry rows and the older rows of a Chat Session for the Context Window",
+      "read and upsert the Rolling Summary by Chat Session identity"
+    ],
+    "migration_plan": "Expand-only versioned migrations under the classpath migration folder, applied by a migration runner wired into the build; embedded in-process substitute only for the test profile, never production wiring.",
+    "backup_recovery": "Periodic backups of the relational store; History Entry is append-only so point-in-time recovery restores sessions and history; the Rolling Summary is rebuildable from History Entry.",
+    "open_questions": [
+      "Token count source (provider usage counts or local tokenizer) is not stated; the count is recorded per History Entry as the model reports it.",
+      "Rolling Summary token budget is not stated beyond keeping the Context Window within 16,000 tokens; operator input is required before a summary size bound is asserted.",
+      "Summarization trigger is not stated; the plan refreshes the Rolling Summary at the end of each Turn that moved messages beyond the last 12."
+    ]
+  },
+  "observability": {
+    "step_logs": {
+      "Chat Session Management": [
+        "session created",
+        "session access allowed",
+        "session access denied",
+        "user message accepted",
+        "history entry appended",
+        "history entry duplicate ignored",
+        "history reloaded"
+      ],
+      "Agent Turn Orchestration": [
+        "turn started",
+        "context window obtained",
+        "tool call executed",
+        "tool call limit reached",
+        "turn timeout reached",
+        "turn completed",
+        "summary refresh started",
+        "summary refresh completed"
+      ]
+    },
+    "correlation_key": "requestId",
+    "audit_trail": {
+      "record_fields": ["actor", "action", "outcome", "timestamp", "correlationId"],
+      "actions": ["create-session", "access-check", "send-message", "tool-call", "turn-stopped-at-limit", "history-reload"]
+    },
+    "metrics": [
+      {"name": "chat.turn.completed", "type": "counter", "tags": ["outcome"]},
+      {"name": "chat.turn.duration", "type": "timer", "tags": ["outcome"]},
+      {"name": "chat.tool.calls", "type": "counter", "tags": ["outcome"]},
+      {"name": "chat.session.access.denied", "type": "counter", "tags": []},
+      {"name": "chat.history.appended", "type": "counter", "tags": ["kind"]},
+      {"name": "chat.tokens.used", "type": "counter", "tags": ["direction"]},
+      {"name": "chat.summary.refresh", "type": "counter", "tags": ["outcome"], "counts_steps": ["summary refresh started", "summary refresh completed"]},
+      {"name": "chat.message.accepted", "type": "counter", "tags": ["outcome"], "counts_steps": ["user message accepted"]},
+      {"name": "chat.context.window", "type": "counter", "tags": [], "counts_steps": ["context window obtained"]}
+    ],
+    "export": {
+      "logs": "Structured JSON lines (ECS schema) written to a local append-only rolling file sink; external log collectors read the file, never the app",
+      "audit": "Audit records emitted as the same machine-readable schema to the local append-only sink",
+      "metrics": "Micrometer meters exposed through actuator; no push target named",
+      "offline_rule": "No hard runtime dependency on any external tool; the boot test passes with collectors absent"
+    }
+  },
+  "risks": [
+    "Serialized turn start per Chat Session limits throughput to one Turn in flight per session by design",
+    "Tool error payload format is not described; failed Tool Calls are recorded and reported with an assumed shape",
+    "Tenant and user identity are assumed to come from caller authentication of the platform identity layer; not described",
+    "The 30-second limit is assumed to cover the whole message processing including Tool Calls and summary refresh",
+    "Rolling Summary size budget and summarization trigger are unspecified; the Context Window bound (16,000 tokens) is the only stated limit",
+    "Blocking calls on Netty event-loop threads while streaming or waiting on the LLM API",
+    "Tool-call cap (5) and 30-second timeout must stop the Turn cleanly without hanging the request",
+    "The LLM provider is not named by the description; the provider adapter choice is an operator decision"
+  ]
+}

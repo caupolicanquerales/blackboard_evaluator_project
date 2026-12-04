@@ -1,0 +1,33 @@
+{"ts": "2026-12-04T12:24:23", "event": "claim", "role": "domain-boundary-discovery-specialist", "key": "boot", "attempt": 1}
+{"ts": "2026-12-04T12:24:23", "event": "launch", "role": "domain-boundary-discovery-specialist", "key": "boot", "backend": "github", "agent": "domain-boundary-discovery-specialist", "profile": ".github/agents/domain-boundary-discovery-specialist.agent.md"}
+{"ts": "2026-12-04T12:24:54", "event": "done", "role": "domain-boundary-discovery-specialist", "key": "boot", "attempt": 1}
+{"ts": "2026-12-04T12:25:03", "event": "claim", "role": "domain-context-mapping-specialist", "key": "maps", "attempt": 1}
+{"ts": "2026-12-04T12:25:03", "event": "launch", "role": "domain-context-mapping-specialist", "key": "maps", "backend": "github", "agent": "domain-context-mapping-specialist", "profile": ".github/agents/domain-context-mapping-specialist.agent.md"}
+{"ts": "2026-12-04T12:26:03", "event": "done", "role": "domain-context-mapping-specialist", "key": "maps", "attempt": 1}
+{"ts": "2026-12-04T12:26:03", "event": "claim", "role": "agent-strategy-architect", "key": "strategies", "attempt": 1}
+{"ts": "2026-12-04T12:26:03", "event": "launch", "role": "agent-strategy-architect", "key": "strategies", "backend": "github", "agent": "agent-strategy-architect", "profile": ".github/agents/agent-strategy-architect.agent.md"}
+{"ts": "2026-12-04T12:28:03", "event": "claim", "role": "agent-performance-architect", "key": "conversational-ai-assistance", "attempt": 1}
+{"ts": "2026-12-04T12:28:03", "event": "launch", "role": "agent-performance-architect", "key": "conversational-ai-assistance", "backend": "github", "agent": "agent-performance-architect", "profile": ".github/agents/agent-performance-architect.agent.md"}
+{"ts": "2026-12-04T12:28:03", "event": "claim", "role": "agent-database-architect", "key": "conversational-ai-assistance", "attempt": 1}
+{"ts": "2026-12-04T12:28:03", "event": "launch", "role": "agent-database-architect", "key": "conversational-ai-assistance", "backend": "github", "agent": "agent-database-architect", "profile": ".github/agents/agent-database-architect.agent.md"}
+{"ts": "2026-12-04T12:28:03", "event": "claim", "role": "agent-security-architect", "key": "conversational-ai-assistance", "attempt": 1}
+{"ts": "2026-12-04T12:28:03", "event": "launch", "role": "agent-security-architect", "key": "conversational-ai-assistance", "backend": "github", "agent": "agent-security-architect", "profile": ".github/agents/agent-security-architect.agent.md"}
+{"ts": "2026-12-04T12:28:20", "event": "refused", "role": "agent-strategy-architect", "key": "strategies", "attempt": 1, "note": "agent killed at the hard tool budget: 29 calls, cap 28 (each further turn re-sends the whole transcript)"}
+{"ts": "2026-12-04T12:28:40", "event": "claim", "role": "agent-strategy-architect", "key": "strategies", "attempt": 2}
+{"ts": "2026-12-04T12:28:40", "event": "launch", "role": "agent-strategy-architect", "key": "strategies", "backend": "github", "agent": "agent-strategy-architect", "profile": ".github/agents/agent-strategy-architect.agent.md"}
+{"ts": "2026-12-04T12:29:23", "event": "done", "role": "agent-strategy-architect", "key": "strategies", "attempt": 2}
+{"ts": "2026-12-04T12:29:23", "event": "claim", "role": "agent-container", "key": "conversational-ai-assistance", "attempt": 1}
+{"ts": "2026-12-04T12:29:23", "event": "launch", "role": "agent-container", "key": "conversational-ai-assistance", "backend": "github", "agent": "agent-container", "profile": ".github/agents/agent-container.agent.md"}
+{"ts": "2026-12-04T12:29:27", "event": "refused", "role": "agent-performance-architect", "key": "conversational-ai-assistance", "attempt": 1, "note": "risks[0].risk: names 'stage 1', a REALIZATION - keep the requirement and its capability token; the architect maps tokens to mechanisms with the tech-stack skill"}
+{"ts": "2026-12-04T12:29:33", "event": "refused", "role": "agent-database-architect", "key": "conversational-ai-assistance", "attempt": 1, "note": "agent killed at the hard tool budget: 25 calls, cap 24 (each further turn re-sends the whole transcript)"}
+{"ts": "2026-12-04T12:29:47", "event": "claim", "role": "agent-performance-architect", "key": "conversational-ai-assistance", "attempt": 2}
+{"ts": "2026-12-04T12:29:47", "event": "launch", "role": "agent-performance-architect", "key": "conversational-ai-assistance", "backend": "github", "agent": "agent-performance-architect", "profile": ".github/agents/agent-performance-architect.agent.md"}
+{"ts": "2026-12-04T12:29:53", "event": "claim", "role": "agent-database-architect", "key": "conversational-ai-assistance", "attempt": 2}
+{"ts": "2026-12-04T12:29:53", "event": "launch", "role": "agent-database-architect", "key": "conversational-ai-assistance", "backend": "github", "agent": "agent-database-architect", "profile": ".github/agents/agent-database-architect.agent.md"}
+{"ts": "2026-12-04T12:30:27", "event": "done", "role": "agent-performance-architect", "key": "conversational-ai-assistance", "attempt": 2}
+{"ts": "2026-12-04T12:30:53", "event": "done", "role": "agent-security-architect", "key": "conversational-ai-assistance", "attempt": 1}
+{"ts": "2026-12-04T12:30:57", "event": "refused", "role": "agent-database-architect", "key": "conversational-ai-assistance", "attempt": 2, "note": "agent killed at the hard tool budget: 25 calls, cap 24 (each further turn re-sends the whole transcript)"}
+{"ts": "2026-12-04T12:30:58", "event": "done", "role": "agent-container", "key": "conversational-ai-assistance", "attempt": 1}
+{"ts": "2026-12-04T12:31:17", "event": "claim", "role": "agent-database-architect", "key": "conversational-ai-assistance", "attempt": 3}
+{"ts": "2026-12-04T12:31:17", "event": "launch", "role": "agent-database-architect", "key": "conversational-ai-assistance", "backend": "github", "agent": "agent-database-architect", "profile": ".github/agents/agent-database-architect.agent.md"}
+{"ts": "2026-12-04T12:32:03", "event": "done", "role": "agent-database-architect", "key": "conversational-ai-assistance", "attempt": 3}

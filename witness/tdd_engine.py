@@ -204,7 +204,7 @@ def _testless_peers(task):
         if not isinstance(peer, dict) or peer.get("id") == task["id"]:
             continue
         path = str(peer.get("path", ""))
-        if path and not (root / path).is_file():
+        if path and not workspace.task_path(task["project"], path).is_file():
             same.append(peer)
     return [task] + sorted(same, key=lambda p: str(p.get("path")))
 
@@ -285,7 +285,7 @@ def _missing_artifact_problem(task, ok):
     Returns a reason string or None."""
     if not ok or task.get("stage") in (settings.TDD_STAGE, settings.ASSEMBLY_STAGE):
         return None
-    expected = workspace.project_root_for(task["project"]) / str(task.get("path", ""))
+    expected = workspace.task_path(task["project"], task.get("path", ""))
     if expected.exists():
         return None
     return f"agent finished but {task['path']} was not created"
@@ -788,7 +788,8 @@ def _peer_supertype_materialized(task, result):
             continue
         export = str(tasks.exported_product(rec) or "")
         if (export in declared or export.split(".")[-1] in declared) \
-                and (root / str(rec.get("path", ""))).is_file():
+                and workspace.task_path(rec.get("project", project),
+                                        rec.get("path", "")).is_file():
             return True
     stems = {f.stem for f in test_gate.source_files(root)}
     return bool(declared & stems)
@@ -1301,7 +1302,7 @@ def _ensure_task_parent(task):
     if task.get("stage") != settings.TESTER_STAGE:
         return
     try:
-        (workspace.project_root_for(task["project"]) / task["path"]).parent.mkdir(
+        workspace.task_path(task["project"], task["path"]).parent.mkdir(
             parents=True, exist_ok=True)
     except (OSError, KeyError, TypeError):
         pass
@@ -1481,13 +1482,13 @@ def drain_queue(args, invoke_for_task):
                 print(f"[skip-agent] {task['id']} coder payload already recorded; going straight to verify")
                 return True, ""
             if (task["stage"] == 0 and feedback is None
-                    and (workspace.project_root_for(task["project"]) / task["path"]).is_file()
+                    and workspace.task_path(task["project"], task["path"]).is_file()
                     and not _build_manifest_duty(task)):
                 print(f"[skip-agent] {task['id']} bootstrap artifact already on disk "
                       f"({task['path']}); no agent session needed")
                 return True, ""
             if (task["stage"] == settings.TESTER_STAGE and feedback is None
-                    and (workspace.project_root_for(task["project"]) / task["path"]).is_file()):
+                    and workspace.task_path(task["project"], task["path"]).is_file()):
                 # Resume guard: a killed tester can leave a valid test + red record without
                 # [done]. Close it out deterministically (re-dispatching the contract) instead
                 # of re-billing the whole session (~130K). Invalid record -> fall through:
@@ -1498,7 +1499,7 @@ def drain_queue(args, invoke_for_task):
                           "contract dispatched without a new session")
                     return True, ""
             if (task["stage"] == settings.TESTER_STAGE and feedback is None
-                    and not (workspace.project_root_for(task["project"]) / task["path"]).is_file()):
+                    and not workspace.task_path(task["project"], task["path"]).is_file()):
                 batch = getattr(invoke_for_task, "batch", None)
                 siblings = _testless_peers(task) if batch else []
                 if len(siblings) >= BATCH_MIN_PEERS:
@@ -1508,7 +1509,7 @@ def drain_queue(args, invoke_for_task):
                         ok_batch, reason_batch = batch(picked)
                     except Exception as exc:  # noqa: BLE001
                         ok_batch, reason_batch = False, str(exc)
-                    my_test = workspace.project_root_for(task["project"]) / task["path"]
+                    my_test = workspace.task_path(task["project"], task["path"])
                     if my_test.is_file():
                         ok_close, reason_close = _tester_close_out(task)
                         if ok_close:
@@ -1572,7 +1573,7 @@ def drain_queue(args, invoke_for_task):
                 # since the scaffold made it, so the existence guard read the container's honest
                 # "no pom was moved" halt as [done] (2026-11-18 live). The duty is delivered only
                 # when the session moved the file it owns (mtime is content-time, mv-safe).
-                moved = workspace.project_root_for(task["project"]) / str(task.get("path", ""))
+                moved = workspace.task_path(task["project"], str(task.get("path", "")))
                 if moved.is_file() and moved.stat().st_mtime < started:
                     problem = (f"build-manifest duty ended with {task['path']} untouched - its "
                                "contract is to MODIFY the build file the scaffold already "

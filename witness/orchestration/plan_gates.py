@@ -27,7 +27,8 @@ def _migration_files(slug):
         return False
     index = task_queue.load_index(include_error=True)
     declared = [index.get(tid) for tid in task_queue.database_task_ids(slug)]
-    return any(rec and rec.get("path") and (root / str(rec["path"])).is_file()
+    return any(rec and rec.get("path")
+               and workspace.task_path(rec.get("project") or slug, rec["path"]).is_file()
                for rec in declared)
 
 

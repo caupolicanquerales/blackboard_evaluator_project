@@ -1,0 +1,15 @@
+{
+  "id": "T0-003",
+  "targetAgent": "agent-container",
+  "stage": 0,
+  "dependsOn": [
+    "T0-001"
+  ],
+  "path": "services/conversational-ai-assistance/src/main/resources/db/migration/V2__create_agent_turn_orchestration.sql",
+  "kind": "bootstrap",
+  "layer": "root",
+  "feature": null,
+  "export": "V2__create_agent_turn_orchestration.sql",
+  "intent": "PostgreSQL 16 (version assumed; tech-stack pins none) expand-only migration script (task path, second version) for the Agent Turn Orchestration context. Creates rolling_summaries: one row per chat_session_id primary key, summary_text not null, version default 0, updated_at, replaced on refresh by key. No foreign key to chat_sessions: cross-context reference by identity only.",
+  "project": "conversational-ai-assistance"
+}

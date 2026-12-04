@@ -14,6 +14,7 @@ import telemetry
 import ddd
 import shutil
 import test_gate
+import workspace
 
 # stable public API across the split (2026-11-26)
 from plan_drafts import LAW_VERSION, draft_dir, MAX_REDRAFTS, PLAN_SNAPSHOT_VERSION, _INPUT_VALIDATORS, _input_hashes, _plan_input_paths, _shape, _snapshot_input_files, apply_coordinate_gaps, clear_drafts, draft_is_fresh, draft_meta_path, draft_path, draft_state, record_redraft_attempt, snapshot_plan_inputs, stamp_draft_meta, verify_plan_inputs
@@ -100,6 +101,24 @@ def emit_tasks(paths):
                 if not isinstance(task, dict):
                     errors.append(f"{label}: task must be a JSON object")
                     continue
+                # PATH COORDINATE (2026-12-04): the record's `path` is PROJECT-relative -
+                # the single accessor is workspace.task_path, and every join in the engine
+                # uses it. A carrier that names a runtime directory in repo spelling can
+                # still be copied VERBATIM into a draft; queue it canonically instead of
+                # hanging the planner on a doubled `services/<slug>/services/<slug>/` join
+                # that no delivery can ever satisfy. Arithmetic only: the strip fires when
+                # the path opens with the project's OWN directory, never on lookalikes.
+                _raw_path = str(task.get("path") or "")
+                _canon = workspace.task_path(str(task.get("project", "")), _raw_path)
+                try:
+                    _rel = str(_canon.relative_to(
+                        workspace.project_root_for(str(task.get("project", "")))))
+                except ValueError:
+                    _rel = None
+                if _rel and _rel != _raw_path:
+                    print(f"[wire  ] {task.get('id', label)}: path was repo-spelled, "
+                          f"queued project-relative ({_rel})")
+                    task["path"] = _rel
                 reason = tasks.validate(task, index, planning=True)
                 if reason:
                     errors.append(f"{label}: {reason}")

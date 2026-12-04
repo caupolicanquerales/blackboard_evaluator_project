@@ -1,0 +1,108 @@
+{
+  "schema_version": "1.0",
+  "report_type": "context-map",
+  "metadata": {
+    "generated_at": "2026-12-04T12:25:08-03:00",
+    "agent": "domain-context-mapping-specialist",
+    "source_report": "blackboard/domain"
+  },
+  "context_map": [
+    {
+      "upstream": "Chat Session Management",
+      "downstream": "Agent Turn Orchestration",
+      "relationship": "Customer-supplier",
+      "direction": "Chat Session Management -> Agent Turn Orchestration",
+      "exchanged_information": "Synchronous query, initiated by Agent Turn Orchestration when a Turn starts: ownership verdict (user, tenant; 403 on mismatch) and recent History Log entries. Part of a coupling cycle with the reverse edge below (named there).",
+      "boundary_protection": "Agent Turn Orchestration consumes only the history read model; ownership is decided inside Chat Session Management, never by the caller. Coupling cycle with Agent Turn Orchestration -> Chat Session Management: both directions are synchronous reads at turn start."
+    },
+    {
+      "upstream": "Agent Turn Orchestration",
+      "downstream": "Chat Session Management",
+      "relationship": "Customer-supplier",
+      "direction": "Agent Turn Orchestration -> Chat Session Management",
+      "exchanged_information": "Asynchronous events consumed by Chat Session Management: ToolCallExecuted, AssistantTurnCompleted. Synchronous query initiated by Chat Session Management at turn start for the Rolling Summary (per its reads entry), supplied by Agent Turn Orchestration. Token Stream content does not cross this boundary.",
+      "boundary_protection": "Events carry recorded turn facts only, not Token Stream or Context Window internals. Rolling Summary persistence is an open decision (see flows); until decided, the summary read edge is provisional. Cycle with Chat Session Management -> Agent Turn Orchestration is named, not resolved."
+    },
+    {
+      "upstream": "external",
+      "downstream": "Agent Turn Orchestration",
+      "relationship": "Anticorruption layer",
+      "direction": "external (LLM provider API) -> Agent Turn Orchestration",
+      "exchanged_information": "Model completions and streamed token chunks, supplied to Agent Turn Orchestration as an immediate call.",
+      "boundary_protection": "Agent Turn Orchestration translates the provider model into Turn, Token Stream and Context Window terms; provider types do not reach Chat Session Management. Calls are non-blocking and capped by the 30-second per-message timeout."
+    },
+    {
+      "upstream": "external",
+      "downstream": "Agent Turn Orchestration",
+      "relationship": "Anticorruption layer",
+      "direction": "external (Backend tool endpoints) -> Agent Turn Orchestration",
+      "exchanged_information": "Tool results returned to Agent Turn Orchestration as immediate call responses, within the limit of 5 Tool Calls per message.",
+      "boundary_protection": "Agent Turn Orchestration translates tool results into Tool Call terms before recording or streaming them. Tool error payloads are not described by the slice (open assumption); the translation contract for them is undefined."
+    }
+  ],
+  "cross_boundary_flows": [
+    {
+      "business_process": "Turn start: ownership check and history load",
+      "contexts_involved": [
+        "Agent Turn Orchestration",
+        "Chat Session Management"
+      ],
+      "consistency_expectation": "Immediate (synchronous query). Read-after-event staleness posture is NOT stated and is PLANNING-BLOCKING.",
+      "notes": "Mechanism: synchronous QUERY. Initiator: Agent Turn Orchestration (slice reads entry: 'to verify ownership and load recent history before a turn starts'). Supplier: Chat Session Management. Failure: mismatch returns 403 Forbidden. Open decision (planning-blocking): the history read is refreshed asynchronously by ToolCallExecuted and AssistantTurnCompleted from the previous turn, so it can lag the write. The design must commit to one posture: (a) bounded-lag tolerance, stating what a stale answer costs; (b) synchronous refresh before the initiating write is acknowledged; or (c) serialization of the next read until the refresh lands. No slice sentence decides this."
+    },
+    {
+      "business_process": "Turn outcome recording into the append-only History Log",
+      "contexts_involved": [
+        "Agent Turn Orchestration",
+        "Chat Session Management"
+      ],
+      "consistency_expectation": "Eventual",
+      "notes": "Mechanism: asynchronous EVENT. Wired. Publisher: Agent Turn Orchestration (ToolCallExecuted, AssistantTurnCompleted). Consumer: Chat Session Management. Deciding phrase, Chat Session Management invariant: 'Every user message, tool call, and assistant reply is stored as an append-only history log entry along with token counts.' Also responsibility: 'Recording every user message, tool call, and assistant reply in the append-only History Log.' Open within the flow: the slices name client-side at-least-once retry for user messages only; event delivery and append idempotency (duplicate entries on redelivery) are not stated."
+    },
+    {
+      "business_process": "Rolling Summary load at turn start",
+      "contexts_involved": [
+        "Chat Session Management",
+        "Agent Turn Orchestration"
+      ],
+      "consistency_expectation": "Immediate (synchronous query). Staleness posture not stated.",
+      "notes": "Mechanism: synchronous QUERY. Initiator: Chat Session Management (slice reads entry: 'to load the recent history and rolling summary when a turn starts'). Supplier: Agent Turn Orchestration, which is the source of truth for the Rolling Summary. This runs in the opposite direction of the turn-start query and forms a named coupling cycle. Planning-blocking: the slices do not say whether the Rolling Summary is persisted in the History Log (assumption: 'Where the Rolling Summary is persisted ... is not stated'). If persisted, Chat Session Management owns it and this flow reverses to a Chat Session Management-internal read; if not, the read is a cross-context query and the cycle must be accepted or broken."
+    },
+    {
+      "business_process": "User message append to the History Log",
+      "contexts_involved": [
+        "Chat Session Management",
+        "Agent Turn Orchestration"
+      ],
+      "consistency_expectation": "Immediate (synchronous command). Writer not decided: PLANNING-BLOCKING.",
+      "notes": "ADJUDICATED OPEN. The invariant 'Every user message ... is stored as an append-only history log entry' requires a writer, but no slice event or command names one: user messages are absent from every publish and consume list. Candidate wiring 1: a synchronous inbound command from the turn entry point to Chat Session Management that appends the user message before Agent Turn Orchestration starts the Turn. Candidate wiring 2: Agent Turn Orchestration issues a synchronous command to Chat Session Management to append the user message at turn start. Each commits differently: wiring 1 makes Chat Session Management responsible for appending before any model call; wiring 2 makes Agent Turn Orchestration responsible for the write ordering. Duplicate-retry identity is also undecided (assumption: 'The description names no dedup identity'). Vocabulary note: 'User' is used in Chat Session Management but not defined in ubiquitous_language; the actor is 'End User'."
+    },
+    {
+      "business_process": "ToolCallRecorded and AssistantTurnRecorded publication",
+      "contexts_involved": [
+        "Chat Session Management",
+        "Agent Turn Orchestration"
+      ],
+      "consistency_expectation": "Eventual (if wired). No consumer decided: PLANNING-BLOCKING.",
+      "notes": "ADJUDICATED OPEN. Chat Session Management publishes ToolCallRecorded and AssistantTurnRecorded, and no slice names a subscriber: Agent Turn Orchestration consumes none, and no external system is listed. Candidate wiring 1: no subscriber; the publish is removed until a consumer is decided. Candidate wiring 2: Agent Turn Orchestration subscribes (eventual) for a use no slice states. Choosing wiring 2 without a stated need would add a coupling with no invariant behind it. Planning must choose one before implementing either publish."
+    },
+    {
+      "business_process": "Turn limit stop notification",
+      "contexts_involved": [
+        "Agent Turn Orchestration",
+        "Chat Session Management"
+      ],
+      "consistency_expectation": "Eventual (if wired). No consumer decided: PLANNING-BLOCKING.",
+      "notes": "ADJUDICATED OPEN. Agent Turn Orchestration publishes TurnLimitReached with no subscriber. The slice states the user is informed when the 5-call or 30-second limit is hit, which the Token Stream (SSE status) already carries inside Agent Turn Orchestration. Candidate wiring 1: no subscriber; the user notice stays on the Token Stream. Candidate wiring 2: Chat Session Management subscribes (eventual) and records the limit in the History Log. No Chat Session Management invariant names limit events, so wiring 2 has no deciding phrase and is not supported by the slices."
+    },
+    {
+      "business_process": "LLM and backend tool calls during a Turn",
+      "contexts_involved": [
+        "Agent Turn Orchestration",
+        "external"
+      ],
+      "consistency_expectation": "Immediate (synchronous calls to external systems)",
+      "notes": "Mechanism: synchronous calls, initiated by Agent Turn Orchestration; external systems supply model completions and tool results. Limits: at most 5 Tool Calls per message; 30-second timeout per message, after which processing stops and the user is told. Failure posture: backend tool errors are not described (open assumption); treatment is assumed to be reported within the Turn and recorded in the History Log, but no retry or compensation is stated."
+    }
+  ]
+}

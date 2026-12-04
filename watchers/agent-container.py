@@ -61,9 +61,10 @@ def scaffold_record(slug, index=None):
 
 def artifact_of(task):
     """Where the scaffold's own record says its build marker lands: task `path` resolves
-    against the domain root (the same join the drain's resume guard uses)."""
-    return (workspace.project_root_for(str(task.get("project", "")))
-            / str(task.get("path", "")).strip("/"))
+    against the domain root through the single accessor (the same join the drain's
+    resume guard uses)."""
+    return workspace.task_path(str(task.get("project", "")),
+                               str(task.get("path", "")).strip("/"))
 
 
 class Container(_lib.Agent):

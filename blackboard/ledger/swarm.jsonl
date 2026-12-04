@@ -31,3 +31,8 @@
 {"ts": "2026-12-04T12:31:17", "event": "claim", "role": "agent-database-architect", "key": "conversational-ai-assistance", "attempt": 3}
 {"ts": "2026-12-04T12:31:17", "event": "launch", "role": "agent-database-architect", "key": "conversational-ai-assistance", "backend": "github", "agent": "agent-database-architect", "profile": ".github/agents/agent-database-architect.agent.md"}
 {"ts": "2026-12-04T12:32:03", "event": "done", "role": "agent-database-architect", "key": "conversational-ai-assistance", "attempt": 3}
+{"ts": "2026-12-04T12:47:17", "event": "claim", "role": "domain-boundary-discovery-specialist", "key": "boot", "attempt": 1}
+{"ts": "2026-12-04T12:47:17", "event": "launch", "role": "domain-boundary-discovery-specialist", "key": "boot", "backend": "github", "agent": "domain-boundary-discovery-specialist", "profile": ".github/agents/domain-boundary-discovery-specialist.agent.md"}
+{"ts": "2026-12-04T12:47:57", "event": "claim", "role": "domain-context-mapping-specialist", "key": "maps", "attempt": 1}
+{"ts": "2026-12-04T12:47:57", "event": "launch", "role": "domain-context-mapping-specialist", "key": "maps", "backend": "github", "agent": "domain-context-mapping-specialist", "profile": ".github/agents/domain-context-mapping-specialist.agent.md"}
+{"ts": "2026-12-04T12:48:03", "event": "done", "role": "domain-boundary-discovery-specialist", "key": "boot", "attempt": 1}

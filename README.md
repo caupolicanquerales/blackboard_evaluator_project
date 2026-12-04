@@ -418,7 +418,7 @@ Business description (seed/*.md)
     Terminal suite gate          the WHOLE delivered suite re-run at every exit
               |                  on a quiet board - yesterday's green is not evidence
               v
-  Generated projects under projects/<name>/services/
+  Generated projects under projects/<slug>/ (PROJECTS_SUBDIR)
 ```
 
 ### Processing stages
@@ -729,7 +729,7 @@ The gate is more than the smoke command — each stack's `STACKS` row carries it
 
 - **Hollow-boot guard**: the composition root must see the main sources (its package an ancestor-or-self of every main package, or an explicit scan-coverage declaration), AND every context-discovering test (`@SpringBootTest`/slice-style annotation) must sit package-under the entry point. The upwards package search that locates the configuration IGNORES scan directives, so the test half is deliberately NON-WAIVABLE: the only repair is moving the composition root to the shared ancestor (a marker-only "fix" once booted the smoke test green while two slice units stayed unweavable-red forever — live at 13:45).
 - **The gate is stage 4's ONLY contract**: a session's recorded `path` is never a completion criterion, because the mandated composition-root repair legitimately MOVES that file (`_missing_artifact_problem` exempts stage 4).
-- **Late scheduling**: `ensure_tasks()` re-runs EVERY watch pass and once after a single-pass drain — on a fresh run the `services/` folder only exists mid-drain, and a launch-time-only scheduler silently ended whole drains having never booted the application (13:33 live shape).
+- **Late scheduling**: `ensure_tasks()` re-runs EVERY watch pass and once after a single-pass drain — on a fresh run the `projects/` folder only exists mid-drain, and a launch-time-only scheduler silently ended whole drains having never booted the application (13:33 live shape).
 - **Terminal tree verdict**: every terminal exit (`[exhausted]`, stuck-fatal, blocked) re-runs the boot gate over the DELIVERED bytes and prints `[tree   ] <slug>: GREEN|RED`; a domain with no completed boot reports `RED - NEVER BOOTED` instead of silence. Cached earlier verdicts and stale `target/` output can no longer be reported as the final state.
 - **Config-surface probes**: the delivered-time machine halves of plan rules (v) and the substitute discipline — a structured config document spelled as flat dotted keys is RE-SERIALIZED (shape moves, values never), and a base document carrying the embedded substitute is refused — UNLESS a delivered test asserts that exact base value: a test-witnessed default is a planned, disclosed posture, and ordering the assembler to rewrite it would command it to break a frozen contract (2026-11-17: exactly that happened live; the terminal suite gate caught the red, charged the OWNER, and the owner restored the value at zero billed sessions — the (r) livelock doctrine, now applied to VALUES and pinned X5d/X5e).
 
@@ -1092,7 +1092,7 @@ Each domain is generated as a separate project:
 
 ```text
 projects/my-platform/
-└── services/
+└── projects/
     ├── <context-a>/
     ├── <context-b>/
     └── <context-c>/

@@ -59,37 +59,37 @@ FIXTURE_SLUG = "ai-chat-agent"
 ROLE_WRITES = {
     "domain-boundary-discovery-specialist": {
         "edit_must_allow": ["blackboard/domain/domain-boundary-"],
-        "edit_must_deny": ["blackboard/complete/", "services/", "witness/", "watchers/"],
+        "edit_must_deny": ["blackboard/complete/", f"{settings.PROJECTS_SUBDIR}/", "witness/", "watchers/"],
     },
     "domain-context-mapping-specialist": {
         "edit_must_allow": None,   # maps ship through the writer carrier, not raw edit
-        "edit_must_deny": ["blackboard/complete/", "services/", "witness/", "watchers/"],
+        "edit_must_deny": ["blackboard/complete/", f"{settings.PROJECTS_SUBDIR}/", "witness/", "watchers/"],
     },
     "agent-strategy-architect": {
         "edit_must_allow": ["blackboard/complete/execution-strategy-", "/tmp/"],
-        "edit_must_deny": ["services/", "witness/", "blackboard/complete/security-spec-",
+        "edit_must_deny": [f"{settings.PROJECTS_SUBDIR}/", "witness/", "blackboard/complete/security-spec-",
                            "blackboard/complete/ai-spec-", "blackboard/complete/performance-spec-"],
     },
     "agent-database-architect": {
-        "edit_must_allow": ["/tmp/", "services/"],   # drafts + the DDL migration scripts
+        "edit_must_allow": ["/tmp/", f"{settings.PROJECTS_SUBDIR}/"],   # drafts + the DDL migration scripts
         "edit_must_deny": ["witness/", "blackboard/complete/security-spec-",
                            "blackboard/complete/ai-spec-"],
     },
     "agent-security-architect": {
         "edit_must_allow": ["blackboard/complete/security-spec-"],
-        "edit_must_deny": ["/tmp/tasks", "services/", "blackboard/queue", "witness/"],
+        "edit_must_deny": ["/tmp/tasks", f"{settings.PROJECTS_SUBDIR}/", "blackboard/queue", "witness/"],
     },
     "agent-performance-architect": {
         "edit_must_allow": ["blackboard/complete/performance-spec-"],
-        "edit_must_deny": ["/tmp/tasks", "services/", "blackboard/queue", "witness/"],
+        "edit_must_deny": ["/tmp/tasks", f"{settings.PROJECTS_SUBDIR}/", "blackboard/queue", "witness/"],
     },
     "agent-ai-architect": {
         "edit_must_allow": ["blackboard/complete/ai-spec-"],
-        "edit_must_deny": ["/tmp/tasks", "services/", "blackboard/queue", "witness/"],
+        "edit_must_deny": ["/tmp/tasks", f"{settings.PROJECTS_SUBDIR}/", "blackboard/queue", "witness/"],
     },
     "agent-planner-architect": {
         "edit_must_allow": ["/tmp/", "blackboard/complete/execution-strategy-"],
-        "edit_must_deny": ["services/", "witness/", "blackboard/complete/security-spec-",
+        "edit_must_deny": [f"{settings.PROJECTS_SUBDIR}/", "witness/", "blackboard/complete/security-spec-",
                            "blackboard/complete/ai-spec-", "blackboard/complete/performance-spec-"],
     },
     "agent-tester": {

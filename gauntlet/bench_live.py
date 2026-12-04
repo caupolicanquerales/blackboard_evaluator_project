@@ -66,7 +66,7 @@ ROLES = ["domain-boundary-discovery-specialist", "domain-context-mapping-special
          # sessions and the grade says so out loud.
          "agent-planner-architect"]
 # watchers/agent-container.py is deliberately NOT here: stage 0 generates a real project tree
-# under services/ (and needs the MCP generator images). A bench that materialized source trees
+# under projects/ (and needs the MCP generator images). A bench that materialized source trees
 # as a side effect of grading prompts would surprise whoever runs it. Launch it on purpose.
 
 CLI = {"github": "copilot", "opencode": "opencode"}

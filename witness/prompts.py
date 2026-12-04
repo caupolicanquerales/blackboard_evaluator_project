@@ -242,6 +242,7 @@ def build_planner_prompt(project_root, runner, slug, context, draft, slice_path,
                       + (f", {symbols_path}" if symbols_path else "")
                       + ", and the QUICKREF plus STACK SKILL files named below)")
         .replace("{slug}", slug)
+        .replace("{sub}", settings.PROJECTS_SUBDIR)
         .replace("{stack_skills}", build_stack_skills_line(slug))
         .replace("{context}", str(context))
         .replace("{ownership_line}", ownership_line)
@@ -666,7 +667,7 @@ static file cannot know about a board it has not seen.
 DOMAIN: {slug}
 CONTEXT: {context}
 {ownership_line}
-PROJECT ROOT (task `path` values resolve inside services/{slug}/): {project_root}
+PROJECT ROOT (task `path` values resolve inside {sub}/{slug}/): {project_root}
 PATHS: every path printed below is a REPOSITORY path; only a task `path` INSIDE your JSON
 is domain-root-relative.
 CONTEXT FILE - ONE read, IN FULL: {context_path}

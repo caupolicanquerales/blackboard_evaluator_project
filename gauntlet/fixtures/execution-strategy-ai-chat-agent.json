@@ -1,6 +1,6 @@
 {
   "slug": "ai-chat-agent",
-  "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/services/ai-chat-agent",
+  "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/ai-chat-agent",
   "tech_stack": {
     "language": "Java 21",
     "framework": "Spring Boot 3 (WebFlux)",

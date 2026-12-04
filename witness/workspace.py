@@ -1,7 +1,7 @@
 """Seed and project-root resolution (the mutable part of the layout).
 
 ``PROJECT_ROOT`` is the generated project folder chosen once per orchestrator run;
-domain projects live under ``<PROJECT_ROOT>/services/<slug>``.
+domain projects live under ``<PROJECT_ROOT>/<PROJECTS_SUBDIR>/<slug>``.
 """
 import re
 from pathlib import Path
@@ -87,7 +87,7 @@ def get_project_root():
 
 
 def project_root_for(project):
-    """Root folder of one domain project: <generated root>/services/<project>."""
+    """Root folder of one domain project: <generated root>/<PROJECTS_SUBDIR>/<project>."""
     return get_project_root() / settings.PROJECTS_SUBDIR / project
 
 

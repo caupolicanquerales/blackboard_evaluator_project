@@ -290,7 +290,7 @@ CONFIG_KINDS = ("value", "list", "map")
 # attempt-ledger digest ignores absent fields (continuity preserved).
 PROMPT_KEYS = ("id", "path", "kind", "layer", "feature", "export", "intent", "dependsOn",
                "project", "ast_hints", "observability")
-PROJECTS_SUBDIR = "services"
+PROJECTS_SUBDIR = "projects"
 # FALLBACK ONLY (2026-12-03 boundary law: strict on process, permissive on
 # structure): tasks.py accepts any layer the PLAN declares in its strategy
 # `layers`; this tuple serves solely for legacy plans that declare none.

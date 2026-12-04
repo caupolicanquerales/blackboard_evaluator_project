@@ -52,7 +52,7 @@ def build_brief(project_root, runner=None):
             "SCAFFOLD TASK ABSENT FOR: {unbootable}\n"
             "STATE OF THIS RUN: {remaining}\n"
             "WRITE PER DOMAIN <slug>: {sdir}/execution-strategy-<slug>.json\n"
-            "PROJECT ROOT PER DOMAIN: {pr}/services/<slug>/\n"
+            "PROJECT ROOT PER DOMAIN: {pr}/{sub}/<slug>/\n"
             "SCAFFOLD DRAFT: {dd}/T0-<slug>.json\n"
             "SCAFFOLD AGENT ID: {agent}\n"
             "QUEUE: python3 watchers/board.py --emit {dd}/T0-<slug>.json\n").format(
@@ -63,7 +63,8 @@ def build_brief(project_root, runner=None):
         remaining=remaining,
         dd=str(Path(ddd.tmp_base()) / "tasks"),
         sdir=str(settings.COMPLETE_DIR.relative_to(settings.ROOT)),
-        pr=str(project_root), agent=settings.STAGE_AGENTS[0])
+        pr=str(project_root), agent=settings.STAGE_AGENTS[0],
+        sub=settings.PROJECTS_SUBDIR)
     # appended AFTER formatting: tree data must never be run through .format(), and the
     # strategy role is the ONE role that decides the stack - so nothing upstream can resolve
     # these paths for it. Without the map it discovers the tiers by trial (15 skill + 5 glob

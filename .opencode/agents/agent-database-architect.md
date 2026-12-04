@@ -9,7 +9,7 @@ permission:
   list: allow
   edit:
     "*": deny
-    "services/**": allow
+    "projects/**": allow
     "/tmp/**": allow
   shell:
     "*": deny

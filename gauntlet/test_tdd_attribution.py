@@ -511,7 +511,7 @@ def test_t_assembly_schedule(engine_world):
     ROOT = W.ROOT
     check = W.check
     sched = ROOT / "sched"
-    tree = sched / "services" / "demo2"
+    tree = sched / settings.PROJECTS_SUBDIR / "demo2"
     (tree / "src" / "main" / "java" / "com" / "a").mkdir(parents=True)
     (tree / "src" / "test" / "java" / "com" / "a").mkdir(parents=True)
     (tree / "pom.xml").write_text("<project/>")

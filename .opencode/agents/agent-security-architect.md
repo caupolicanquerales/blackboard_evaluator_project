@@ -57,7 +57,7 @@ No stack skill exists for you to read.
    - an ownership predicate on every row carrying a client-supplied id;
    - per-concept classification with log, error and export visibility;
    - deny-by-default and fail-closed invariants; the security audit floor.
-2. WRITE `blackboard/complete/security-spec-<slug>.json` in exactly the reference shape:
+2. WRITE `blackboard/complete/security-spec-<slug>.json` in exactly the reference shape, as ONE whole-file write - an existing spec is replaced complete, never patched section by section:
    same keys, same order, closed enums, ids sorted.
    - ONE telegraphic sentence per string (<=15 words; no because/so/therefore filler).
    - Every rule names its capability token - ONE of the skill's family table, VERBATIM, a

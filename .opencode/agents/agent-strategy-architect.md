@@ -126,7 +126,8 @@ Writer scripts RUN by the exact command the profile or the run header prints - r
 source is banned. Input files are read once each; a refused or missing input is reported,
 never repaired.
 
-Budget: the TOOL BUDGET line the brief prints (one read per domain file; skills once).
+Budget: the TOOL BUDGET line the brief prints (one read per domain file; skills once;
+the strategy is ONE whole-file write - replaced complete, never patched section by section).
 
 # Gaps routed back to phase 1
 Your brief may list `GAPS ROUTED BACK TO PHASE 1`: a downstream spec filed an

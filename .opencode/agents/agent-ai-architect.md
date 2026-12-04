@@ -86,7 +86,7 @@ Any input missing or refused => report and stop. Never repair, rewrite, or re-de
      context, cited inside an obligation, never discharged); every agent an edge or rule
      involves is bound through the row's `roles` list (AR- ids only).
    - Undecided => `open_questions`, never invented; an entry there STOPS the run.
-2. WRITE `blackboard/complete/ai-spec-<slug>.json` in exactly the reference shape: same keys,
+2. WRITE `blackboard/complete/ai-spec-<slug>.json` in exactly the reference shape, as ONE whole-file write - an existing spec is replaced complete, never patched section by section: same keys,
    same order, closed enums, ids sorted, one sentence per string.
 
 ## The witness is not you

@@ -61,7 +61,7 @@ No stack skill exists for you to read.
    - invariants that hold at worst case (no unbounded queue or buffer; one bounded policy
      per path), each naming a token from the skill's closed Budgets set VERBATIM - never a
      coined word: the bound is already named there, borrow the family word.
-2. WRITE `blackboard/complete/performance-spec-<slug>.json` in exactly the reference shape:
+2. WRITE `blackboard/complete/performance-spec-<slug>.json` in exactly the reference shape, as ONE whole-file write - an existing spec is replaced complete, never patched section by section:
    same keys, same order, closed enums, ids sorted.
    - ONE telegraphic sentence per string (<=15 words; no because/so/therefore filler).
    - ONE duty per unique (`capability`, `unit_kind`, `owner_context`) discharging every

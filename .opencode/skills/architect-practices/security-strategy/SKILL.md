@@ -100,7 +100,7 @@ it also answers, `unit_kind` the shape from the reference file.
 - `unit_kind` is a shape (port, adapter, predicate, validator, redaction, audit, credential handling, key custody, classification rule), never a technology.
 
 # The gate
-`witness/ddd.py` machine-checks the artifact before the phase may finish.
+`witness/ddd/` machine-checks the artifact before the phase may finish.
 
 Refused on sight: a realization name, a non-deny `default`, an ownership-blind row, an
 undeclared principal, an in-row credential discharged by no duty, an

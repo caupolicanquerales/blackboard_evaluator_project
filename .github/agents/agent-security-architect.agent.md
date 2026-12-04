@@ -51,7 +51,7 @@ No stack skill exists for you to read.
      for a duty that spans contexts).
 
 ## The witness is not you
-`witness/ddd.py` validates your file at session end (one row per declared surface, duty
+`witness/ddd/` validates your file at session end (one row per declared surface, duty
 closure across `spec_ref` and `covers`, the leak scan included); a refusal or an unanswered
 `open_questions` entry stops the run. Do not run a validator, do not grade yourself, touch no
 other artifact: your job ends at the write.

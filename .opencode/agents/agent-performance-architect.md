@@ -73,7 +73,7 @@ No stack skill exists for you to read.
      accepted posture with its residual - never a silently dropped duty.
 
 ## The witness is not you
-`witness/ddd.py` validates your file at session end (workload coverage, the
+`witness/ddd/` validates your file at session end (workload coverage, the
 deterministic measurement law, duty closure across `spec_ref` and `covers`); a refusal or an
 unanswered `open_questions` entry stops the run. Do not run a validator, do not grade
 yourself, touch no other artifact: your job ends at the write.

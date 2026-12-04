@@ -72,7 +72,7 @@ Any input missing or refused => report and stop. Never repair, rewrite, or re-de
    same order, closed enums, ids sorted, one sentence per string.
 
 ## The witness is not you
-`witness/ddd.py` validates your file at session end (closed vocabulary, verbatim keying,
+`witness/ddd/` validates your file at session end (closed vocabulary, verbatim keying,
 offline-port invariant, duty closure); a refusal or an unanswered `open_questions` entry stops
 the run. Do not run a validator, do not grade yourself, touch no other artifact: your job ends
 at the write.

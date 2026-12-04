@@ -1,0 +1,89 @@
+{
+  "schema_version": "1.0",
+  "report_type": "domain-slice",
+  "metadata": {
+    "generated_at": "2026-12-04T14:09:05-03:00",
+    "agent": "domain-boundary-discovery",
+    "source_description": "seed/003_description.md"
+  },
+  "subdomain": {
+    "name": "Chat History and Usage",
+    "type": "supporting",
+    "capability": "Record every user message, Tool Call and assistant reply of a Chat Session as an append-only history with token counts, so users can reload past chats and usage can be tracked.",
+    "why_distinct": "Expertise in append-only record keeping and token usage accounting; the outcome is reloading past conversations and tracking usage, which differs from the live answering outcome of Conversational Assistance. Actors are the reloading chat user and the service operator tracking usage."
+  },
+  "ubiquitous_language": [
+    {
+      "term": "Chat Session",
+      "context": "chat-history-log",
+      "definition": "A continuous conversation thread whose history is kept by this context."
+    },
+    {
+      "term": "Turn",
+      "context": "chat-history-log",
+      "definition": "One round-trip of user message and agent reply, recorded as history entries."
+    },
+    {
+      "term": "Tool Call",
+      "context": "chat-history-log",
+      "definition": "A backend function invocation during a Turn, recorded with its token counts."
+    }
+  ],
+  "bounded_contexts": [
+    {
+      "name": "chat-history-log",
+      "responsibility": "Append every user message, Tool Call and assistant reply with token counts to an append-only history per Chat Session, and serve past chats for reload and usage tracking.",
+      "in_scope": [
+        "Appending user messages, Tool Calls and assistant replies",
+        "Storing token counts with each entry",
+        "Reloading the history of a past Chat Session",
+        "Aggregating token usage for tracking"
+      ],
+      "out_of_scope": [
+        "Who may read a Chat Session: access enforced by chat-session-turns",
+        "Live Turn execution and Token Stream delivery (owned by chat-session-turns)",
+        "Context Window summarization (owned by context-window-memory)"
+      ],
+      "ubiquitous_language": [
+        "Chat Session",
+        "Turn",
+        "Tool Call"
+      ],
+      "invariants": [
+        "History entries are append-only; recorded entries are never edited or deleted",
+        "Every stored user message, Tool Call and assistant reply carries its token counts"
+      ],
+      "source_of_truth": [
+        "Append-only history log per Chat Session"
+      ],
+      "publishes": [],
+      "consumes": [
+        "TurnCompleted",
+        "TurnStopped"
+      ],
+      "reads": [
+        "chat-session-turns: Chat Session ownership, consulted synchronously to authorize a reload request"
+      ],
+      "actors": [
+        "Chat user reloading past chats",
+        "Service operator tracking usage"
+      ],
+      "external_systems": [],
+      "confidence": "medium"
+    }
+  ],
+  "assumptions": [
+    {
+      "item": "Token counts for each entry are supplied by the Turn that produced it; this context does not count tokens itself.",
+      "type": "Assumption",
+      "impact_on_boundaries": "chat-history-log depends on token figures carried by consumed events.",
+      "confidence": "medium"
+    },
+    {
+      "item": "Usage tracking is an operator-side aggregate over stored token counts; no billing or quota outcome is described.",
+      "type": "Assumption",
+      "impact_on_boundaries": "No billing or quota context is created.",
+      "confidence": "medium"
+    }
+  ]
+}

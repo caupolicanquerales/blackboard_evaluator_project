@@ -1,0 +1,81 @@
+{
+  "schema_version": "1.0",
+  "report_type": "context-map",
+  "metadata": {
+    "generated_at": "2026-12-04T14:10:05-03:00",
+    "agent": "domain-context-mapping-specialist",
+    "source_report": "blackboard/domain"
+  },
+  "context_map": [
+    {
+      "upstream": "chat-session-turns",
+      "downstream": "context-window-memory",
+      "relationship": "Customer-supplier",
+      "direction": "chat-session-turns -> context-window-memory",
+      "exchanged_information": "Async event TurnCompleted, consumed by context-window-memory to keep the last 12 messages in full and fold older messages into the running summary.",
+      "boundary_protection": "Only the published event payload crosses. context-window-memory never reads Turn state or Chat Session ownership."
+    },
+    {
+      "upstream": "context-window-memory",
+      "downstream": "chat-session-turns",
+      "relationship": "Partnership",
+      "direction": "context-window-memory -> chat-session-turns",
+      "exchanged_information": "Synchronous query, initiated by chat-session-turns before each Turn calls the model, for the current Context Window (last 12 messages in full plus running summary, within 16,000 tokens).",
+      "boundary_protection": "Returns only the assembled Context Window; the summary store is not exposed. Named coupling cycle: chat-session-turns -> context-window-memory (TurnCompleted) and context-window-memory -> chat-session-turns (window query). Kept as Partnership because both contracts must co-evolve; the cycle is a coupling risk to review at each change."
+    },
+    {
+      "upstream": "external",
+      "downstream": "chat-session-turns",
+      "relationship": "Anticorruption layer",
+      "direction": "external -> chat-session-turns",
+      "exchanged_information": "LLM model API replies (streamed as text chunks) and backend tool function results for Tool Calls. External systems supply these answers.",
+      "boundary_protection": "chat-session-turns translates model and tool responses into its Turn and Token Stream model. No provider types cross into the context."
+    },
+    {
+      "upstream": "external",
+      "downstream": "context-window-memory",
+      "relationship": "Anticorruption layer",
+      "direction": "external -> context-window-memory",
+      "exchanged_information": "LLM model API summaries of older messages, used to build the running summary.",
+      "boundary_protection": "Summary text is translated into the running summary. The provider model is not exposed to the context."
+    }
+  ],
+  "cross_boundary_flows": [
+    {
+      "business_process": "Conversational Turn execution",
+      "contexts_involved": [
+        "chat-session-turns",
+        "external"
+      ],
+      "consistency_expectation": "Immediate (mechanism: synchronous query to the LLM model API and backend tool functions; reply streamed over the Token Stream).",
+      "notes": "Deciding phrases: 'Tool Call execution capped at 5 per message with a 30-second Turn timeout'; 'A Turn stops after 30 seconds and tells the user instead of hanging'. On a limit, the Turn stops cleanly and the user is notified (TurnStopped). No retry posture is stated. Open question owned by context-window-memory, not a wiring gap: whether the 16,000-token limit counts summary, 12 messages and Tool Call results together, and which tokenizer measures it."
+    },
+    {
+      "business_process": "Context Window assembly before each Turn",
+      "contexts_involved": [
+        "chat-session-turns",
+        "context-window-memory"
+      ],
+      "consistency_expectation": "Immediate for the query (mechanism: synchronous request/response, initiated by chat-session-turns). The window content is refreshed asynchronously by TurnCompleted, so this is a read-after-event flow.",
+      "notes": "PLANNING-BLOCKING staleness decision: a Turn that starts right after the previous TurnCompleted may read a Context Window that does not yet include that Turn. Neither slice states a posture. Candidates: (a) bounded-lag tolerance, stating the maximum lag and what an omitted message costs the answer; (b) refresh-before-ack, the previous Turn is acknowledged only after context-window-memory has folded it in; (c) serialize the next Turn's window read until the refresh lands. Each commits downstream differently: (a) gives tasks no ordering guarantee; (b) couples the Turn acknowledgement to the window update; (c) couples Turn start to event arrival."
+    },
+    {
+      "business_process": "Turn event fan-out",
+      "contexts_involved": [
+        "chat-session-turns",
+        "context-window-memory"
+      ],
+      "consistency_expectation": "Eventual (mechanism: asynchronous event). The other consumer of TurnCompleted and TurnStopped, chat-history-log, is mapped in the chat-history-usage map.",
+      "notes": "Wired: context-window-memory consumes TurnCompleted; chat-session-turns publishes it. TurnStopped is published by chat-session-turns and is not consumed by context-window-memory. PLANNING-BLOCKING: no slice states whether a stopped Turn's user message enters the Context Window. Candidates: (a) context-window-memory subscribes to TurnStopped and folds the stopped Turn's message into the window; (b) context-window-memory ignores TurnStopped, so stopped Turns never reach the window. The choice decides whether the window can hold a message the model never answered."
+    },
+    {
+      "business_process": "Running summary fold",
+      "contexts_involved": [
+        "context-window-memory",
+        "external"
+      ],
+      "consistency_expectation": "Eventual (mechanism: asynchronous event published by context-window-memory; no consumer is stated).",
+      "notes": "PLANNING-BLOCKING dangling publish: ContextSummarized is published by context-window-memory and no slice names a consumer. Candidates: (a) no consumer, the event stays internal and is dropped from the contract; (b) chat-session-turns subscribes to refresh a cached window, which is redundant with its synchronous window query unless caching is decided. A third reading, chat-history-log subscribing, does not fit its append-only message invariant and is not proposed."
+    }
+  ]
+}

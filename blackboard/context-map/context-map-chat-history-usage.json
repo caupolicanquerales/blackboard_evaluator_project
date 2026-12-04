@@ -1,0 +1,57 @@
+{
+  "schema_version": "1.0",
+  "report_type": "context-map",
+  "metadata": {
+    "generated_at": "2026-12-04T14:10:05-03:00",
+    "agent": "domain-context-mapping-specialist",
+    "source_report": "blackboard/domain"
+  },
+  "context_map": [
+    {
+      "upstream": "chat-session-turns",
+      "downstream": "chat-history-log",
+      "relationship": "Customer-supplier",
+      "direction": "chat-session-turns -> chat-history-log",
+      "exchanged_information": "Async events TurnCompleted and TurnStopped carrying each user message, Tool Call, assistant reply and its token counts (token figures supplied by the producing Turn). Synchronous ownership check answered by chat-session-turns when chat-history-log is asked to reload a Chat Session (query initiated by chat-history-log during reload).",
+      "boundary_protection": "Only published event payloads cross. chat-history-log never reads Chat Session internals, only the ownership answer. chat-history-log does not count tokens itself."
+    }
+  ],
+  "cross_boundary_flows": [
+    {
+      "business_process": "Turn history recording",
+      "contexts_involved": [
+        "chat-session-turns",
+        "chat-history-log"
+      ],
+      "consistency_expectation": "Eventual (mechanism: asynchronous event). History entries lag the Turn that produced them.",
+      "notes": "Wired: chat-history-log consumes TurnCompleted and TurnStopped and states 'Append every user message, Tool Call and assistant reply with token counts ... to an append-only history per Chat Session'; chat-session-turns publishes both events. Failure posture (retry and idempotency) is not stated in either slice; the append-only invariant means a redelivered event must not create a second entry. Carried to the duplicate-key decision below."
+    },
+    {
+      "business_process": "Reload past Chat Session",
+      "contexts_involved": [
+        "chat-history-log",
+        "chat-session-turns"
+      ],
+      "consistency_expectation": "Immediate for the ownership check (mechanism: synchronous query initiated by chat-history-log, answered by chat-session-turns; 403 Forbidden on mismatch). History content is eventual.",
+      "notes": "Wired: chat-history-log reads 'chat-session-turns: Chat Session ownership, consulted synchronously to authorize a reload request'; chat-session-turns invariant: 'any read of or message into it by another user returns 403 Forbidden'. PLANNING-BLOCKING staleness decision (read-after-event): the reloaded history is refreshed asynchronously by TurnCompleted and TurnStopped, so a reload issued right after a Turn may omit that Turn. Neither slice states a posture. Candidates: (a) bounded-lag tolerance, stating the maximum lag and that a reload may omit the latest Turn; (b) refresh-before-ack, the Turn is acknowledged only after chat-history-log has appended it; (c) serialize the next reload until the refresh lands. (a) gives tasks no ordering guarantee; (b) couples the chat-session-turns acknowledgement to the history append; (c) couples the reload path to event arrival."
+    },
+    {
+      "business_process": "Usage tracking",
+      "contexts_involved": [
+        "chat-history-log",
+        "chat-session-turns"
+      ],
+      "consistency_expectation": "Eventual: the operator aggregate over stored token counts lags the Turns it counts.",
+      "notes": "Deciding phrase: 'Usage tracking is an operator-side aggregate over stored token counts; no billing or quota outcome is described.' No billing or quota context is created."
+    },
+    {
+      "business_process": "Duplicate message delivery",
+      "contexts_involved": [
+        "chat-session-turns",
+        "chat-history-log"
+      ],
+      "consistency_expectation": "Not stated; depends on the decision below.",
+      "notes": "PLANNING-BLOCKING: a retried send may create a duplicate Turn (chat-session-turns ambiguity, low confidence; candidate identity is a client-supplied message key, and the mutable payload is excluded from identity). Both candidate wirings: (a) chat-session-turns deduplicates by client message key before publishing TurnCompleted, so chat-history-log appends once; (b) chat-history-log deduplicates on that key at append time. The choice decides whether the append-only log can ever receive a duplicate entry and which context owns the key."
+    }
+  ]
+}

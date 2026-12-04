@@ -1,0 +1,165 @@
+{
+  "schema_version": "1.0",
+  "report_type": "domain-slice",
+  "metadata": {
+    "generated_at": "2026-12-04T14:09:05-03:00",
+    "agent": "domain-boundary-discovery",
+    "source_description": "seed/003_description.md"
+  },
+  "subdomain": {
+    "name": "Conversational Assistance",
+    "type": "core",
+    "capability": "Answer user messages in a Chat Session by streaming agent replies over SSE, running Tool Calls within limits, and keeping the Context Window within the model limit.",
+    "why_distinct": "Expertise in LLM turn orchestration, token streaming, tool-calling limits and context-window management; actors are the chat user and the assistant. It differs from the history/usage outcome of recording and reporting past conversations."
+  },
+  "ai_directive": {
+    "required": true,
+    "quote": "Users send messages in a conversation, the agent thinks through the request, calls backend tools when it needs real data or actions, and streams its answer back word by word in real time so the UI feels fast and responsive.",
+    "source": "description"
+  },
+  "ubiquitous_language": [
+    {
+      "term": "Chat Session",
+      "context": "chat-session-turns",
+      "definition": "A continuous conversation thread owned by one user and one tenant."
+    },
+    {
+      "term": "Turn",
+      "context": "chat-session-turns",
+      "definition": "One round-trip where the user sends a message and the agent replies."
+    },
+    {
+      "term": "Tool Call",
+      "context": "chat-session-turns",
+      "definition": "A backend function the AI invokes during a Turn to fetch data or perform an action."
+    },
+    {
+      "term": "Token Stream",
+      "context": "chat-session-turns",
+      "definition": "The live SSE feed sending text chunks and status updates back to the client."
+    },
+    {
+      "term": "Context Window",
+      "context": "context-window-memory",
+      "definition": "The recent messages plus a rolling summary sent to the model on each Turn."
+    }
+  ],
+  "bounded_contexts": [
+    {
+      "name": "chat-session-turns",
+      "responsibility": "Own Chat Sessions and their Turns: session ownership and tenant access, Turn execution, Token Stream delivery, and Tool Call limits.",
+      "in_scope": [
+        "Chat Session creation bound to one user and one tenant",
+        "Turn execution for each user message",
+        "Token Stream over SSE with text chunks and status updates",
+        "Tool Call execution capped at 5 per message with a 30-second Turn timeout",
+        "Clean stop and user notification when a limit is hit"
+      ],
+      "out_of_scope": [
+        "Context Window summarization (consumed via context-window-memory)",
+        "Append-only history storage and token usage reporting (owned by chat-history-log)",
+        "Business logic of backend tool functions"
+      ],
+      "ubiquitous_language": [
+        "Chat Session",
+        "Turn",
+        "Tool Call",
+        "Token Stream"
+      ],
+      "invariants": [
+        "A Chat Session belongs to one user and one tenant; any read of or message into it by another user returns 403 Forbidden",
+        "A single message allows at most 5 Tool Calls",
+        "A Turn stops after 30 seconds and tells the user instead of hanging",
+        "Waiting on the LLM API and streaming never block Netty event-loop threads"
+      ],
+      "source_of_truth": [
+        "Chat Session ownership record (user, tenant)",
+        "Turn state and Tool Call count per message"
+      ],
+      "publishes": [
+        "TurnCompleted",
+        "TurnStopped"
+      ],
+      "consumes": [],
+      "reads": [
+        "context-window-memory: current Context Window needed before each Turn can call the model"
+      ],
+      "actors": [
+        "Chat user",
+        "Assistant agent",
+        "AI model"
+      ],
+      "external_systems": [
+        "LLM model API",
+        "Backend tool functions"
+      ],
+      "confidence": "high"
+    },
+    {
+      "name": "context-window-memory",
+      "responsibility": "Maintain the Context Window of each Chat Session: the last 12 messages in full detail and a rolling summary of older messages.",
+      "in_scope": [
+        "Keeping the last 12 messages in full detail",
+        "Folding older messages into a running summary",
+        "Assembling the Context Window for each Turn within the 16,000-token limit"
+      ],
+      "out_of_scope": [
+        "Chat Session ownership and access checks (access enforced by chat-session-turns)",
+        "Storing the append-only history log (owned by chat-history-log)"
+      ],
+      "ubiquitous_language": [
+        "Context Window",
+        "Chat Session",
+        "Turn"
+      ],
+      "invariants": [
+        "The Context Window keeps the last 12 messages in full detail",
+        "Messages older than the last 12 are represented only by the running summary",
+        "The Context Window sent to the model never exceeds 16,000 tokens"
+      ],
+      "source_of_truth": [
+        "Running summary per Chat Session",
+        "Last 12 messages in full per Chat Session"
+      ],
+      "publishes": [
+        "ContextSummarized"
+      ],
+      "consumes": [
+        "TurnCompleted"
+      ],
+      "actors": [
+        "Assistant agent"
+      ],
+      "external_systems": [
+        "LLM model API (used for summarization)"
+      ],
+      "confidence": "medium"
+    }
+  ],
+  "assumptions": [
+    {
+      "item": "Tool Call backend functions are provided elsewhere; this slice only invokes them and owns no tool business logic.",
+      "type": "Assumption",
+      "impact_on_boundaries": "No tool-owning context is created; tool invocation sits inside chat-session-turns.",
+      "confidence": "medium"
+    },
+    {
+      "item": "Summarization of older messages is performed by the same LLM model API used for replies.",
+      "type": "Assumption",
+      "impact_on_boundaries": "context-window-memory depends on the LLM API as an external system.",
+      "confidence": "medium"
+    },
+    {
+      "item": "Whether the 16,000-token limit counts the summary, the 12 full messages and Tool Call results together, and which tokenizer measures it.",
+      "type": "Open question",
+      "impact_on_boundaries": "Changes what context-window-memory must measure before assembling the Context Window.",
+      "confidence": "low"
+    },
+    {
+      "item": "Delivery of a user message is not stated. A retried send may create a duplicate Turn. Candidate identity: a client-supplied message key. Decision needed: is a resend with the same key a no-op, or a new message? No correction flow is described, so the mutable payload is excluded from identity unless the operator says otherwise.",
+      "type": "Ambiguity",
+      "impact_on_boundaries": "Determines whether chat-session-turns must deduplicate inbound messages before chat-history-log appends them.",
+      "confidence": "low"
+    }
+  ]
+}

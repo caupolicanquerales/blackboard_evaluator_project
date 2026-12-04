@@ -1,0 +1,158 @@
+================================================================================
+BLACKBOARD SWARM - LAUNCH ALL WATCHERS
+================================================================================
+Each watcher is an independent process (docs/adr/002-distributed-watchers.md).
+They coordinate ONLY through the blackboard - no dispatcher, no order required.
+Run them from the project root. Flags per script:
+  --once            one wake/claim/run sweep (default when no flag is given)
+  --watch           poll forever (optional --interval SECONDS, default 10)
+  --ticks N         with --watch: stop after N ticks
+  --status          show backend, profile file, locks, parks, wake list
+  --backend X       github | opencode: which profile tree starts the agent id and
+                    which CLI runs the session (github -> copilot with
+                    .github/agents/<id>.agent.md; opencode -> opencode run with
+                    .opencode/agents/<id>.md). Default: SWARM_BACKEND env, then
+                    the backend declared in each watcher file - all are "github".
+                    Full details in section 3.
+                    NOTE: there is NO --model flag. The model is an operator
+                    decision made ONLY through the environment (section 3).
+  --seed FILE       THE BUSINESS DESCRIPTION the swarm works on. Accepted by every
+                    watcher but READ ONLY by the discovery one; absolute or
+                    repo-relative. Omitted = sorted(seed/*_description.md)[0]
+                    (today: seed/001_description.md; options: 001, 002, 003)
+
+--------------------------------------------------------------------------------
+1) LAUNCH ALL NINE IN ONE COMMAND (each in background, logs under /tmp/opencode)
+--------------------------------------------------------------------------------
+SEED=seed/001_description.md    # <- the business description; edit here (repo-relative or absolute)
+BACKEND=github                  # github | opencode - which profile tree + CLI starts the ids
+export SWARM_SUPERVISOR_MODEL=  # model for the 8 planning roles (empty = the CLI's own config; no flag exists)
+export SWARM_MODEL=             # model for agent-container (and later the drain roles)
+mkdir -p /tmp/opencode/watcher-logs && \
+for w in \
+    watchers/domain-boundary-discovery-specialist.py \
+    watchers/domain-context-mapping-specialist.py \
+    watchers/agent-strategy-architect.py \
+    watchers/agent-database-architect.py \
+    watchers/agent-security-architect.py \
+    watchers/agent-performance-architect.py \
+    watchers/agent-ai-architect.py \
+    watchers/agent-planner-architect.py \
+    watchers/agent-container.py ; do \
+    n=$(basename "$w" .py); \
+    extra=""; [ "$n" = "domain-boundary-discovery-specialist" ] && extra="--seed $SEED"; \
+    nohup python3 "$w" --watch --backend "$BACKEND" $extra > "/tmp/opencode/watcher-logs/$n.log" 2>&1 & \
+    echo "started $n (pid $!) -> /tmp/opencode/watcher-logs/$n.log"; \
+done
+
+--------------------------------------------------------------------------------
+2) ONE TERMINAL PER ROLE (the intended stigmergy shape: N terminals, N roles)
+--------------------------------------------------------------------------------
+Each line runs in ITS OWN shell - an export in one terminal does not cross to
+the others, so the backend is stated EXPLICITLY on every line (swap github for
+opencode per terminal; any mix is lawful - they share only the board):
+python3 watchers/domain-boundary-discovery-specialist.py --watch --backend github --seed seed/001_description.md
+python3 watchers/domain-context-mapping-specialist.py --watch --backend github
+python3 watchers/agent-strategy-architect.py --watch --backend github
+python3 watchers/agent-database-architect.py --watch --backend github
+python3 watchers/agent-security-architect.py --watch --backend github
+python3 watchers/agent-performance-architect.py --watch --backend github
+python3 watchers/agent-ai-architect.py --watch --backend github
+python3 watchers/agent-planner-architect.py --watch --backend github
+python3 watchers/agent-container.py --watch --backend github
+MODELS: there is no flag, so in each terminal either export first
+(SWARM_SUPERVISOR_MODEL / SWARM_MODEL, section 3) or prefix the single line:
+SWARM_SUPERVISOR_MODEL=provider/planning-model python3 watchers/agent-strategy-architect.py --watch --backend github
+
+--------------------------------------------------------------------------------
+3) INDICATE THE BACKEND (github | opencode) AND THE MODEL
+--------------------------------------------------------------------------------
+BACKEND - two ways, precedence: per-command flag > SWARM_BACKEND env > the
+watcher file's own declaration (all nine declare "github"):
+  a) whole swarm at once - export BEFORE launching (SWARM_BACKEND is read at
+     process start, so a running watcher will not pick up a later change):
+     export SWARM_BACKEND=opencode
+     python3 watchers/agent-strategy-architect.py --watch
+  b) one watcher - the flag beats everything:
+     python3 watchers/agent-security-architect.py --watch --backend opencode
+  github   starts .github/agents/<id>.agent.md   via copilot  -s --agent "<name>"
+  opencode starts .opencode/agents/<id>.md       via opencode run --agent <id>
+  The profile file is PRE-FLIGHTED before any billing: a missing profile refuses
+  with the exact path it tried. Both trees exist for every id in this repo.
+
+MODEL - the watchers have NO --model flag by design (a profile must not know
+which model runs it - witness/settings.py). Two environment variables, read at
+EVERY session launch (changing them affects later sessions, no reload needed):
+  SWARM_SUPERVISOR_MODEL  the 8 planning roles: discovery, mapping, strategy,
+                          planner, database, security, performance, ai
+  SWARM_MODEL             everything else: agent-container now, and the drain
+                          (tester, coder, evaluator, assembly) when it lands
+  Value format: provider/model or provider/model#variant; empty/unset = no
+  --model is passed and the CLI's own configuration decides. Concretely, the
+  fallback chain per session is:
+    1. SWARM_SUPERVISOR_MODEL / SWARM_MODEL set -> --model <value> is passed
+       and WINS over anything the CLI or config says (no profile declares a
+       model - by law - so nothing else can beat it).
+    2. env empty -> no --model flag -> the CLI decides: opencode reads the
+       project config (.opencode/opencode.json, currently "model":
+       "deepseek-v4-pro"); copilot uses its own user config. Do NOT trust this
+       silently: a 2026-12-03 live run billed 1,707,649 input tokens because
+       copilot picked its default unseen - set the env or read the launch line.
+  Example (opencode
+  tree, a reasoning model for planning, a coding model for the container):
+  export SWARM_BACKEND=opencode
+  export SWARM_SUPERVISOR_MODEL=provider/planning-model
+  export SWARM_MODEL=provider/coding-model
+  python3 watchers/domain-boundary-discovery-specialist.py --watch --seed seed/001_description.md
+  Check what WILL run: --status prints the resolved backend and profile file,
+  and each launch line prints the model READ BACK from the argv that will
+  actually run ("--model <value>", or "CLI default" when none is set).
+
+--------------------------------------------------------------------------------
+4) SINGLE SWEEP (one pass per role, e.g. to drive a plan manually in order)
+--------------------------------------------------------------------------------
+All lines run in ONE shell; the flag on each line states the backend explicitly
+(flag > SWARM_BACKEND env > the file's declaration). Swap github for opencode.
+Models have no flag - export SWARM_SUPERVISOR_MODEL / SWARM_MODEL (section 3)
+in this shell BEFORE the sweep; every session below reads them at launch.
+python3 watchers/domain-boundary-discovery-specialist.py --once --backend github --seed seed/001_description.md   # seed -> domain slices
+python3 watchers/domain-context-mapping-specialist.py --once --backend github       # slices -> context map
+python3 watchers/agent-strategy-architect.py --once --backend github                # maps -> execution strategy + scaffold task
+python3 watchers/agent-database-architect.py --once --backend github                # persistence drivers -> storage tasks
+python3 watchers/agent-security-architect.py --once --backend github                # strategy -> security spec
+python3 watchers/agent-performance-architect.py --once --backend github             # strategy -> performance spec
+python3 watchers/agent-ai-architect.py --once --backend github                      # ai_directive -> AI spec
+python3 watchers/agent-planner-architect.py --once --backend github                 # specs -> context task drafts
+python3 watchers/agent-container.py --once --backend github                         # queued T0 tasks -> scaffold
+
+--------------------------------------------------------------------------------
+5) STATUS CHECK (locks, parks, wake list, resolved backend + profile file)
+--------------------------------------------------------------------------------
+for w in watchers/*.py; do case "$w" in *_lib.py|*board.py) continue;; esac; python3 "$w" --status; done
+# prints the RESOLVED backend + profile file per watcher; add --backend opencode
+# inside the loop to preview the other tree's resolution (flag > env > file).
+
+--------------------------------------------------------------------------------
+6) STOP ALL (kills every watcher launched from this folder)
+--------------------------------------------------------------------------------
+pkill -f "python3 watchers/"
+
+--------------------------------------------------------------------------------
+NOTES
+--------------------------------------------------------------------------------
+- THE SEED: --seed only has to be given to the DISCOVERY watcher - its slices are
+  what the rest of the swarm reads; the other watchers never open the seed.
+  Exception: agent-strategy-architect and agent-planner-architect internally call
+  resolve_seed(None) / seed=None, so they always take sorted(seed/*.md)[0]; if you
+  launch discovery with a different seed, make sure that first file matches (or
+  keep only the chosen description in seed/).
+- watchers/_lib.py is pure mechanics (no CLI) and watchers/board.py is the
+  writer CLI (--lint / --emit) the sessions call - neither is a watcher to run.
+- The TDD drain (tester/coder/evaluator/assembly) is still transitional:
+  driven by the witness/ drain entries, not by a watcher yet (ADR-002 "Remaining
+  migrations").
+- Ledger of every claim/done/refused/park: blackboard/ledger/swarm.jsonl.
+- A graded run is reproducible by recording THREE values: the backend plus the
+  two model names (SWARM_SUPERVISOR_MODEL, SWARM_MODEL). The profiles stay
+  model-free, so the same board re-run with the same trio reproduces the swarm.
+================================================================================

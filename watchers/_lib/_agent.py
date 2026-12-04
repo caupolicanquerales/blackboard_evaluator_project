@@ -93,16 +93,16 @@ class Agent:
                 # (the age changes every tick; the reason does not), cleared ONCE on
                 # takeover - the container's idiom at the seam every role can meet.
                 reason = f"{self.role}.{key}: lock held elsewhere"
-                if reason != getattr(self, "_last_lock_wait", None):
-                    self._last_lock_wait = reason
+                if reason != getattr(self, "_last_wait_note", None):
+                    self._last_wait_note = reason
                     rec = _lock_record(locks_dir() / f"{self.role}.{key}.lock")
                     age = (f" (age {int(rec[2])}s / ttl {self.timeout + 180}s)"
                            if rec else "")
                     print(f"[{self.role}] waiting (nothing billed) - {reason}{age}; "
                           "a dead holder's lock is stolen once its own ttl passes")
                 continue
-            if getattr(self, "_last_lock_wait", None):
-                self._last_lock_wait = None
+            if getattr(self, "_last_wait_note", None):
+                self._last_wait_note = None
                 print(f"[{self.role}] wait cleared - claim taken for {key}")
             attempt = attempts_bump(self.role, key)
             ledger("claim", role=self.role, key=key, attempt=attempt)
@@ -111,6 +111,14 @@ class Agent:
             except Exception as exc:
                 release(lock)
                 ledger("refused", role=self.role, key=key, note=f"brief: {exc}")
+                # same law as the lock wait: a skip that repeats every tick is a
+                # STATE, and a state with no line is indistinguishable from a
+                # healthy silence (the exception TEXT is stable, so the reason key
+                # dedups the wall while still announcing the first occurrence)
+                note = f"{self.role}.{key}: brief-error: {exc}"
+                if note != getattr(self, "_last_wait_note", None):
+                    self._last_wait_note = note
+                    print(f"[{self.role}] waiting (nothing billed) - {note}")
                 outcomes.append((key, f"brief-error: {exc}"))
                 continue
             ok, note = self._session(message, key)

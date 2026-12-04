@@ -51,7 +51,7 @@ def build_brief(slug, runner=None):
     _sc_line = (_scaffold if _scaffold != "T0-000" else
                 "none yet (T0-000 is the sentinel: phase 1 has not minted the scaffold - "
                 "pin nothing, and let the batch resolve the edge)")
-    return ("DOMAIN: {s}\n"
+    head = ("DOMAIN: {s}\n"
             "PROJECT ROOT: {pr}\n"
             "STRATEGY: {r}/execution-strategy-{s}.json\n"
             "SCAFFOLD TASK ON THE BOARD: {sc}\n"

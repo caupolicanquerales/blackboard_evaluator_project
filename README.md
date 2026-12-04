@@ -835,9 +835,12 @@ across every carrier (SE1–SE11, PF1–PF15) are pinned the same way.
 .
 ├── watchers/                      # THE CONTROL LAYER (ADR-002): one independent process per agent,
 │   │                              #   file named exactly after the agent id it launches
-│   ├── _lib.py                    #   pure mechanics ONLY: O_EXCL locks, attempts, parks (the input facts
-│   │                              #   plus the blocking verdicts they await), ledger, backend dispatch,
-│   │                              #   profile preflight; board paths resolve at call time, never at import
+│   ├── _lib/                      #   pure mechanics ONLY, one namespace (watchers/_lib) split by concern:
+│   │   │                          #   _board.py = the ONE env-backed board seam + paths (resolve at call
+│   │   │                          #   time, never at import); _locks.py = O_EXCL claim + takeover marker;
+│   │   │                          #   _park.py = attempts' landing + the await-clause release rule;
+│   │   │                          #   _records.py = flock ledger + atomic attempt files; _facts.py = digests;
+│   │   │                          #   _backend.py = the github|opencode indication; _agent.py = the base loop
 │   ├── board.py                   #   the writer CLI the carriers speak: --lint / --emit (no driving flags)
 │   ├── domain-boundary-discovery-specialist.py   # wakes: seed present, board's domain/ not lawful
 │   ├── domain-context-mapping-specialist.py      # wakes: a lawful slice without a lawful map

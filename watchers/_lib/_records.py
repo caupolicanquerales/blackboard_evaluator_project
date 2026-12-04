@@ -1,0 +1,60 @@
+"""_lib records: the append-only ledger line (flock-serialized) and the atomic
+state files (attempt counters) - a reader sees the old record or the new one,
+never half of either."""
+import fcntl
+import json
+import os
+import time
+
+from ._board import attempts_dir, ensure_dirs, ledger_dir
+
+
+def _atomic_write(path, text):
+    """Sibling temp file + os.replace: a reader sees the OLD record or the NEW one,
+    never half of either. A plain write_text() truncates in place, so a watcher
+    killed mid-write used to leave torn JSON - which park_state() then misreads as
+    'parked' (a silent lockout) while attempts_bump() silently resets the counter
+    (a retry storm past the ceiling). State files must not depend on the writer's
+    death being polite."""
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def attempts_bump(role, key):
+    ensure_dirs()
+    path = attempts_dir() / f"{role}.{key}.json"
+    data = {"attempts": 0}
+    if path.is_file():
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            data = {"attempts": 0}
+    data["attempts"] = int(data.get("attempts", 0)) + 1
+    data["last"] = time.time()
+    _atomic_write(path, json.dumps(data))
+    return data["attempts"]
+
+
+def attempts_reset(role, key):
+    try:
+        (attempts_dir() / f"{role}.{key}.json").unlink()
+    except FileNotFoundError:
+        pass
+
+def ledger(event, role=None, key=None, **fields):
+    """One JSON line per transition. The append is serialized under a LOCK_EX
+    flock: concurrent watchers that finish the same instant still land whole
+    lines, never interleaved halves of two records."""
+    ensure_dirs()
+    line = {"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "event": event,
+            "role": role, "key": str(key) if key is not None else None}
+    line.update({k: v for k, v in fields.items() if v is not None})
+    record = json.dumps(line, ensure_ascii=False) + "\n"
+    with open(ledger_dir() / "swarm.jsonl", "a", encoding="utf-8") as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        try:
+            fh.write(record)
+            fh.flush()
+        finally:
+            fcntl.flock(fh, fcntl.LOCK_UN)

@@ -25,7 +25,6 @@ import tdd_engine
 import telemetry
 import workspace
 
-RUNNER_SCRIPT = "witness/drain_github.py"
 GITHUB_AGENTS_DIR = settings.ROOT / ".github" / "agents"
 DEFAULT_COPILOT_BIN = os.environ.get("COPILOT_BIN", "copilot")
 DEFAULT_ALLOW_TOOL = os.environ.get("COPILOT_ALLOW_TOOL", "read,write,shell")

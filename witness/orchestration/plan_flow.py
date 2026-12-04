@@ -140,7 +140,7 @@ def _plan_domain_tasks(args, backend, slug):
             if write_problems:
                 return False, "; ".join(write_problems)
         message = prompts.build_planner_prompt(
-            workspace.get_project_root(), getattr(backend, "RUNNER_SCRIPT", ""),
+            workspace.get_project_root(), f"python3 {settings.BOARD_CLI}",
             slug, context, task_queue.draft_path(slug, context), slices[context],
             symbols_path, next_free if next_free is not None else _next_free_for(slug),
             [c for c in contexts if c not in drafted and c != context],
@@ -174,7 +174,7 @@ def _plan_domain_tasks(args, backend, slug):
             before = _repair_fingerprint(slug, [context])
             backend.run_planner_repair(
                 args, slug, prompts.build_planner_repair_prompt(
-                    getattr(backend, "RUNNER_SCRIPT", ""), slug, "\n".join(claim_problems[:40]),
+                    f"python3 {settings.BOARD_CLI}", slug, "\n".join(claim_problems[:40]),
                     [task_queue.draft_path(slug, context)], digest))
             if _repair_fingerprint(slug, [context]) == before:
                 return False, (f"{slug}/{context}: the repair session changed no draft "
@@ -312,7 +312,7 @@ def _plan_domain_tasks(args, backend, slug):
             before = _repair_fingerprint(slug, files)
             backend.run_planner_repair(
                 args, slug, prompts.build_planner_repair_prompt(
-                    getattr(backend, "RUNNER_SCRIPT", ""), slug, "\n".join(lines),
+                    f"python3 {settings.BOARD_CLI}", slug, "\n".join(lines),
                     [task_queue.draft_path(slug, c) for c in files],
                     digest if bucket == "domain" else
                     # a routed repair reads its OWN context's slice of the digest -

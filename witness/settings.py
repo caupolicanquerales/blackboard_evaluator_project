@@ -302,6 +302,12 @@ CONFIG_KINDS = ("value", "list", "map")
 PROMPT_KEYS = ("id", "path", "kind", "layer", "feature", "export", "intent", "dependsOn",
                "project", "ast_hints", "observability")
 PROJECTS_SUBDIR = "projects"
+# ADR-002: the writer verbs have exactly one home, and the brief must PRINT that home.
+# 2026-12-04 live: plan_flow still passed the pre-ADR drain entry as {runner}, so every
+# planner session was told "python3 witness/drain_github.py --lint" - a flag the script
+# no longer accepts (exit: unrecognized arguments). The agent behaved honestly (drafted,
+# could not verify, refused to bypass) and the wave stalled on an instruction, not a model.
+BOARD_CLI = "watchers/board.py"
 # FALLBACK ONLY (2026-12-03 boundary law: strict on process, permissive on
 # structure): tasks.py accepts any layer the PLAN declares in its strategy
 # `layers`; this tuple serves solely for legacy plans that declare none.

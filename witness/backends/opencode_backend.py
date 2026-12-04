@@ -14,9 +14,6 @@ import tdd_engine
 import telemetry
 import workspace
 
-RUNNER_SCRIPT = "witness/drain_opencode.py"
-
-
 def build_command(agent, message, auto_approve):
     # v2 CLI (>=2.x): `opencode run` has no --dir flag - the working directory comes from the
     # subprocess cwd, which run_agent() already sets to settings.ROOT. Passing --dir makes the

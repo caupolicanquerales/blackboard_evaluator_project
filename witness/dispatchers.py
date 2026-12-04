@@ -308,7 +308,7 @@ def ast_context_problem(task):
 
 def evaluate_result_problem(task):
     """Return a reason string if blackboard/evaluate-results/<id>.json is missing or not green, else None."""
-    path = settings.ROOT / "blackboard" / "evaluate-results" / f"{task['id']}.json"
+    path = settings.EVALUATE_RESULTS_DIR / f"{task['id']}.json"
     if not path.is_file():
         return f"evaluate-results file missing: {path.name}"
     try:
@@ -392,7 +392,7 @@ def _reset_stale_weave(task, project_root):
     Cache hits (unchanged payload) never reach a re-weave, so they are untouched.
     """
     import shutil
-    payload_file = settings.ROOT / "blackboard" / "coder-changes" / f"{task['id']}.json"
+    payload_file = settings.CODER_CHANGES_DIR / f"{task['id']}.json"
     result_file = settings.BLACKBOARD / "weave-results" / f"{task['id']}.json"
     if not payload_file.is_file():
         return
@@ -448,7 +448,7 @@ def payloadless_t2_ids(project):
             except (OSError, json.JSONDecodeError):
                 continue
             peer_id = peer.get("id") if isinstance(peer, dict) else None
-            if isinstance(peer_id, str) and not (settings.ROOT / "blackboard" / "coder-changes"
+            if isinstance(peer_id, str) and not (settings.CODER_CHANGES_DIR
                                                  / f"{peer_id}.json").is_file():
                 ids.add(peer_id)
         _PAYLOADLESS_CACHE[project] = (_PAYLOADLESS_GEN, ids)
@@ -496,7 +496,7 @@ def revert_weave(task, discard_payload=True):
     Returns True when the tree was restored.
     """
     import shutil
-    payload_file = settings.ROOT / "blackboard" / "coder-changes" / f"{task['id']}.json"
+    payload_file = settings.CODER_CHANGES_DIR / f"{task['id']}.json"
     if not payload_file.is_file():
         return False
     try:
@@ -538,7 +538,7 @@ def run_code_weaver_dispatcher(task):
     Returns None on success, or a reason string; the reason is fed back to the
     coder as TDD retry feedback, so it must explain what to re-emit with --retry.
     """
-    payload_file = settings.ROOT / "blackboard" / "coder-changes" / f"{task['id']}.json"
+    payload_file = settings.CODER_CHANGES_DIR / f"{task['id']}.json"
     result_file = settings.BLACKBOARD / "weave-results" / f"{task['id']}.json"
     project_root = workspace.project_root_for(task["project"])
     if _weave_up_to_date(task, project_root, payload_file, result_file):

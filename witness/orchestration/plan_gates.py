@@ -117,4 +117,4 @@ def _strategy_phase_gaps(slugs):
     T0 before decomposition could exist, the strategy file survived; skipping phase
     1 on `database_slugs()` alone made every relaunch die [fatal] again at zero
     sessions, unable to heal the state it was handed)."""
-    return [slug for slug in slugs if task_queue.scaffold_task_id(slug) == "T0-000"]
+    return [slug for slug in slugs if task_queue.scaffold_task_id(slug) == settings.SCAFFOLD_NONE]

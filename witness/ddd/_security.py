@@ -291,9 +291,8 @@ def _security_capability_tokens():
     text stays the single source."""
     if _security_capability_tokens.cache is not None:
         return _security_capability_tokens.cache
-    repo_base = Path(__file__).resolve().parents[2]
     try:
-        text = (repo_base / ".opencode" / "skills" / "architect-practices"
+        text = (settings.SKILLS_DIR / "architect-practices"
                 / "security-strategy" / "SKILL.md").read_text(encoding="utf-8")
     except OSError:
         _security_capability_tokens.cache = frozenset()

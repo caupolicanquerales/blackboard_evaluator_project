@@ -165,7 +165,7 @@ def quarantine_dependents(failed_id, tasks, files, dependents, remaining):
                 continue
             file = files[dependent_id]
             reason = f"dependsOn {source} not resolvable in queue or complete"
-            has_payload = (settings.ROOT / "blackboard" / "coder-changes" / f"{dependent_id}.json").is_file()
+            has_payload = (settings.CODER_CHANGES_DIR / f"{dependent_id}.json").is_file()
             if dependent_task["stage"] == settings.TDD_STAGE and has_payload:
                 reason += (" [WOVEN-UNVERIFIED: this unit's payload is already spliced into the "
                            "source tree but its gate never ran; if OTHER units hang or fail to "

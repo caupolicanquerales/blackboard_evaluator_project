@@ -110,7 +110,7 @@ class Planner(_lib.Agent):
         elif ddd.validate_strategy(slug) is not None:
             out.append("execution strategy present but UNLAWFUL "
                        "(run watchers/agent-strategy-architect.py)")
-        if task_queue.scaffold_task_id(slug) == "T0-000":
+        if task_queue.scaffold_task_id(slug) == settings.SCAFFOLD_NONE:
             out.append("stage-0 scaffold task never minted "
                        "(run watchers/agent-strategy-architect.py; it mints T0 and "
                        "watchers/agent-container.py builds the root)")

@@ -72,6 +72,7 @@ def _module_isolation():
     # the T_assembly / U_double_defect cross-module file coupling).
     import settings as _s
     _settings_keys = ("ROOT", "BLACKBOARD", "QUEUE_DIR", "COMPLETE_DIR", "ERROR_DIR",
+                      "CODER_CHANGES_DIR", "WEAVE_RESULTS_DIR", "EVALUATE_RESULTS_DIR",
                       "DOMAIN_DIR", "CONTEXT_MAP_DIR", "RED_PHASE_DIR", "ATTEMPTS_DIR",
                       "GATE_CACHE_DIR", "SEED_DIR", "PROJECTS_DIR", "TMP_BASE")
     _saved_settings = {k: getattr(_s, k) for k in _settings_keys}

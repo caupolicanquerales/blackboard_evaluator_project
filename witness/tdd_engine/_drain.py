@@ -151,7 +151,7 @@ def drain_queue(args, invoke_for_task):
     def closures_for(task):
         def invoke(feedback):
             _ensure_task_parent(task)
-            payload = settings.ROOT / "blackboard" / "coder-changes" / f"{task['id']}.json"
+            payload = settings.CODER_CHANGES_DIR / f"{task['id']}.json"
             if (task["stage"] == settings.TDD_STAGE and feedback is None and payload.is_file()):
                 print(f"[skip-agent] {task['id']} coder payload already recorded; going straight to verify")
                 return True, ""

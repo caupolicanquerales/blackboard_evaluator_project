@@ -124,7 +124,7 @@ def _synthesized_command(task, record):
 
 def _fingerprint(task):
     """Cheap identity of everything the recorded test depends on: payload, main tree, test tree."""
-    payload = settings.ROOT / "blackboard" / "coder-changes" / f"{task['id']}.json"
+    payload = settings.CODER_CHANGES_DIR / f"{task['id']}.json"
     root = workspace.project_root_for(task["project"])
     def tree_sig(folder):
         files = source_files(folder)

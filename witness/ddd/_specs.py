@@ -10,6 +10,7 @@ import settings
 from task_rules import STACK_KEYS, stack_table, stack_terms, strategy_layers
 from ._vocab import (
     AI_CAPABILITY_TOKENS,
+    AI_HANDOFF_TOKEN,
     AI_MEASUREMENT_KINDS,
     AI_MEMORY_TECHNIQUES,
     AI_REQUIRED_INVARIANT,
@@ -48,9 +49,8 @@ def _performance_capability_tokens():
     cannot be parsed the check FAILS OPEN - the skill text stays the single source."""
     if _performance_capability_tokens.cache is not None:
         return _performance_capability_tokens.cache
-    repo_base = Path(__file__).resolve().parents[2]
     try:
-        text = (repo_base / ".opencode" / "skills" / "architect-practices"
+        text = (settings.SKILLS_DIR / "architect-practices"
                 / "performance-strategy" / "SKILL.md").read_text(encoding="utf-8")
     except OSError:
         _performance_capability_tokens.cache = frozenset()
@@ -342,7 +342,7 @@ def validate_ai_spec(slug):
     # is the AI class of the unbounded queue - every hop valid, the loop infinite, no
     # deterministic test that could ever catch it. A handoff edge ARMS the duty; the proof
     # channel already exists (stub-call-count).
-    if any(str(e.get("capability", "")).strip() == "agent-handoff" for e in capabilities):
+    if any(str(e.get("capability", "")).strip() == AI_HANDOFF_TOKEN for e in capabilities):
         if not any(str(e.get("capability", "")).strip() == "loop-budget-cap"
                    for e in invariants):
             problems.append(

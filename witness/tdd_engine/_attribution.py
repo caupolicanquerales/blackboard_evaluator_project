@@ -165,7 +165,7 @@ def _warn_unrevertable_poison(task):
     reverted - the tree keeps its code and every peer gate pays a full build to rediscover
     the same mystery error (seed-002 rerun 13:42: four WOVEN-UNVERIFIED dependents of a
     failed metrics unit stayed poisoned in silence). Log the state and the remedy loudly."""
-    payload = settings.ROOT / "blackboard" / "coder-changes" / f"{task['id']}.json"
+    payload = settings.CODER_CHANGES_DIR / f"{task['id']}.json"
     weave_result = settings.BLACKBOARD / "weave-results" / f"{task['id']}.json"
     if payload.is_file() and weave_result.is_file():
         print(f"[warn ] {task['id']}: payload was woven but NO baseline exists to revert to - "
@@ -184,8 +184,8 @@ def _payload_proven_harmless(task):
     -> all 10 peers deferred, forever). A compile_error/not_run/timeout verdict (or
     no fresh memo at all) keeps the classic revert: poison proven or unproven.
     """
-    payload = settings.ROOT / "blackboard" / "coder-changes" / f"{task['id']}.json"
-    weave_result = settings.ROOT / "blackboard" / "weave-results" / f"{task['id']}.json"
+    payload = settings.CODER_CHANGES_DIR / f"{task['id']}.json"
+    weave_result = settings.WEAVE_RESULTS_DIR / f"{task['id']}.json"
     if not (payload.is_file() and weave_result.is_file()):
         return False
     memo = test_gate.last_adjudicated(task)

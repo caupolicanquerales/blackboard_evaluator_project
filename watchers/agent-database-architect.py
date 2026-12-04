@@ -48,7 +48,7 @@ def build_brief(slug, runner=None):
     _scaffold = task_queue.scaffold_task_id(slug)
     # T0-000 is the SENTINEL for "no scaffold record exists", not an id to pin: printing it
     # as "SCAFFOLD TASK (pin it)" invited exactly the dangling dependsOn the emit refuses.
-    _sc_line = (_scaffold if _scaffold != "T0-000" else
+    _sc_line = (_scaffold if _scaffold != settings.SCAFFOLD_NONE else
                 "none yet (T0-000 is the sentinel: phase 1 has not minted the scaffold - "
                 "pin nothing, and let the batch resolve the edge)")
     head = ("DOMAIN: {s}\n"

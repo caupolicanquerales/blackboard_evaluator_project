@@ -133,10 +133,12 @@ CONTEXT_MAP_GLOB = CONTEXT_MAP_PREFIX + "*.json"
 # whole file, and a missing row can never silently degrade into recall.
 PHASE2_DIGEST_PREFIX = "phase2-digest-"
 
+_SKILLS_REL = settings.SKILLS_REL
+
 PHASE2_TABLES = {  # spec file prefix -> mapping table (the spring stack is the only one today)
-    "security-spec-": ".opencode/skills/tech-stack-architect/spring-security-architect/SKILL.md",
-    "performance-spec-": ".opencode/skills/tech-stack-architect/spring-performance-architect/SKILL.md",
-    "ai-spec-": ".opencode/skills/tech-stack-architect/spring-ai-architect/SKILL.md",
+    "security-spec-": f"{_SKILLS_REL}/tech-stack-architect/spring-security-architect/SKILL.md",
+    "performance-spec-": f"{_SKILLS_REL}/tech-stack-architect/spring-performance-architect/SKILL.md",
+    "ai-spec-": f"{_SKILLS_REL}/tech-stack-architect/spring-ai-architect/SKILL.md",
 }
 
 BUILD_COORDINATES_RE = re.compile(r"^#+\s*Build coordinates.*?$", re.M | re.I)
@@ -235,6 +237,8 @@ AI_UNIT_KINDS = ("model-port-adapter", "prompt-contract", "output-validator",
 # token is a capability no stack table can map, and the mapping tables carry rows for
 # exactly these - a token outside the set means the spec decided something the architect
 # has no lawful channel to realize.
+AI_HANDOFF_TOKEN = "agent-handoff"  # ONE name for the topology-termination trigger (the
+                                    # tuple member and the _specs probe restated it twice)
 AI_CAPABILITY_TOKENS = ("prompt-contract", "structured-output-guard", "context-budget-cap",
                         "fallback-model-route", "retrieval-scope-guard", "tool-call-guard",
                         "eval-golden-set", "memory-boundary", "offline-model-port",
@@ -243,7 +247,7 @@ AI_CAPABILITY_TOKENS = ("prompt-contract", "structured-output-guard", "context-b
                         # vocabulary silently permits an unbounded autonomous loop - each
                         # call valid and small, the cycle infinite. Delegation, termination
                         # and human custody are separate closed duties, not folklore:
-                        "agent-handoff", "loop-budget-cap", "human-approval-gate",
+                        AI_HANDOFF_TOKEN, "loop-budget-cap", "human-approval-gate",
                         # the DELIVERY-SHAPE token (2026-11-19 operator review): whether a flow
                         # holds a request-response connection or pushes incremental events is an
                         # architecture decision the spec must make visible to phase 2 - named

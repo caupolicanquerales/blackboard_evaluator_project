@@ -18,6 +18,10 @@ import json
 import os
 import re
 import time
+
+import settings  # the stage span and board paths come from the one registry (2026-12-04:
+                 # T[0-3] was a literal restatement of settings.ID_PATTERN's span - every
+                 # record of the assembly stage slipped the audit classification)
 from pathlib import Path
 
 SESSION_GLOB = "~/.copilot/session-state/*/events.jsonl"
@@ -36,7 +40,7 @@ PATTERNS = (
     # (required tool paths) must not read as a folder listing through the "ls" inside "skills".
     ("skills_folder_listing", re.compile(r"(?:^|[\s;&|])(ls|find|glob|tree|echo \*)\s[^\n]*skills/?")),
     ("tooling_source_read", re.compile(r"(?:^|[\s;&|])(grep|cat|sed|head|tail|awk)\s[^\n]*(witness/|ast_tools/|ast_weaver_tools/|code-weaver-dispatcher|ast-dispatcher)")),
-    ("other_task_record", re.compile(r"blackboard/(queue|complete|error)/T[0-3]-")),
+    ("other_task_record", re.compile(rf"blackboard/(queue|complete|error)/T[{settings.STAGE_CLASS}]-")),
     # board-wide listings: `ls blackboard/queue`, `ls blackboard/coder-changes` etc. were
     # measured in tester and batch coder sessions; the enumeration re-sends on every
     # later turn. Only the folder as a DIRECT verb argument counts (flags allowed) -

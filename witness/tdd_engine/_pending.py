@@ -172,7 +172,7 @@ def _sibling_payloads_pending(task):
     pending = [pid for pid in dispatchers.payloadless_t2_ids(project) if pid != task["id"]]
     for f in settings.ERROR_DIR.glob(f"T2-*-{project}.json"):
         pid = f.name.split("-")[0] + "-" + f.name.split("-")[1]
-        if pid != task["id"] and not (settings.ROOT / "blackboard" / "coder-changes"
+        if pid != task["id"] and not (settings.CODER_CHANGES_DIR
                                       / f"{pid}.json").is_file():
             pending.append(pid)
     return pending

@@ -106,7 +106,7 @@ def execute_with_tdd(task, invoke, verify):
         granted_informed = True
     feedback = None
     if is_tdd and last_sig and ledger.get("reason"):
-        payload = settings.ROOT / "blackboard" / "coder-changes" / f"{task['id']}.json"
+        payload = settings.CODER_CHANGES_DIR / f"{task['id']}.json"
         if not payload.is_file():
             feedback = str(ledger["reason"])
             attempt_ledger.write(task["id"], fed=last_sig)

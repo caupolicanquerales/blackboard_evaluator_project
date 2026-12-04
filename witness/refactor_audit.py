@@ -32,7 +32,7 @@ def attach_engine_diff(task, before):
     removed by the agent are diffed against it. Missing artifact or unreadable
     file: skip silently - verification owns those failures.
     """
-    artifact = settings.ROOT / "blackboard" / "evaluate-results" / f"{task['id']}.json"
+    artifact = settings.EVALUATE_RESULTS_DIR / f"{task['id']}.json"
     if before is None or not artifact.is_file():
         return
     after = snapshot_sources(task)

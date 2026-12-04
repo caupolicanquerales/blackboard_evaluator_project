@@ -23,8 +23,15 @@ from pathlib import Path
 from typing import Callable, Optional, Sequence, Tuple
 import json
 import re
+from pathlib import Path
 
 import ddd
+import settings
+
+# the tree name, once (2026-12-04 audit: every consumer restated ".opencode/skills"
+# by hand - the relative form is root-independent, which is what makes it safe to
+# compute at import: the value is the same under every world's settings.ROOT)
+_SKILL_REL = settings.SKILLS_REL
 
 REPO = Path(__file__).resolve().parents[1]
 FIXTURES = REPO / "gauntlet" / "fixtures"
@@ -105,10 +112,10 @@ class SpecContract:
 
 SECURITY = SpecContract(
     name="security",
-    watcher="agent-security-architect",
+    watcher=settings.SECURITY_AGENT,
     artifact_prefix="security-spec",
     required_sections=tuple(ddd.SECURITY_SPEC_KEYS),
-    closed_token_skill_path=".opencode/skills/architect-practices/security-strategy/SKILL.md",
+    closed_token_skill_path=f"{_SKILL_REL}/architect-practices/security-strategy/SKILL.md",
     closed_tokens=ddd._security_capability_tokens,
     tokens_at=("duties", "capability"),
     forbidden_realization_terms=("@PreAuthorize",),
@@ -119,10 +126,10 @@ SECURITY = SpecContract(
 
 PERFORMANCE = SpecContract(
     name="performance",
-    watcher="agent-performance-architect",
+    watcher=settings.PERFORMANCE_AGENT,
     artifact_prefix="performance-spec",
     required_sections=tuple(ddd.PERFORMANCE_SPEC_KEYS),
-    closed_token_skill_path=".opencode/skills/architect-practices/performance-strategy/SKILL.md",
+    closed_token_skill_path=f"{_SKILL_REL}/architect-practices/performance-strategy/SKILL.md",
     closed_tokens=ddd._performance_capability_tokens,
     tokens_at=("duties", "capability"),
     forbidden_realization_terms=("@Cacheable",),
@@ -132,10 +139,10 @@ PERFORMANCE = SpecContract(
 
 AI = SpecContract(
     name="ai",
-    watcher="agent-ai-architect",
+    watcher=settings.AI_AGENT,
     artifact_prefix="ai-spec",
     required_sections=tuple(ddd.AI_SPEC_KEYS),
-    closed_token_skill_path=".opencode/skills/architect-practices/ai-strategy/SKILL.md",
+    closed_token_skill_path=f"{_SKILL_REL}/architect-practices/ai-strategy/SKILL.md",
     closed_tokens=lambda: frozenset(ddd.AI_CAPABILITY_TOKENS),
     tokens_at=("capabilities", "capability"),
     # the AI gate bans two classes: the shared realization scan and, on top,

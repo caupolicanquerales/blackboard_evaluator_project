@@ -25,12 +25,26 @@ TMP_BASE = Path(os.environ.get("BLACKBOARD_TMP_BASE") or "/tmp")
 QUEUE_DIR = BLACKBOARD / "queue"
 COMPLETE_DIR = BLACKBOARD / "complete"
 ERROR_DIR = BLACKBOARD / "error"
+# (2026-12-04 audit) coder payloads were re-derived as ROOT/"blackboard"/"coder-changes"
+# in seven places across tdd_engine and test_gate - the same hardcoded-channel class
+# TMP_BASE's note records. ONE home, and isolated worlds re-point it like its siblings.
+CODER_CHANGES_DIR = BLACKBOARD / "coder-changes"
+# (2026-12-04) weave/evaluate result records: re-derived from ROOT/"blackboard" at
+# call sites with no home at all - every sibling board dir already has one.
+WEAVE_RESULTS_DIR = BLACKBOARD / "weave-results"
+EVALUATE_RESULTS_DIR = BLACKBOARD / "evaluate-results"
 PROJECTS_DIR = ROOT / "projects"
 SEED_DIR = ROOT / "seed"
 DOMAIN_DIR = BLACKBOARD / "domain"
 CONTEXT_MAP_DIR = BLACKBOARD / "context-map"
 
+# CARRIER tree, not board state: computed from ROOT at import, so a gauntlet world
+# that redirects settings.ROOT afterwards still reads the REAL skill carriers here
+# (2026-12-04 audit: six sites restated ".opencode/skills/..." as literals and one
+# helper made the tree call-time - which would starve carriers inside a sandbox.
+# Board paths resolve at access; carrier paths are this constant, ONE home).
 SKILLS_DIR = ROOT / ".opencode" / "skills"
+SKILLS_REL = SKILLS_DIR.relative_to(ROOT).as_posix()
 READER_SCRIPT = SKILLS_DIR / "read-write-file-ddd" / "reader-file" / "scripts" / "reader_file.py"
 AST_DISPATCHER = SKILLS_DIR / "ast-dispatcher" / "ast-dispatcher.py"
 CODE_WEAVER_DISPATCHER = SKILLS_DIR / "code-weaver-dispatcher" / "code-weaver-dispatcher.py"
@@ -319,8 +333,13 @@ LAYERS = ("root", "domain", "application", "infrastructure", "interface", "share
 # stage 0 ran (heap order) - fataling on a gap the duty itself would fill is a deadlock
 # (2026-11-18 live: the manifest duty the security mapping owed could be emitted, but the gate
 # read the pre-duty pom on every relaunch and died before the drain could run it).
+# The scaffold-absent sentinel task_queue returns when a domain has no T0 record:
+# a literal restated at 4 sites was a rename waiting to happen (2026-12-04 audit).
+SCAFFOLD_NONE = "T0-000"
 BUILD_FILE_NAMES = ("pom.xml", "build.gradle", "build.gradle.kts", "package.json")
-ID_PATTERN = re.compile(r"^T([0-4])-(\d{3})$")
+STAGE_CLASS = "0-4"  # the drain's stage span, ONE home (session_audit used to
+                     # restate "T[0-3]" and silently missed every T4 record)
+ID_PATTERN = re.compile(rf"^T([{STAGE_CLASS}])-(\d{{3}})$")
 
 VERIFY_MODES = ("none", "typecheck", "build")
 MAX_TDD_RETRIES = 3

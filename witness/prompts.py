@@ -32,18 +32,19 @@ def _resolved_stack_skills(slug):
     lang_token = lang_tokens[0] if lang_tokens else ""
     framework_tokens = re.findall(r"[a-z]+", (framework or "").lower())
     fam_token = framework_tokens[0] if framework_tokens else ""
-    base = settings.ROOT / ".opencode" / "skills"
+    base = settings.SKILLS_DIR
+    rel_base = settings.SKILLS_REL  # carrier constant (a redirected sandbox ROOT would break relative_to)
     stack_docs, counterpart, tables = [], [], []
     tech_dir = base / "tech-stack"
     arch_dir = base / "tech-stack-architect"
     if lang_token and tech_dir.is_dir():
-        stack_docs = [f".opencode/skills/tech-stack/{p.parent.name}/SKILL.md"
+        stack_docs = [f"{rel_base}/tech-stack/{p.parent.name}/SKILL.md"
                       for p in sorted(tech_dir.glob("*/SKILL.md"))
                       if p.parent.name.lower().startswith(lang_token + "-")]
     if arch_dir.is_dir():
         for p in sorted(arch_dir.glob("*/SKILL.md")):
             name = p.parent.name.lower()
-            rel = f".opencode/skills/tech-stack-architect/{p.parent.name}/SKILL.md"
+            rel = f"{rel_base}/tech-stack-architect/{p.parent.name}/SKILL.md"
             if lang_token and name.startswith(lang_token + "-"):
                 counterpart.append(rel)
             elif fam_token and name.startswith(fam_token + "-") and name.endswith("-architect"):
@@ -66,13 +67,13 @@ def skill_tier_map():
     `bash` calls of hunting, killed at its call budget before writing a byte. The tree is the
     only source of truth here: this prints what exists, so no name, tier or stack is
     hardcoded and a new stack directory appears on its own."""
-    base = settings.ROOT / ".opencode" / "skills"
+    base = settings.SKILLS_DIR
     out = []
     for tier, purpose in SKILL_TIERS:
         d = base / tier
         names = sorted(p.parent.name for p in d.glob("*/SKILL.md")) if d.is_dir() else []
         if names:
-            out.append(f"  .opencode/skills/{tier}/  ({purpose})")
+            out.append(f"  {settings.SKILLS_REL}/{tier}/  ({purpose})")
             out.append("      " + ", ".join(names))
     return "\n".join(out) if out else "  (no skill tree found - report it, do not search)"
 
@@ -108,7 +109,8 @@ def write_planner_context(slug, context, strategy_slice_path, slice_path, symbol
     path to hunt. Returns the context path."""
     from pathlib import Path as _P
     root = settings.ROOT
-    quickref = root / ".opencode/skills/architect-practices/task-decomposition-dag/QUICKREF.md"
+    quickref = settings.SKILLS_DIR / "architect-practices" / \
+        "task-decomposition-dag" / "QUICKREF.md"
     stem = ddd.context_stem(context)
     path = ddd.tmp_base() / f"planner-context-{slug}-{stem}.md"
     # (2026-11-26 call-budget root fix) the two ALWAYS-read stack skills ride the same

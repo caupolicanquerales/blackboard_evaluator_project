@@ -38,16 +38,17 @@ def phase2_stack_tables(slug):
     listed under `unmapped_duties`, `build_coordinates` EMPTY, never absent: a key that
     sometimes exists is a field every session must hunt to disprove). A strategy with no
     tech_stack at all (legacy boards, pre-split fixtures) keeps today's default map."""
-    default = dict(PHASE2_TABLES)
+    default = {p: PHASE2_TABLES.get(p) for p in _spec_phase_prefixes()}
     stack = stack_table(strategy_for(slug) or {})
     fw = re.findall(r"[a-z]+", str(stack.get("framework") or "").strip().lower())
     lg = re.findall(r"[a-z]+", str(stack.get("language") or "").strip().lower())
     if not fw and not lg:
         return default
-    arch = Path(__file__).resolve().parents[2] / ".opencode" / "skills" / "tech-stack-architect"
+    arch = settings.SKILLS_DIR / "tech-stack-architect"
     stems = sorted(d.name for d in arch.iterdir() if d.is_dir()) if arch.is_dir() else []
+    _arch_rel = f"{settings.SKILLS_REL}/tech-stack-architect"
     out = {}
-    for prefix in PHASE2_TABLES:
+    for prefix in _spec_phase_prefixes():
         phase = prefix.replace("-spec-", "")
         hit = None
         for stem in stems:
@@ -56,10 +57,21 @@ def phase2_stack_tables(slug):
             token = stem.split("-")[0]
             fams = [t for t in (fw[0] if fw else "", lg[0] if lg else "") if t]
             if any(f == token or f.startswith(token) or token.startswith(f) for f in fams):
-                hit = f".opencode/skills/tech-stack-architect/{stem}/SKILL.md"
+                hit = f"{_arch_rel}/{stem}/SKILL.md"
                 break
         out[prefix] = hit
     return out
+
+
+def _spec_phase_prefixes():
+    """The spec phases are the CONTRACT REGISTRY's keys (one home): a fourth spec
+    role registers a contract and immediately gets its table resolution, its digest
+    row and its gaps list - no second list to update, no silent omission (2026-12-04
+    audit: the loop iterated a spring-path dict, so the phase set was a by-product
+    of the default map rather than the law that defines it). Lazy import:
+    spec_contracts imports ddd."""
+    import spec_contracts
+    return [f"{c.artifact_prefix}-" for c in spec_contracts.iter_contracts()]
 
 def tmp_base():
     """The scratch-channel root: ONE source of truth for every planning file. Reads

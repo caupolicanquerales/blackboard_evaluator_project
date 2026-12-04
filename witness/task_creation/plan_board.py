@@ -107,7 +107,7 @@ def scaffold_task_id(slug):
         if not task.get("dependsOn") and not tasks.is_database_task(task) \
                 and str(task.get("export", "")).strip() != BUILD_MANIFEST_EXPORT:
             dependency_free.append(task_id)
-    return dependency_free[0] if dependency_free else "T0-000"
+    return dependency_free[0] if dependency_free else settings.SCAFFOLD_NONE
 
 
 def recover_lost_scaffold(slug):

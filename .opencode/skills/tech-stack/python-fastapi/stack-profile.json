@@ -64,5 +64,13 @@
   "config.py",
   ".env"
  ],
- "config_trigger_pattern": "BaseSettings|pydantic[- ]settings|getenv"
+ "config_trigger_pattern": "BaseSettings|pydantic[- ]settings|getenv",
+ "publisher_forms": [
+  "AsyncGenerator",
+  "AsyncIterator",
+  "AsyncIterable"
+ ],
+ "signal_forms": [
+  "bool"
+ ]
 }

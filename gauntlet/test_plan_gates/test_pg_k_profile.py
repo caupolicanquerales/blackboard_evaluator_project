@@ -34,11 +34,13 @@ def test_k_stack_profile_kernel(engine_world):
     shutil.rmtree(scratch, ignore_errors=True)
     seeded = []
     try:
-        for slug in ("profj", "profc"):
+        for slug in ("profj", "profc", "profpy"):
             (settings.COMPLETE_DIR / f"execution-strategy-{slug}.json").write_text(
                 json.dumps({"slug": slug,
-                            "tech_stack": {"language": "Java 21" if slug == "profj"
-                                           else "Cobol-85"}}), encoding="utf-8")
+                            "tech_stack": {"language": {"profj": "Java 21",
+                                                       "profc": "Cobol-85",
+                                                       "profpy": "Python 3.12"}[slug]}}),
+                encoding="utf-8")
             # seed through the REAL join (the world pins project_root_for; a private
             # scratch path the accessor never consults would make both cases silent and
             # the check would assert nothing at all - the K9 lesson, applied)
@@ -164,6 +166,44 @@ def test_k_stack_profile_kernel(engine_world):
               and "operational configuration" not in bind_c,
               f"java=({bind_j[:110]}) cobol=({bind_c[:110]})")
 
+        # ---- K8: the registration guard for the UNION reader. A profile that forgets
+        #      config_file_tails would make rules (b)/(b2)/(r) SILENTLY dormant for its
+        #      stack - the one degradation the union design cannot self-detect. It fails
+        #      here, the day the profile lands, and every declared tail is recognized
+        #      END TO END through the real reader.
+        probs = stack_profile.profiles_problems()
+        from task_signals import _path_is_config_artifact
+        tails_ok = all(_path_is_config_artifact("src/main/resources/x/" + t)
+                       for prof in stack_profile._profiles().values()
+                       for t in stack_profile.words(prof, "config_file_tails"))
+        check("K8 every installed profile declares the required keys (languages + "
+              "config_file_tails), claims no language twice, and every declared tail is "
+              "recognized by the union reader - a filesystem-fact law cannot go dormant "
+              "because a profile was shy (the alternative, a Python 'universal fallback', "
+              "would be the central default this refactor exists to delete)",
+              not probs and tails_ok and len(stack_profile._profiles()) >= 3,
+              f"problems={probs[:3]} tails_ok={tails_ok}")
+
+        # ---- K9: publisher/signal classification reads the PLANNED stack's forms; the
+        #      undeclared stack keeps the legacy set (no drift for boards without a
+        #      skill). Adding Rust's impl Stream or Go's (bool, error) is a profile
+        #      entry from here on, never an engine edit.
+        ret = "AsyncGenerator[Event]"
+        py_hit = tasks_mod._returns_publisher(ret, "profpy")   # python profile declares it
+        ja_hit = tasks_mod._returns_publisher(ret, "profj")    # java profile does not
+        legacy = tasks_mod._returns_publisher(ret)             # unprofiled: legacy union
+        sig_py = tasks_mod._returns_signal("bool", "profpy")   # python signal
+        sig_ja = tasks_mod._returns_signal("bool", "profj")    # java spells boolean
+        sig_le = tasks_mod._returns_signal("bool")             # legacy fallback
+        check("K9 _returns_publisher/_returns_signal consult the planned stack's declared "
+              "forms (the same return is a publisher for the python plan and not for the "
+              "java one; 'bool' is a signal for python, 'boolean' for java), while an "
+              "undeclared stack keeps the legacy set byte-for-byte - the last central "
+              "list is now a fallback by DECLARATION, and the PUBLISHER_FORMS exemption "
+              "expires when the compact unit schema carries the shape fields directly",
+              py_hit and not ja_hit and legacy and sig_py and not sig_ja and sig_le,
+              f"py={py_hit} ja={ja_hit} legacy={legacy} sig={sig_py}/{sig_ja}/{sig_le}")
+
         # ---- K4: the reintroduction guard (G5's sweep doctrine on the law surface).
         banned = ("flyway", "liquibase", "webflux", "@controller", "@restcontroller",
                   "requestmappinghandlermapping", "classpath:", "alembic", "typeorm",
@@ -204,5 +244,5 @@ def test_k_stack_profile_kernel(engine_world):
         for f in seeded:
             f.unlink(missing_ok=True)
         shutil.rmtree(scratch, ignore_errors=True)
-        for slug in ("profj", "profc"):
+        for slug in ("profj", "profc", "profpy"):
             (settings.COMPLETE_DIR / f"execution-strategy-{slug}.json").unlink(missing_ok=True)

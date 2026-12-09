@@ -161,7 +161,8 @@ def per_record_signal_problems(records):
         if not isinstance(task, dict) or task.get("stage") not in (1, 2):
             continue
         for member in (task.get("ast_hints") or {}).get("methods") or []:
-            if (isinstance(member, dict) and _returns_signal(member.get("returns"))
+            if (isinstance(member, dict)
+                    and _returns_signal(member.get("returns"), str(task.get("project", "")))
                     and not str(member.get("semantics") or "").strip()):
                 errors.append(
                     f"{task['id']}: tabled method '{member.get('signature')}' returns a "

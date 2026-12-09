@@ -46,6 +46,12 @@ STATIC_CALL_RE = re.compile(r"\b([A-Z][A-Za-z0-9]{2,})\.([a-z][A-Za-z0-9]*)\(")
 # (n) REGISTRATION XOR (F8): a type the plan has a FACTORY produce (it appears as a
 #     wiring unit's method return) must not ALSO carry a self-registration duty; two
 #     registration claims per product is decided by container precedence, not the plan.
+# LEGACY fallback sets, DECLARED EXPIRING (stage 3): the classification hub feeds the
+# drain's frozen-pair checks at a depth that needs the structured-signature redesign.
+# A project whose planned stack declares publisher_forms / signal_forms is classified by
+# the PROFILE (Rust's impl Stream, Go's <-chan and (bool, error), a Python
+# Awaitable[bool]: data, not code); the constants below serve ONLY stacks with no
+# declaration, and each entry here is a spelling some live board already relies on.
 PUBLISHER_FORMS = ("flux<", "observable<", "publisher<", "readablestream", "asyncgenerator",
                    "asynciterable")
 SIGNAL_FORMS = {"boolean", "bool", "java.lang.boolean", "mono<boolean>", "flux<boolean>",
@@ -53,7 +59,22 @@ SIGNAL_FORMS = {"boolean", "bool", "java.lang.boolean", "mono<boolean>", "flux<b
                 "promise<boolean>", "mono<java.lang.boolean>", "result<boolean>"}
 
 
-def _returns_publisher(returns):
+def _norm_forms(forms):
+    return [str(f).strip().lower().replace(" ", "") for f in forms if str(f).strip()]
+
+
+def _publisher_forms(project=""):
+    """The classification vocabulary: the planned stack's declared forms win; an
+    undeclared stack keeps the legacy union (behavior-preserving, no new defaults)."""
+    if project:
+        import stack_profile
+        declared = stack_profile.words(stack_profile.for_slug(str(project)), "publisher_forms")
+        if declared:
+            return _norm_forms(declared)
+    return _norm_forms(PUBLISHER_FORMS)
+
+
+def _returns_publisher(returns, project=""):
     text = str(returns or "").strip().lower().replace(" ", "")
     # SUBSTRING, not startswith (2026-11-24 seed-002): a streaming endpoint wrapped as
     # `Mono<ResponseEntity<Flux<ServerSentEvent<...>>>>` is STILL a publisher; a start-only
@@ -61,11 +82,20 @@ def _returns_publisher(returns):
     # surface reported green while nothing in-tree subscribed to it. If a stream type
     # appears ANYWHERE in the return, the source publishes and needs a consumer or a
     # tabled out-of-process boundary.
-    return any(form in text for form in PUBLISHER_FORMS)
+    return any(form in text for form in _publisher_forms(project))
 
 
-def _returns_signal(returns):
-    return str(returns or "").strip().lower().replace(" ", "") in SIGNAL_FORMS
+def _signal_forms(project=""):
+    if project:
+        import stack_profile
+        declared = stack_profile.words(stack_profile.for_slug(str(project)), "signal_forms")
+        if declared:
+            return set(_norm_forms(declared))
+    return set(_norm_forms(SIGNAL_FORMS))
+
+
+def _returns_signal(returns, project=""):
+    return str(returns or "").strip().lower().replace(" ", "") in _signal_forms(project)
 
 
 def _simple_return_type(returns):

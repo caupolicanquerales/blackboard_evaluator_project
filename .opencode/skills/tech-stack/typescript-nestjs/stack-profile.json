@@ -80,5 +80,16 @@
   "config.yaml",
   ".env"
  ],
- "config_trigger_pattern": "ConfigModule|ConfigService\\.forRoot|registerAs"
+ "config_trigger_pattern": "ConfigModule|ConfigService\\.forRoot|registerAs",
+ "publisher_forms": [
+  "Observable<",
+  "ReadableStream",
+  "AsyncGenerator",
+  "AsyncIterable"
+ ],
+ "signal_forms": [
+  "boolean",
+  "Promise<Boolean>",
+  "Observable<Boolean>"
+ ]
 }

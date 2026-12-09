@@ -446,7 +446,7 @@ def plan_consistency(staged, index):
             for member in hints.get("methods") or []:
                 if not isinstance(member, dict):
                     continue
-                if _returns_publisher(member.get("returns")):
+                if _returns_publisher(member.get("returns"), project):
                     source_claims.setdefault(str(u.get("id")), (u, member))
                 ret = _simple_return_type(member.get("returns"))
                 owner = by_product.get(ret.lower()) if ret else None

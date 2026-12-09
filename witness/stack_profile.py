@@ -125,6 +125,31 @@ def all_words(key):
     return out
 
 
+# keys EVERY installed profile must declare: their absence is not a lawful silence but
+# a profile bug that would make the config laws dormant for that stack (a union-based
+# reader like _path_is_config_artifact degrades silently, so the guard is registration-
+# TIME, loud, and pinned in the suite - the alternative, a Python-side 'universal
+# fallback list', is just the old central default wearing a different hat).
+REQUIRED_KEYS = ("languages", "config_file_tails")
+
+
+def profiles_problems():
+    """Declared-profile validation: required keys, duplicate language claims. The suite
+    pins this empty for the installed tree; a new stack skill that forgets its tails
+    fails the day it lands, before any live board can pay for a silent rule."""
+    problems = []
+    seen = {}
+    for name, prof in sorted(_profiles().items()):
+        for key in REQUIRED_KEYS:
+            if not words(prof, key):
+                problems.append(f"{name}: profile declares no {key!r}")
+        for lang in [x.strip().lower() for x in words(prof, "languages")]:
+            if lang in seen:
+                problems.append(f"{name}: language {lang!r} already claimed by {seen[lang]}")
+            seen[lang] = name
+    return problems
+
+
 def text(profile, *path):
     """A declared human string (error-shape hints); None when absent."""
     raw = section(profile, *path)

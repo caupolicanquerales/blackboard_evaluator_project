@@ -704,4 +704,43 @@ def plan_consistency(staged, index):
                     "- zero counters, a healthy-looking dashboard). Add a drop/rejection "
                     "counter to the floor and claim it in the owning unit, or record "
                     "`uncounted_failures` with its reason")
+    # KERNEL INTEGRITY - the derived graph must be a DAG (2026-12-09 audit). Wiring turns
+    # the pinned table into `dependsOn` mechanically (the drain schedules ONLY dependsOn),
+    # so a MUTUAL PIN is a scheduling deadlock even when every draft's own dependsOn is
+    # acyclic: per-record validation ran before the derived edge existed and could not see
+    # it. The check belongs where the derived graph lands - the batch - with no stack
+    # vocabulary and no role knowledge.
+    dag = {}
+    for record in list(index.values()) + list(staged):
+        if isinstance(record, dict) and record.get("id"):
+            dag[str(record["id"])] = [str(d) for d in (record.get("dependsOn") or [])
+                                      if str(d)]
+    colour, reported = {}, set()
+
+    def _walk(node, path):
+        colour[node] = 1
+        for nxt in dag.get(node, ()):
+            if colour.get(nxt) == 1:
+                chain = path[path.index(nxt):] + [nxt] if nxt in path else []
+                key = frozenset(chain)
+                if key and key not in reported:
+                    reported.add(key)
+                    errors.append(
+                        f"dependency cycle {' -> '.join(chain)}: the drain orders units ONLY "
+                        "by `dependsOn` and pins become `dependsOn` mechanically, so no unit "
+                        "in the cycle can ever be scheduled first - break ONE direction of the "
+                        "mutual pin (a shared record/port both sides already name, or drop "
+                        "the reverse dependency); never emit hoping the order resolves")
+            elif colour.get(nxt, 0) == 0 and nxt in dag:
+                _walk(nxt, path + [nxt])
+        colour[node] = 2
+    import sys as _sys
+    _old_limit = _sys.getrecursionlimit()
+    _sys.setrecursionlimit(max(_old_limit, 4 * len(dag) + 1000))
+    try:
+        for _n in sorted(dag):
+            if colour.get(_n, 0) == 0:
+                _walk(_n, [_n])
+    finally:
+        _sys.setrecursionlimit(_old_limit)
     return errors

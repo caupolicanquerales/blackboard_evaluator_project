@@ -105,6 +105,48 @@ def test_k_stack_profile_kernel(engine_world):
               and tasks_mod.is_database_task(t_c) is False,
               f"profj={tasks_mod.is_database_task(t_j)} profc={tasks_mod.is_database_task(t_c)}")
 
+        # ---- K5: the derived-graph cycle check (audit blocker, kernel integrity). The
+        #      live shape: mutual pins became a dependsOn cycle through wiring AFTER
+        #      per-record validation - the drain deadlocks and no gate saw it.
+        def _rec(tid, deps):
+            return {"id": tid, "project": "cycp", "stage": 2, "dependsOn": list(deps),
+                    "path": f"src/main/java/c/{tid}.java", "kind": "code",
+                    "layer": "domain", "targetAgent": "agent-coder", "intent": "unit " + tid,
+                    "ast_hints": {"package": "com.c", "implements": [], "dependencies": [],
+                                   "methods": [{"signature": "go()", "returns": "void"}]}}
+        a, b = _rec("T2-970", ["T2-971"]), _rec("T2-971", ["T2-970"])
+        cyc = " | ".join(task_rules.plan_consistency([a, b], {}))
+        lin = " | ".join(task_rules.plan_consistency(
+            [_rec("T2-972", ["T2-973"]), _rec("T2-973", [])], {}))
+        check("K5 a dependsOn cycle in the DERIVED batch graph is refused at the batch with "
+              "the exact chain and the break-one-direction remedy (pins become dependsOn "
+              "mechanically, so per-record validation structurally cannot see it - the "
+              "2026-12-09 audit deadlock class), while the acyclic twin passes the check",
+              "dependency cycle" in cyc and "T2-970" in cyc and "T2-971" in cyc
+              and "dependency cycle" not in lin,
+              f"cyc=({cyc[:120]}) lin=({lin[:100]})")
+
+        # ---- K6: prose meter claims join the structured table (z1's twin). The live
+        #      dodge: move the off-plan claim out of ast_hints.meters (which z1 reads)
+        #      into the intent (which nothing read) - the contract then promises a
+        #      counter no unit registers.
+        from plan_laws import _shared_literal_errors as _sle
+        ghost = unit("kmet1", "T2-974",
+                     "the updater counts chat.ghost.meter tagged outcome per write",
+                     "GhostClaimer")
+        ghost_errs = " | ".join(_sle([ghost], {ghost["id"]: ghost}))
+        registered = dict(ghost)
+        registered["ast_hints"] = dict(ghost["ast_hints"],
+                                       meters=[{"name": "chat.ghost.meter", "duty": "owns"}])
+        reg_errs = " | ".join(_sle([registered], {registered["id"]: registered}))
+        check("K6 an intent that says a unit COUNTS a dotted meter name must match the "
+              "structured table: prose-only claims are refused as promises no contract owns "
+              "(the repair dodge closed), and the same sentence passes once one unit "
+              "registers the name with duty 'owns'",
+              "prose promise" in ghost_errs and "chat.ghost.meter" in ghost_errs
+              and "prose promise" not in reg_errs,
+              f"ghost=({ghost_errs[:130]}) reg=({reg_errs[:130]})")
+
         # ---- K4: the reintroduction guard (G5's sweep doctrine on the law surface).
         banned = ("flyway", "liquibase", "webflux", "@controller", "@restcontroller",
                   "requestmappinghandlermapping", "classpath:", "alembic", "typeorm",

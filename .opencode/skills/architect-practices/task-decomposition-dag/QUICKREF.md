@@ -115,6 +115,28 @@ exposures stay unplanned by choice).
 - A refusal status is a TABLED fact - spec, `rules` or a stack line names it; else
   assert the behavior (refused + code-only body), never an invented oracle number.
 
+## Typed fields (gen-2; every one OPTIONAL - the prose form still passes, logged `[legacy-prose]`)
+
+State the fact as DATA beside (never instead of) your intent; the gates read the field first.
+Record level: `pairs` "T1-nnn" (on a T2/T3: its stage-1 twin - renumbering follows it, the id
+suffix is only the fallback); `kind` "integration" (a T1 that IS the end-to-end / real-substrate
+slice: the request-path and real-DDL demands read the mark, not your wording).
+`ast_hints` level (beside `package`/`implements`/`dependencies`/`methods`):
+- `meters` [{name, duty: owns|uses}], `routes` [{method, path, duty}], `config` [{path, kind,
+  fields?, value?}] - the shared-literal tables above (rule z).
+- `files` [path] - every file artifact this unit's duties name; each must be OWNED by some
+  task `path` (normalized equality) - replaces scanning your intent for file names.
+- `test_rows` [{ref, case}] - on a T1: a security row it asserts; `case` is `cross-owner`
+  (a valid identifier owned by someone else, refused) - replaces spelling it in the intent.
+- `security` [{ref, capability}] - on a T2: the duty ref + the spec's capability token it
+  enforces - replaces pasting both tokens into the intent.
+- `installs` [token] - on a T2: the mechanism token(s) it installs (dependency + boot wiring),
+  matching the strategy's `observability.correlation.mechanism`.
+Strategy v2 (phase 1 writes it, you only read it): `ingress` {delivery: at-least-once|
+at-most-once, dedup_key, correction_policy: revision|no-op|reject} answers rules (q)/(s);
+`observability.correlation.mechanism` is the promise rule (t) holds a unit's `installs` to.
+Zero-billing upgrade of an old draft: `python3 watchers/board.py migrate-typed <slug> --apply`.
+
 ## Intent economy
 
 40-80 words (180 refused): claim, config literals, both signal branches. Never

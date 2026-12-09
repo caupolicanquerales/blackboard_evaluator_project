@@ -1,5 +1,6 @@
 ---
 description: TDD coder agent (stage 2, green phase). Reads one task, its red-phase result and its AST context, then writes only the pure method body implementation to blackboard/coder-changes/<id>.json. Language and framework agnostic; loads the matching coder-framework skill. Never edits production code.
+x-github-tools: ["read", "write", "search", "execute"]
 mode: subagent
 temperature: 0.1
 permission:

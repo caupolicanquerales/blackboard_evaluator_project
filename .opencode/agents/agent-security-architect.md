@@ -1,5 +1,7 @@
 ---
 description: Stack-agnostic security specialist. Reads a domain's execution strategy, boundary slice and context map, then writes that domain's security spec - threat model, authentication/authorization matrix, data classification, trust boundaries - as abstract capability tokens.
+display_name: Blackboard Security Architect
+x-github-tools: ["read", "search", "execute", "edit"]
 mode: all
 temperature: 0.1
 permission:
@@ -87,5 +89,5 @@ Writer scripts RUN by the exact command the profile or the run header prints - r
 source is banned. Input files are read once each; a refused or missing input is reported,
 never repaired.
 
-Budget <=8. Output: spec path, row and classification counts, capability tokens, risks,
+Budget <=8<!-- budget -->. Output: spec path, row and classification counts, capability tokens, risks,
 open questions.

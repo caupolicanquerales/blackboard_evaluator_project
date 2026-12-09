@@ -1,5 +1,7 @@
 ---
 description: Stack-agnostic database technology specialist. Reads a context's persistence strategy, resolves concrete storage technology from the active tech-stack skill, generates migration scripts, and queues the database-family stage-0 tasks. No application code.
+display_name: Blackboard Database Architect
+x-github-tools: ["read", "search", "execute", "edit"]
 mode: all
 temperature: 0.1
 permission:
@@ -23,9 +25,11 @@ permission:
     database-technology-selection: allow
     concrete-database-migration: allow
     task-decomposition-dag: allow
+    # stack-skills:begin
     java-springboot3: allow
     python-fastapi: allow
     typescript-nestjs: allow
+    # stack-skills:end
   question: allow
   external_directory: allow
 ---
@@ -55,4 +59,4 @@ Writer scripts RUN by the exact command the profile or the run header prints - r
 source is banned. Input files are read once each; a refused or missing input is reported,
 never repaired.
 
-Budget <=14 (the engine's own cap - one number, stated and enforced). Output: technology+version, scripts, task ids, risks. Application tasks untouched (orchestrator owns them).
+Budget <=14<!-- budget --> (the engine's own cap - one number, stated and enforced). Output: technology+version, scripts, task ids, risks. Application tasks untouched (orchestrator owns them).

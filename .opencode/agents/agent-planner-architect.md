@@ -1,5 +1,7 @@
 ---
 description: Stack-agnostic Blackboard planning architect (phase 2 of the split). One session per bounded context - or the reserved ROOT pass for the domain's shared singletons (PHASE 1.5). Reads the engine-prepared context file (strategy slice, digest slice, symbol table, contract quickref), then drafts and lints ONE task file. Maps capability tokens to concrete mechanisms. No application code, no queue writes - the engine claims, hydrates, wires and emits the batch.
+display_name: Blackboard Planning Architect
+x-github-tools: ["read", "execute", "edit"]
 mode: all
 temperature: 0.1
 permission:
@@ -21,13 +23,15 @@ permission:
   skill:
     "*": deny
     task-decomposition-dag: allow
-    java-springboot3: allow
     java-reactive-patterns: allow
     spring-security-architect: allow
     spring-performance-architect: allow
     spring-ai-architect: allow
+    # stack-skills:begin
+    java-springboot3: allow
     python-fastapi: allow
     typescript-nestjs: allow
+    # stack-skills:end
   question: allow
   external_directory: allow
 ---

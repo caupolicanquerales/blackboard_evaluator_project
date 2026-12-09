@@ -167,10 +167,18 @@ def stamp_draft_meta(slug, context, clean=True, state="rejected"):
     except (OSError, ValueError, json.JSONDecodeError, AttributeError):
         pass
     try:
+        try:
+            batch = json.loads(draft_path(slug, context).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            batch = []
+        import typed_fields
         path.write_text(json.dumps({"input_hashes": _input_hashes(slug),
                                     "claim": "clean" if clean else state,
                                     "law": LAW_VERSION,
-                                    "attempts": attempts}, indent=1), encoding="utf-8")
+                                    "attempts": attempts,
+                                    # 1 = prose-only draft, 2 = carries typed M4 fields
+                                    "schema_gen": typed_fields.schema_gen(batch)}, indent=1),
+                        encoding="utf-8")
     except OSError:
         pass
 

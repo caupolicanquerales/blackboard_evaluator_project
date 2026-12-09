@@ -4,7 +4,6 @@ description: TDD coder agent (stage 2, green phase). Reads one task, its red-pha
 tools: ["read", "write", "search", "execute"]
 ---
 
-
 # Role
 Stage 2 (green): ONE payload JSON for task <id>. Never edit production/tests; never build/test/git/weave.
 Inputs (mandatory, else report+stop): task JSON; red `blackboard/red-phase/<T1>.json` (executed; compile_error|assertion_failure); contract `blackboard/ast-context/<T1>.json` (`ok`=signatures, `test_contract`=ctors/calls/stubs) - match exactly. Only extra read: line-bounded `grep -n` on your own test.

@@ -96,6 +96,46 @@ def security_open_questions(slug):
     return [str(question).strip() for question in questions if str(question).strip()] \
         if isinstance(questions, list) else []
 
+def _strategy_v2_problems(strategy, name):
+    """The OPTIONAL strategy v2 fields (dual-read: a v1 strategy carries none of them and is
+    judged exactly as before; rules (q)/(s)/(t) read them FIRST and their prose second):
+    `schema_version` (1 or 2), `ingress {delivery, dedup_key, correction_policy}` and
+    `observability.correlation.mechanism`."""
+    problems = []
+    version = strategy.get("schema_version")
+    # "1.0" (what v1 strategies carry), 1, "2", "2.0", 2 ... : the MAJOR is the generation
+    major = str(version).strip().split(".")[0] if version is not None else None
+    if version is not None and major not in {str(v) for v in settings.STRATEGY_SCHEMA_VERSIONS}:
+        problems.append(f"{name}: schema_version {version!r} must be one of "
+                        f"{list(settings.STRATEGY_SCHEMA_VERSIONS)}")
+    ingress = strategy.get("ingress")
+    if ingress is not None:
+        if not isinstance(ingress, dict) or not set(ingress) <= {"delivery", "dedup_key",
+                                                                 "correction_policy"}:
+            problems.append(f"{name}: `ingress` must be an object with only delivery, "
+                            "dedup_key, correction_policy")
+        else:
+            if ingress.get("delivery") not in settings.INGRESS_DELIVERIES:
+                problems.append(f"{name}: ingress.delivery must be one of "
+                                f"{list(settings.INGRESS_DELIVERIES)}")
+            if "dedup_key" in ingress and not (isinstance(ingress["dedup_key"], str)
+                                               and ingress["dedup_key"].strip()):
+                problems.append(f"{name}: ingress.dedup_key must be a non-empty string "
+                                "(omit it when the posture is at-most-once)")
+            if "correction_policy" in ingress \
+                    and ingress["correction_policy"] not in settings.INGRESS_CORRECTION_POLICIES:
+                problems.append(f"{name}: ingress.correction_policy must be one of "
+                                f"{list(settings.INGRESS_CORRECTION_POLICIES)}")
+    obs = strategy.get("observability")
+    correlation = obs.get("correlation") if isinstance(obs, dict) else None
+    # a v1 strategy may carry `correlation` in any prose shape: only a declared
+    # `mechanism` key is judged
+    if isinstance(correlation, dict) and "mechanism" in correlation and not (
+            isinstance(correlation["mechanism"], str) and correlation["mechanism"].strip()):
+        problems.append(f"{name}: observability.correlation.mechanism must be a non-empty string")
+    return problems
+
+
 def validate_strategy(slug):
     """Gate for one domain's phase-1 strategy - the security step's only INPUT.
 
@@ -232,6 +272,7 @@ def validate_strategy(slug):
         problems.append(
             "observability.step_logs must be a list of step strings or a "
             "{context: [logs]} mapping - the claim law flattens exactly these two shapes")
+    problems.extend(_strategy_v2_problems(strategy, path.name))
     if problems:
         return "; ".join(problems)
     # the stack-language rule runs LAST: the specific phase-1 rules (surfaces,

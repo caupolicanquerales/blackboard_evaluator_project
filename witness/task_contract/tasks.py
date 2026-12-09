@@ -46,6 +46,11 @@ def validate(task, index, planning=False):
         return f"targetAgent must be {settings.STAGE_AGENTS[stage]!r} for stage {stage}"
     if task["kind"] not in settings.STAGE_KINDS[stage]:
         return f"kind must be one of {list(settings.STAGE_KINDS[stage])} for stage {stage}"
+    if "pairs" in task:
+        pairs = task["pairs"]
+        if stage not in (2, 3) or not (isinstance(pairs, str)
+                                       and re.fullmatch(r"T1-\d{3}", pairs)):
+            return "pairs must be the id of the paired stage-1 test (T1-nnn) on a stage 2/3 record"
     if not isinstance(task["path"], str) or not task["path"].strip():
         return "path must be a non-empty string"
     if not isinstance(task["export"], str) or not task["export"].strip():

@@ -9,6 +9,7 @@ import workspace
 import re
 import settings
 import stack_profile
+import typed_fields
 from task_identity import STATIC_CALL_RE, _instance_members, _returns_publisher, _simple_return_type, exported_product, step_log_entries
 from task_signals import CONFIG_TRIGGER_RE, FAIL_ANSWER_RE, FAIL_OUTCOME_RE, FILE_ARTIFACT_RE, MECHANISM_PROMISE_RE, METER_CLAIM_RE, _mechanism_claimed, _meter_pairs, _path_is_config_artifact, _signature_parameters, _surface_norm, per_record_signal_problems, via_token
 
@@ -192,6 +193,32 @@ def _strategy_text(slug):
         return ""
 
 
+def _strategy_doc(slug):
+    try:
+        doc = json.loads(_strategy_text(slug) or "{}")
+    except json.JSONDecodeError:
+        return {}
+    return doc if isinstance(doc, dict) else {}
+
+
+def _strategy_ingress(slug):
+    """The strategy's typed `ingress` object (v2), or {}."""
+    ingress = _strategy_doc(slug).get("ingress")
+    return ingress if isinstance(ingress, dict) else {}
+
+
+def _value_axis_decided(slug, corpus):
+    """Rule (s)'s question - is the correction-vs-retry axis decided? - answered by the typed
+    `ingress.correction_policy` first, by the VALUE_AXIS prose second (`[legacy-prose]`)."""
+    if str(_strategy_ingress(slug).get("correction_policy") or "").strip():
+        return True
+    if any(VALUE_AXIS_RE.search(seg) for seg in re.split(r"[.;\n]", corpus)):
+        typed_fields.legacy_prose("ingress-correction", f"{slug}: the value axis is stated "
+                                  "in prose, not `ingress.correction_policy`")
+        return True
+    return False
+
+
 def plan_consistency(staged, index):
     """Cross-unit emit checks (live seed-002 run, 2026-11: the three consistency roots).
 
@@ -216,6 +243,23 @@ def plan_consistency(staged, index):
             # (a) every duty an intent assigns must be executable through an OWNED
             #     artifact: a named file that no task's path carries is unschedulable
             #     prose - a duty with no owner is decoration, not a plan.
+            # TYPED FIRST (M4): `ast_hints.files` names the artifacts this unit's duties
+            # assign, and ownership is NORMALIZED PATH EQUALITY. Only a unit that carries no
+            # typed list falls back to scanning its intent prose (`[legacy-prose]`).
+            typed_files = typed_fields.typed_list(task, "files")
+            if typed_files:
+                for raw in typed_files:
+                    token = typed_fields.norm_path(raw)
+                    if typed_fields.norm_path(own) == token or any(
+                            typed_fields.norm_path(p) == token or p.endswith("/" + token)
+                            for p in owned_paths):
+                        continue
+                    errors.append(typed_fields.Refusal(
+                        f"{task['id']}.ast_hints.files",
+                        f"the file artifact '{raw}' is assigned but no task path owns it - "
+                        "move the duty to the unit that writes that file or schedule a unit "
+                        "for it (duty without an owner is prose, not a plan)"))
+                continue
             for match in FILE_ARTIFACT_RE.finditer(str(task.get("intent", ""))):
                 # normalized EXACTLY like owned_paths above (case and slashes): the join
                 # compares both sides in the same spelling, or a lawful artifact named
@@ -223,12 +267,15 @@ def plan_consistency(staged, index):
                 # while its owner sits in the index - a phantom every repair round then
                 # bills to dodge.
                 token = match.group(0).lstrip("./").lower()
+                typed_fields.legacy_prose("file-artifact", f"{task['id']} names "
+                                          f"'{match.group(0)}' in its intent prose")
                 if any(token == own or token in p or p.endswith(token) for p in owned_paths):
                     continue
-                errors.append(
-                    f"{task['id']}: intent assigns the file artifact '{match.group(0)}' but no "
+                errors.append(typed_fields.Refusal(
+                    task['id'],
+                    f"intent assigns the file artifact '{match.group(0)}' but no "
                     "task path owns it - move the duty to the unit that writes that file or "
-                    "schedule a unit for it (duty without an owner is prose, not a plan)")
+                    "schedule a unit for it (duty without an owner is prose, not a plan)"))
         # (b) a plan that speaks of externalized configuration must SCHEDULE the
         #     config unit: operational values with nothing to bind are a plan hole.
         # (b) a plan that speaks of externalized configuration must SCHEDULE the
@@ -498,6 +545,7 @@ def plan_consistency(staged, index):
         #     first production request (2026-11-16: mocked DatabaseClient hid an
         #     unpopulated NOT NULL audit_id; EVERY audit write failed on the live path
         #     while 186 tests stayed green).
+        by_id_live = {str(u.get("id", "")): u for u in live}
         by_num = {}
         for u in live:
             ident = str(u.get("id", ""))
@@ -507,11 +555,13 @@ def plan_consistency(staged, index):
         for u in live:
             if u.get("stage") != 2 or not DML_CLAIM_RE.search(str(u.get("intent", ""))):
                 continue
-            pair = by_num.get(str(u.get("id", "")).rsplit("-", 1)[-1], {}).get("T1")
+            pair = typed_fields.pair_of(u, by_id_live, by_num)
             if pair is None:
                 continue
             pair_intent = str(pair.get("intent", ""))
             _sub_re = stack_profile.pattern(stack_profile.for_slug(project), "substrate_pattern")
+            if pair.get("kind") == "integration":
+                continue                    # typed: the paired test IS the real-substrate slice
             if not (REAL_SUBSTRATE_RE.search(pair_intent)
                     or (_sub_re and _sub_re.search(pair_intent))):
                 errors.append(
@@ -533,10 +583,17 @@ def plan_consistency(staged, index):
         inbound = [u for u in live if u.get("stage") == 2
                    and (str(u.get("layer", "")) in ("interface", "api", "entry")
                         or INBOUND_RE.search(str(u.get("intent", ""))))]
-        if inbound and not any(
-                u.get("stage") == 1 and INTEGRATION_MARK_RE.search(str(u.get("intent", "")))
-                for u in list(index.values()) + list(staged)
-                if str(u.get("project", "")) == project):
+        _project_units = [u for u in list(index.values()) + list(staged)
+                          if str(u.get("project", "")) == project]
+        _typed_slice = any(u.get("stage") == 1 and u.get("kind") == "integration"
+                           for u in _project_units)
+        _prose_slice = any(u.get("stage") == 1
+                           and INTEGRATION_MARK_RE.search(str(u.get("intent", "")))
+                           for u in _project_units)
+        if inbound and _prose_slice and not _typed_slice:
+            typed_fields.legacy_prose("request-path-slice", f"{project}: the slice is named "
+                                      "in a stage-1 intent, not marked kind=integration")
+        if inbound and not (_typed_slice or _prose_slice):
             errors.append(
                 f"{project}: {len(inbound)} inbound adapter unit(s) but NO end-to-end "
                 "request-path slice scheduled: unit tests build the use case with new, "
@@ -567,11 +624,18 @@ def plan_consistency(staged, index):
                     frontier.append(dep)
         chain_text = " ".join(str(by_id_all[i].get("intent", "")) for i in chain_ids)
         strategy_exempt = False
-        for segment in re.split(r"[.;\n]", _strategy_text(project)):
-            if DEDUP_RE.search(segment) and re.search(r"ingress|inbound|post|http|request",
-                                                      segment, re.I):
-                strategy_exempt = True
-                break
+        ingress = _strategy_ingress(project)
+        if ingress and (ingress.get("delivery") == "at-most-once"
+                        or str(ingress.get("dedup_key") or "").strip()):
+            strategy_exempt = True          # typed: the posture / dedup identity is declared
+        if not strategy_exempt:
+            for segment in re.split(r"[.;\n]", _strategy_text(project)):
+                if DEDUP_RE.search(segment) and re.search(r"ingress|inbound|post|http|request",
+                                                          segment, re.I):
+                    strategy_exempt = True
+                    typed_fields.legacy_prose("ingress-dedup", f"{project}: the strategy "
+                                              "declares the posture in prose, not `ingress`")
+                    break
         if (APPEND_CHAIN_RE.search(chain_text) and INBOUND_RE.search(chain_text)
                 and not DEDUP_RE.search(chain_text) and not strategy_exempt):
             errors.append(
@@ -618,8 +682,7 @@ def plan_consistency(staged, index):
         if (inbound and (DEDUP_RE.search(chain_text) or strategy_exempt)
                 and APPEND_CHAIN_RE.search(axis_corpus)
                 and CORRECTION_RE.search(axis_corpus)
-                and not any(VALUE_AXIS_RE.search(seg)
-                            for seg in re.split(r"[.;\n]", axis_corpus))):
+                and not _value_axis_decided(project, axis_corpus)):
             errors.append(
                 f"{project}: the chain dedups an at-least-once inbound over an append-only "
                 "history that SPEAKS of corrections/backfills, but no contract states the "
@@ -645,12 +708,36 @@ def plan_consistency(staged, index):
         # attempts refused on 'Reactor Context and' with no stage-2 unit existing anywhere
         # on the board). The plan is still graded the moment any stage-2 unit joins - from
         # the batch or from the board - so the law loses nothing at the terminal state.
-        if stext and duty_texts:
+        installs = {_surface_norm(tok).replace("_", "-")
+                    for u in live if u.get("stage") == 2
+                    for tok in typed_fields.typed_list(u, "installs")}
+        typed_mech = str(((_strategy_doc(project).get("observability") or {})
+                          .get("correlation") or {}).get("mechanism") or "").strip() \
+            if isinstance(_strategy_doc(project).get("observability"), dict) \
+            and isinstance(_strategy_doc(project)["observability"].get("correlation"), dict) \
+            else ""
+        if typed_mech and duty_texts and \
+                _surface_norm(typed_mech).replace("_", "-") not in installs \
+                and not _mechanism_claimed(typed_mech, duty_texts):
+            errors.append(typed_fields.Refusal(
+                f"{project}.observability.correlation.mechanism",
+                f"the strategy declares the mechanism '{typed_mech}' but NO stage-2 unit "
+                "installs it (list it in that unit's `ast_hints.installs`, or state the "
+                "install duty - dependency + boot/wiring - in its intent). Manual discipline "
+                "is not the declared mechanism; if the plan will not install it, amend the "
+                "strategy instead of emitting the mismatch"))
+        if stext and duty_texts and not typed_mech:
             for seg in re.split(r"[.;\n]", stext):
                 if not MECHANISM_PROMISE_RE.search(seg):
                     continue
                 token = via_token(seg)
-                if not token or _mechanism_claimed(token, duty_texts):
+                if not token:
+                    continue
+                if _surface_norm(token).replace("_", "-") in installs:
+                    continue
+                if _mechanism_claimed(token, duty_texts):
+                    typed_fields.legacy_prose("mechanism-promise", f"{project}: '{token}' is "
+                                              "promised in prose and claimed in prose")
                     continue
                 errors.append(
                     f"{project}: the strategy promises "
@@ -760,4 +847,6 @@ def plan_consistency(staged, index):
                 _walk(_n, [_n])
     finally:
         _sys.setrecursionlimit(_old_limit)
-    return errors
+    # structured `(pointer, message)` refusals (a Refusal is still the legacy line as a str)
+    return [e if isinstance(e, typed_fields.Refusal) else typed_fields.Refusal.from_line(e)
+            for e in errors]

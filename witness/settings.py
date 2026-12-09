@@ -108,7 +108,7 @@ PLAN_PARALLEL = 3
 
 STAGE_KINDS = {
     0: ("bootstrap",),
-    1: ("test",),
+    1: ("test", "integration"),   # `integration` = the typed mark of a real-substrate / request-path slice
     2: ("code",),
     3: ("refactor",),
     4: ("assembly",),
@@ -307,7 +307,7 @@ REQUIRED_KEYS = (
 # stages (see validate): package, implements, dependencies pinned to producer task ids,
 # and the boundary methods with their exact parameter/return spellings. Testers write
 # assertions ONLY against this table; boards recorded before it existed remain readable.
-OPTIONAL_KEYS = ("ast_hints", "observability", "root_gate")
+OPTIONAL_KEYS = ("ast_hints", "observability", "root_gate", "pairs")
 AST_HINT_KEYS = ("package", "implements", "dependencies", "methods")
 # THE SHARED-LITERAL VOCABULARY (rule (z), 2026-11-19 - R1/R2 roots): meter names and
 # request-path routes are literals used by >= 2 units (owner, consumers, the frozen test
@@ -317,7 +317,23 @@ AST_HINT_KEYS = ("package", "implements", "dependencies", "methods")
 # home; the emit gate joins them across units (owner per literal, consumers verbatim,
 # prose spelled into the table). Optional keys: boards recorded before they existed stay
 # readable (subset validation, planning-time-only demands).
-AST_HINT_OPTIONAL_KEYS = ("meters", "routes", "config")
+AST_HINT_OPTIONAL_KEYS = ("meters", "routes", "config",
+                          # M4 TYPED FIELDS (dual-read: each sits beside the prose it replaces,
+                          # and the gates read it FIRST, the prose regex second, logging
+                          # `[legacy-prose]` when only the prose answers):
+                          "test_rows",   # [{ref, case}]  a security row a test asserts (case below)
+                          "files",       # [path]         file artifacts this unit's duties name
+                          "security",    # [{ref, capability}]  the duties this unit claims
+                          "installs")    # [token]        mechanisms this unit installs
+OPTIONAL_AST_HINT_KEYS = AST_HINT_OPTIONAL_KEYS
+# per-UNIT typed claims: the T1/T2 twins share ONE interface table (mirror_pair_tables copies
+# the code side onto the test side) but each side keeps its own claims
+AST_HINT_SIDE_KEYS = ("test_rows", "files", "security", "installs")
+TEST_ROW_CASES = ("cross-owner",)   # the closed vocabulary of a typed test row's `case`
+INGRESS_DELIVERIES = ("at-least-once", "at-most-once")
+INGRESS_CORRECTION_POLICIES = ("revision", "no-op", "reject")
+STRATEGY_SCHEMA_VERSIONS = (1, 2)    # v1 = prose-only strategy, v2 adds ingress / correlation
+SCHEMA_GEN_PROSE, SCHEMA_GEN_TYPED = 1, 2   # draft sidecar `schema_gen`
 METER_DUTIES = ("owns", "uses")     # owns = this unit registers the name (exactly one per name)
 ROUTE_DUTIES = ("serves", "uses")   # serves = this unit answers the (method, path) (exactly one per pair)
 # z5 (2026-11-19, R4): a property path is a shared literal too. The seed-002 board carried

@@ -1,5 +1,7 @@
 ---
 description: Stack-agnostic performance specialist. Reads a domain's execution strategy, boundary slice and context map, then writes that domain's performance spec - workload per declared surface, budgets with deterministic measurements, load invariants - as abstract capability tokens.
+display_name: Blackboard Performance Architect
+x-github-tools: ["read", "search", "execute", "edit"]
 mode: all
 temperature: 0.1
 permission:
@@ -85,5 +87,5 @@ Writer scripts RUN by the exact command the profile or the run header prints - r
 source is banned. Input files are read once each; a refused or missing input is reported,
 never repaired.
 
-Budget <=8. Output: spec path, workload coverage, budgets and their kinds, capability tokens,
+Budget <=8<!-- budget -->. Output: spec path, workload coverage, budgets and their kinds, capability tokens,
 risks, open questions.

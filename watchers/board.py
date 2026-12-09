@@ -21,7 +21,8 @@ import task_queue  # noqa: E402
 def main(argv=None):
     import argparse
     p = argparse.ArgumentParser(prog="board", description="blackboard writer CLI (law only)",
-                                epilog="also: board.py unpark <role> <key> --note \"...\"")
+                                epilog="also: board.py unpark <role> <key> --note \"...\" ; "
+                                       "board.py migrate-typed <slug> --dry-run|--apply")
     p.add_argument("--lint", metavar="FILE")
     p.add_argument("--emit", nargs="+", metavar="FILE")
     argv = sys.argv[1:] if argv is None else list(argv)
@@ -37,6 +38,25 @@ def main(argv=None):
             return 0
         print(f"no park for {ua.role}.{ua.key}")
         return 1
+    if argv[:1] == ["migrate-typed"]:
+        m = argparse.ArgumentParser(prog="board migrate-typed",
+                                    description="upgrade a domain's gen-1 (prose) drafts to "
+                                                "gen-2 typed fields at zero billing")
+        m.add_argument("slug")
+        mode = m.add_mutually_exclusive_group(required=True)
+        mode.add_argument("--dry-run", action="store_true")
+        mode.add_argument("--apply", action="store_true")
+        ma = m.parse_args(argv[1:])
+        import plan_migrate
+        report = plan_migrate.migrate_typed(ma.slug, apply=ma.apply)
+        total = sum(len(v) for v in report.values())
+        for name, changes in sorted(report.items()):
+            for tid, added in sorted(changes.items()):
+                print(f"{'MIGRATED' if ma.apply else 'WOULD ADD'} {name} {tid}: "
+                      + ", ".join(sorted(added)))
+        print(f"{'APPLIED' if ma.apply else 'DRY-RUN'}: {total} record(s) gain typed fields"
+              + (" (pre-images archived)" if ma.apply and total else ""))
+        return 0
     args = p.parse_args(argv)
     if args.lint:
         text = str(task_queue.lint_draft(args.lint) or "")

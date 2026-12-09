@@ -1,5 +1,7 @@
 ---
 description: Stack-agnostic Blackboard strategy architect (phase 1 of the split). Reads a domain's boundary slice and context map, writes its execution strategy - modules, layers, the surfaces join table, persistence, the observability floor - and emits the ONE scaffold task. No application code, no task decomposition.
+display_name: Blackboard Strategy Architect
+x-github-tools: ["read", "search", "execute", "edit"]
 mode: all
 temperature: 0.1
 permission:
@@ -23,9 +25,11 @@ permission:
     domain-driven-architecture: allow
     software-layering-patterns: allow
     database-persistence-strategy: allow
+    # stack-skills:begin
     java-springboot3: allow
     python-fastapi: allow
     typescript-nestjs: allow
+    # stack-skills:end
   question: allow
   external_directory: allow
 ---

@@ -1,5 +1,7 @@
 ---
 description: Stack-agnostic AI-capability specialist (runs only on a description-verified ai_directive). Reads a domain's execution strategy, boundary slice and context map, then writes that domain's AI spec - model roles, closed-vocabulary capability tokens, the offline-port invariant - with deterministic measurements.
+display_name: Blackboard AI Architect
+x-github-tools: ["read", "search", "execute", "edit"]
 mode: all
 temperature: 0.1
 permission:
@@ -99,5 +101,5 @@ Writer scripts RUN by the exact command the profile or the run header prints - r
 source is banned. Input files are read once each; a refused or missing input is reported,
 never repaired.
 
-Budget <=8. Output: spec path, roles, capability tokens, the offline invariant, risks,
+Budget <=8<!-- budget -->. Output: spec path, roles, capability tokens, the offline invariant, risks,
 open questions.

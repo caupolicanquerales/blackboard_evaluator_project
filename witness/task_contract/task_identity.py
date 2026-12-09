@@ -204,6 +204,35 @@ def depends_transitively(start, target, index, seen=None):
     return any(depends_transitively(dep, target, index, seen) for dep in node["dependsOn"])
 
 
+def _typed_hint_problem(hints):
+    """Shape of the M4 typed keys (test_rows, files, security, installs); None when lawful."""
+    def _rows(key, fields):
+        value = hints[key]
+        if not isinstance(value, list) or not all(
+                isinstance(e, dict) and set(e) == set(fields)
+                and all(isinstance(e[f], str) and e[f].strip() for f in fields) for e in value):
+            return (f"ast_hints.{key} must be a list of objects with exactly the keys "
+                    f"{list(fields)} and non-empty string values")
+        return None
+    if "test_rows" in hints:
+        bad = _rows("test_rows", ("ref", "case"))
+        if bad:
+            return bad
+        for e in hints["test_rows"]:
+            if e["case"] not in settings.TEST_ROW_CASES:
+                return (f"ast_hints.test_rows case {e['case']!r} must be one of "
+                        f"{list(settings.TEST_ROW_CASES)}")
+    if "security" in hints:
+        bad = _rows("security", ("ref", "capability"))
+        if bad:
+            return bad
+    for key in ("files", "installs"):
+        if key in hints and not (isinstance(hints[key], list) and hints[key]
+                                 and all(isinstance(s, str) and s.strip() for s in hints[key])):
+            return f"ast_hints.{key} must be a non-empty list of non-empty strings"
+    return None
+
+
 def validate_ast_hints(hints):
     """Structural shape of the API contract table. No language grammar: the entries are
     names and the language's own declaration text, treated as opaque strings."""
@@ -249,6 +278,9 @@ def validate_ast_hints(hints):
                         for k, v in method.items() if k == "semantics")):
             return ("each ast_hints.methods entry must be {signature, returns} plus optional "
                     "non-empty `semantics` (returns '' for none)")
+    problem = _typed_hint_problem(hints)
+    if problem:
+        return problem
     if "meters" in hints:
         if not isinstance(hints["meters"], list):
             return "ast_hints.meters must be a list of {name, duty} objects (rule (z))"

@@ -11,6 +11,7 @@ from pathlib import Path
 import settings
 import tasks
 import telemetry
+import typed_fields
 import ddd
 import shutil
 import test_gate
@@ -227,6 +228,15 @@ def emit_tasks(paths):
 
 
 def _format_error(line):
+    """STRUCTURED refusals first: a rule that states its `(pointer, message)` (a tuple, or an
+    explicit `typed_fields.Refusal`) renders as `ERR [pointer]: message`; every other entry is
+    the legacy string and takes the pointer heuristics below unchanged."""
+    if not isinstance(line, str) or (isinstance(line, typed_fields.Refusal) and line.explicit):
+        return typed_fields.as_line(line)
+    return _format_text_error(line)
+
+
+def _format_text_error(line):
     """One refusal = one `ERR [pointer]: reason` line. A line naming a task id (as its
     first token or as the subject of a batch rule) or a file[entry] gets that text as its
     pointer; multi-line details keep their follow-up lines verbatim (they carry the fix
@@ -272,6 +282,9 @@ def route_refusals(reason, slug, contexts):
     refusal billed a repair that read FOUR 60KB drafts and the whole digest for a
     defect living in two files."""
     import collections
+    if not isinstance(reason, str):
+        # a list of structured `(pointer, message)` tuples / Refusals, or plain lines
+        reason = "\n".join(typed_fields.as_line(e) for e in (reason or []))
     owner = {}
     for context in contexts:
         path = draft_path(slug, context)
@@ -513,6 +526,8 @@ def claim_draft(slug, context):
                       if old in renames}
         for task, _old in originals:
             task["dependsOn"] = [renames.get(str(dep), str(dep)) for dep in task["dependsOn"]]
+            if str(task.get("pairs") or "") in renames:      # the typed twin pointer follows
+                task["pairs"] = renames[str(task["pairs"])]
             hints = task.get("ast_hints")
             if isinstance(hints, dict):
                 for dep in hints.get("dependencies", []):

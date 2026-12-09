@@ -15,4 +15,4 @@ Writer scripts RUN by the exact command the profile or the run header prints - r
 source is banned. Input files are read once each; a refused or missing input is reported,
 never repaired.
 
-Budget <=10: description, skill once, one write per slice. No git/witness/listings. Report: files, counts, open questions; never paste JSON or emit code/schemas/packages.
+Budget <=10<!-- budget -->: description, skill once, one write per slice. No git/witness/listings. Report: files, counts, open questions; never paste JSON or emit code/schemas/packages.

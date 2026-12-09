@@ -69,5 +69,5 @@ Writer scripts RUN by the exact command the profile or the run header prints - r
 source is banned. Input files are read once each; a refused or missing input is reported,
 never repaired.
 
-Budget <=8. Output: spec path, row and classification counts, capability tokens, risks,
+Budget <=8<!-- budget -->. Output: spec path, row and classification counts, capability tokens, risks,
 open questions.

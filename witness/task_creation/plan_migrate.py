@@ -1,0 +1,148 @@
+"""plan_migrate - `watchers/board.py migrate-typed <slug> --dry-run|--apply`.
+
+Upgrades the kept gen-1 (prose) drafts of one domain to gen-2 typed fields at ZERO billing:
+every typed field is derived deterministically from the prose the gates already read, so a
+migrated draft earns the SAME verdict the prose gave it (the dual-read law). Nothing is
+inferred that the prose does not state, and a record that already carries a typed field is
+never overwritten.
+
+  pairs        stage 2/3 -> the same-suffix stage-1 record (typed twin pointer)
+  files        the file artifacts a unit's intent names
+  test_rows    a stage-1 intent's cross-owner case, per security row it carries
+  security     the duty refs (+ the capability the spec binds to them) a unit's intent claims
+  installs     the strategy's promised mechanism, when the unit's intent claims its install
+  kind         a stage-1 test that names the end-to-end / real-substrate slice -> integration
+
+--apply archives the pre-image of every draft it rewrites under
+`<board>/archive/migrate-typed/<slug>/<stamp>/` and bumps the sidecar's `schema_gen` to 2.
+"""
+import json
+import re
+import shutil
+import time
+
+import settings
+import ddd
+import plan_drafts
+import typed_fields
+from plan_laws import CROSS_OWNER_RE, SECURITY_REF_RE
+from task_rules import (INTEGRATION_MARK_RE, REAL_SUBSTRATE_RE, _strategy_doc)
+from task_signals import FILE_ARTIFACT_RE, MECHANISM_PROMISE_RE, _mechanism_claimed, via_token
+
+
+def _spec_capabilities(slug):
+    try:
+        spec = json.loads(ddd.security_spec_path(slug).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    caps = {}
+    for duty in (spec.get("duties") or []) if isinstance(spec, dict) else []:
+        if isinstance(duty, dict) and duty.get("spec_ref") and duty.get("capability"):
+            caps[str(duty["spec_ref"]).strip()] = str(duty["capability"]).strip()
+    return caps
+
+
+def _mechanisms(slug):
+    doc = _strategy_doc(slug)
+    obs = doc.get("observability")
+    corr = obs.get("correlation") if isinstance(obs, dict) else None
+    typed = str(corr.get("mechanism") or "").strip() if isinstance(corr, dict) else ""
+    if typed:
+        return [typed]
+    out = []
+    for seg in re.split(r"[.;\n]", json.dumps(doc)):
+        if MECHANISM_PROMISE_RE.search(seg):
+            token = via_token(seg)
+            if token and token not in out:
+                out.append(token)
+    return out
+
+
+def _upgrade(task, by_suffix_t1, caps, mechanisms):
+    """Typed fields this record can lawfully gain, as {field: value} (never overwrites)."""
+    added = {}
+    intent = str(task.get("intent", ""))
+    stage = int(task.get("stage") or 0)
+    hints = task.get("ast_hints") if isinstance(task.get("ast_hints"), dict) else None
+    if stage in (2, 3) and not task.get("pairs"):
+        twin = by_suffix_t1.get(str(task.get("id", "")).rsplit("-", 1)[-1])
+        if twin:
+            added["pairs"] = twin
+    if stage == 1 and task.get("kind") == "test" and (
+            INTEGRATION_MARK_RE.search(intent) or REAL_SUBSTRATE_RE.search(intent)):
+        added["kind"] = "integration"
+    if hints is None:
+        return added
+    if "files" not in hints:
+        files = []
+        for match in FILE_ARTIFACT_RE.finditer(intent):
+            if match.group(0) not in files:
+                files.append(match.group(0))
+        if files:
+            added["ast_hints.files"] = files
+    refs = sorted(set(SECURITY_REF_RE.findall(intent)))
+    if stage == 1 and "test_rows" not in hints and refs and CROSS_OWNER_RE.search(intent):
+        added["ast_hints.test_rows"] = [{"ref": r, "case": "cross-owner"} for r in refs]
+    if stage == 2 and "security" not in hints and refs:
+        claims = [{"ref": r, "capability": caps[r]} for r in refs
+                  if caps.get(r) and caps[r].lower() in intent.lower()]
+        if claims:
+            added["ast_hints.security"] = claims
+    if stage == 2 and "installs" not in hints:
+        installs = [m for m in mechanisms if _mechanism_claimed(m, [intent])]
+        if installs:
+            added["ast_hints.installs"] = installs
+    return added
+
+
+def migrate_typed(slug, apply=False):
+    """{path: {task id: {field: value}}} of what was (or would be) added."""
+    contexts = [ddd.ROOT_CONTEXT] + ddd.context_draft_order(slug)
+    drafts = {}
+    for context in contexts:
+        path = plan_drafts.draft_path(slug, context)
+        try:
+            batch = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(batch, list):
+            drafts[context] = (path, batch)
+    import task_queue
+    world = [t for _p, b in drafts.values() for t in b if isinstance(t, dict)]
+    world += [t for t in task_queue.load_index(include_error=True).values()
+              if str(t.get("project", "")) == slug]
+    by_suffix_t1 = {str(t.get("id")).rsplit("-", 1)[-1]: str(t.get("id"))
+                    for t in world if int(t.get("stage") or 0) == 1 and t.get("id")}
+    caps, mechanisms = _spec_capabilities(slug), _mechanisms(slug)
+    report = {}
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    for context, (path, batch) in drafts.items():
+        changes = {}
+        for task in batch:
+            if not isinstance(task, dict):
+                continue
+            added = _upgrade(task, by_suffix_t1, caps, mechanisms)
+            if added:
+                changes[str(task.get("id"))] = added
+                if apply:
+                    for key, value in added.items():
+                        if key.startswith("ast_hints."):
+                            task["ast_hints"][key.split(".", 1)[1]] = value
+                        else:
+                            task[key] = value
+        if not changes:
+            continue
+        report[path.name] = changes
+        if apply:
+            archive = settings.ARCHIVE_DIR / "migrate-typed" / slug / stamp
+            archive.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, archive / path.name)          # the pre-image
+            path.write_text(json.dumps(batch, indent=1), encoding="utf-8")
+            meta = plan_drafts.draft_meta_path(slug, context)
+            try:
+                sidecar = json.loads(meta.read_text(encoding="utf-8"))
+                sidecar["schema_gen"] = typed_fields.schema_gen(batch)
+                meta.write_text(json.dumps(sidecar, indent=1), encoding="utf-8")
+            except (OSError, ValueError):
+                pass
+    return report

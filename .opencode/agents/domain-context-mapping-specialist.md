@@ -1,5 +1,7 @@
 ---
 description: Reads the per-domain boundary files from blackboard/domain/, builds and validates the DDD context map (relationships, boundary protection, cross-boundary flows), then writes one small blackboard/context-map/context-map-<slug>.json per domain file. Does not copy subdomain or context definitions. No application code.
+display_name: Domain Context Mapping Specialist
+x-github-tools: ["read", "search", "execute"]
 mode: all
 temperature: 0.1
 permission:
@@ -34,4 +36,4 @@ Writer scripts RUN by the exact command the profile or the run header prints - r
 source is banned. Input files are read once each; a refused or missing input is reported,
 never repaired.
 
-Budget <=10: list once, one read per slice, one write per map. No git/witness/other folders. Report: maps, relationship counts, wirings closed with their quoted deciding phrase, planning-blocking decisions named; the pipeline continues only when every map parses - an unresolved wiring must read as an adjudicated decision, never as a silent pass.
+Budget <=10<!-- budget -->: list once, one read per slice, one write per map. No git/witness/other folders. Report: maps, relationship counts, wirings closed with their quoted deciding phrase, planning-blocking decisions named; the pipeline continues only when every map parses - an unresolved wiring must read as an adjudicated decision, never as a silent pass.

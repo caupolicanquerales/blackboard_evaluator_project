@@ -343,7 +343,12 @@ def wire_config_coverage(staged, index):
     return notes, errors
 
 def _unit_family(record):
-    """The id number one unit's T1/T2/T3 records share - owners are counted per unit."""
+    """The number one unit's T1/T2/T3 records share - owners are counted per unit. The typed
+    `pairs` (the stage-1 twin's id) names the family FIRST; the id suffix is the fallback of
+    every gen-1 record."""
+    pairs = str(record.get("pairs") or "").strip()
+    if pairs and "-" in pairs:
+        return pairs.rsplit("-", 1)[-1]
     ident = str(record.get("id", ""))
     return ident.rsplit("-", 1)[-1] if "-" in ident else ident
 
@@ -401,8 +406,16 @@ def mirror_pair_tables(records):
         if not (isinstance(t1, dict) and isinstance(t2, dict)):
             continue
         hints = t2.get("ast_hints")
-        if isinstance(hints, dict) and t1.get("ast_hints") != hints:
-            t1["ast_hints"] = json.loads(json.dumps(hints))
+        if not isinstance(hints, dict):
+            continue
+        # the typed per-unit claims (test_rows / files / security / installs) are NOT part of
+        # the interface table: each side keeps its own, only the table is mirrored
+        side = {k: v for k, v in (t1.get("ast_hints") or {}).items()
+                if k in settings.AST_HINT_SIDE_KEYS} if isinstance(t1.get("ast_hints"), dict) else {}
+        want = {k: v for k, v in hints.items() if k not in settings.AST_HINT_SIDE_KEYS}
+        want.update(side)
+        if t1.get("ast_hints") != want:
+            t1["ast_hints"] = json.loads(json.dumps(want))
             mirrored += 1
     return mirrored
 

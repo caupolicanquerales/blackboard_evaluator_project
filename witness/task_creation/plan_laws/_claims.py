@@ -221,7 +221,10 @@ def _shared_literal_errors(staged, index):
             twin_a, twin_b = by_stage.get(1), by_stage.get(2)
             if twin_a is None or twin_b is None:
                 continue
-            hints_a, hints_b = twin_a["ast_hints"], twin_b["ast_hints"]
+            # the interface TABLE must agree; the typed per-unit claims are each side's own
+            hints_a, hints_b = ({k: v for k, v in rec["ast_hints"].items()
+                                 if k not in settings.AST_HINT_SIDE_KEYS}
+                                for rec in (twin_a, twin_b))
             both_new = (str(twin_a.get("id")) in staged_ids
                         and str(twin_b.get("id")) in staged_ids)
             if both_new:

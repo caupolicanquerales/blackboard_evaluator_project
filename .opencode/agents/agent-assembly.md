@@ -1,5 +1,6 @@
 ---
 description: Application assembly agent (stage 4). Stack-agnostic, booting the generated application by running the scaffold smoke test through run-test-tool, closing runtime wiring gaps in production sources, and repeating until the engine's assembly gate is green. Framework rules come from one assembly skill matched to the detected stack. Never edits tests, manifests, or any unit's contract.
+x-github-tools: ["read", "search", "execute", "edit", "write"]
 mode: subagent
 temperature: 0.1
 permission:
@@ -50,4 +51,4 @@ Command: the exact argv named in task `intent`, run ONLY `python3 .opencode/skil
 
 Never: tests/manifests/lockfiles/migrations/skills/scripts/blackboard; exported types/signatures/pinned behavior (wiring registers+delegates, never redesigns); new classes only when the menu demands: one thin adapter/provider, no logic. Placeholders only if boot impossible otherwise - every one disclosed.
 
-Budget <=12 calls, no git, no browsing beyond the failing chain. Report: stack+skill, gaps, fixes (file: what/why), placeholders, final status. `ASSEMBLED (green)` | `STOPPED (reason)`; persist nothing.
+Budget <=12<!-- budget --> calls, no git, no browsing beyond the failing chain. Report: stack+skill, gaps, fixes (file: what/why), placeholders, final status. `ASSEMBLED (green)` | `STOPPED (reason)`; persist nothing.

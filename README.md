@@ -1080,6 +1080,11 @@ across every carrier (SE1–SE11, PF1–PF15) are pinned the same way.
 
 ## Repository layout
 
+Agent profiles: `.opencode/agents/*.md` is the only authored copy. `.github/agents/*.agent.md`
+is generated from it (`python3 tools/render_agents.py --write`; `--check` fails on drift),
+which also renders every `Budget <=N<!-- budget -->` from `settings.AGENT_CALL_BUDGETS` and the
+stack skills between `# stack-skills:begin/end` from the installed `tech-stack/*/stack-profile.json`.
+
 ```text
 .
 ├── watchers/                      # THE CONTROL LAYER (ADR-002): one independent process per agent,

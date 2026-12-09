@@ -7,6 +7,7 @@ from pathlib import Path
 import settings
 import ddd
 import tasks
+import typed_fields
 import telemetry
 import test_gate
 from plan_board import BUILD_MANIFEST_EXPORT, SCAFFOLD_EXPORT, load_index
@@ -66,8 +67,14 @@ def _unit_text(record):
     """The fields a stack-neutral gate may read off a unit: its prose and its pinned table -
     never the source it has not written yet."""
     hints = record.get("ast_hints") or {}
+    # typed `security` claims ({ref, capability}) join the text a claim is searched in, so a
+    # unit may state its duty as data instead of spelling `AZ-03 ... capability` in its intent
+    typed = [f"{e.get('ref', '')} {e.get('capability', '')}"
+             for e in (hints.get("security") if isinstance(hints.get("security"), list) else [])
+             if isinstance(e, dict)]
     return " ".join([str(record.get(field, "")) for field in SECURITY_TRACE_FIELDS]
-                     + [str(value) for value in hints.values() if isinstance(value, str)])
+                     + [str(value) for value in hints.values() if isinstance(value, str)]
+                     + typed)
 
 def _inbound_units(units, surface_names=()):
     """Stage-2 entry adapters - the same reading rule (p) uses (layer or inbound prose),
@@ -144,6 +151,7 @@ def _security_reach_errors(slug, spec, claims, by_id):
         mark = str(unit.get("id", "")).rsplit("-", 1)
         if len(mark) == 2:
             testers.setdefault(mark[1], []).append(unit)
+    tester_by_id = {str(u.get("id")): u for ts in testers.values() for u in ts}
     for name in sorted(n for n in surfaces if n):
         # SURFACE OWNERSHIP: the reach law below needs a join, and a join needs the entry unit
         # to name its surface. A declared surface no inbound unit carries is therefore either
@@ -193,10 +201,21 @@ def _security_reach_errors(slug, spec, claims, by_id):
                 "does the lookup")
         for entry in wired:
             mark = str(entry.get("id", "")).rsplit("-", 1)
-            pair = testers.get(mark[-1], []) if len(mark) == 2 else []
-            if not any(rid in _unit_text(tester)
-                       and CROSS_OWNER_RE.search(str(tester.get("intent", "")))
-                       for tester in pair):
+            typed_pair = tester_by_id.get(str(entry.get("pairs") or "").strip())
+            pair = [typed_pair] if typed_pair is not None \
+                else (testers.get(mark[-1], []) if len(mark) == 2 else [])
+            # TYPED FIRST: a `test_rows` entry {ref: rid, case: cross-owner} on the pair;
+            # the prose reading (row id + CROSS_OWNER wording in the intent) is the fallback.
+            typed_row = any(isinstance(e, dict) and str(e.get("ref", "")).strip() == rid
+                            and e.get("case") in settings.TEST_ROW_CASES
+                            for tester in pair for e in typed_fields.typed_list(tester, "test_rows"))
+            prose_row = any(rid in _unit_text(tester)
+                            and CROSS_OWNER_RE.search(str(tester.get("intent", "")))
+                            for tester in pair)
+            if prose_row and not typed_row:
+                typed_fields.legacy_prose("test-row", f"{entry.get('id')}: {rid} cross-owner "
+                                          "case is stated in test intent prose, not `test_rows`")
+            if not (typed_row or prose_row):
                 errors.append(
                     f"{slug}/{entry.get('id')}: {rid} is enforced on the request path but the "
                     "paired stage-1 test never carries the row and its CROSS-OWNER case (a valid "

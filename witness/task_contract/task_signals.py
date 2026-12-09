@@ -35,10 +35,21 @@ MECHANISM_PROMISE_RE = re.compile(r"\bvia\b[^.;\n]{0,80}\bpropagat\w*"
                                   r"|\bpropagat\w*[^.;\n]{0,80}\bvia\b", re.I)
 VIA_TOKEN_RE = re.compile(r"\bvia\s+(?:the\s+)?([A-Za-z][\w]*(?:[-\s][A-Za-z][\w]*){0,2})",
                          re.I)
+# FAILURE-OUTCOME VOCABULARY - ONE home, TWO sides of the join (2026-12-09 live):
+# the TRIGGER is what a tabled `semantics` spells as a lost outcome (the strict,
+# original list); the ANSWER is every failure-outcome spelling the BOARD uses - a
+# floor meter named chat.session.denied or a step 'turn stopped by limit' ANSWERS a
+# rejected/dropped trigger even though those words never appear in it. One shared
+# list for both sides had made 'refused' its own trigger and refused lawful ACCEPT
+# fixtures (SF6/Z10/Z11 the first run proved); the old single narrow trigger plus a
+# floor matcher blind to denied/stopped was the wall that burned 9 repair rounds.
 FAIL_OUTCOME_RE = re.compile(r"\b(?:drop\w*|fail\w*|reject\w*|swallow\w*|overflow\w*)\b", re.I)
-METER_CLAIM_RE = re.compile(r"(?:counter|meter|gauge|timer)[^.;\n]{0,80}"
-                            r"(?:drop|fail|reject|error)|(?:drop|fail|reject|error)"
-                            r"[^.;\n]{0,80}(?:counter|meter|gauge|timer)", re.I)
+FAIL_ANSWER_WORDS = (r"drop\w*|fail\w*|reject\w*|swallow\w*|overflow\w*|error\w*"
+                     r"|deni\w*|refus\w*|unauthoriz\w*|stopp\w*|expir\w*|timeout\w*")
+FAIL_ANSWER_RE = re.compile(rf"\b(?:{FAIL_ANSWER_WORDS})\b", re.I)
+METER_CLAIM_RE = re.compile(rf"(?:counter|meter|gauge|timer)[^.;\n]{{0,80}}"
+                            rf"(?:{FAIL_ANSWER_WORDS})|(?:{FAIL_ANSWER_WORDS})"
+                            rf"[^.;\n]{{0,80}}(?:counter|meter|gauge|timer)", re.I)
 STEP_STOP_TOKENS = {"the", "and", "for", "with", "into", "from", "that", "this", "are",
                     "per", "each", "once", "after", "before", "when", "than", "then",
                     "over", "under", "not", "new", "raw", "all", "same", "every",

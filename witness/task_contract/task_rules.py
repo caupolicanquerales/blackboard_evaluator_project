@@ -9,7 +9,7 @@ import workspace
 import re
 import settings
 from task_identity import STATIC_CALL_RE, _instance_members, _returns_publisher, _simple_return_type, exported_product, step_log_entries
-from task_signals import CONFIG_TRIGGER_RE, FAIL_OUTCOME_RE, FILE_ARTIFACT_RE, MECHANISM_PROMISE_RE, METER_CLAIM_RE, _mechanism_claimed, _meter_pairs, _path_is_config_artifact, _signature_parameters, _surface_norm, per_record_signal_problems, via_token
+from task_signals import CONFIG_TRIGGER_RE, FAIL_ANSWER_RE, FAIL_OUTCOME_RE, FILE_ARTIFACT_RE, MECHANISM_PROMISE_RE, METER_CLAIM_RE, _mechanism_claimed, _meter_pairs, _path_is_config_artifact, _signature_parameters, _surface_norm, per_record_signal_problems, via_token
 
 
 STREAM_REQUEST_TYPES = ("Flux<", "Observable<", "ReadableStream", "AsyncGenerator",
@@ -687,7 +687,7 @@ def plan_consistency(staged, index):
                     if isinstance(member, dict) and member.get("semantics"):
                         sem_texts.append(str(member["semantics"]))
             if (any(FAIL_OUTCOME_RE.search(s) for s in sem_texts)
-                    and not FAIL_OUTCOME_RE.search(
+                    and not FAIL_ANSWER_RE.search(
                         json.dumps(metrics) + str(obs.get("uncounted_failures", "")))
                     and not any(METER_CLAIM_RE.search(str(u.get("intent", "")))
                                 for u in live if u.get("stage") == 2)):

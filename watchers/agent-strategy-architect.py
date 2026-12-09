@@ -55,7 +55,7 @@ def build_brief(project_root, runner=None):
             "PROJECT ROOT PER DOMAIN: {pr}/{sub}/<slug>/\n"
             "SCAFFOLD DRAFT: {dd}/T0-<slug>.json\n"
             "SCAFFOLD AGENT ID: {agent}\n"
-            "QUEUE: python3 watchers/board.py --emit {dd}/T0-<slug>.json\n").format(
+            "QUEUE: python3 {cli} --emit {dd}/T0-<slug>.json\n").format(
         slugs=", ".join(slugs) or "none",
         author=", ".join(author) or "none",
         authored=", ".join(authored) or "none",
@@ -64,6 +64,7 @@ def build_brief(project_root, runner=None):
         dd=str(Path(ddd.tmp_base()) / "tasks"),
         sdir=str(settings.COMPLETE_DIR.relative_to(settings.ROOT)),
         pr=str(project_root), agent=settings.STAGE_AGENTS[0],
+        cli=runner or settings.BOARD_CLI,
         sub=settings.PROJECTS_SUBDIR)
     # appended AFTER formatting: tree data must never be run through .format(), and the
     # strategy role is the ONE role that decides the stack - so nothing upstream can resolve
@@ -88,7 +89,7 @@ class Strategy(_lib.Agent):
     target_agent = settings.ARCHITECT_STRATEGY_AGENT
     max_calls = 14
     timeout = 900
-    RUNNER = f"python3 {Path(__file__).resolve().parent / 'board.py'}"
+    RUNNER = settings.BOARD_CLI
 
     backend = "github"           # INDICATION: this watcher starts
                                  # .github/agents/<agent-id>.agent.md

@@ -61,8 +61,9 @@ def build_brief(slug, runner=None):
             f"STATE OF THIS RUN: {state}\n"
             "DRAFT (one array, all tasks): {dd}/{s}-db-tasks.json\n"
             "DRAFT ALREADY IN THE CHANNEL: {draft}\n"
-            "QUEUE: python3 watchers/board.py --emit {dd}/{s}-db-tasks.json\n").format(
+            "QUEUE: python3 {cli} --emit {dd}/{s}-db-tasks.json\n").format(
         s=slug, r=r, dd=str(Path(ddd.tmp_base()) / "tasks"),
+        cli=runner or settings.BOARD_CLI,
         pr=root,
         queued=", ".join(queued) or "none",
         disk=", ".join(on_disk[:8]) + (f" (+{len(on_disk) - 8} more)" if len(on_disk) > 8 else "")
@@ -78,7 +79,7 @@ class Database(_lib.Agent):
     target_agent = settings.DATABASE_AGENT
     max_calls = settings.call_budget(settings.DATABASE_AGENT)  # derived from the one registry number
     timeout = 900
-    RUNNER = f"python3 {Path(__file__).resolve().parent / 'board.py'}"
+    RUNNER = settings.BOARD_CLI
 
     backend = "github"           # INDICATION: this watcher starts
                                  # .github/agents/<agent-id>.agent.md

@@ -1,7 +1,11 @@
 """All prompt templates and prompt builders for the pipeline agents.
 
 Backend modules render these messages and hand them to their agent CLI.
-The `{runner}` placeholder carries the backend-specific emit command.
+The `{runner}` placeholder carries the board-writer CLI PATH (settings.BOARD_CLI).
+The interpreter token belongs to the template, never to the caller: a call site that
+also prefixes it renders `python3 python3 ...` - a LINT line the session cannot run
+(2026-12-09: every planner and repair brief carried the doubled command, the root
+draft spent its lint budget on it, and the wasted turns billed a repair round).
 """
 import json
 import re

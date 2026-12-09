@@ -124,6 +124,26 @@ def test_g11_emit_refusals(engine_world):
     rc = emit([orphan_file])
     check("G17 intent naming an UNOWNED file artifact REJECTED ('also provide' root pattern)",
           bool(rc) and "no task path owns" in str(rc), str(rc))
+    # G17b the OWNING side of the same join (2026-12-09 live burn): an intent that names
+    # an artifact the queue ALREADY owns must pass even when the authored spell differs in
+    # case. The join lowercased the owned paths but compared the raw token - every lawful
+    # Flyway V-name refused "no task path owns it" while the real owner sat in the queue,
+    # and each repair round billed to dodge the phantom. The owner is a stage-0 record
+    # (the .sql channel the board's path law reserves for bootstrap exports).
+    _case_owner = dict(gtask("T0-750", "V4CreateRunningSummaries", 0, project="casep",
+                             path="src/main/resources/db/migration/V4__create_running_summaries.sql",
+                             intent="schema migration V4 creating the running summaries table"),
+                       layer="root")
+    check("G17b-pre the stage-0 owner of the uppercase artifact lands (the join's index side)",
+          emit([_case_owner]) is None and (settings.QUEUE_DIR / "T0-750-casep.json").is_file())
+    _case_ref = gtask("T2-751", "Summaries", 2, deps=("T0-750",), project="casep",
+                      hints=HINT_NO_METHODS,
+                      intent="write summaries into the table defined by "
+                             "db/migration/V4__create_running_summaries.sql")
+    rc = emit([_case_ref])
+    check("G17b intent naming an OWNED file artifact in its authored CASE (uppercase V-migration) "
+          "accepted - the join normalizes BOTH sides alike; the unowned refusal (G17) still fires",
+          rc is None, str(rc))
     sample_hints = {"package": "com.demo.dom", "implements": [], "dependencies": [],
                     "methods": [{"signature": "TelemetrySample(String deviceId, String status)",
                                  "returns": ""}]}

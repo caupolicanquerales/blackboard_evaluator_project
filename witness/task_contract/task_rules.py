@@ -222,7 +222,12 @@ def plan_consistency(staged, index):
             #     prose (seed-002 D3: "Also provide application.yml entries" inside a
             #     one-java-file unit).
             for match in FILE_ARTIFACT_RE.finditer(str(task.get("intent", ""))):
-                token = match.group(0).lstrip("./")
+                # normalized EXACTLY like owned_paths above (case and slashes): the join
+                # compares both sides in the same spelling or a lawful uppercase artifact
+                # (Flyway's V-naming, any camelCase java file) is refused while its owner
+                # sits in the index - and every repair round then bills to dodge a phantom
+                # (2026-12-09 live: 'db/migration/V4__...' vs lowercased owned paths).
+                token = match.group(0).lstrip("./").lower()
                 if any(token == own or token in p or p.endswith(token) for p in owned_paths):
                     continue
                 errors.append(

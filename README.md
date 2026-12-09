@@ -63,7 +63,7 @@ Contents:
 - Attributes green-gate failures to the owning unit — including **runtime bean-graph demands** — so a unit is never charged for a peer's missing bean.
 - Gives every task a stable, readable filename such as `T0-023-treasury-fx.json`.
 - Refuses to proceed when a discovered domain has no execution strategy: every later phase iterates *strategy* slugs, so an unplanned domain used to lose its database, **security**, and decomposition work in total silence (`ddd.validate_strategy_coverage`, a phase-1 post-check on both backends).
-- Validates task schemas and dependencies, quarantines invalid work, and records failures; quarantined tasks can be restored with `--retry`, and a domain whose PLAN is obsolete (a strategy with no `surfaces` table, a security spec that arrived after its decomposition) is re-planned with `--replan <slug>`, which archives its strategy, its security/performance/AI specs and stage 1-3 records to `blackboard/archive/` and re-runs those phases — delivered sources are untouched.
+- Validates task schemas and dependencies, quarantines invalid work, and records failures; quarantined tasks can be restored with `--retry`, and a domain whose PLAN is obsolete (a strategy with no `surfaces` table, a security spec that arrived after its decomposition) is re-planned with `--replan <slug>`, which archives its strategy, its security/performance/AI specs and stage 1-3 records to `blackboard/archive/` and re-runs those phases — delivered sources are untouched; when only the EMITTED TASKS are defective (a gate fixed after the batch landed), `--retask <slug>` is the narrow rung: strategy, specs, stage-0 and the DRAFTS survive, and the claim gate re-adjudicates them under the current law.
 - Audits test-import closure before draining, so a domain that can never go green stops the run early instead of burning agent calls.
 - Keeps the plan phase inside a token budget. The monolithic architect became **two agents** (2026-11-20 split, following the `agent-ai-architect` / `agent-performance-architect` precedent): `agent-strategy-architect` runs phase 1 alone, and `agent-planner-architect` runs **one short session per bounded context** — its context's digest slice (duties pre-joined to their rule rows AND to their matched mapping-table rows, build coordinates extracted), the strategy, and a Python-built symbol table of the already-drafted contexts' exports; the **engine** claims the drafts (id-collision renumbering, dangling-pin refusal, both in-process), runs the single `--emit` batch itself (cross-context closure, the claim law and the shared-literal joins still see every file — at zero sessions), and routes a batch refusal to a bounded repair session carrying only the `ERR [id.field]` pointers. Phase 2 reads only the strategy and the digests; the profiles no longer restate rules (a)–(z) — the deterministic linter enforces them and cites them by letter, and the full contract ships once, in `task-decomposition-dag`. The carriers themselves are compressed (2026-11-20): each profile keeps only its own phase's law, example commentary is a caption, and rule letters appear only as inline cross-reference tags — what remains is schema, not narrative. `intent` is a specification, not an essay (40–80 words, **180 refused at planning**); refusals demand an **edit pass over the named task objects**, never a regenerated draft; each profile carries **exact skill paths for its own phase only** — a strategy session never pays for decomposition law (`--burn-report` measures it).
 - Enforces per-agent tool-call budgets, kills runaway sessions, caps the number of *billed* sessions per unit through an attempt ledger with honest grant accounting, and keeps documents inside size caps the gauntlet actually enforces: per-family ceilings on the rulebooks and mapping tables (security rulebook <1000 words; performance <800; AI strategy <1400; architect tables capped per grounded row) and line/marker pins on the profiles — an uncapped doc is a cap waiting to be silently broken.
@@ -82,6 +82,136 @@ polls the board, claims its own unmet obligation with an atomic rename, runs ONE
 headless session whose system prompt is its markdown profile, and publishes only
 through a gate. The rest of this section unpacks that sentence; each principle exists
 because its absence once cost a real run.
+
+### The architecture at a glance
+
+Five layers, each with exactly one reason to change:
+
+```text
+ ┌─ SKILLS ─────────────────────────────────────────────────────────────────────┐
+ │ .opencode/skills/ (one physical tree; .github/skills symlinks to it)         │
+ │ the ONLY home of stack vocabulary: tech-stack/<skill>/stack-profile.json     │
+ │ declares the words the plan laws ask about (runner naming, packaged form,    │
+ │ handler markers, config tails, stream shapes…); architect/coder/tester tiers │
+ │ carry the mechanism tables and DSLs. A LAW owns its shape; a SKILL owns     │  ← add a stack:
+ │ the words. Adding a stack = data + prose, never Python.                      │    write a skill
+ └──────────────────────────────┬───────────────────────────────────────────────┘
+                                │ read at access time by gates and briefs
+ ┌─ WITNESS (witness/) ─────────▼───────────────────────────────────────────────┐
+ │ the law: ddd (plan validity, strategy/spec gates), task_contract (what a      │
+ │ task record IS), task_creation/plan_laws (the a–z batch joins), tdd_engine,   │
+ │ test_gate, assembly, closure, verification, stacks.py (the ONE toolchain      │  ← a refusal
+ │ registry, keyed by build markers), artifact_schemas, prompts (data-only       │    lives here
+ │ briefs), agent_profiles (profiles read as data: grants, producers, mirrors)   │
+ │ pure functions over board bytes; refuse with ERR [pointer] + remedy; 0 $      │
+ └──────────────────────────────┬───────────────────────────────────────────────┘
+                                │ gates every write; answers wake() predicates
+ ┌─ BOARD (blackboard/) ────────▼───────────────────────────────────────────────┐
+ │ domain/ · context-map/ · complete/ (strategy + specs + done records) ·        │  ← the ONLY
+ │ queue/ · red-phase/ · coder-changes/ · weave-results/ · attempts/ ·           │    shared memory;
+ │ snapshots/ · locks/ · parked/ · swarm-attempts/ · ledger/swarm.jsonl ·        │    every handoff
+ │ archive/ (retask/replan) + scratch channel (BLACKBOARD_TMP_BASE: drafts,      │    is schema+gate
+ │ digests, slices) — files, never messages                                      │
+ └──────────────────────────────▲───────────────────────────────────────────────┘
+                    claim/gate  │  publish         wake() reads board facts
+ ┌─ KERNEL (watchers/_lib/) ────▼───────────────────────────────────────────────┐
+ │ pure mechanics, no role vocabulary: O_EXCL locks with token/stamp takeover,   │
+ │ fact-hashed parks + await clause, attempts ledger (survives restarts),        │  ← coordination
+ │ wake→claim→session→gate loop, status surface; watchers/board.py = the ONLY    │    mechanics
+ │ writer CLI (--lint/--emit) sessions may touch; witness/stack_profile.py is   │
+ │ the kernel-side reader of skill vocabulary                                    │
+ └──────────────────────────────▲───────────────────────────────────────────────┘
+                                │ one bounded session per claim
+ ┌─ AGENTS (watchers/ + profiles)▼──────────────────────────────────────────────┐
+ │ 9 plan watchers (one process each, any host) + drain roles (tester/coder/     │
+ │ evaluator/assembly); each = wake() predicate + facts() join + brief + gate;   │  ← intelligence,
+ │ each starts ONE headless session: .{github,opencode}/agents/<id> profile is   │    hired per claim,
+ │ the system prompt; backends/ parse the stream, arm the call budget, hard-kill │    bounded, disposable
+ └──────────────────────────────────────────────────────────────────────────────┘
+
+ GAUNTLET (gauntlet/) wraps all five: skill carriers, swarm control plane, engine
+ decisions — every law lives in three homes (prose, gate, PIN), the board hash is
+ checked around every suite, and a mutated live board fails the run.
+```
+
+The roster — nine watchers, one obligation each; nothing else may write their
+artifacts (grants live in the profiles, and `agent_profiles.producer_for/owner_for`
+derive routing from them):
+
+| watcher | wakes when (its own predicate over the board) | publishes | gate on its output |
+|---|---|---|---|
+| domain-boundary-discovery-specialist | a seed exists, no lawful slices | `domain/domain-boundary-<slug>.json` | `ddd.validate_slice_report` |
+| domain-context-mapping-specialist | lawful slice, no lawful map | `context-map/context-map-<slug>.json` | `ddd.validate_context_maps` |
+| agent-strategy-architect | maps complete and (strategy unlawful OR scaffold unqueued OR unrouted spec gaps) | `complete/execution-strategy-<slug>.json` + the one T0 scaffold task | `ddd.validate_strategy` (+ tech_stack law, surfaces table, floor shape) |
+| agent-database-architect | strategy declares persistence, no storage tasks queued | stage-0 migration records | promise-vs-delivery join (`_migration_files`) |
+| agent-security-architect | strategy lawful, not waived by a VERBATIM description quote, spec missing/open questions | `complete/security-spec-<slug>.json` | leak/shape/closure gates |
+| agent-performance-architect | same shape; the floor never waives | `complete/performance-spec-<slug>.json` | closed measurement enum, duty closure |
+| agent-ai-architect | the slice carries `ai_directive{required, quote}` re-found in the seed | `complete/ai-spec-<slug>.json` | closed 14-token vocabulary, offline-port invariant |
+| agent-planner-architect | PLAN READY (strategy, scaffold, storage delivered, every registered spec closed, nothing stage-1+ queued yet) | one draft per bounded context | the engine claims, repairs (bounded, routed), emits ONE batch |
+| agent-container | a scaffold record exists, its build marker missing on disk | the generated project root | marker on disk = done (the drain's own resume rule) |
+
+One domain, end to end — who moves when, with the money visible:
+
+```text
+ seed/*.md ─discovery─▶ slice ─mapping─▶ context-map ─strategy─▶ strategy + T0
+    ($1)                  ($1)              ($1)                   (scaffold task minted)
+                                   │
+        ┌──────────────────────────┼──────────────────────────┐
+        ▼                          ▼                          ▼
+   security spec              performance spec            ai spec        ($1 each;
+   (waived only by a         (never waived)          (only if directed)  ai: only if
+    VERBATIM quote)                                                        the seed says so)
+        └──────────────────────────┼──────────────────────────┘
+                                   ▼
+                     PLANNER WAVE  ($1 per bounded context, parallel drafts;
+                       the ENGINE then: claim ids · lint · repair ONLY guilty
+                       buckets · ONE batch emit — all at $0)
+                                   ▼
+                     queue/ T0–T3 + complete/ receipts ⇒ the DRAIN (transitional
+                       entry today): tester → red → coder PAYLOAD → weaver →
+                       green wave → evaluator refactor → assembly boot gate;
+                       every verdict re-run by the engine, receipts on disk.
+ Kill it at any millisecond: the board is the memory, the drafts are the work,
+ the law fingerprints decide what re-rolls (R2/R5) — a relaunch continues, it
+ does not repeat.
+```
+
+### The life of one claim — the watcher loop, in one picture
+
+Every watcher is the same ten lines of mechanics around a role-specific predicate;
+this loop IS the multi-agent system (the `watchers/_lib` kernel, no scheduler, no
+IPC — and the same loop serves the TDD drain when it joins as watchers):
+
+```text
+  every tick (interval, finite --ticks budget)
+    │
+    ├─ wake()            the role's OWN predicate over board facts (gates re-run,
+    │                    never cached claims). [] ⇒ silent tick, $0.
+    ├─ park check        parked? lift ONLY if the recorded facts moved AND no
+    │                    awaited verdict survives ⇒ else sleep, $0, once-loud.
+    ├─ claim             O_EXCL lock <role>.<key>.lock (pid, token, TTL):
+    │                    alive rival ⇒ "waiting state, printed once per reason";
+    │                    dead holder ⇒ stealable after its OWN ttl, via a takeover
+    │                    marker that serializes stealers (the ADR-002 staleness
+    │                    rule: ttl is the machine-agnostic liveness bound — the
+    │                    board may be shared by processes on different hosts, so
+    │                    "pid absent HERE" proves nothing THERE).
+    ├─ session           ONE headless CLI call: profile tree chosen by
+    │                    --backend/SWARM_BACKEND, profile file PREFLIGHTED before
+    │                    any billing, model from the operator env (never from a
+    │                    profile), brief = data-only (the profile is the law),
+    │                    stream-parsed tool budget armed, hard kill at 2x.
+    ├─ gate()            the witness re-reads the BYTES the session left (its own
+    │                    artifact + everything the obligation joins). None ⇒ done.
+    ├─ done              attempts reset, ledger `done`. The artifact is the
+    │                    record: wake() now answers false — idempotence by gate.
+    ├─ refused           attempts bump recorded on the board; ≤ max_attempts ⇒
+    │                    retry next tick with fresh eyes (facts moved? new brief).
+    └─ parked            ceiling hit: park stores facts + verdicts + the FULL
+                         reason; the role stops billing itself until a real
+                         change — or an operator verb — moves it.
+  ledger/swarm.jsonl gets one line per claim/launch/done/refused/parked/unparked —
+  the supervisor's ghost: `--status` and doctor.py replay it, never re-derive it.
 
 ### Principle 1 — the board decides, the model drafts
 
@@ -105,42 +235,37 @@ file, caught before anyone pays for it again.
 ### Principle 2 — the blackboard is the only telephone
 
 ```text
-   operator input: seed/*.md (the only ground truth)
-              |
-              v
-   +==============================+
-   |     ORCHESTRATOR (python)    |   deterministic loop: hire, gate, judge -
-   |  no LLM inside this box      |   no model referees its own work or anyone's
-   +--------------+---------------+
-       hires      |      reads back
-      (billed)    v      (validated bytes, never claims)
-   +==============================+
-   |  agent = ONE LLM session     |   fresh context window, one bounded job,
-   |  discovery · mapping · plan  |   then it dies: the session is re-read ONLY
-   |  tester · coder · assembly   |   as the file it delivered, never as a
-   +--------------+---------------+   transcript
-                  | its ONE output file
-                  v
-   +=====================================================+
-   |                     blackboard/                     |
-   |  domain/ · context-map/ · complete/ · queue/        |
-   |  ast-context/ · red-phase/ · coder-changes/         |
-   |  weave-results/ · evaluate-results/ · attempts/     |
-   |  snapshots/   (+ archive/ when a domain replans)    |
-   +=====================================================+
-      the ONLY shared memory: every handoff is a file with a schema,
-      a producer, a consumer - and a gate that re-validates the BYTES
+     seed/*.md (operator: the only ground truth)
+          | wake: "a seed exists and no lawful slice"
+          v
+  +-----------------+   claim (O_EXCL lock +      +----------------------+
+  | watcher: role A |   token + TTL, not a        | ONE headless session |
+  | wake()/watch()  |   message), run, publish -->| profile = system     |
+  +--------^--------+                             | prompt, bounded tool |
+           | sees only bytes on the board         | budget, hard kill    |
+  +--------+-----------------------------------------------+-------------+
+  |                blackboard/  (the ONLY shared memory)   |
+  |  domain/ . context-map/ . complete/ . queue/ .          |
+  |  red-phase/ . coder-changes/ . weave-results/ .         |
+  |  attempts/ . snapshots/ . locks/ . parked/ .            |
+  |  swarm-attempts/ . ledger/swarm.jsonl . archive/        |
+  |  + scratch channel: drafts, digests, slices ($0 work)   |
+  |                                                         |
+  |  every handoff = a file with a schema, a producer, a    |
+  |  consumer - and a GATE that re-validates the BYTES,     |
+  |  never the claim                                        |
+  +--------^------------------------------------------------+
+           | wake: "the maps are lawful and no strategy exists"
+  +--------+--------+   same claim, same session shape; writes go
+  | watcher: role B |   through the writer CLI only (board.py --lint/--emit)
+  +-----------------+
 ```
 
-No agent ever calls another agent, sees another agent's transcript, or edits the
-artifact it will itself be judged by. Agents start with a fresh context window, do
-one bounded job, and die. Everything durable lives on the board. Three properties
-fall out of this for free:
-
 No agent ever calls another agent, sees another agent's transcript, or edits a
-file another agent owns mid-task. Agents start with a fresh context window, do one
-bounded job, and die. Everything durable lives on the board. Three properties fall
-out of this for free:
+file another agent owns mid-task; a watcher never tells another watcher to run —
+it sees the artifact its own predicate waited for. Agents start with a fresh
+context window, do one bounded job, and die. Everything durable lives on the
+board. Three properties fall out of this for free:
 
 - **Inspectable** — any question "what did the pipeline decide and why?" has an
   answer in a file, not in a scrollback.
@@ -195,7 +320,30 @@ rule is enforced by gates, not by good intentions:
    witness modules      NO stack words at all - only typed  stacks.py is the ONE
                        verdict fields, registry lookups,    toolchain registry; engine
                        filesystem facts, declared paths     modules read nothing else
+         |
+         v   the fourth tier (2026-12-09): after the case-fold and failure-
+    PLAN-LAW         vocabulary incident classes, the WORDS every plan law asks
+    VOCABULARY       about moved OUT of Python into tech-stack/<skill>/
+    lives in         stack-profile.json (runner naming, packaged form, handler
+    profiles         markers, config tails, stream/signal shapes, reserved
+                   words); witness/stack_profile.py is the single reader.
+                   Shape stays ENGINE law; a stack without a declaration makes
+                   that rule SILENT BY DATA - never Java by default.
 ```
+
+The fourth tier is what makes the golden rule complete rather than aspirational. A plan
+law asks a shape question - "does the plan answer its own promises?" - and the answer is
+spelled per ecosystem. Before it, the gates carried the vocabulary inline, and the two
+live incident classes of 2026-12-09 were both blindness: a file-artifact join that
+lowercased one side only (every lawful `V4__...` script looked unowned), and a
+failure-metering rule that recognized "fail/drop/reject" while the board spelled its
+counter `chat.session.denied` - each burned billed repair rounds chasing refusals no
+lawful edit could clear. The fix was never a wider word list in Python: the join now
+normalizes both sides alike, and every stack word reads from the ACTIVE plan's profile.
+Two guards keep the tier honest: `stack_profile.profiles_problems()` fails the suite the
+day an installed profile forgets a required key, and pin K8 proves each declared tail
+reaches the real reader end to end - silent dormancy is caught at registration, not
+discovered on a live board.
 
 Every violation of this rule has the same shape: a framework fact leaked one level
 too high, and every later incident added a special-case branch to whichever private
@@ -203,7 +351,11 @@ copy of it the fixer happened to touch. The 2026-11-26 consolidation found five
 drifted copies of the build-toolchain facts in the engine — after `stacks.py`, all
 five consumers read one registry, and a merge golden-verified every decision
 byte-identical. The gauntlet bans dead stack vocabulary in witness sources
-(SP16) and realization vocabulary in the specs, so the leak class cannot silently
+(SP16), realization vocabulary in the specs, and stack words in the plan-law
+modules (K4 - a static sweep that fails the day a literal re-enters a law
+file; the one declared exemption is the expiring publisher-classification
+hub), so the leak class cannot silently
+return.
 return.
 
 ### Principle 5 — every law lives in three homes
@@ -304,29 +456,118 @@ billed sessions (2026-11-26) — after a week in which the same phase cost days
 of relaunches, every one of them an invalidation storm or a cap-killed draft re-billed
 whole.
 
+### Principle 8 — the repair ladder has rungs, and each one is bounded
+
+A refusal is not an error state; it is a **routing event with a ceiling**. The plan
+pipeline climbs a fixed ladder, cheapest rung first, and every rung is a board fact —
+so a killed run resumes on the same rung it was on:
+
+```text
+ 1. LINT          per file, inside the session's own budget (board.py --lint): the
+                  draft edits itself; costs the agent a turn, the operator nothing.
+ 2. CLAIM         engine, free: id collisions renumber, dangling joins die in-process;
+                  only a PLAN defect leaves the file.
+ 3. BATCH EMIT    engine, free: the whole-plan joins run over every draft at once —
+                  duty closure, rules (a)-(z), the derived-graph CYCLE check (pins
+                  become scheduling edges mechanically, so the check must live where
+                  the wiring lands, not where the draft was typed).
+ 4. ROUTED REPAIR refusal lines carry ERR [id.field] pointers; route_refusals
+                  buckets them to the OWNING context file; each guilty bucket gets
+                  TWO billed sessions over ITS OWN lines — a session that changes no
+                  byte exhausts its bucket instantly (starvation guard), and the
+                  sweep total is capped. Every standing line reaches the RECORD
+                  whatever shape the rule wrote it in (an ERR-prefix filter once
+                  dropped a whole verdict from a park note).
+ 5. PARK          attempt ceiling hit: the role sleeps WITH its input facts, its
+                  awaited verdicts and its reason; the park opens when the bytes
+                  move AND no awaited verdict survives — never on a timer, so a
+                  retry storm is structurally impossible, and the ceiling survives
+                  process restarts because it is bytes, not memory.
+ 6. OPERATOR      two named rungs, both engine verbs, both archive-never-delete:
+                  `--retask <slug>` archives ONLY the stage 1-3 records: strategy,
+                  specs, stage-0 AND the drafts survive, so the claim gate
+                  re-adjudicates the kept bytes under the CURRENT law — the rung
+                  for "the gate was fixed after the batch emitted" (2026-12-09:
+                  the cycle and prose-meter defects met their batch here, and the
+                  final repair cost ONE session because the drafts were kept).
+                  `--replan <slug>` archives the whole plan with its drafts: the
+                  rung for foundation moves (strategy or spec must change itself).
+                  Hand-editing a queue record or a draft is the forbidden rung:
+                  agents author plans; operators retire them through verbs whose
+                  effects the gauntlet can re-check.
+```
+
+The ladder is why the plan phase's worst day is `~1 refused line + 1 bounded
+session`, and why the drain's worst day is a quarantine instead of a silent wrong
+program: every rung refuses **loudly, cheaply, and at the layer that can still fix
+it** — and every refusal names its own remedy (edit the object, never regenerate
+the plan; move the ENFORCEMENT, never the edge that re-cycles it).
+
 ### The shape of the code
 
 ```text
-   witness/
+   witness/                        the LAW — pure functions over board bytes
    ├── drain_opencode.py / drain_github.py   entry scripts (same pipeline)
-   ├── settings.py stacks.py prompts.py family_paths.py    SHARED KERNEL: budgets, the
-   │                                                       one stack registry, the briefs,
-   │                                                       the folder bootstrap
-   ├── orchestration/    pipeline.py + cli_args, run_phases, plan_gates,
-   │                     plan_flow, drain_flow             WHEN things run, in order
-   ├── task_creation/    task_queue.py + plan_drafts, plan_board,
-   │                     plan_wiring, plan_laws            how a PLAN comes to be
-   ├── task_contract/    tasks.py + task_identity, task_signals,
-   │                     task_rules                        what a TASK record IS
-   ├── backends/         opencode_backend, copilot_backend how a SESSION talks to a tool
-   └── kernel modules    ddd, tdd_engine, test_gate, assembly, closure, agent_runners,
-                         verification, attempt_ledger, status, telemetry, ...
+   ├── settings.py  stacks.py  family_paths.py     budgets, the ONE toolchain
+   │   stack_profile.py  prompts.py  workspace.py  registry (build markers), the
+   │   ...                                         plan-law VOCABULARY reader
+   │                                               (stack profiles are data),
+   │                                               data-only briefs
+   ├── orchestration/  pipeline + cli_args, run_phases, plan_gates,
+   │                 plan_flow, drain_flow         WHEN things run, in order
+   ├── task_creation/  task_queue + plan_drafts, plan_board, plan_wiring,
+   │                 plan_laws/ (package)        how a PLAN comes to be
+   ├── task_contract/  tasks + task_identity, task_signals,
+   │                 task_rules                  what a TASK record IS
+   ├── backends/       opencode_backend, copilot_backend
+   │                                          how a SESSION talks to a CLI
+   │                                          (stream parse, tool budgets,
+   │                                          hard kill, profile preflight)
+   └── kernel pkgs     ddd/, tdd_engine/, test_gate/ (packages with intact
+                      facades); assembly, closure, agent_runners,
+                      verification, attempt_ledger, status, telemetry,
+                      artifact_schemas, spec_contracts (the REGISTERED per-spec
+                      law families — a new spec role joins the planner gate
+                      with no engine edit), agent_profiles (profiles read as
+                      data: grants, producers, mirror identity)
+
+   watchers/                       the OBLIGATIONS — one process per role
+   ├── _lib/          the swarm KERNEL, one namespace split by concern (board,
+   │                  facts, locks, records, park, backend, agent) — knows no
+   │                  role, no order, no stack
+   ├── board.py       the ONLY writer CLI a session may run (--lint / --emit)
+   ├── doctor.py      read-only X-ray: drives each watcher's OWN wake/gate/status
+   │                  at zero cost, so it can never disagree with a watcher
+   └── <role>.py × 9  wake()/facts()/brief()/gate()/route()/blockers() per
+                      obligation, plus --once/--watch/--status and the operator
+                      rungs (--replan / --retask on the planner)
+
+   .opencode/skills/               the VOCABULARY — data + prose, one physical
+                                   tree (.github/skills is a symlink to it)
+   ├── tech-stack/<skill>/stack-profile.json   the words plan-law gates ask about
+   ├── tech-stack-architect/  tech-stack/  coder-framework/  tester-framework/
+   ├── architect-practices/  mcp-server-alternatives/  read-write-file-ddd/  …
+
+   gauntlet/                       the MEMORY — three layers, one runner
+   ├── test_skill_scripts/   carriers ·  test_swarm_watchers/  control plane
+   │                         (M/K/W/G sections) ·  test_plan_gates/,
+   │                         test_tdd_attribution/, test_ledger_and_waves/,
+   │                         test_agent_contracts/, test_smoke_e2e/
+   └── run_gauntlet.py       hashes the LIVE board around every suite — a test
+                             that mutates it fails the run; scratch is isolated
+                             per world (BLACKBOARD_TMP_BASE, SWARM_BOARD_DIR),
+                             and the runner prints its own case count — prose
+                             never quotes one
 ```
 
 Each family keeps its root module as the public facade (callers import `pipeline`,
-`tasks`, `task_queue` exactly as before) and a README that is a **failure-home map**:
-symptom → the module that owns it. The splits were proven zero-behavior by goldens
-that compare record digests and byte-identical outputs, never by "looks the same".
+`tasks`, `task_queue`, `plan_laws` exactly as before — package splits are proven
+zero-behavior by goldens that compare record digests and byte-identical outputs,
+never by "looks the same") and a README that is a **failure-home map**: symptom →
+the module that owns it. The dependency direction is itself the architecture:
+`watchers → witness → board bytes`; `witness` never imports `watchers`, skills are
+read as data, backends are chosen by the operator at launch, and no layer knows a
+role that is not its own.
 
 ### What this design deliberately is not
 
@@ -339,7 +580,9 @@ that compare record digests and byte-identical outputs, never by "looks the same
   fallback, edit is the designed path.
 - **Not a framework demo.** Nothing in `witness/` may know Spring, Maven or
   pytest; those names live in skills and in the generated project, where a swap of
-  stack changes one table, not the engine.
+  stack changes one skill folder (its `stack-profile.json`, its mapping tables, its
+  tier docs) — and the K4 sweep fails the suite the day a stack word crawls back
+  into a law module.
 
 ## How it works
 
@@ -773,7 +1016,7 @@ python3 gauntlet/run_gauntlet.py --shuffle  # + module-order independence proof
 | `gauntlet/test_skill_scripts/` | writer payload schema; run-test-tool normalization; multi-document YAML write gate; the sanctioned scaffold tooling (`repin-parent` surefire guardrail), the skill-law content pins (tester substitute-credentials/aggregate-decode laws, packaged migration directory, composition-root placement check, WebFlux handler-marker law) and the security pins (reference schema keys equal to `ddd.SECURITY_SPEC_KEYS`, no engine mechanics or restated schema inside the rulebook, IDOR / duty-closure / token-form laws, profile-body equality, one-skill allow-list and one-file write scope) and the architect-consumption pins (the split's phase isolation: the strategy profile carries no decomposition law and the planner profile no strategy law; digest ingestion; rule (y); the 26-letter restatement ban — the refusal classes live in the skill and the ERR-pointer linter, not in the resident profiles), and the Spring mechanism table (every capability token mapped, unrealizable tokens marked as NO mechanism, EVERY framework-backed row naming the identifier the intent must spell - a bare paraphrase fails the case - Boot property keys verified against the configuration metadata on disk, grant present in the architect profile, and the TIER SPLIT enforced: no execution DSL in the planning file, the idioms present in the coder/tester-tier `tech-stack/spring-security` the framework skills point at, and the skill-name-collision law), and the (z)-family carrier pins (SE/PF: vocabulary PARITY across engine, skill, schema, architect table and profile — one hand-maintained list in five places is the R1 disease wearing a vocabulary hat; every cited Boot property key and framework class verified against the configuration metadata and the jars ON DISK, absent jars skip rather than pass; the writer-scope, cap and tier-split laws of the performance and AI tables; the memory-tier and delivery bodies pinned at both tiers; the writable-channel and stub-precedence laws; since ADR-002 the one-law-one-home pins: every closed-set/teaching phrase must live in skill+profile+watcher-header exactly where its gate enforces it (PF14/Q20b), no reading carrier may instruct the silent --validate-only command (PF15/Q17), and the briefs are pinned from the profiles that ARE the system prompts) | **compiler output text lives only here** — this tool owns syntax (183 cases) |
 | `gauntlet/test_ledger_and_waves/` | the ATTEMPT boundary: wave gate sharing (decisive verdicts cost one build per state), the attempt ledger with granted informed attempts and zero-session closeouts, auto-grant selection with its storm guards | structured fields only — no compiler strings |
 | `gauntlet/test_tdd_attribution/` | the DRAIN boundary: attribution on structured fields (own-type demands, nested-vs-top-level, hole subtraction), charge precedence (the frozen test's own implementer answers first), tester batch + collaborator truth in the message, import repair reading CODE not prose, quarantine rollback that must not hole MAIN sources, the hollow-boot composition-root guard, the assembly schedule (incl. request-path evidence, base-document substitution discipline WITH the test-witnessed exemption, config native-format re-serialization), the double-defect path guards + zombie records, the step-log claim coverage, the terminal-suite gate + reopen attribution, and the orchestrator robustness laws — no-bill-after-a-no-op-repair and the BEHAVIORAL two-level SIGTERM adoption probe (the old source greps of agent_runners/plan_flow retired against their observable proofs) | structured fields only — no compiler strings |
-| `gauntlet/test_plan_gates/` | the PLANNING boundary: plan-validity refusals (reserved package segments, phase-order claim skip, consumer closure of published streams, signal-returns-need-semantics, registration XOR, real-substrate adapter pairing, request-path integration slice, ingress idempotency duty, correction value axis, promised-mechanism duty, floor pairing, stage-1 test-artifact path separation, handler-marker registration impossibility), the security spec gate (language-separation leak scan, deny-by-default, IDOR, disclosure, duty closure, token and unit_kind enumerations), scaffold identity by export marker, security duty-claim coverage (id + capability pair) with its three phase-order skips, the phase-1 surface table and the spec↔strategy join, the (y1)/(y2)/(y3) placement refusals, the risk register, the always-secure default with its one verbatim-quote waiver, `--replan` archiving, the rule-(z) joins with their near-miss and false-positive guards (incl. the self-tests proving a check can fail), the performance-spec and AI-spec gates (deterministic measurement enums, the wall-clock refusal, verbatim surface keying, closed vocabularies, topology termination / approval-ceremony / memory-tier / semantic-scoping laws, the transport-free law, the spec_ref discharge rule), the planning-duty claim channel with its replan-domain remedy, and the phase-2 duty digest join | structured fields only — no compiler strings |
+| `gauntlet/test_plan_gates/` | the PLANNING boundary: plan-validity refusals (reserved package segments, phase-order claim skip, consumer closure of published streams, signal-returns-need-semantics, registration XOR, real-substrate adapter pairing, request-path integration slice, ingress idempotency duty, correction value axis, promised-mechanism duty, floor pairing, stage-1 test-artifact path separation, handler-marker registration impossibility), the security spec gate (language-separation leak scan, deny-by-default, IDOR, disclosure, duty closure, token and unit_kind enumerations), scaffold identity by export marker, security duty-claim coverage (id + capability pair) with its three phase-order skips, the phase-1 surface table and the spec↔strategy join, the (y1)/(y2)/(y3) placement refusals, the risk register, the always-secure default with its one verbatim-quote waiver, `--replan` archiving, the rule-(z) joins with their near-miss and false-positive guards (incl. the self-tests proving a check can fail), the performance-spec and AI-spec gates (deterministic measurement enums, the wall-clock refusal, verbatim surface keying, closed vocabularies, topology termination / approval-ceremony / memory-tier / semantic-scoping laws, the transport-free law, the spec_ref discharge rule), the planning-duty claim channel with its replan-domain remedy, and the phase-2 duty digest join; since 2026-12-09 also the wave-BRIEF composition laws (PLW: the planner/repair messages the flow actually renders must carry runnable commands — one interpreter token, the BOARD_CLI single home), the file-artifact join both ways (G17b: owned-in-authored-case accepted / unowned refused), the derived-graph cycle check and the prose-meter claim join (K5/K6), the STACK-PROFILE tier itself (K1–K3, K7–K9: same bytes refuse under a profiled stack and stay SILENT under an unprofiled one — proven by deleting profile KEYS, not code; K4 the static no-stack-words sweep with its one declared expiring exemption; K8 profile registration validation; K11–K12 verdict recording: refusals reach the echo and the park whatever shape they were written in), and `--retask` archival (Z16) | structured fields only — no compiler strings |
 | `gauntlet/test_agent_contracts/` | the REGISTRY layer (2026-12-03 redesign): settings' own profile-header preflight; every profile's stated budget == `settings.call_budget` (one number, stated and enforced — the container's stale 14-vs-10 is exactly what this caught); every `.opencode` write grant == the registered ROLE_WRITES contract (an UNREGISTERED agent is red by design); both-tree mirror byte-identity; rendered prompts (zero unresolved `{placeholders}`, no identity prose, the security slip carries no emitter verb); the **SpecContract suite** parameterized over `witness/spec_contracts.py` (absent/sections-by-name/closed vocabulary/realization leak/duty closure refusals, the open-question stop with wake/gate agreement, facts over the full join, `--replan` archival — a fourth spec agent registers a contract + fixture and needs ZERO new test logic); and the driver stdout contract (refusals name the watcher, open questions are FATAL, waivers print — the behavioral successors of the retired `_phases_src` greps); and the **no-implicit-contract** law `K14`: every key `ddd.STRATEGY_CONTRACT_KEYS` refuses on is named in that artifact's PRODUCER profile, in both mirrors — with ownership DERIVED from the profiles (`producer_for` distinguishes an amendment grant from authorship, an unowned path routes to nobody, and every route is a watcher script that exists) | registry data + rendered output — never source text |
 | `gauntlet/test_swarm_watchers/` | the ADR-002 control layer: wake predicates of all seven plan watchers against a HERMETIC fixture copy of a lawful plan board (silence when met, firing when not, slug fan-out, the directive flip, and upstream-readiness = EXISTENCE+validity so no downstream wakes before strategy exists); O_EXCL claim races across live threads; attempt ceiling → park → fact-move → heal/unpark, INCLUDING the await clause (a park records the blocking verdicts and stays shut while one still stands even when other bytes move — strictly stricter, never looser); the board seam itself (`_lib` paths resolve at access time, `set_board`/`snapshot_board`/`restore_board` are the only redirect, and no patch may leave a shadow attribute behind); a self-check that the suite's own working set is closed (board, scratch channel and generated-project root all inside its temp dir, so no wake assertion can be answered by another module's tree); intake-free idempotence (content-addressed dedup); janitor-style dead-claim release; the writer CLI verbs; and the CARRIER LAWS: watcher-file==agent-id 1:1, per-file backend declaration + both-tree resolution with missing-profile refusal, the data-slip rule (headers carry zero identity/law/scope/budget prose), one-law-one-home (the law phrases live in exactly one of skill/profile), and the self-tests proving every refusal assertion can fail | filesystem + subprocess mechanics + rendered contracts only |
 | `ast_weaver_tools/.../JavaASTWeaver*Test.java` | weaver grammar (generics, supertypes, static reconcile, idempotency) | Java — it *is* the Java tool |
@@ -782,7 +1025,13 @@ Two rules keep the swarm honest. **No merge without a case:** a fix that ships
 without a fixture here is how next week's incident is born — and since 2026-11-19 the
 pins audit the fixers too: three same-day defects in NEW code (a law block before its
 binding, a needle broken by a line wrap, an assertion disagreeing with its own
-refusal) died at this suite rather than at a drain. **The live board is sacred:**
+refusal) died at this suite rather than at a drain. And since 2026-12-09 the pins prove
+themselves MUTABLE: every new law lands with a mutation run — the fix is temporarily
+reverted (or a profile KEY deleted, or the profile file moved away) and only the pin(s)
+measuring THAT rule may go red; a check that cannot fail is not a check. The same day
+retired the last family of engine-side stack vocabulary into tech-stack skill profiles
+(`stack-profile.json` files, read via `witness/stack_profile.py`), which is why K4 can
+afford to BAN such words in law modules outright: the data home now exists. **The live board is sacred:**
 `run_gauntlet.py` hashes `blackboard/` before and after every suite and FAILS the run
 if a test mutates it (2026-12-02, after one supervised session found the plan facts
 gone mid-suite); suites needing plan artifacts read the snapshots in
@@ -842,6 +1091,8 @@ across every carrier (SE1–SE11, PF1–PF15) are pinned the same way.
 │   │   │                          #   _records.py = flock ledger + atomic attempt files; _facts.py = digests;
 │   │   │                          #   _backend.py = the github|opencode indication; _agent.py = the base loop
 │   ├── board.py                   #   the writer CLI the carriers speak: --lint / --emit (no driving flags)
+│   ├── doctor.py                  #   read-only X-RAY of the swarm: drives each watcher's OWN wake/gate/
+│   │                              #     status at zero cost (it cannot disagree with a live watcher)
 │   ├── domain-boundary-discovery-specialist.py   # wakes: seed present, board's domain/ not lawful
 │   ├── domain-context-mapping-specialist.py      # wakes: a lawful slice without a lawful map
 │   ├── agent-strategy-architect.py               # wakes: maps lawful, strategy missing/unlawful or scaffold absent
@@ -855,7 +1106,8 @@ across every carrier (SE1–SE11, PF1–PF15) are pinned the same way.
 │   ├── agent-planner-architect.py                 # wakes: strategy + every registered SpecContract
 │   │                                              #     lawful, scaffold minted, storage delivered, no
 │   │                                              #     stage 1..3 task; delegates the per-context wave
-│   │                                              #     to plan_flow (never a second claim/emit copy)
+│   │                                              #     to plan_flow (never a second claim/emit copy);
+│   │                                              #     carries the operator rungs --replan/--retask
 │   └── (drain watchers stay transitional: run_phases drives the same plan_flow entry point)
 ├── witness/                       # THE LAW + plumbing the watchers call (formerly orchestrators/)
 │   ├── drain_opencode.py         # Entry point: OpenCode backend (DRAIN ONLY - transitional)
@@ -865,7 +1117,8 @@ across every carrier (SE1–SE11, PF1–PF15) are pinned the same way.
 │   ├── workspace.py               # Seed and project-root resolution
 │   ├── prompts.py                 # planner + drain briefs, batch messages, the shared discipline
 │   │                              #   tail (plan-role briefs now live in their profiles/watchers)
-│   ├── ddd.py                     # Discovery, context-map, strategy, security/performance/AI spec gates and the directives
+│   ├── ddd/                       # Discovery, context-map, strategy, security/performance/AI spec
+│   │                              #   gates and the directives (package split 2026-12-04, facade `import ddd`)
 │   ├── spec_contracts.py          # THE SPEC REGISTRY: one entry per architect (its path, validator, open
 │   │                              #   questions and owning watcher), so gates, briefs, gap routing and the
 │   │                              #   suite iterate a list instead of knowing roles
@@ -879,12 +1132,19 @@ across every carrier (SE1–SE11, PF1–PF15) are pinned the same way.
 │   ├── status.py                  # Read-only board status, ledger states, token rollup
 │   ├── verification.py            # Framework build/check gates + Docker access gate
 │   ├── stacks.py                  # ONE stack-toolchain registry (markers, commands, wrappers)
+│   ├── stack_profile.py           # ONE reader of tech-stack/<skill>/stack-profile.json — the plan-law
+│   │                              #   VOCABULARY as skill DATA (runner naming, packaged form, handler
+│   │                              #   markers, config tails, stream/signal shapes, reserved words);
+│   │                              #   declared-absent ⇒ the law is SILENT, never defaulted; profiles_problems()
+│   │                              #   guards required keys and language claims at registration
 │   ├── dispatchers.py             # Red-phase/AST/weaver dispatch, weave baseline, red recovery
-│   ├── test_gate.py               # Green gate: import repair, external index, wave verdicts,
+│   ├── test_gate/                 # Green gate: import repair, external index, wave verdicts,
 │   │                              #   bean_demands attribution, memoized verdicts, WOVEN-CLEAN
+│   │                              #   (package split, facade `import test_gate`)
 │   ├── attempt_ledger.py          # Cross-pass TDD attempt memory: billed-session grants
 │   ├── agent_runners.py           # Subprocess plumbing and log tails
-│   ├── tdd_engine.py              # execute_with_tdd, drain_queue, batching, deferrals
+│   ├── tdd_engine/                # execute_with_tdd, drain_queue, batching, deferrals
+│   │                              #   (package split, facade `import tdd_engine`)
 │   ├── telemetry.py               # Optional OpenTelemetry integration
 │   ├── orchestration/             # TRANSITIONAL driver family (deletes as watchers land)
 │   │   ├── pipeline.py            #   thin entry glue: stamped logging, CLI re-export, drain sequence
@@ -904,7 +1164,9 @@ across every carrier (SE1–SE11, PF1–PF15) are pinned the same way.
 │   │   ├── plan_drafts.py         #   FACT/LAW/VERDICT state machine, sidecars, snapshots
 │   │   ├── plan_board.py          #   queue records: index, ids, quarantine, stage-0 recovery
 │   │   ├── plan_wiring.py         #   deterministic rewrites: expand/hydrate/mirror/wire, anchors
-│   │   └── plan_laws.py           #   every plan-time law check as pure verdict functions
+│   │   └── plan_laws/             #   every plan-time law check as pure verdict functions
+│   │                              #   (package: _claims, _security_laws, _structural,
+│   │                              #   _closure_laws, _vocab + the re-exporting facade)
 │   └── backends/                  # CLI adapters (session mechanics the watchers reuse)
 │       ├── opencode_backend.py    #   ``opencode run`` command build + drain pass
 │       └── copilot_backend.py     #   Copilot CLI profiles, JSON events, budget kill (no plan-phase wrappers)
@@ -942,7 +1204,9 @@ across every carrier (SE1–SE11, PF1–PF15) are pinned the same way.
 │   ├── ledger/                    # swarm: events.jsonl (claim/launch/done/refused/parked/healed) + beats + watcher logs
 │   ├── ...                        # red-phase, ast-context, coder-changes, weave-results,
 │   │                              #   evaluate-results, attempts, gate-cache, snapshots (TDD tiers)
-│   ├── archive/                   # A domain's retired PLAN (--replan): strategy, specs, stage 1-3 records
+│   ├── archive/                   # A domain's retired PLAN: --replan (strategy, specs, stage 1-3 records,
+│   │                              #   drafts) or --retask (stage 1-3 records ONLY - drafts and foundation
+│   │                              #   survive to be re-adjudicated under the current law); archive-never-delete
 │   ├── red-phase/                 # Red-phase test-run records produced by agent-tester
 │   ├── ast-context/               # AST context extracted for each stage-1 task
 │   ├── coder-changes/             # Pure method-body payloads produced by agent-coder
@@ -954,7 +1218,8 @@ across every carrier (SE1–SE11, PF1–PF15) are pinned the same way.
 │   └── external-index.json        # Cached external classpath type index (per build manifest)
 ├── projects/                      # Generated source code
 ├── .opencode/
-│   ├── watchers/                    # OpenCode agent definitions (bodies mirrored byte-identical; size/marker pins)
+│   ├── agents/                      # OpenCode agent definitions (bodies mirrored byte-identical to
+│   │                                #   .github/agents by the K14d carrier law; size/marker pins)
 │   └── skills/                    # Architecture, stack, coding, testing, and AST guidance
 │       ├── tester-framework/      # Language/framework testing skills + run-test-tool.py
 │       ├── coder-framework/       # Coder rules (java-springboot, java-standard-best-practices)
@@ -963,11 +1228,17 @@ across every carrier (SE1–SE11, PF1–PF15) are pinned the same way.
 │       ├── code-weaver-dispatcher/# Language detection and code-weaver dispatch
 │       ├── read-write-file-ddd/   # Blackboard writers (red-phase, coder-changes, evaluate-results, ...)
 │       ├── architect-practices/   # DDD, context mapping, the decomposition DAG, and the security/performance/AI strategy rulebooks (+ spec schemas)
-│       ├── tech-stack/            # Technology selection, migration, and the stage-1/2 Spring idioms (security, performance, AI composition)
+│       ├── tech-stack/            # The concrete stacks: java-springboot3/, python-fastapi/, typescript-nestjs/ —
+│       │                          #   each carries its stack-profile.json (the plan-law vocabulary: script
+│       │                          #   naming, packaged form, handler markers, config tails, stream/signal
+│       │                          #   shapes, self-registration words, reserved segments — read by
+│       │                          #   witness/stack_profile.py), plus selection/migration skills (concrete-
+│       │                          #   database-migration, database-technology-selection) and the stage-1/2
+│       │                          #   Spring idiom tiers (spring-security, spring-performance, spring-ai)
 │       ├── tech-stack-architect/  # Architect-tier stack guidance (java-reactive-patterns, spring-security-architect, spring-performance-architect, spring-ai-architect)
 │       └── mcp-server-alternatives/ # Docker MCP scaffolding skills (Spring Boot, FastAPI, NestJS)
 ├── .github/
-│   ├── watchers/                    # Copilot agent profiles
+│   ├── agents/                      # Copilot agent profiles
 │   └── skills/                    # Copilot-accessible skills (symlink to .opencode/skills)
 ├── mcp_server/                    # Docker image sources for the scaffolding MCP servers
 └── README.md                      # this document. Root-level run reports (`PROJECT-REPORT-*`,

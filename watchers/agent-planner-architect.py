@@ -232,5 +232,43 @@ class Planner(_lib.Agent):
         return args
 
 
+    def main(self, argv=None):
+        """The planner adds the two OPERATOR rungs above the base loop, then defers.
+
+        --replan (archive the whole plan: strategy, specs, tasks, drafts) is the verb the
+        repair refusals already name; --retask (archive ONLY the emitted stage 1-3
+        records, keep strategy/specs/drafts) is the narrow rung for the state the wide one
+        over-bills: the plan's artifacts are lawful but the EMITTED TASKS are defective
+        under a gate fixed after they landed - the wave then resumes the drafts through
+        the current claim law instead of re-billing upstream. Both move board bytes to the
+        archive (never delete, never hand-write); the watchers do the rest."""
+        from argparse import ArgumentParser
+        pre = ArgumentParser(add_help=False)
+        pre.add_argument("--replan", metavar="SLUG", default=None,
+                         help="operator: archive the domain's whole plan so its phases re-run")
+        pre.add_argument("--retask", metavar="SLUG", default=None,
+                         help="operator: archive the domain's emitted stage 1-3 records only; "
+                              "strategy, specs and drafts stay for re-adjudication")
+        ns, rest = pre.parse_known_args(list(argv) if argv is not None else None)
+        if ns.replan and ns.retask:
+            print("[operator] --replan and --retask are exclusive")
+            return 2
+        slug = ns.replan or ns.retask
+        if slug:
+            moved = (task_queue.replan_domain(slug) if ns.replan
+                     else task_queue.retask_domain(slug))
+            _lib.ledger("replanned" if ns.replan else "retasked", role=self.role, key=slug,
+                        note=f"strategy={moved['strategy']} security={moved['spec']} "
+                             f"performance={moved['performance']} ai={moved['ai']} "
+                             f"tasks={len(moved['tasks'])}")
+            print(f"[operator] {slug}: archived strategy={moved['strategy']} "
+                  f"specs={moved['spec']}/{moved['performance']}/{moved['ai']} "
+                  f"tasks={len(moved['tasks'])} - "
+                  + ("drafts kept: the wave re-adjudicates them under the current law"
+                     if ns.retask else "drafts cleared with the plan"))
+            return 0
+        return super().main(rest)
+
+
 if __name__ == "__main__":
     sys.exit(Planner().main())

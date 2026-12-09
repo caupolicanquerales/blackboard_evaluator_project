@@ -209,6 +209,32 @@ def test_z_surface_join_c(engine_world):
                        .glob(f"T2-90*-{Z_SLUG}.json")),
           json.dumps(moved)[:200])
     z_reset()
+    z_strategy()
+    z_spec()
+    emit(z_board(entry_hints=Z_ENTRY_PINNED,
+                 tester_intent=("End-to-end request-path slice drives the intake write surface: "
+                                "AZ-01 permitted, denied, cross-owner refused")))
+    ddd.phase2_digest_path(Z_SLUG).write_text("{}")
+    ddd.phase2_slice_path(Z_SLUG, "intake").write_text("{}")
+    (task_queue.draft_dir()).mkdir(parents=True, exist_ok=True)
+    (task_queue.draft_dir() / f"{Z_SLUG}-intake.json").write_text("[]")
+    moved = task_queue.retask_domain(Z_SLUG)
+    check("Z16 --retask is the NARROW rung: it archives ONLY the emitted stage 1-3 records - "
+          "the strategy, the specs and the DRAFTS survive (the claim gate re-adjudicates the "
+          "kept drafts under the current law, so re-billing upstream for bytes the repair "
+          "ladder can move is the over-bill this verb exists to prevent), stage 0 stays, and "
+          "the stale scratch joins (digest, slices) go",
+          moved["strategy"] is False and moved["spec"] is False and moved["tasks"]
+          and (settings.COMPLETE_DIR / f"execution-strategy-{Z_SLUG}.json").is_file()
+          and (settings.COMPLETE_DIR / f"security-spec-{Z_SLUG}.json").is_file()
+          and (task_queue.draft_dir() / f"{Z_SLUG}-intake.json").is_file()
+          and not ddd.phase2_digest_path(Z_SLUG).exists()
+          and not ddd.phase2_slice_path(Z_SLUG, "intake").exists()
+          and (settings.ROOT / "blackboard" / "archive" / f"T2-672-{Z_SLUG}.json").is_file()
+          and not (settings.QUEUE_DIR / f"T2-672-{Z_SLUG}.json").is_file()
+          and (settings.QUEUE_DIR / f"T0-671-{Z_SLUG}.json").is_file(),
+          json.dumps(moved)[:200])
+    z_reset()
 
 
 def test_r2_mixed_shape(engine_world):

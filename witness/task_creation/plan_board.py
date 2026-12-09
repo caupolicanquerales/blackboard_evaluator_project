@@ -295,18 +295,43 @@ def replan_domain(slug):
     into them exactly as a repair pass does. Returns {"strategy": bool, "spec": bool,
     "tasks": [ids]}.
     """
+    return _archive_plan(slug, tasks_only=False)
+
+
+def retask_domain(slug):
+    """Archive ONE DOMAIN'S TASK LAYER ONLY (stage 1-3 records; strategy, specs and
+    stage-0 stay) so the planner re-emits the domain under the CURRENT law.
+
+    The state that needs it and no other rung heals: a batch EMITTED clean under the gates
+    of its day, which a later root fix proves defective (2026-12-09: the wiring-derived
+    dependency cycle and the prose-meter claim passed the old emit and are refused by the
+    new one). Re-planning from the top would re-bill lawful upstream sessions to
+    regenerate artifacts the board already holds; hand-editing queue records is the
+    forbidden one. So the narrowest honest rung: archive the emitted tasks and let the
+    wave resume the DRAFTS (kept, unlike a full replan - they are the substrate the claim
+    gate re-adjudicates free and the bounded repair rounds edit). Scratch digest, slices
+    and symbol tables rebuild every wave anyway; drafts survive because their sidecar
+    verdicts re-judge against the current law BY STATE (fresh/unjudged/rejected), which is
+    exactly the mechanism this loop needs. The board, never the source tree; restore by
+    moving the records back. Returns {"strategy": False, "spec": False, "tasks": [ids]}.
+    """
+    return _archive_plan(slug, tasks_only=True)
+
+
+def _archive_plan(slug, tasks_only):
     archive = settings.BLACKBOARD / "archive"
     archive.mkdir(parents=True, exist_ok=True)
     moved = {"strategy": False, "spec": False, "performance": False, "ai": False, "tasks": []}
-    strategy_file = settings.COMPLETE_DIR / f"execution-strategy-{slug}.json"
-    spec_file = settings.COMPLETE_DIR / f"security-spec-{slug}.json"
-    performance_file = settings.COMPLETE_DIR / f"performance-spec-{slug}.json"
-    ai_file = settings.COMPLETE_DIR / f"ai-spec-{slug}.json"
-    for file, key in ((strategy_file, "strategy"), (spec_file, "spec"),
-                      (performance_file, "performance"), (ai_file, "ai")):
-        if file.is_file():
-            shutil.move(str(file), str(archive / file.name))
-            moved[key] = True
+    if not tasks_only:
+        strategy_file = settings.COMPLETE_DIR / f"execution-strategy-{slug}.json"
+        spec_file = settings.COMPLETE_DIR / f"security-spec-{slug}.json"
+        performance_file = settings.COMPLETE_DIR / f"performance-spec-{slug}.json"
+        ai_file = settings.COMPLETE_DIR / f"ai-spec-{slug}.json"
+        for file, key in ((strategy_file, "strategy"), (spec_file, "spec"),
+                          (performance_file, "performance"), (ai_file, "ai")):
+            if file.is_file():
+                shutil.move(str(file), str(archive / file.name))
+                moved[key] = True
     for folder in (settings.QUEUE_DIR, settings.COMPLETE_DIR):
         for file in sorted(folder.glob("*.json")):
             try:
@@ -323,8 +348,12 @@ def replan_domain(slug):
     # the scratch planning state of an archived plan is stale by definition: drafts, the digest,
     # every per-context slice and every symbol table join the archive decision (the loop
     # rebuilds them; leaving the old bytes would let a next launch's claim step number
-    # itself against a plan that no longer exists).
-    for stale in (draft_dir().glob(f"{slug}-*.json"),
+    # itself against a plan that no longer exists). A TASKS-ONLY archive keeps the drafts:
+    # they are the substrate the claim gate re-adjudicates under the CURRENT law (sidecar
+    # state fresh/unjudged/rejected), and deleting them would bill full re-draft sessions
+    # for bytes the repair rounds can move - the whole point of the narrow rung.
+    stale_drafts = iter(()) if tasks_only else draft_dir().glob(f"{slug}-*.json")
+    for stale in (stale_drafts,
                   ddd.tmp_base().glob(f"{ddd.PHASE2_DIGEST_PREFIX}{slug}.json"),
                   ddd.tmp_base().glob(f"{ddd.PHASE2_SLICE_PREFIX}{slug}-*.json")):
         for file in stale:

@@ -113,7 +113,7 @@ LEDGER_STATES = {
         "properties": {"ts": {"type": "string"},
                        "event": {"type": "string",
                                  "enum": ["claim", "launch", "done", "refused", "parked",
-                                          "unparked"]},
+                                          "unparked", "replanned", "retasked"]},
                        "role": {"type": ["string", "null"]},
                        "key": {"type": ["string", "null"]}},
     },

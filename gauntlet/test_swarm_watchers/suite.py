@@ -45,6 +45,8 @@ def run_suite(base=None):
         'sec_cp1.py',
         'sec_cp2.py',
         'sec_cp3.py',
+        'sec_cp4.py',
+        'sec_cp5.py',
     ]:
         code = (HERE / name).read_text(encoding="utf-8")
         _src[name] = compile(code, str(HERE / name), "exec")
@@ -74,9 +76,13 @@ def run_suite(base=None):
         'sec_cp1.py',
         'sec_cp2.py',
         'sec_cp3.py',
+        'sec_cp4.py',
+        'sec_cp5.py',
     ]:
         exec(_src[name], G)
-    return int(G.get("_rc", 0))
+    # sec_g4 prints the summary and sets _rc BEFORE the later sections (cp*) run: a check that
+    # fails in one of them must still fail the suite
+    return int(G.get("_rc", 0)) or (1 if G.get("_f") else 0)
 
 
 def test_swarm_watchers():

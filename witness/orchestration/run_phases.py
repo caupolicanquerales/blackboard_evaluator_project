@@ -93,7 +93,7 @@ def specs_and_tasks(args, backend):
     if ai_directive_reason:
         print(f"[fatal] AI directive: {ai_directive_reason}")
         return 1
-    if slugs and not _application_tasks_queued():
+    if slugs and not all(_application_tasks_queued(s) for s in slugs):
         coverage = ddd.validate_strategy_coverage()
         if coverage:
             print(f"[fatal] strategy coverage: {coverage}")
@@ -150,24 +150,28 @@ def specs_and_tasks(args, backend):
                 print(f"[fatal] ai {slug}: the spec leaves open question(s) - the directed "
                       "capability is undecided, and inventing one is refused")
                 return 1
-    if _application_tasks_queued():
-        for slug in slugs:
-            gaps = task_queue.planning_claim_gaps(slug)
-            if gaps:
-                print(f"[fatal] planning duties {slug}: {len(gaps)} security/performance/AI "
-                      "claim gap(s) on a board whose application tasks predate the specs - a "
-                      "spec no unit claims is advisory, and a green drain would read as "
-                      "sized/planned")
-                for line in gaps[:5]:
-                    print(f"[fatal]   {line[:300]}")
-                print(f"[hint ] re-plan with watchers/agent-planner-architect.py so the units "
-                      "are re-issued against the specs")
-                return 1
+    planned_slugs = [s for s in slugs if _application_tasks_queued(s)]
+    pending = [s for s in slugs if s not in planned_slugs]
+    for slug in planned_slugs:
+        gaps = task_queue.planning_claim_gaps(slug)
+        if gaps:
+            print(f"[fatal] planning duties {slug}: {len(gaps)} security/performance/AI "
+                  "claim gap(s) on a board whose application tasks predate the specs - a "
+                  "spec no unit claims is advisory, and a green drain would read as "
+                  "sized/planned")
+            for line in gaps[:5]:
+                print(f"[fatal]   {line[:300]}")
+            print(f"[hint ] re-plan with watchers/agent-planner-architect.py so the units "
+                  "are re-issued against the specs")
+            return 1
+    no_domains = not slugs               # nothing per-slug to judge: the legacy global answer
+    queued_any = bool(planned_slugs) or (no_domains and _application_tasks_queued())
+    if queued_any:
         print("[skip] application tasks already queued")
-    else:
+    if pending or (no_domains and not queued_any):
         print("[plan] application tasks not queued: driving the planner wave "
               "(watchers/agent-planner-architect.py runs this same wave off the board)")
-        for slug in slugs:
+        for slug in pending:
             with locks.claimed([("agent-planner-architect", slug)], 3600) as busy:
                 if busy:
                     print(f"[busy ] {busy}: a watcher holds this planner claim - nothing billed; "

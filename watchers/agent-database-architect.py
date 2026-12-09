@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _lib  # noqa: E402
 import settings  # noqa: E402
 import ddd  # noqa: E402
+import plan_obligations  # noqa: E402  (the ONE wake/gate predicate)
 import prompts  # noqa: E402  (the law tree is on sys.path from _lib's import)
 import task_queue  # noqa: E402
 import workspace  # noqa: E402
@@ -77,7 +78,6 @@ def build_brief(slug, runner=None):
 class Database(_lib.Agent):
     role = 'agent-database-architect'
     target_agent = settings.DATABASE_AGENT
-    max_calls = settings.call_budget(settings.DATABASE_AGENT)  # derived from the one registry number
     timeout = 900
     RUNNER = settings.BOARD_CLI
 
@@ -85,36 +85,11 @@ class Database(_lib.Agent):
                                  # .github/agents/<agent-id>.agent.md
                                  # (SWARM_BACKEND=opencode or --backend switches
                                  # the tree; the file is preflighted before billing)
-    def _slugs(self):
-        return sorted(f.stem.removeprefix("domain-boundary-")
-                      for f in Path(settings.DOMAIN_DIR).glob("domain-boundary-*.json"))
+    def keys(self):
+        return plan_obligations.keys(self.role)
 
-    def _needs(self):
-        index = task_queue.load_index()
-        need = []
-        for slug in self._slugs():
-            path = ddd.strategy_path(slug)
-            if not path.is_file():
-                continue
-            try:
-                strategy = json.loads(path.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError):
-                continue
-            persistence = strategy.get("persistence") or {}
-            drivers = persistence.get("drivers") or persistence.get("stores") or []
-            if not drivers:
-                continue
-            has = any(str(t.get("project", "")) == slug
-                      and int(t.get("stage") or 0) == 0
-                      and str(t.get("export", "")) not in (settings.SCAFFOLD_EXPORT,
-                                                           settings.BUILD_MANIFEST_EXPORT)
-                      for t in index.values())
-            if not has:
-                need.append(slug)
-        return need
-
-    def wake(self):
-        return self._needs()
+    def obligation(self, key):
+        return plan_obligations.obligation(self.role, key)
 
     def facts(self, key):
         # the obligation is a JOIN of the strategy and the queue: a park caused
@@ -132,12 +107,6 @@ class Database(_lib.Agent):
 
     def brief(self, key):
         return build_brief(key, self.RUNNER)
-
-    def gate(self, key):
-        # the emit gate IS the law for these tasks (contract + scaffold deps); a
-        # session that queued nothing lawful leaves this slug still on _needs()
-        return (f"stage-0 storage tasks for {key} still missing"
-                if key in self._needs() else None)
 
 
 if __name__ == "__main__":

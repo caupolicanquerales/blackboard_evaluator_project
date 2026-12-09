@@ -10,13 +10,13 @@ import re
 import subprocess
 import threading
 
-import contextlib
 import os
 import shutil
 import time
 
 import agent_profiles
 import ddd
+import launch
 import prompts
 import session_audit
 import settings
@@ -25,7 +25,6 @@ import tdd_engine
 import telemetry
 import workspace
 
-GITHUB_AGENTS_DIR = settings.ROOT / ".github" / "agents"
 DEFAULT_COPILOT_BIN = os.environ.get("COPILOT_BIN", "copilot")
 DEFAULT_ALLOW_TOOL = os.environ.get("COPILOT_ALLOW_TOOL", "read,write,shell")
 
@@ -36,62 +35,6 @@ def preflight(args):
         print(f"[fatal] {args.copilot_bin!r} not found on PATH (install GitHub Copilot CLI or set COPILOT_BIN)")
         return 2
     return 0
-
-
-def read_profile_name(file):
-    try:
-        text = file.read_text(encoding="utf-8")
-    except OSError:
-        return None
-    if not text.startswith("---"):
-        return None
-    end = text.find("\n---", 3)
-    if end == -1:
-        return None
-    for line in text[3:end].splitlines():
-        key, separator, value = line.partition(":")
-        if separator and key.strip() == "name":
-            name = value.strip().strip('"').strip("'")
-            return name or None
-    return None
-
-
-def list_profiles():
-    profiles = []
-    if not GITHUB_AGENTS_DIR.is_dir():
-        return profiles
-    files = sorted(set(GITHUB_AGENTS_DIR.rglob("*.agent.md")) | set(GITHUB_AGENTS_DIR.rglob("*.md")))
-    for file in files:
-        relative = file.relative_to(GITHUB_AGENTS_DIR)
-        stem = file.name.removesuffix(".agent.md").removesuffix(".md")
-        parent = relative.parts[0] if len(relative.parts) > 1 else ""
-        agent_id = stem if not parent else f"{parent}--{stem}"
-        profiles.append(
-            {
-                "file": file,
-                "stem": stem,
-                "parent": parent,
-                "id": agent_id,
-                "name": read_profile_name(file),
-            }
-        )
-    return profiles
-
-
-def resolve_profile(target_agent, profiles):
-    for rule in ("parent", "stem", "id"):
-        matches = [profile for profile in profiles if profile[rule] == target_agent]
-        if len(matches) == 1:
-            profile = matches[0]
-            if not profile["name"]:
-                return None, (
-                    f"profile {profile['file'].relative_to(settings.ROOT)} is empty or missing "
-                    "a frontmatter 'name'"
-                )
-            return profile, None
-        if len(matches) > 1:
-            return None, f"ambiguous .github/agents profiles for {target_agent!r} (matched by {rule})"
-    return None, f"no profile in .github/agents matches {target_agent!r}"
 
 
 def hard_kill_ceiling(budget):
@@ -377,73 +320,20 @@ def measured_calls(start_ts, message, streamed_calls):
     return session_audit.latest_calls_since(start_ts, prompt_marker(message)) or 0
 
 
-def _run_phase(agent, message, args, post_check=None, span_name=None,
-               span_attributes=None, cmd_note="", timeout=None, units=1):
-    profile, reason = resolve_profile(agent, list_profiles())
-    if profile is None:
-        return False, reason
-    print(f"[    ] profile {profile['file'].relative_to(settings.ROOT)} -> --agent {profile['name']}")
-    span = telemetry.span(span_name, dict(span_attributes or {})) if span_name else contextlib.nullcontext()
-    with span as current:
-        command = build_copilot_command(args, profile, message, agent=agent)
-        print(f"[cmd ] {args.copilot_bin} -p <{cmd_note or 'task'}> -s --agent {profile['name']} "
-              + (f"--model {settings.model_for(agent)} " if settings.model_for(agent) else "")
-              + f"--no-ask-user --add-dir {settings.ROOT} --allow-all-tools "
-              f"--allow-tool {args.allow_tool} --allow-all-paths")
-        budget = settings.call_budget(agent, units)
-        hard = None
-        if budget is not None:
-            hard = hard_kill_ceiling(budget)
-            print(f"[live] hard kill armed at {hard} tool calls (budget {budget})")
-        started = time.time()
-        ok, reason, calls = run_agent(command, timeout or args.timeout, settings.ROOT, hard_calls=hard)
-        calls = measured_calls(started, message, calls)
-        if budget is not None and calls > budget:
-            print(f"[budget] {agent}: {calls} tool calls against a budget of {budget} "
-                  f"(each extra call re-sends the whole transcript)")
-            if current is not None:
-                try:
-                    current.set_attribute("agent.over_budget_by", calls - budget)
-                except Exception:  # noqa: BLE001
-                    pass
-        if ok and post_check is not None:
-            reason = post_check()
-            ok = reason is None
-        if not ok and span_name:
-            telemetry.mark_error(current, reason)
-            return False, reason
-        return ok, reason
-
-
 def invoke_agent(task, args, feedback=None):
     message = prompts.build_task_message(task, feedback)
-    return _run_phase(task["targetAgent"], message, args)
+    return launch.launch(task["targetAgent"], message, "github", args.timeout, copilot_args=args)
 
 
 
-
-
-def _draft_reason(slug, context):
-    """Post-check for one planning session: the draft file is its whole deliverable."""
-    draft = task_queue.draft_path(slug, context)
-    if not draft.is_file():
-        return f"the planning session wrote no draft file at {draft}"
-    try:
-        loaded = json.loads(draft.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, OSError) as exc:
-        return f"draft {draft.name} is not readable JSON: {exc}"
-    if not isinstance(loaded, list) or not loaded \
-            or not all(isinstance(task, dict) for task in loaded):
-        return f"draft {draft.name} is not a JSON array of task objects"
-    return None
 
 
 def run_planner(args, slug, context, message):
     """Phase 2 of the split architect: ONE bounded context per session; the pipeline
     owns the brief because it owns the drafting state (slices, symbols, ids)."""
-    return _run_phase(
-        settings.ARCHITECT_PLANNER_AGENT, message, args,
-        post_check=lambda: _draft_reason(slug, context),
+    return launch.launch(
+        settings.ARCHITECT_PLANNER_AGENT, message, "github", args.timeout, copilot_args=args,
+        post_check=lambda: task_queue.draft_reason(slug, context),
         span_name="blackboard.planner",
         span_attributes={"slug": slug, "context": str(context)},
         cmd_note=f"planner {slug}/{ddd.context_stem(context)}",
@@ -452,21 +342,18 @@ def run_planner(args, slug, context, message):
 
 def run_planner_repair(args, slug, message):
     """Bounded remedy after an engine-side refusal; re-validation is the engine's."""
-    return _run_phase(
-        settings.ARCHITECT_PLANNER_AGENT, message, args,
-        post_check=None, span_name="blackboard.planner_repair",
+    return launch.launch(
+        settings.ARCHITECT_PLANNER_AGENT, message, "github", args.timeout, copilot_args=args,
+        span_name="blackboard.planner_repair",
         span_attributes={"slug": slug}, cmd_note=f"planner-repair {slug}",
     )
 
 
-
-
-
-
 def invoke_agent_batch(tasks, args, feedback=None):
     message = prompts.build_batch_message(tasks, feedback)
-    return _run_phase(tasks[0]["targetAgent"], message, args, cmd_note=f"batch x{len(tasks)}",
-                      timeout=settings.batch_timeout(args.timeout, len(tasks)), units=len(tasks))
+    return launch.launch(tasks[0]["targetAgent"], message, "github",
+                         settings.batch_timeout(args.timeout, len(tasks)), copilot_args=args,
+                         cmd_note=f"batch x{len(tasks)}", units=len(tasks))
 
 
 def run_pass(args):

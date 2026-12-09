@@ -319,7 +319,7 @@ def retask_domain(slug):
 
 
 def _archive_plan(slug, tasks_only):
-    archive = settings.BLACKBOARD / "archive"
+    archive = settings.ARCHIVE_DIR
     archive.mkdir(parents=True, exist_ok=True)
     moved = {"strategy": False, "spec": False, "performance": False, "ai": False, "tasks": []}
     if not tasks_only:

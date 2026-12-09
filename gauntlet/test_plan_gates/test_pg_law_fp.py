@@ -50,6 +50,7 @@ def test_lf_law_fingerprint(engine_world, tmp_path, monkeypatch):
     task_queue.clear_drafts(slug)
     (settings.COMPLETE_DIR / f"execution-strategy-{slug}.json").write_text(json.dumps({"slug": slug}))
     draft = task_queue.draft_path(slug, "Alpha")
+    draft.parent.mkdir(parents=True, exist_ok=True)   # clear_drafts may have removed the channel
     draft.write_text(json.dumps([{"id": "T2-951", "project": slug}]))
     task_queue.stamp_draft_meta(slug, "Alpha", clean=False, state="rejected")
     meta = task_queue.draft_meta_path(slug, "Alpha")

@@ -166,7 +166,7 @@ def _warn_unrevertable_poison(task):
     the same mystery error (seed-002 rerun 13:42: four WOVEN-UNVERIFIED dependents of a
     failed metrics unit stayed poisoned in silence). Log the state and the remedy loudly."""
     payload = settings.CODER_CHANGES_DIR / f"{task['id']}.json"
-    weave_result = settings.BLACKBOARD / "weave-results" / f"{task['id']}.json"
+    weave_result = settings.WEAVE_RESULTS_DIR / f"{task['id']}.json"
     if payload.is_file() and weave_result.is_file():
         print(f"[warn ] {task['id']}: payload was woven but NO baseline exists to revert to - "
               f"{task.get('path', '?')} stays in the tree; peers pay a full build per gate "

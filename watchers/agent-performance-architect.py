@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _lib  # noqa: E402
 import settings  # noqa: E402
 import ddd  # noqa: E402  (the law tree is on sys.path from _lib's import)
+import plan_obligations  # noqa: E402  (the ONE wake/gate predicate)
 import prompts  # noqa: E402  (the state of the artifact this session owns)
 
 
@@ -38,33 +39,17 @@ def build_brief(slug):
 class Performance(_lib.Agent):
     role = 'agent-performance-architect'
     target_agent = settings.PERFORMANCE_AGENT
-    max_calls = 8
     timeout = 900
 
     backend = "github"           # INDICATION: this watcher starts
                                  # .github/agents/<agent-id>.agent.md
                                  # (SWARM_BACKEND=opencode or --backend switches
                                  # the tree; the file is preflighted before billing)
-    def _slugs(self):
-        return sorted(f.stem.removeprefix("domain-boundary-")
-                      for f in Path(settings.DOMAIN_DIR).glob("domain-boundary-*.json"))
+    def keys(self):
+        return plan_obligations.keys(self.role)
 
-    def _needs(self):
-        need = []
-        for slug in self._slugs():
-            if not ddd.strategy_path(slug).is_file() \
-                    or ddd.validate_strategy(slug) is not None:
-                # upstream NOT ready: an absent strategy is silence, never a
-                # duty to bill (validate_strategy vacuously passes missing files;
-                # the old pipeline was saved by slug derivation - the watcher
-                # must state readiness itself)
-                continue
-            if self.gate(slug) is not None:
-                need.append(slug)
-        return need
-
-    def wake(self):
-        return self._needs()
+    def obligation(self, key):
+        return plan_obligations.obligation(self.role, key)
 
     def facts(self, key):
         # the obligation reads all three inputs: the surface table joins the
@@ -75,16 +60,6 @@ class Performance(_lib.Agent):
 
     def brief(self, key):
         return build_brief(key)
-
-    def gate(self, key):
-        # the open-question stop is PART of the law, not only of the wake: a
-        # schema-valid spec that still asks questions is unfinished work - if the
-        # gate passed it, the run would reset its attempts and the wake would fire
-        # again on the next tick forever, bypassing the park ceiling
-        reason = ddd.validate_performance_spec(key)
-        if reason is None and ddd.performance_open_questions(key):
-            reason = "open questions unanswered"
-        return reason
 
 
 if __name__ == "__main__":

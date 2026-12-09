@@ -67,8 +67,8 @@ permissive on structure**:
   convention. A new seed with a new architecture needs ZERO engine edits and ZERO
   new gauntlet tests - that is the treadmill's end, tested as a property (CON1-CON3).
 * MODEL behavior is graded OUTSIDE pytest by `bench_live.py` (real sessions,
-  deterministic final-state grading). It grades two boards where they actually live:
-  artifacts on the engine board (`settings.*`), bookkeeping on `SWARM_BOARD_DIR`. Which
+  deterministic final-state grading). It grades ONE board: `SWARM_BOARD_DIR`
+  names artifacts (`settings.*`) and bookkeeping alike. Which
   model runs is an operator choice, not a profile edit: `SWARM_SUPERVISOR_MODEL` (the
   planning roles) and `SWARM_MODEL` (the stage roles) reach `opencode run --model`, the
   grade prints both, and the argv itself is pinned by K13. Use `--keep-board` to inspect

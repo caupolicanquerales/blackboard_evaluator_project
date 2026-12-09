@@ -59,5 +59,5 @@ _lb = [l for l in _out.splitlines() if "twincp9.b.lock" in l][0]
 check("CP9 doctor's lock verdict is claim()'s own: live heartbeat reads LIVE, a dead past-ttl "
       "holder reads STEALABLE NOW",
       "LIVE" in _la and "STEALABLE NOW" in _lb, (_la, _lb))
-for _f in _lib.LOCKS.glob("twincp*.lock"):
-    _f.unlink()
+for _cp_lk in _lib.LOCKS.glob("twincp*.lock"):
+    _cp_lk.unlink()

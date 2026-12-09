@@ -3,7 +3,7 @@
 The refactor split monoliths into cohesive family folders, each keeping its
 root script:
 
-    orchestration/   pipeline.py + cli_args, run_phases, plan_gates, plan_flow, drain_flow
+    orchestration/   pipeline.py + cli_args, run_phases, plan_gates, plan_flow (shim), drain_flow
     task_contract/   tasks.py    + task_identity, task_signals, task_rules
     task_creation/   task_queue.py + plan_drafts, plan_board, plan_wiring, plan_laws
     backends/        copilot_backend.py + opencode_backend.py  (the CLI adapters)

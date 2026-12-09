@@ -293,7 +293,7 @@ def ast_context_problem(task):
                       if str(dep).startswith("T1-")), None)
     if not tester_id:
         return "stage-2 task has no stage-1 dependency: nothing defines its test contract"
-    path = settings.BLACKBOARD / "ast-context" / f"{tester_id}.json"
+    path = settings.AST_CONTEXT_DIR / f"{tester_id}.json"
     if not path.is_file():
         return f"ast-context missing: blackboard/ast-context/{tester_id}.json " \
                "(the tester's dispatch must produce it: production contract or test contract)"
@@ -369,8 +369,6 @@ def run_ast_dispatcher(task):
     return True
 
 
-WEAVE_BASELINE_DIR = settings.BLACKBOARD / "weave-baseline"
-
 # Reasons the WEAVER TOOL produced from the payload itself. The unit's code never ran;
 # burning a TDD attempt on a tool rejection wastes a session and a full module build, so
 # the reason is prefixed and execute_with_tdd bounces it back without counting the attempt.
@@ -393,7 +391,7 @@ def _reset_stale_weave(task, project_root):
     """
     import shutil
     payload_file = settings.CODER_CHANGES_DIR / f"{task['id']}.json"
-    result_file = settings.BLACKBOARD / "weave-results" / f"{task['id']}.json"
+    result_file = settings.WEAVE_RESULTS_DIR / f"{task['id']}.json"
     if not payload_file.is_file():
         return
     try:
@@ -404,7 +402,7 @@ def _reset_stale_weave(task, project_root):
     if not isinstance(target_rel, str) or not target_rel:
         return
     target = project_root / target_rel
-    baseline = WEAVE_BASELINE_DIR / task["id"] / target_rel.replace("/", "__")
+    baseline = settings.WEAVE_BASELINE_DIR / task["id"] / target_rel.replace("/", "__")
     if not baseline.exists():
         baseline.parent.mkdir(parents=True, exist_ok=True)
         if target.is_file():
@@ -506,19 +504,19 @@ def revert_weave(task, discard_payload=True):
     target_rel = changes.get("targetFile") if isinstance(changes, dict) else None
     if not isinstance(target_rel, str) or not target_rel:
         return False
-    baseline = WEAVE_BASELINE_DIR / task["id"] / target_rel.replace("/", "__")
-    if not baseline.exists() and not (WEAVE_BASELINE_DIR / task["id"] / "absent").exists():
+    baseline = settings.WEAVE_BASELINE_DIR / task["id"] / target_rel.replace("/", "__")
+    if not baseline.exists() and not (settings.WEAVE_BASELINE_DIR / task["id"] / "absent").exists():
         return False
     target = workspace.project_root_for(task.get("project", "")) / target_rel
     try:
-        if (WEAVE_BASELINE_DIR / task["id"] / "absent").exists():
+        if (settings.WEAVE_BASELINE_DIR / task["id"] / "absent").exists():
             target.unlink(missing_ok=True)
         else:
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(baseline, target)
     except OSError:
         return False
-    (settings.BLACKBOARD / "weave-results" / f"{task['id']}.json").unlink(missing_ok=True)
+    (settings.WEAVE_RESULTS_DIR / f"{task['id']}.json").unlink(missing_ok=True)
     (settings.GATE_CACHE_DIR / f"{task['id']}.json").unlink(missing_ok=True)
     print(f"[revert] {task['id']}: woven payload undone ({target_rel}) - quarantined code must not poison the shared tree")
     if discard_payload:
@@ -539,7 +537,7 @@ def run_code_weaver_dispatcher(task):
     coder as TDD retry feedback, so it must explain what to re-emit with --retry.
     """
     payload_file = settings.CODER_CHANGES_DIR / f"{task['id']}.json"
-    result_file = settings.BLACKBOARD / "weave-results" / f"{task['id']}.json"
+    result_file = settings.WEAVE_RESULTS_DIR / f"{task['id']}.json"
     project_root = workspace.project_root_for(task["project"])
     if _weave_up_to_date(task, project_root, payload_file, result_file):
         print(f"[weave] {task['id']} payload already applied (tree unchanged since); dispatcher skipped")

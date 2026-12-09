@@ -16,17 +16,15 @@ import time
 import uuid
 from pathlib import Path
 
+import board_paths
+
 ROOT = Path(__file__).resolve().parents[1]
 HEARTBEAT_INTERVAL = 30
 HEARTBEAT_GRACE = 90
 
 
-def board_root():
-    return Path(os.environ.get("SWARM_BOARD_DIR") or str(ROOT / "blackboard"))
-
-
-def locks_dir():
-    return board_root() / "locks"
+board_root = board_paths.board_root
+locks_dir = board_paths.locks_dir
 
 
 def pid_alive(pid):

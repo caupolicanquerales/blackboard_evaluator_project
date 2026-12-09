@@ -31,6 +31,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _lib  # noqa: E402
 import ddd  # noqa: E402  (the law tree is on sys.path from _lib's import)
+import plan_obligations  # noqa: E402  (the ONE wake/gate predicate)
 import settings  # noqa: E402
 import spec_contracts  # noqa: E402
 import task_queue  # noqa: E402
@@ -62,10 +63,7 @@ def build_brief(slug):
 
 
 def _waived(contract, slug):
-    """Waiver is the contract's own property, resolved by the naming law the registry uses
-    for every other ddd function (only security can be waived by the description today)."""
-    fn = getattr(ddd, f"{contract.name}_waived", None)
-    return bool(fn and fn(slug))
+    return plan_obligations.waived(contract, slug)
 
 
 class Planner(_lib.Agent):
@@ -73,9 +71,6 @@ class Planner(_lib.Agent):
     target_agent = settings.ARCHITECT_PLANNER_AGENT
     session_timeout = 900        # ONE context session (what the flow passes to the backend)
     timeout = 3600               # ONE wake = the whole wave; also the claim's lock TTL
-    max_calls = settings.call_budget(settings.ARCHITECT_PLANNER_AGENT)  # was a stale 12 vs registry 22:
-                               # the watcher path would arm 24 against a session the registry
-                               # measured at 22 - the exact 2026-12-03 one-past-cap shape
     max_attempts = 2             # a wave is many sessions; a third try is an operator call
 
     backend = "github"           # INDICATION: this watcher starts
@@ -83,68 +78,18 @@ class Planner(_lib.Agent):
                                  # (SWARM_BACKEND=opencode or --backend switches
                                  # the tree; the file is preflighted before billing)
 
-    def _slugs(self):
-        return sorted(f.stem.removeprefix("domain-boundary-")
-                      for f in Path(settings.DOMAIN_DIR).glob("domain-boundary-*.json"))
+    def keys(self):
+        return plan_obligations.slugs()
 
-
-    def _planned(self, slug):
-        """True once the domain has any stage 1..3 record on the board.
-
-        `plan_gates._application_tasks_queued` is the global restart guard; a swarm wakes per
-        domain, so the same id rule is applied to this project only."""
-        return any((match := settings.ID_PATTERN.match(tid)) and int(match.group(1)) >= 1
-                   and str(task.get("project", "")) == slug
-                   for tid, task in task_queue.load_index().items())
+    def obligation(self, key):
+        return plan_obligations.obligation(self.role, key)
 
     def blockers(self, slug):
         """WHY this domain is not ready, each gap naming the watcher that closes it - the
         same law every refusal in this project follows (`every stop names the WATCHER to run,
         never a scheduler`). A single process must answer the operator who launched it alone,
         or its silence is indistinguishable from a process that secretly needs the others."""
-        out = []
-        path = ddd.strategy_path(slug)
-        if not path.is_file():
-            out.append("no execution strategy on the board "
-                       "(run watchers/agent-strategy-architect.py)")
-        elif ddd.validate_strategy(slug) is not None:
-            out.append("execution strategy present but UNLAWFUL "
-                       "(run watchers/agent-strategy-architect.py)")
-        if task_queue.scaffold_task_id(slug) == settings.SCAFFOLD_NONE:
-            out.append("stage-0 scaffold task never minted "
-                       "(run watchers/agent-strategy-architect.py; it mints T0 and "
-                       "watchers/agent-container.py builds the root)")
-        try:
-            persistence = (json.loads(path.read_text(encoding="utf-8"))
-                           .get("persistence") or {})
-        except (OSError, json.JSONDecodeError):
-            persistence = {}
-        # the same driver read as watchers/agent-database-architect.py and the same delivery
-        # join as plan_gates._migration_files: storage files live under the project root, so
-        # this one call also proves the container agent delivered
-        if persistence.get("drivers") or persistence.get("stores"):
-            from plan_gates import _migration_files
-            if not task_queue.database_task_ids(slug):
-                out.append("no stage-0 storage task queued (run watchers/agent-database-architect.py)")
-            elif not _migration_files(slug):
-                out.append("declared migration scripts not on disk (run "
-                           "watchers/agent-container.py then watchers/agent-database-architect.py)")
-        for contract in spec_contracts.iter_contracts():
-            if contract.trigger and not contract.trigger(slug):
-                continue                      # not directed for this domain (e.g. no AI directive)
-            if contract.waivable and _waived(contract, slug):
-                continue                      # the business description's own sentence waived it
-            remedy = f"watchers/{contract.watcher}.py"
-            reason = contract.validate(slug)
-            if reason is not None:
-                # the gate already knows WHY; a blocker line that says only "unlawful" makes
-                # the operator re-derive what the refusal printed
-                out.append(f"{contract.name} spec refused: {str(reason)[:200]} (run {remedy})")
-            elif contract.open_questions(slug):
-                out.append(f"{contract.name} spec leaves "
-                           f"{len(contract.open_questions(slug))} open question(s) "
-                           f"(run {remedy})")
-        return out
+        return plan_obligations.planner_blockers(slug)
 
     def route(self, reason):
         """The producer of any board artifact a refusal names.
@@ -157,9 +102,9 @@ class Planner(_lib.Agent):
         return spec_contracts.waiting_on(reason)
 
     def wake(self):
-        slugs = self._slugs()
-        ready = [s for s in slugs if not self.blockers(s) and not self._planned(s)]
+        ready = super().wake()
         if not ready:
+            slugs = self.keys()
             why = ("; ".join(f"{s}: " + ", ".join(self.blockers(s) or ["already planned"])
                              for s in slugs) or "no domain slice on the board")
             # printed once per CHANGED state: --watch polls, and a wall of identical
@@ -187,12 +132,6 @@ class Planner(_lib.Agent):
     def brief(self, key):
         return build_brief(key)
 
-    def gate(self, key):
-        if self._planned(key):
-            return None
-        return (f"{key}: the planner wave left no stage 1..3 task on the board - inspect the "
-                f"drafts under {ddd.tmp_base() / 'tasks'} and the claim-gate refusals above")
-
     def _session(self, message, key=None):
         """The wave, delegated - with the two guarantees the base class makes for every role.
 
@@ -201,7 +140,7 @@ class Planner(_lib.Agent):
         flow that owns the drafting state. What must not be lost in the delegation is the
         profile preflight (the resolved backend's file, checked BEFORE any billing, refusing
         with the exact path it tried) and the launch line on the ledger."""
-        _lib._law_paths()
+        _lib.family_paths.install()
         label, path = self.profile_source()
         if label is None:
             return (False, path)          # path slot carries the refusal reason

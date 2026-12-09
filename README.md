@@ -1151,7 +1151,7 @@ across every carrier (SE1–SE11, PF1–PF15) are pinned the same way.
 │   │   ├── cli_args.py            #   shared argparse shape (drain verbs only)
 │   │   ├── run_phases.py          #   preflight of the planned board + the transitional planner wave
 │   │   ├── plan_gates.py          #   skip/reason/risk-surfacing helpers
-│   │   ├── plan_flow.py           #   planning loop: sessions, claims, routed repair, ONE batch emit
+│   │   ├── plan_flow.py           #   re-export shim; the planning loop lives in task_creation/plan_wave.py
 │   │   │                          #     (watchers/agent-planner-architect.py drives this same wave)
 │   │   └── drain_flow.py          #   watch/single-pass drain, breakers, terminal tree
 │   ├── task_contract/             # tasks family (root: tasks.py - record contract)
@@ -1403,7 +1403,7 @@ run and a live run without a reload.
 
 | Variable | What it decides |
 | --- | --- |
-| `SWARM_BOARD_DIR` | The board a watcher reads and writes — its `queue/`, `complete/`, `locks/`, `parked/`, `swarm-attempts/` and `ledger/`. Default `<repo>/blackboard`. Give every run its own directory: a **park is board state**, so a rerun that inherits another run's `parked/` records starts out silent on keys the previous run abandoned. |
+| `SWARM_BOARD_DIR` | The board a watcher reads and writes — its `queue/`, `complete/`, `domain/`, `context-map/`, `locks/`, `parked/`, `swarm-attempts/` and `ledger/`; every `settings.*_DIR` resolves through it (`witness/board_paths.py`), so the engine, the watchers, `status.py` and `doctor.py` agree on one board. Default `<repo>/blackboard`. Give every run its own directory: a **park is board state**, so a rerun that inherits another run's `parked/` records starts out silent on keys the previous run abandoned. |
 | `SWARM_BACKEND` | `github` \| `opencode` when `--backend` is absent; each watcher also declares its own default. The backend decides which profile tree resolves the agent id. |
 | `SWARM_SEED` | The business description for seed-reading watchers (`--seed` overrides per call). |
 | `SWARM_SUPERVISOR_MODEL` | `--model` for the plan side: discovery, mapping, strategy, planner, database, security, performance, AI. Unset means **no `--model` flag** — and then the CLI picks its own default: on 2026-12-03 one plan wave billed 1,707,649 input tokens because nobody chose. |

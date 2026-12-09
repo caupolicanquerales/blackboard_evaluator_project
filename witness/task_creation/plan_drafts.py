@@ -13,6 +13,22 @@ import ddd
 import tasks
 
 
+def draft_reason(slug, context):
+    """Post-check for one planning session: the draft file is its whole deliverable. The ONE
+    copy - both backends (via backends/launch.py) hold their planner session to it."""
+    draft = draft_path(slug, context)
+    if not draft.is_file():
+        return f"the planning session wrote no draft file at {draft}"
+    try:
+        loaded = json.loads(draft.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError) as exc:
+        return f"draft {draft.name} is not readable JSON: {exc}"
+    if not isinstance(loaded, list) or not loaded \
+            or not all(isinstance(task, dict) for task in loaded):
+        return f"draft {draft.name} is not a JSON array of task objects"
+    return None
+
+
 def draft_dir():
     """The draft channel. A module CONSTANT used to freeze Path("/tmp")/tasks at
     import time, so a world that redirected the channel afterwards still wrote (and
@@ -55,7 +71,7 @@ def snapshot_plan_inputs(slug):
             files[f.name] = f.read_text(encoding="utf-8")
         except OSError:
             pass
-    snap = settings.BLACKBOARD / "snapshots" / f"{slug}-plan-inputs.json"
+    snap = settings.SNAPSHOTS_DIR / f"{slug}-plan-inputs.json"
     snap.parent.mkdir(parents=True, exist_ok=True)
     snap.write_text(json.dumps({"version": PLAN_SNAPSHOT_VERSION, "files": files},
                                indent=1), encoding="utf-8")
@@ -76,7 +92,7 @@ def verify_plan_inputs(slug):
     passes the input's own gate (rule (t)/(k) amendments: accepted, phase 1 stays
     the truth in the snapshot). Called at launch start (heals previous-run damage
     instead of dying on it) and after every session/repair boundary."""
-    snap = settings.BLACKBOARD / "snapshots" / f"{slug}-plan-inputs.json"
+    snap = settings.SNAPSHOTS_DIR / f"{slug}-plan-inputs.json"
     try:
         saved = json.loads(snap.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):

@@ -2,7 +2,6 @@
 #     law_fp, a moved law_fp releases a park exactly once (a repeat failure re-parks and
 #     stays parked), prose edits never release, board.py unpark writes the ledger event,
 #     and doctor displays law_fp[:8] / released.
-_lib._law_paths()
 import law_fingerprint as _lfp  # noqa: E402
 
 _real_fp = _lib._park._current_fp

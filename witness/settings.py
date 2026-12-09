@@ -15,28 +15,48 @@ import family_paths  # noqa: F401  - puts the family folders (orchestration,
                       # time), so this single hook covers the whole engine.
 
 ROOT = Path(__file__).resolve().parents[1]
-BLACKBOARD = ROOT / "blackboard"
 # The planning scratch channel: digests, per-context slices, drafts, symbol tables,
 # the planner context file. Live it is the machine temp dir the prompts name; an
 # isolated world (a test boot, a parallel worker) re-points it so two boots on one
 # machine cannot share a slug-keyed file - the channel was hardcoded in 6 modules
 # and keyed only by slug (2026-12-03 audit).
 TMP_BASE = Path(os.environ.get("BLACKBOARD_TMP_BASE") or "/tmp")
-QUEUE_DIR = BLACKBOARD / "queue"
-COMPLETE_DIR = BLACKBOARD / "complete"
-ERROR_DIR = BLACKBOARD / "error"
-# (2026-12-04 audit) coder payloads were re-derived as ROOT/"blackboard"/"coder-changes"
-# in seven places across tdd_engine and test_gate - the same hardcoded-channel class
-# TMP_BASE's note records. ONE home, and isolated worlds re-point it like its siblings.
-CODER_CHANGES_DIR = BLACKBOARD / "coder-changes"
-# (2026-12-04) weave/evaluate result records: re-derived from ROOT/"blackboard" at
-# call sites with no home at all - every sibling board dir already has one.
-WEAVE_RESULTS_DIR = BLACKBOARD / "weave-results"
-EVALUATE_RESULTS_DIR = BLACKBOARD / "evaluate-results"
+import board_paths  # noqa: E402  (witness/ root: always importable beside settings)
+
+# BOARD paths (BLACKBOARD, QUEUE_DIR, COMPLETE_DIR, ERROR_DIR, ATTEMPTS_DIR, DOMAIN_DIR,
+# CONTEXT_MAP_DIR, CODER_CHANGES_DIR, WEAVE/EVALUATE_RESULTS_DIR, RED_PHASE_DIR,
+# GATE_CACHE_DIR, AST_CONTEXT_DIR, ARCHIVE/SNAPSHOTS/REVIEW_DIR) are not constants: they
+# resolve at ACCESS through `board_paths` (SWARM_BOARD_DIR), so the engine, the watchers and
+# every child session name one board. Assigning `settings.X = path` still pins that single
+# name (a world that isolates by hand), and a pinned BLACKBOARD is the base the unpinned
+# siblings derive from; `set_board()` drops every pin.
+
+
+def __getattr__(name):
+    if name == "BLACKBOARD":
+        return board_paths.board_root()
+    if name in board_paths.BOARD_SUBDIRS:
+        return board_paths.subdir(name, globals().get("BLACKBOARD"))
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def board_path(*parts):
+    """A file or folder under the board that has no named setting (honours a pinned
+    BLACKBOARD like the named dirs do)."""
+    return Path(globals().get("BLACKBOARD") or board_paths.board_root()).joinpath(*parts)
+
+
+def set_board(path=None):
+    """Redirect the whole board (env-backed, see board_paths) and release every pinned
+    board attribute, so nothing keeps pointing at the previous board. Returns the previous
+    redirect for restore."""
+    for name in ("BLACKBOARD", *board_paths.BOARD_SUBDIRS):
+        globals().pop(name, None)
+    return board_paths.set_board(path)
+
+
 PROJECTS_DIR = ROOT / "projects"
 SEED_DIR = ROOT / "seed"
-DOMAIN_DIR = BLACKBOARD / "domain"
-CONTEXT_MAP_DIR = BLACKBOARD / "context-map"
 
 # CARRIER tree, not board state: computed from ROOT at import, so a gauntlet world
 # that redirects settings.ROOT afterwards still reads the REAL skill carriers here
@@ -51,12 +71,8 @@ CODE_WEAVER_DISPATCHER = SKILLS_DIR / "code-weaver-dispatcher" / "code-weaver-di
 RUN_TEST_TOOL = SKILLS_DIR / "tester-framework" / "run-test-tool.py"
 RED_PHASE_WRITER = SKILLS_DIR / "read-write-file-ddd" / "writer-red-phase" / "write-red-phase.py"
 CODER_WRITER = SKILLS_DIR / "read-write-file-ddd" / "writer-coder-changes" / "write-coder-changes.py"
-RED_PHASE_DIR = BLACKBOARD / "red-phase"
-GATE_CACHE_DIR = BLACKBOARD / "gate-cache"
-AST_CONTEXT_DIR = BLACKBOARD / "ast-context"
 # Cross-pass TDD attempt memory (blackboard/attempts/<task-id>.json): the number of
 # coder sessions a unit may still be billed for. See witness/attempt_ledger.py.
-ATTEMPTS_DIR = BLACKBOARD / "attempts"
 
 # A declared language that resolves to no tech-stack profile silences every profile-driven
 # law. False = warn (stdout + a `warned` ledger event on strategy-<slug>); True = refuse

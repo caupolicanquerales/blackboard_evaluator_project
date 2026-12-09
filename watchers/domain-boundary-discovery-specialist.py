@@ -43,7 +43,6 @@ def build_brief(description_path=None, seed=None):
 class Discovery(_lib.Agent):
     role = 'domain-boundary-discovery-specialist'
     target_agent = settings.DISCOVERY_AGENT
-    max_calls = 10
     timeout = 900
 
     backend = "github"           # INDICATION: this watcher starts

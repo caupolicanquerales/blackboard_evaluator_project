@@ -52,7 +52,7 @@ def signature(text):
 
 
 def _state_path(slug):
-    folder = settings.BLACKBOARD / "review"
+    folder = settings.REVIEW_DIR
     folder.mkdir(parents=True, exist_ok=True)
     return folder / f"{slug}.json"
 

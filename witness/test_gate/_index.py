@@ -46,7 +46,7 @@ def external_type_index(project_root):
     cache_hit = _EXT_INDEX_CACHE.get((str(marker), stamp_mtime))
     if cache_hit is not None:
         return cache_hit
-    cache = settings.BLACKBOARD / "external-index.json"
+    cache = settings.board_path("external-index.json")
     stamp = hashlib.sha1(marker.read_bytes()).hexdigest()
     if cache.is_file():
         try:

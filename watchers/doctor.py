@@ -12,16 +12,17 @@ carries no role vocabulary of its own (G2 law, same as _lib): a new role appears
 here the day its file exists.
 """
 import importlib.util
-import json
 import os
 import subprocess
 import sys
-import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import _lib  # noqa: E402  (bootstraps the witness law tree on import)
+import board_paths  # noqa: E402
+import board_view  # noqa: E402
+import plan_obligations  # noqa: E402
 import settings  # noqa: E402
 import task_queue  # noqa: E402
 import workspace  # noqa: E402
@@ -84,29 +85,11 @@ def _processes():
 
 def _locks_and_parks():
     print("== locks / parks (who is busy, who waits on what, what is stealable)")
-    board = _lib.board_root()
-    entries = []
-    for lk in sorted((board / "locks").glob("*.lock")) if (board / "locks").is_dir() else []:
-        try:
-            rec = json.loads(lk.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            rec = {}
-        verdict, detail = _lib.lock_verdict(lk)
-        age = time.time() - lk.stat().st_mtime
-        ttl = rec.get("ttl") or 0
-        label = {"live": "LIVE (never stolen)", "dead-wait": "WAITING",
-                 "stale": "STEALABLE NOW"}.get(verdict, verdict)
-        entries.append(f"  lock {lk.name}: {label} - {detail}, age {int(age)}s / ttl {ttl}s")
-    for pk in sorted((board / "parked").glob("*.json")) if (board / "parked").is_dir() else []:
-        try:
-            rec = json.loads(pk.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            rec = {}
-        entries.append(f"  park {pk.name}: law_fp {str(rec.get('law_fp') or 'legacy')[:8]} "
-                       f"released {rec.get('released', 0)} - {str(rec.get('reason'))[:160]}")
-        for a in (rec.get("await") or [])[:2]:
-            entries.append(f"      awaiting: {str(a)[:200]}")
-    print("\n".join(entries) if entries else "  none")
+    print(f"  {board_view.summary_line()}")
+    for line in board_view.render(tail=0)[1:]:
+        print(line)
+    if not (board_view.parks() or board_view.locks_held()):
+        print("  none")
 
 
 def _laws():
@@ -134,17 +117,33 @@ def _laws():
         for key in waking:
             if key in ("SILENCE",) or str(key).startswith("wake-error"):
                 continue
+            # the SAME predicate wake() just used: what is owed, not a guess about the
+            # post-session gate (the old "refuses until" text read the gate AFTER the fact)
             try:
-                verdict = agent.gate(key)
+                verdict = agent.obligation(key)
+            except NotImplementedError:
+                try:
+                    verdict = agent.gate(key)
+                except Exception:
+                    continue                 # key shape is not a slug this gate reads
             except Exception:
-                continue                     # key shape is not a slug this gate reads
+                continue
             if verdict is not None:
-                print(f"      wake[{key}] refuses until: {str(verdict)[:240]}")
+                print(f"      wake because: [{key}] {str(verdict)[:240]}")
             try:
                 for b in (agent.blockers(key) or ()):
                     print(f"      blockers[{key}]: {str(b)[:200]}")
             except Exception:
                 pass
+        if not [k for k in waking if k != "SILENCE" and not str(k).startswith("wake-error")]:
+            # a silent role names WHY when its upstream is what holds it back
+            try:
+                held = [(k, plan_obligations.blocked(agent.role, k)) for k in agent.keys()]
+            except Exception:
+                held = []
+            for key, why in held:
+                if why:
+                    print(f"      silent because: [{key}] blocked - {why[:240]}")
 
 
 def _tasks():
@@ -172,21 +171,19 @@ def _tasks():
 
 def _ledger_tail(n=10):
     print(f"== ledger tail (the supervisor's ghost, {n} lines)")
-    path = _lib.ledger_dir() / "swarm.jsonl"
-    lines = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
-    for line in lines[-n:]:
-        try:
-            e = json.loads(line)
-            print(f"  {e['ts']} {e['event']:8s} {e['role']} {e.get('key') or ''}"
+    tail = board_view.ledger_tail(n)
+    for e in tail:
+        if "raw" in e:
+            print(f"  (unparseable: {e['raw'][:80]})")
+        else:
+            print(f"  {e.get('ts')} {str(e.get('event')):8s} {e.get('role')} {e.get('key') or ''}"
                   f" {(e.get('note') or '')[:80]}")
-        except (ValueError, KeyError):
-            print(f"  (unparseable: {line[:80]})")
-    if not lines:
+    if not tail:
         print("  empty")
 
 
 def main():
-    print(f"board: {_lib.board_root()}   backend default: "
+    print(f"board: {board_paths.board_root()}   backend default: "
           f"{os.environ.get('SWARM_BACKEND') or 'per-file declaration'}")
     _processes()
     _locks_and_parks()

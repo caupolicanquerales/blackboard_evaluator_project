@@ -22,13 +22,12 @@ Exit: 0 pass, 1 plan/queue/storm/cost failure, 2 backend CLI missing (NEVER a si
 skip - a bench that lies is worse than no bench). Run it after prompt changes, on a
 schedule, not per-commit: it bills real sessions by design.
 
-Two boards, because the swarm uses two: ARTIFACTS (domain, context-map, complete, queue,
-error) live on the engine board under settings.*, while SWARM_BOARD_DIR isolates only the
-BOOKKEEPING (locks, parks, swarm-attempts, ledger). The bench grades each where it lives -
-redirecting the artifact dirs into its own temp dir grades a board nobody ever wrote.
-Because artifacts are shared state, a run reports the files it created and removes them
-unless --keep-board; a leftover from earlier work can never fake a pass, and a run that
-moved nothing is reported as a bench that measured nothing.
+ONE board: since M3 SWARM_BOARD_DIR names the whole board - artifacts (domain, context-map,
+complete, queue, error) through settings.* AND the bookkeeping (locks, parks, swarm-attempts,
+ledger) - and the bench points its own process at the same directory it hands the watchers.
+A run reports the files it created and removes them unless --keep-board; a leftover from an
+earlier run can never fake a pass, and a run that moved nothing is reported as a bench that
+measured nothing.
 
 Model choice is an operator decision read from the environment, never a profile edit (a
 prompt must not know which model runs it): SWARM_SUPERVISOR_MODEL for the planning roles,
@@ -135,9 +134,8 @@ def _use_witness_path():
 
 
 def engine_dirs():
-    """Where the swarm ACTUALLY writes artifacts. The watchers read settings.* for the
-    board and only use SWARM_BOARD_DIR for bookkeeping (locks, parks, attempts, ledger),
-    so a bench that redirects the artifact dirs grades a board nobody ever wrote."""
+    """Where the swarm ACTUALLY writes artifacts: settings.* resolves through SWARM_BOARD_DIR,
+    which main() set for this process as well as for the watchers it launches."""
     _use_witness_path()
     import settings
     return {k: Path(getattr(settings, k)) for k in ARTIFACT_KEYS}
@@ -166,9 +164,7 @@ def produced(dirs, before):
 
 def grade(board_dir, backend, report, before=None):
     """All deterministic, no LLM judge: the SAME law modules the pipeline runs grade the
-    final state. Artifacts come from the engine board (settings.* - where the watchers
-    write); bookkeeping (parks, swarm attempts, ledger) from the bench board, which is
-    what SWARM_BOARD_DIR actually isolates."""
+    final state. Artifacts and bookkeeping both live on the bench board (SWARM_BOARD_DIR)."""
     _use_witness_path()
     import artifact_schemas
     import ddd
@@ -271,6 +267,11 @@ def main(argv=None):
         (board / "queue").mkdir(parents=True, exist_ok=True)
         for d in ("parked", "locks", "swarm-attempts", "ledger"):
             (board / d).mkdir(parents=True, exist_ok=True)
+    for d in ("complete", "error", "domain", "context-map"):
+        (board / d).mkdir(parents=True, exist_ok=True)
+    _use_witness_path()
+    import board_paths
+    board_paths.set_board(board)      # this process grades the board its watchers write
     # A graded run must state the models it graded: prompt law is model-independent, but
     # prompt COMPLIANCE is not, and an unreported model choice makes the number unrepeatable.
     sup = os.environ.get("SWARM_SUPERVISOR_MODEL", "").strip()

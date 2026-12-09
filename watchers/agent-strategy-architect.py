@@ -15,6 +15,7 @@ import _lib  # noqa: E402
 import settings  # noqa: E402
 import ddd  # noqa: E402  (the law tree is on sys.path from _lib's import)
 import task_queue  # noqa: E402
+import plan_obligations  # noqa: E402  (the ONE wake/gate predicate)
 import prompts  # noqa: E402  (the engine-resolved skill tier map)
 import spec_contracts  # noqa: E402  (the gap route lives with the registry, not here)
 import workspace  # noqa: E402
@@ -87,7 +88,6 @@ def build_brief(project_root, runner=None):
 class Strategy(_lib.Agent):
     role = 'agent-strategy-architect'
     target_agent = settings.ARCHITECT_STRATEGY_AGENT
-    max_calls = 14
     timeout = 900
     RUNNER = settings.BOARD_CLI
 
@@ -96,43 +96,13 @@ class Strategy(_lib.Agent):
                                  # (SWARM_BACKEND=opencode or --backend switches
                                  # the tree; the file is preflighted before billing)
     def _slice_slugs(self):
-        out = []
-        for f in sorted(Path(settings.DOMAIN_DIR).glob("domain-boundary-*.json")):
-            out.append(f.stem.removeprefix("domain-boundary-"))
-        return out
+        return plan_obligations.slugs()
 
-    def _maps_ready(self):
-        return bool(self._slice_slugs()) and ddd.validate_context_maps() is None
+    def keys(self):
+        return plan_obligations.keys(self.role)
 
-    def _missing(self):
-        need = []
-        index = task_queue.load_index()
-        for slug in self._slice_slugs():
-            if not ddd.strategy_path(slug).is_file() \
-                    or ddd.validate_strategy(slug) is not None:
-                # EXISTENCE first: validate_strategy vacuously passes a missing file
-                # (the old pipeline only avoided the trap by deriving slugs from the
-                # strategy files themselves) - the watcher must not.
-                need.append(slug)
-                continue
-            scaffold = any(str(t.get("project", "")) == slug
-                           and str(t.get("export", "")) == settings.SCAFFOLD_EXPORT
-                           for t in index.values())
-            if not scaffold:
-                need.append(slug)  # lawful strategy, unbootable board
-            elif spec_contracts.unrouted_gaps(slug):
-                # A lawful spec asked a question its own inputs never stated. The spec author
-                # may not edit the strategy (its grants name only its own artifact), so the
-                # gap is phase 1's to route: answer it from the description, or record that
-                # the description does not state it. Silent here would mean the board stalls
-                # forever behind a `done` phase and a parked spec.
-                need.append(slug)
-        return need
-
-    def wake(self):
-        if not self._maps_ready():
-            return []
-        return ["strategies"] if self._missing() else []
+    def obligation(self, key):
+        return plan_obligations.obligation(self.role, key)
 
     def facts(self, key):
         # the obligation joins slices to maps AND mints tasks from them: a park
@@ -169,21 +139,6 @@ class Strategy(_lib.Agent):
     def route(self, reason):
         """Who owns an artifact a refusal names (derived from the profiles, never a table)."""
         return spec_contracts.waiting_on(reason)
-
-    def gate(self, key):
-        reason = ddd.validate_strategy_coverage()
-        if reason:
-            return reason
-        index = task_queue.load_index()
-        for slug in self._slice_slugs():
-            reason = ddd.validate_strategy(slug)
-            if reason:
-                return reason
-            if not any(str(t.get("project", "")) == slug
-                       and str(t.get("export", "")) == settings.SCAFFOLD_EXPORT
-                       for t in index.values()):
-                return f"no queued scaffold task for {slug} (the strategy must mint it)"
-        return None
 
 
 if __name__ == "__main__":

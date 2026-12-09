@@ -15,7 +15,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _lib  # noqa: E402  (bootstrap: adds the witness law tree)
 
-_lib._law_paths()
 import task_queue  # noqa: E402
 
 

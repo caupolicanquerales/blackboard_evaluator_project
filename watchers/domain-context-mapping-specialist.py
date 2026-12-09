@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _lib  # noqa: E402
 import settings  # noqa: E402
 import ddd  # noqa: E402  (the law tree is on sys.path from _lib's import)
+import plan_obligations  # noqa: E402  (the ONE wake/gate predicate)
 
 
 
@@ -32,7 +33,6 @@ def build_brief():
 class Mapping(_lib.Agent):
     role = 'domain-context-mapping-specialist'
     target_agent = settings.MAPPING_AGENT
-    max_calls = 10
     timeout = 900
 
     backend = "github"           # INDICATION: this watcher starts
@@ -42,19 +42,17 @@ class Mapping(_lib.Agent):
     def _slices(self):
         return sorted(Path(settings.DOMAIN_DIR).glob("domain-boundary-*.json"))
 
-    def wake(self):
-        if not self._slices():
-            return []
-        return [] if ddd.validate_context_maps() is None else ["maps"]
+    def keys(self):
+        return plan_obligations.keys(self.role)
+
+    def obligation(self, key):
+        return plan_obligations.obligation(self.role, key)
 
     def facts(self, key):
         return {str(p): _lib.sha256(p) for p in self._slices()}
 
     def brief(self, key):
         return build_brief()
-
-    def gate(self, key):
-        return ddd.validate_context_maps()
 
 
 if __name__ == "__main__":

@@ -103,8 +103,14 @@ def _surface_spec_risks(slug, label, risks):
 
 
 
-def _application_tasks_queued():
-    """True when any stage 1..3 task is already in queue or complete (restart guard)."""
+def _application_tasks_queued(slug=None):
+    """The restart guard. With a SLUG it is the planner's own per-domain verdict
+    (`plan_obligations.planned`: the domain's whole batch is on the board - a half-emitted
+    batch is not planned); without one, True when any stage 1..3 task is already in queue or
+    complete (the legacy global form, kept for callers that have no domain)."""
+    if slug is not None:
+        import plan_obligations
+        return plan_obligations.planned(slug)
     return any((match := settings.ID_PATTERN.match(task_id)) and int(match.group(1)) >= 1
                for task_id in task_queue.load_index())
 

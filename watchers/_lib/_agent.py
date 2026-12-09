@@ -5,11 +5,12 @@ board."""
 import time
 from pathlib import Path
 
-from ._backend import (BACKENDS, ENV_DEFAULT_BACKEND, PROFILE_SUFFIX, PROFILE_TREES,
-                       _frontmatter_name)
-from ._board import ROOT, _law_paths, ensure_dirs, locks_dir, parks_dir
+from ._backend import BACKENDS, ENV_DEFAULT_BACKEND
+from ._board import ROOT, ensure_dirs, family_paths, locks_dir, parks_dir
 from ._locks import _lock_record, claim, heartbeat, release
 from ._park import park, park_state
+import launch  # noqa: E402  (backends/ is on the path once ._board has run)
+from launch import CopilotArgs as _CopilotArgs  # noqa: E402
 from ._records import (attempts_bump, attempts_mark_inflight, attempts_reset, ledger)
 
 MAX_CRASHES = 3
@@ -25,7 +26,6 @@ class Agent:
     role = "agent"
     seed = None               # optional --seed run fact (seed-reading watchers)
     target_agent = None          # the profile id (settings.*_AGENT) the backend resolves
-    max_calls = 10               # session tool-call budget (hard kill)
     timeout = 900
     max_attempts = 3
     backend = None               # "github" | "opencode"; None = SWARM_BACKEND env,
@@ -33,8 +33,20 @@ class Agent:
     auto_approve = True
 
     # --- obligation interface, implemented by each agent script -------------
+    # ONE predicate: a role defines `keys()` and `obligation(key)`, and the loop derives
+    #   wake()  = the keys whose obligation is not None
+    #   gate(k) = obligation(k)
+    # so what wakes a role and what lets it finish can never disagree (the strategy gap loop,
+    # the planner's half-emitted batch). A role with a bespoke obligation may still override
+    # wake()/gate() directly.
+    def keys(self):
+        return []
+
+    def obligation(self, key):
+        raise NotImplementedError   # None when nothing is owed, else the refusal text
+
     def wake(self):
-        raise NotImplementedError
+        return [k for k in self.keys() if self.obligation(k) is not None]
 
     def facts(self, key):
         return {}
@@ -43,7 +55,15 @@ class Agent:
         raise NotImplementedError   # returns the session message (str)
 
     def gate(self, key):
-        raise NotImplementedError   # returns None when the board is lawful
+        return self.obligation(key)  # returns None when the board is lawful
+
+    @property
+    def max_calls(self):
+        """Session tool-call budget (the hard kill): the ONE registry number for this role's
+        agent id. A role that must differ assigns `max_calls = N` on its class, which
+        shadows this default."""
+        import settings
+        return settings.call_budget(self.target_agent)
 
     def blockers(self, key):
         """The verdicts that make a retry useless right now, as STRINGS.
@@ -72,7 +92,7 @@ class Agent:
 
     # --- mechanics -----------------------------------------------------------
     def prepare(self):
-        _law_paths()
+        family_paths.install()
         ensure_dirs()
 
     def run_once(self, verbose=True):
@@ -198,7 +218,7 @@ class Agent:
         hard_calls (copilot) and the watchdog timeout (both). The profile is
         preflighted here (profile_source), and the launch is recorded with the
         exact profile file the CLI is started with."""
-        _law_paths()
+        family_paths.install()
         if not self.target_agent:
             return (False, "watcher: target_agent not set")
         label, path = self.profile_source()
@@ -207,34 +227,25 @@ class Agent:
         backend = self.resolved_backend()
         ledger("launch", role=self.role, key=key, backend=backend, agent=self.target_agent,
                profile=str(Path(path).relative_to(ROOT)))
-        if backend == "opencode":
-            import agent_runners, opencode_backend
-            command = opencode_backend.build_command(self.target_agent, message,
-                                                     self.auto_approve)
-            print(f"[watch] opencode run --agent {self.target_agent} "
-                  f"(.opencode/agents/{self.target_agent}.md)")
-            ok, note = agent_runners.run_agent(command, self.timeout, str(ROOT))
-            return (ok, note)
-        import copilot_backend
-        args = _CopilotArgs(profile_bin=None, allow_tool=copilot_backend.DEFAULT_ALLOW_TOOL)
-        command = copilot_backend.build_copilot_command(args, {"name": label, "file": path},
-                                                        message, agent=self.target_agent)
-        # The model is READ BACK FROM THE ARGV that will actually run - _lib holds no role
-        # knowledge (G2), so it must not recompute it, and a printed flag that disagrees with
-        # the launched one would be the worst kind of log.
-        shown = (command[command.index("--model") + 1] if "--model" in command
-                 else "CLI default")
-        print(f"[watch] copilot -s --agent \"{label}\" --model {shown} "
-              f"({Path(path).relative_to(ROOT)})")
-        # the ceiling is the BACKEND's policy, not the watcher's: _lib holds no role
-        # knowledge (G2) and must not invent a second, stricter kill rule here
-        ceiling = (copilot_backend.hard_kill_ceiling(self.max_calls)
-                   if self.max_calls else None)
-        print(f"[live] hard kill armed at {ceiling} tool calls (budget {self.max_calls})")
-        result = copilot_backend.run_agent(
-            command, self.timeout, str(ROOT),
-            hard_calls=ceiling)
-        return (result[0], result[1])
+        rel = Path(path).relative_to(ROOT)
+
+        def announce(command, ceiling, budget):
+            if backend == "opencode":
+                print(f"[watch] opencode run --agent {self.target_agent} ({rel})")
+                return
+            # The model is READ BACK FROM THE ARGV that will actually run - _lib holds no role
+            # knowledge (G2), so it must not recompute it, and a printed flag that disagrees
+            # with the launched one would be the worst kind of log.
+            shown = (command[command.index("--model") + 1] if "--model" in command
+                     else "CLI default")
+            print(f"[watch] copilot -s --agent \"{label}\" --model {shown} ({rel})")
+
+        # argv, kill ceiling (the BACKEND's policy, never a second stricter rule here) and
+        # overshoot logging are launch.launch's: the drain and the watcher share one path
+        return launch.launch(self.target_agent, message, backend, self.timeout,
+                             profile={"file": path, "name": label}, copilot_args=_CopilotArgs(),
+                             auto_approve=self.auto_approve, budget=self.max_calls,
+                             cwd=str(ROOT), announce=announce)
 
     def resolved_backend(self):
         """Precedence: --backend instance override > SWARM_BACKEND env > the backend
@@ -250,18 +261,10 @@ class Agent:
         file depends on the backend. Checked before any session starts - a missing
         profile must refuse the attempt with the exact path it tried, never let
         the CLI fail anonymously after billing."""
-        backend = self.resolved_backend()
-        if backend not in BACKENDS:
-            return (None, f"unknown backend {backend!r} (have {list(BACKENDS)})")
-        expected = PROFILE_TREES[backend] / (str(self.target_agent) + PROFILE_SUFFIX[backend])
-        if not expected.is_file():
-            return (None, f"backend {backend}: no profile at {expected}")
-        if backend == "github":
-            name = _frontmatter_name(expected)
-            if not name:
-                return (None, f"backend github: {expected} has no frontmatter name")
-            return (name, expected)
-        return (str(self.target_agent), expected)
+        profile, reason = launch.resolve_profile(self.target_agent, self.resolved_backend())
+        if profile is None:
+            return (None, reason)
+        return (profile["name"], profile["file"])
 
     def launch_profile(self):
         """Status surface: backend, launch name, and the profile file itself."""
@@ -326,11 +329,3 @@ class Agent:
             return 0
         outcomes = self.run_once()
         return 1 if any(o[1] == "parked" for o in outcomes) else 0
-
-
-class _CopilotArgs:
-    """copilot_backend.build_copilot_command reads .copilot_bin/.allow_tool only."""
-    def __init__(self, profile_bin=None, allow_tool=None):
-        import copilot_backend
-        self.copilot_bin = profile_bin or copilot_backend.DEFAULT_COPILOT_BIN
-        self.allow_tool = allow_tool or copilot_backend.DEFAULT_ALLOW_TOOL

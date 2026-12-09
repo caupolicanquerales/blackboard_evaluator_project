@@ -1,10 +1,8 @@
 """_lib locks: re-export of witness/locks.py (the O_EXCL claim, its takeover marker,
 release, PID + heartbeat liveness). The primitives live in the witness so the drain and
 the planner wave exclude the watchers through the very same lock files."""
-from ._board import ensure_dirs, _law_paths
-
-_law_paths()
-import locks as _w  # noqa: E402
+from ._board import ensure_dirs
+import locks as _w  # noqa: E402  (witness/ is on the path once ._board is imported)
 
 _lock_record = _w._lock_record
 _takeover = _w._takeover

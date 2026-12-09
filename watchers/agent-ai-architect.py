@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _lib  # noqa: E402
 import settings  # noqa: E402
 import ddd  # noqa: E402
+import plan_obligations  # noqa: E402  (the ONE wake/gate predicate)
 import prompts  # noqa: E402  (the state of the artifact this session owns)
 
 
@@ -47,35 +48,17 @@ def build_brief(slug):
 class Ai(_lib.Agent):
     role = 'agent-ai-architect'
     target_agent = settings.AI_AGENT
-    max_calls = 8
     timeout = 900
 
     backend = "github"           # INDICATION: this watcher starts
                                  # .github/agents/<agent-id>.agent.md
                                  # (SWARM_BACKEND=opencode or --backend switches
                                  # the tree; the file is preflighted before billing)
-    def _directed_slugs(self):
-        out = []
-        for f in sorted(Path(settings.DOMAIN_DIR).glob("domain-boundary-*.json")):
-            slug = f.stem.removeprefix("domain-boundary-")
-            directive = ddd.ai_directive(slug)
-            if directive and directive.get("required"):
-                out.append(slug)
-        return out
+    def keys(self):
+        return plan_obligations.keys(self.role)
 
-    def wake(self):
-        need = []
-        for slug in self._directed_slugs():
-            if not ddd.strategy_path(slug).is_file() \
-                    or ddd.validate_strategy(slug) is not None:
-                # upstream NOT ready: an absent strategy is silence, never a
-                # duty to bill (validate_strategy vacuously passes missing files;
-                # the old pipeline was saved by slug derivation - the watcher
-                # must state readiness itself)
-                continue
-            if self.gate(slug) is not None:
-                need.append(slug)
-        return need
+    def obligation(self, key):
+        return plan_obligations.obligation(self.role, key)
 
     def facts(self, key):
         # the obligation reads all three inputs: the directive is IN the slice and
@@ -86,16 +69,6 @@ class Ai(_lib.Agent):
 
     def brief(self, key):
         return build_brief(key)
-
-    def gate(self, key):
-        # validate_ai_spec only routes undecided points TO open_questions as a
-        # remedy channel - it never refuses on their presence - so the stop is
-        # this watcher's own: an unanswered question counts toward the ceiling
-        # and parks, exactly like performance/security handle theirs
-        reason = ddd.validate_ai_spec(key)
-        if reason is None and ddd.ai_open_questions(key):
-            reason = "open questions unanswered"
-        return reason
 
 
 if __name__ == "__main__":

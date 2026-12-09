@@ -16,6 +16,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import attempt_ledger
+import board_paths
+import board_view
 import settings
 
 
@@ -63,7 +65,8 @@ def show():
     queue, complete, error = (_records(settings.QUEUE_DIR),
                               _records(settings.COMPLETE_DIR),
                               _records(settings.ERROR_DIR))
-    print(f"board at {time.strftime('%Y-%m-%d %H:%M:%S')}  root={settings.ROOT}")
+    print(f"board at {time.strftime('%Y-%m-%d %H:%M:%S')}  root={settings.ROOT}  "
+          f"board={board_paths.board_root()}")
     print(f"  queue {len(queue)}   complete {len(complete)}   quarantined {len(error)}")
     by_stage = {}
     for _, task in queue:
@@ -81,6 +84,8 @@ def show():
             reason = str(task.get("error") or "")[:110]
             if reason:
                 print(f"             reason: {reason}")
+    for line in board_view.render():      # parks / locks / ledger: the doctor prints these rows too
+        print("  " + line if not line.startswith(" ") else line)
     try:
         pids = subprocess.run(["pgrep", "-f", "drain_github|drain_opencode"], capture_output=True,
                               text=True, timeout=5).stdout.split()

@@ -10,7 +10,7 @@ entry glue (stamped logging + phase sequence).
 | `cli_args.py` | the argparse shape shared by both orchestrator entrypoints |
 | `run_phases.py` | phase ORDER: entry gates → DDD → strategy ladder → specs → planner → drain call |
 | `plan_gates.py` | skip/reason/risk-surfacing: "is this phase already done?" |
-| `plan_flow.py` | the planning loop: sessions (serial root + parallel sibling wave), claims, routed repair, ONE batch emit |
+| `plan_flow.py` | re-export shim: the planning loop (sessions, claims, routed repair, ONE batch emit) lives in `../task_creation/plan_wave.py` |
 | `drain_flow.py` | execution: watch/single-pass loops, stuck/exhausted breakers, terminal tree, verify |
 
 Imports are FLAT (`import plan_flow`) — the folders are registered on `sys.path`

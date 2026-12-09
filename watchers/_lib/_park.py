@@ -4,12 +4,12 @@ verdicts, none of those verdicts survives (strictly stricter, never looser)."""
 import json
 import time
 
-from ._board import _law_paths, attempts_dir, ensure_dirs, parks_dir
+from ._board import attempts_dir, ensure_dirs, family_paths, parks_dir
 from ._records import _atomic_write, attempts_reset, ledger
 
 
 def _current_fp(role):
-    _law_paths()
+    family_paths.install()
     import law_fingerprint
     return law_fingerprint.law_fp(role)
 

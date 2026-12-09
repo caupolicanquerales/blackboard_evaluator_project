@@ -8,9 +8,11 @@ from pathlib import Path
 from ._backend import (BACKENDS, ENV_DEFAULT_BACKEND, PROFILE_SUFFIX, PROFILE_TREES,
                        _frontmatter_name)
 from ._board import ROOT, _law_paths, ensure_dirs, locks_dir, parks_dir
-from ._locks import _lock_record, claim, release
+from ._locks import _lock_record, claim, heartbeat, release
 from ._park import park, park_state
-from ._records import attempts_bump, attempts_reset, ledger
+from ._records import (attempts_bump, attempts_mark_inflight, attempts_reset, ledger)
+
+MAX_CRASHES = 3
 
 
 # ---------------------------------------------------------------------- agent
@@ -104,13 +106,25 @@ class Agent:
             if getattr(self, "_last_wait_note", None):
                 self._last_wait_note = None
                 print(f"[{self.role}] wait cleared - claim taken for {key}")
-            attempt = attempts_bump(self.role, key)
+            planned, crashes = attempts_mark_inflight(self.role, key)
+            if crashes >= MAX_CRASHES:
+                reason = (f"stale-lock-crashes: {crashes} earlier sessions died before "
+                          "recording an outcome")
+                park(self.role, key, self.facts(key), reason,
+                     [str(a) for a in (self.blockers(key) or ())], self.max_attempts)
+                release(lock)
+                ledger("parked", role=self.role, key=key, attempt=planned, note=reason)
+                outcomes.append((key, "parked"))
+                continue
+            attempt = planned + 1
             ledger("claim", role=self.role, key=key, attempt=attempt)
             try:
                 message = self.brief(key)
             except Exception as exc:
+                attempt = attempts_bump(self.role, key)
                 release(lock)
-                ledger("refused", role=self.role, key=key, note=f"brief: {exc}")
+                ledger("refused", role=self.role, key=key, attempt=attempt,
+                       note=f"brief: {exc}")
                 # same law as the lock wait: a skip that repeats every tick is a
                 # STATE, and a state with no line is indistinguishable from a
                 # healthy silence (the exception TEXT is stable, so the reason key
@@ -119,9 +133,17 @@ class Agent:
                 if note != getattr(self, "_last_wait_note", None):
                     self._last_wait_note = note
                     print(f"[{self.role}] waiting (nothing billed) - {note}")
-                outcomes.append((key, f"brief-error: {exc}"))
+                if attempt >= self.max_attempts:
+                    park(self.role, key, self.facts(key), f"brief-error: {exc}",
+                         [str(a) for a in (self.blockers(key) or ())], self.max_attempts)
+                    ledger("parked", role=self.role, key=key, attempt=attempt,
+                           note=f"brief-error: {exc}")
+                    outcomes.append((key, "parked"))
+                else:
+                    outcomes.append((key, f"brief-error: {exc}"))
                 continue
-            ok, note = self._session(message, key)
+            with heartbeat(lock):
+                ok, note = self._session(message, key)
             gate_reason = self.gate(key) if ok else (ok, note)[1]
             if ok and gate_reason is None:
                 attempts_reset(self.role, key)
@@ -132,11 +154,15 @@ class Agent:
                 self.finish(key, True, None)
                 outcomes.append((key, "done"))
                 continue
-            reason = str(gate_reason or note or "refused")[:600]
+            attempt = attempts_bump(self.role, key)
+            reason = str(gate_reason or note or "refused")
             # Both the verdicts and the owner are read AFTER the session, not at wake(): the
             # session itself may have moved the board, and a park that records yesterday's
-            # blocker would lift for the wrong reason.
+            # blocker would lift for the wrong reason. The same holds for the facts: a park
+            # keyed to the PRE-session facts self-unparks the moment the session's own writes
+            # move them (park() enforces the 1,800-char cap; only the terminal print is cut).
             await_ = [str(a) for a in (self.blockers(key) or ())]
+            facts_after = self.facts(key)
             tail = self.route(reason)
             if tail and tail not in reason:
                 reason = f"{reason} [{tail}]"
@@ -147,7 +173,7 @@ class Agent:
             if await_ and not any(a[:40] in reason for a in await_):
                 reason = f"{reason} [blocked until: {await_[0][:220]}]"
             if attempt >= self.max_attempts:
-                park(self.role, key, cur, reason, await_)
+                park(self.role, key, facts_after, reason, await_, self.max_attempts)
                 release(lock)
                 ledger("parked", role=self.role, key=key, attempt=attempt, note=reason)
                 if verbose:

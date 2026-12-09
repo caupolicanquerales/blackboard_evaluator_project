@@ -21,9 +21,23 @@ import task_queue  # noqa: E402
 
 def main(argv=None):
     import argparse
-    p = argparse.ArgumentParser(prog="board", description="blackboard writer CLI (law only)")
+    p = argparse.ArgumentParser(prog="board", description="blackboard writer CLI (law only)",
+                                epilog="also: board.py unpark <role> <key> --note \"...\"")
     p.add_argument("--lint", metavar="FILE")
     p.add_argument("--emit", nargs="+", metavar="FILE")
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if argv[:1] == ["unpark"]:
+        u = argparse.ArgumentParser(prog="board unpark",
+                                    description="delete a park, reset attempts, write the ledger event")
+        u.add_argument("role")
+        u.add_argument("key")
+        u.add_argument("--note", default="")
+        ua = u.parse_args(argv[1:])
+        if _lib.unpark(ua.role, ua.key, ua.note):
+            print(f"UNPARKED {ua.role}.{ua.key}")
+            return 0
+        print(f"no park for {ua.role}.{ua.key}")
+        return 1
     args = p.parse_args(argv)
     if args.lint:
         text = str(task_queue.lint_draft(args.lint) or "")

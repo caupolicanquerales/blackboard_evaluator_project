@@ -95,18 +95,23 @@ def spec_names():
 LEDGER_STATES = {
     "attempts": {
         "type": "object", "required": ["attempts", "last"],
-        "properties": {"attempts": {"type": "integer"}, "last": {"type": "number"}},
+        "properties": {"attempts": {"type": "integer"}, "last": {"type": "number"},
+                       "inflight": {"type": "number"}, "crashes": {"type": "integer"},
+                       "released": {"type": "integer"}},
     },
     "park": {
         "type": "object", "required": ["parked_at", "facts", "reason"],
         "properties": {"parked_at": {"type": "number"},
                        "facts": {"type": "object"},
-                       "reason": {"type": "string"}},
+                       "reason": {"type": "string"},
+                       "law_fp": {"type": "string"},
+                       "released": {"type": "integer"}},
     },
     "lock": {
         "type": "object", "required": ["pid", "token", "at", "ttl"],
         "properties": {"pid": {"type": "integer"}, "token": {"type": "string"},
-                       "at": {"type": "number"}, "ttl": {"type": "number"}},
+                       "at": {"type": "number"}, "ttl": {"type": "number"},
+                       "heartbeat": {"type": "number"}},
     },
     "ledger_line": {
         "type": "object", "required": ["ts", "event"],

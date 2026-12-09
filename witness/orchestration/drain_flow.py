@@ -9,6 +9,7 @@ import time
 
 import assembly
 import closure
+import locks
 import ddd
 import settings
 import task_queue
@@ -134,6 +135,17 @@ def _terminal_tree_report(gate=None):
 
 
 def drain(args, backend):
+    """Stage execution under agent-container.<slug> claims, so a drain and the container
+    watcher can never work the same domain at once (heartbeat-kept; nothing billed when busy)."""
+    pairs = [("agent-container", slug) for slug in ddd.database_slugs()]
+    with locks.claimed(pairs, 3600) as busy:
+        if busy:
+            print(f"[busy ] {busy}: a watcher holds this claim - the drain ran nothing")
+            return 1
+        return _drain(args, backend)
+
+
+def _drain(args, backend):
     blocked_by_docker = docker_gate(args)
     if blocked_by_docker:
         print(f"[hint ] nothing ran: fix the environment and relaunch with --retry to restore "

@@ -105,7 +105,8 @@ def verify_plan_inputs(slug):
         f.write_text(old_text, encoding="utf-8")
         restored.append(name)
     return restored, amended
-LAW_VERSION = "2026-11-26.1"   # facts/law/verdict split + SKILL.md de-hash + attempt cap
+import law_fingerprint
+LAW_VERSION = law_fingerprint.current_law("planner")   # raw-byte fingerprint of the gates
 MAX_REDRAFTS = 2               # sessions a single context may be RE-billed after rejection
 
 
@@ -143,8 +144,11 @@ def stamp_draft_meta(slug, context, clean=True, state="rejected"):
     path = draft_meta_path(slug, context)
     attempts = 0
     try:
-        attempts = int(json.loads(path.read_text(encoding="utf-8")).get("attempts") or 0)
-    except (OSError, ValueError, json.JSONDecodeError):
+        prior = json.loads(path.read_text(encoding="utf-8"))
+        # a moved law re-opens the repair ladder: the old verdicts were under other law
+        if str(prior.get("law") or "") == LAW_VERSION:
+            attempts = int(prior.get("attempts") or 0)
+    except (OSError, ValueError, json.JSONDecodeError, AttributeError):
         pass
     try:
         path.write_text(json.dumps({"input_hashes": _input_hashes(slug),

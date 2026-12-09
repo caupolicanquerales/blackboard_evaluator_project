@@ -32,8 +32,42 @@ def attempts_bump(role, key):
             data = {"attempts": 0}
     data["attempts"] = int(data.get("attempts", 0)) + 1
     data["last"] = time.time()
+    data.pop("inflight", None)   # the outcome is recorded: the session did not crash
     _atomic_write(path, json.dumps(data))
     return data["attempts"]
+
+
+def attempts_peek(role, key):
+    """(attempts, crashes) recorded so far; legacy files lack crashes."""
+    try:
+        data = json.loads((attempts_dir() / f"{role}.{key}.json").read_text(encoding="utf-8"))
+        return int(data.get("attempts", 0)), int(data.get("crashes", 0))
+    except (OSError, ValueError, TypeError, AttributeError):
+        return 0, 0
+
+
+def attempts_mark_inflight(role, key):
+    """Claim time: record that a session is starting WITHOUT counting an attempt. A record
+    still inflight when the next claim arrives means the holder died before an outcome
+    (stale-lock crash): that is counted in `crashes`, never as a spent attempt.
+    Returns (attempts, crashes)."""
+    ensure_dirs()
+    path = attempts_dir() / f"{role}.{key}.json"
+    data = {"attempts": 0, "last": time.time()}
+    if path.is_file():
+        try:
+            loaded = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                data = loaded
+        except (OSError, json.JSONDecodeError):
+            pass
+    data.setdefault("attempts", 0)
+    data.setdefault("last", time.time())
+    if data.get("inflight"):
+        data["crashes"] = int(data.get("crashes", 0)) + 1
+    data["inflight"] = time.time()
+    _atomic_write(path, json.dumps(data))
+    return int(data["attempts"]), int(data.get("crashes", 0))
 
 
 def attempts_reset(role, key):

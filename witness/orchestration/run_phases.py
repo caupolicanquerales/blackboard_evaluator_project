@@ -9,6 +9,7 @@ same statements the monolith executed, per phase.)"""
 import settings
 import ddd
 import telemetry
+import locks
 import verification
 import workspace
 
@@ -167,7 +168,12 @@ def specs_and_tasks(args, backend):
         print("[plan] application tasks not queued: driving the planner wave "
               "(watchers/agent-planner-architect.py runs this same wave off the board)")
         for slug in slugs:
-            ok, reason = _plan_domain_tasks(args, backend, slug)
+            with locks.claimed([("agent-planner-architect", slug)], 3600) as busy:
+                if busy:
+                    print(f"[busy ] {busy}: a watcher holds this planner claim - nothing billed; "
+                          "retry when it finishes")
+                    return 1
+                ok, reason = _plan_domain_tasks(args, backend, slug)
             if not ok:
                 print(f"[fatal] architect tasks: {reason}")
                 return 1

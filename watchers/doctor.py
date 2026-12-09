@@ -91,21 +91,19 @@ def _locks_and_parks():
             rec = json.loads(lk.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             rec = {}
+        verdict, detail = _lib.lock_verdict(lk)
         age = time.time() - lk.stat().st_mtime
         ttl = rec.get("ttl") or 0
-        if _pid_alive(rec.get("pid")):
-            state = f"holder alive (pid {rec.get('pid')})"
-        elif age < ttl:
-            state = f"HOLDER DEAD -> stealable in {int(ttl - age)}s"
-        else:
-            state = "HOLDER DEAD AND PAST TTL -> stealable NOW"
-        entries.append(f"  lock {lk.name}: {state}, age {int(age)}s / ttl {ttl}s")
+        label = {"live": "LIVE (never stolen)", "dead-wait": "WAITING",
+                 "stale": "STEALABLE NOW"}.get(verdict, verdict)
+        entries.append(f"  lock {lk.name}: {label} - {detail}, age {int(age)}s / ttl {ttl}s")
     for pk in sorted((board / "parked").glob("*.json")) if (board / "parked").is_dir() else []:
         try:
             rec = json.loads(pk.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             rec = {}
-        entries.append(f"  park {pk.name}: {str(rec.get('reason'))[:160]}")
+        entries.append(f"  park {pk.name}: law_fp {str(rec.get('law_fp') or 'legacy')[:8]} "
+                       f"released {rec.get('released', 0)} - {str(rec.get('reason'))[:160]}")
         for a in (rec.get("await") or [])[:2]:
             entries.append(f"      awaiting: {str(a)[:200]}")
     print("\n".join(entries) if entries else "  none")

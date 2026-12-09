@@ -42,6 +42,9 @@ def run_suite(base=None):
         'sec_g.py',
         'sec_g2b.py',
         'sec_g4.py',
+        'sec_cp1.py',
+        'sec_cp2.py',
+        'sec_cp3.py',
     ]:
         code = (HERE / name).read_text(encoding="utf-8")
         _src[name] = compile(code, str(HERE / name), "exec")
@@ -68,6 +71,9 @@ def run_suite(base=None):
         'sec_g.py',
         'sec_g2b.py',
         'sec_g4.py',
+        'sec_cp1.py',
+        'sec_cp2.py',
+        'sec_cp3.py',
     ]:
         exec(_src[name], G)
     return int(G.get("_rc", 0))

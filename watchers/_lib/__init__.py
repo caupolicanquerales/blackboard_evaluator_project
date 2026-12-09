@@ -24,9 +24,10 @@ from ._board import (ROOT, board_dirs, board_root, ensure_dirs, _law_paths,
                      locks_dir, parks_dir, attempts_dir, ledger_dir,
                      restore_board, set_board, snapshot_board)
 from ._facts import facts_of, sha256, sha256_text
-from ._locks import claim, release, _lock_record, _takeover
-from ._records import _atomic_write, attempts_bump, attempts_reset, ledger
-from ._park import park, park_state
+from ._locks import claim, release, touch, heartbeat, lock_verdict, _lock_record, _takeover
+from ._records import (_atomic_write, attempts_bump, attempts_mark_inflight, attempts_reset,
+                       ledger)
+from ._park import park, park_state, unpark
 from ._backend import (BACKENDS, ENV_DEFAULT_BACKEND, PROFILE_SUFFIX, PROFILE_TREES,
                        _frontmatter_name)
 from ._agent import Agent, _CopilotArgs

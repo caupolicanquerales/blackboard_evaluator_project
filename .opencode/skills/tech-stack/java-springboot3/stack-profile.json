@@ -1,16 +1,1 @@
-{
- "schema_version": "1.0",
- "skill": "java-springboot3",
- "languages": ["java"],
- "packaged_schema": {
-  "script_name_pattern": "^V\\d+__[^/\\\\]+$",
-  "runner_vocabulary_pattern": "flyway|liquibase|schema-locations|script_location|version_locations|sql\\.init",
-  "cwd_relative_location_pattern": "(?:filesystem|file)\\s*:[:\\w./-]*migrations?/?",
-  "packaged_location_prefix": "classpath:",
-  "packaged_location_hint": "the packaged jar boots green over an EMPTY schema from any other directory - spell the runner location in the PACKAGED form and keep the scripts under the stack's packaged resources root"
- },
- "handler": {
-  "surface_pattern": "\\bcontroller\\b|@RequestMapping|@PostMapping|endpoint handler",
-  "marker_hint": "this stack maps handlers ONLY through classes carrying its controller stereotype (an unmarked factory bean boots green and answers 404 on its own endpoints)"
- }
-}
+{"schema_version": "1.0", "skill": "java-springboot3", "languages": ["java"], "packaged_schema": {"script_name_pattern": "^V\\d+__[^/\\\\]+$", "runner_vocabulary_pattern": "flyway|liquibase|schema-locations|script_location|version_locations|sql\\.init", "cwd_relative_location_pattern": "(?:filesystem|file)\\s*:[:\\w./-]*migrations?/?", "packaged_location_prefix": "classpath:", "packaged_location_hint": "the packaged jar boots green over an EMPTY schema from any other directory - spell the runner location in the PACKAGED form and keep the scripts under the stack's packaged resources root"}, "handler": {"surface_pattern": "\\bcontroller\\b|@RequestMapping|@PostMapping|endpoint handler", "marker_hint": "this stack maps handlers ONLY through classes carrying its controller stereotype (an unmarked factory bean boots green and answers 404 on its own endpoints)"}, "self_registration_pattern": "@(?:Component|Service|Repository|RestController|Controller)\\b|self[- ]?registers?", "reserved_name_segments": ["abstract", "assert", "boolean", "break", "byte", "case", "catch", "char", "class", "const", "continue", "default", "do", "double", "else", "enum", "extends", "final", "finally", "float", "for", "goto", "if", "implements", "import", "instanceof", "int", "interface", "long", "native", "new", "package", "private", "protected", "public", "return", "short", "static", "strictfp", "super", "switch", "synchronized", "this", "throw", "throws", "transient", "try", "void", "volatile", "while"], "request_stream_types": ["Flux<", "Mono<", "Observable<"], "request_array_types": ["List<", "Set<", "Collection<", "Iterable<"], "substrate_pattern": "h2|testcontainers", "type_name_pattern": "^[A-Z][A-Za-z0-9_]*$", "config_file_tails": ["application.yml", "application.yaml", "application.properties"], "config_trigger_pattern": "@(?:ConfigurationProperties|Value)\\b|application\\.(?:ya?ml|properties)"}

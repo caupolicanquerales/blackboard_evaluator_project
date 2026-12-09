@@ -1,7 +1,11 @@
 {
  "schema_version": "1.0",
  "skill": "typescript-nestjs",
- "languages": ["typescript", "javascript", "node"],
+ "languages": [
+  "typescript",
+  "javascript",
+  "node"
+ ],
  "packaged_schema": {
   "script_name_pattern": "^\\d{13,17}-[A-Za-z0-9_-]+\\.ts$",
   "runner_vocabulary_pattern": "typeorm|migrations?\\b"
@@ -9,5 +13,72 @@
  "handler": {
   "surface_pattern": "\\bcontroller\\b|@Controller|\\broute handler\\b|endpoint handler",
   "marker_hint": "this stack routes only through classes carrying its controller decorator (an unmarked provider boots green and answers 404)"
- }
+ },
+ "self_registration_pattern": "@Injectable\\b|module provider|provided by\\b|self[- ]?registers?",
+ "reserved_name_segments": [
+  "break",
+  "case",
+  "catch",
+  "class",
+  "const",
+  "continue",
+  "debugger",
+  "default",
+  "delete",
+  "do",
+  "else",
+  "enum",
+  "export",
+  "extends",
+  "false",
+  "finally",
+  "for",
+  "function",
+  "if",
+  "import",
+  "in",
+  "instanceof",
+  "interface",
+  "let",
+  "new",
+  "null",
+  "package",
+  "private",
+  "protected",
+  "public",
+  "return",
+  "super",
+  "switch",
+  "this",
+  "throw",
+  "true",
+  "try",
+  "typeof",
+  "var",
+  "void",
+  "while",
+  "with"
+ ],
+ "request_stream_types": [
+  "ReadableStream",
+  "AsyncGenerator",
+  "AsyncIterable",
+  "stream of"
+ ],
+ "request_array_types": [
+  "Array<",
+  "string[]",
+  "Array(",
+  "Iterable<"
+ ],
+ "substrate_pattern": "better-sqlite|testcontainers",
+ "type_name_pattern": "^[A-Z][A-Za-z0-9_]*$",
+ "config_file_tails": [
+  "config.ts",
+  "config.js",
+  "config.json",
+  "config.yaml",
+  ".env"
+ ],
+ "config_trigger_pattern": "ConfigModule|ConfigService\\.forRoot|registerAs"
 }

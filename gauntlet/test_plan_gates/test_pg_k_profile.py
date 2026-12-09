@@ -147,11 +147,41 @@ def test_k_stack_profile_kernel(engine_world):
               and "prose promise" not in reg_errs,
               f"ghost=({ghost_errs[:130]}) reg=({reg_errs[:130]})")
 
+        # ---- K7: the config-scheduling trigger is profile words too - the stack's own
+        #      holder annotation fires (b) on the profiled twin, nothing fires on the
+        #      unprofiled one (the word "externalized config" alone is universal English).
+        bind_j = _errs("profj", "T2-810",
+                       "bind the datasource bounds through @ConfigurationProperties at boot",
+                       "Bind")
+        bind_c = _errs("profc", "T2-811",
+                       "bind the datasource bounds through @ConfigurationProperties at boot",
+                       "Bind")
+        check("K7 a plan naming the stack's configuration holder must schedule the "
+              "configuration document - refused when the PLANNED stack's profile declares "
+              "that spelling, silent when it does not (the trigger vocabulary left the "
+              "engine regex with the profile migration)",
+              "operational configuration" in bind_j
+              and "operational configuration" not in bind_c,
+              f"java=({bind_j[:110]}) cobol=({bind_c[:110]})")
+
         # ---- K4: the reintroduction guard (G5's sweep doctrine on the law surface).
         banned = ("flyway", "liquibase", "webflux", "@controller", "@restcontroller",
                   "requestmappinghandlermapping", "classpath:", "alembic", "typeorm",
                   "V\\d+__", "V*__*.sql", "schema-locations", "version_locations",
-                  "script_location", "sql.init")
+                  "script_location", "sql.init", "@configurationproperties",
+                  "application.yml", "application.yaml", "application.properties",
+                  "config.ts", "settings.py", "@injectable", "@component",
+                  "testcontainers", "flux<boolean>", "mono<boolean>", "module provider",
+                  "@service", "@value(", "configmodule", "basesettings",
+                  "flux<", "observable<")
+        # DECLARED, EXPIRING exemption (stage 3): the publisher/signal classification hub
+        # (PUBLISHER_FORMS / SIGNAL_FORMS in task_identity) feeds the drain's frozen-pair
+        # type checks at a depth that needs the structured-signature redesign first.
+        # Naming the residue keeps the guard honest: it may only SHRINK at stage 3, and
+        # every other file, and every other word, stays fully guarded.
+        exempt = {("task_identity.py", w) for w in
+                  ("flux<", "observable<", "flux<boolean>", "mono<boolean>",
+                   "publisher<", "readablestream", "asyncgenerator", "asynciterable")}
         offenders = []
         scan = sorted((SEC_REPO / "witness" / "task_contract").glob("*.py")) \
             + sorted((SEC_REPO / "witness" / "task_creation" / "plan_laws").glob("*.py")) \
@@ -162,7 +192,7 @@ def test_k_stack_profile_kernel(engine_world):
             for no, line in enumerate(py.read_text(encoding="utf-8").splitlines(), 1):
                 low = line.lower()
                 for word in banned:
-                    if word in low:
+                    if word in low and (py.name, word) not in exempt:
                         offenders.append(f"{py.name}:{no} {word}")
         check("K4 no plan-law module carries stack vocabulary at all: the runner words, "
               "packaged form, handler markers and script naming live ONLY in tech-stack "

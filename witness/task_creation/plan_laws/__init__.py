@@ -46,7 +46,6 @@ from ._closure_laws import (
     _slice_coverage_errors,
     _slice_isolation_problems,
 )
-LANGUAGE_RESERVED_SEGMENTS = _vocab.LANGUAGE_RESERVED_SEGMENTS
 SECURITY_REF_RE = _vocab.SECURITY_REF_RE
 SECURITY_TOKEN_SECTIONS = _vocab.SECURITY_TOKEN_SECTIONS
 SECURITY_TRACE_FIELDS = _vocab.SECURITY_TRACE_FIELDS

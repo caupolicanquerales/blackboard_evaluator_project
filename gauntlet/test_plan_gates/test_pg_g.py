@@ -85,10 +85,20 @@ def test_g11_emit_refusals(engine_world):
     def encoding_pair(pid, param_type, test_intent):
         hints = {"package": "com.demo.ing", "implements": [], "dependencies": [],
                  "methods": [{"signature": f"receive({param_type} body)", "returns": "void"}]}
+        # the (c) encoding law is profile-driven since 2026-12-09: the fixture declares
+        # the planned stack (same minimal lawful shape as X6) so Flux</List< are shaped.
+        (settings.COMPLETE_DIR / f"execution-strategy-{pid}.json").write_text(json.dumps(
+            {"slug": pid, "tech_stack": {"language": "Java 21"},
+             "observability": {"correlation_key": "traceId", "step_logs": ["rcv applied"],
+                               "audit_trail": "audit record",
+                               "metrics": [{"name": "rcv.applied", "tags": ["outcome"],
+                                            "counts": "rcv applied"}],
+                               "export": "meter registry"}}), encoding="utf-8")
         t1 = gtask(f"T1-{pid}", "ReceiverTest", 1,
                    path=f"src/test/java/ing/ReceiverTest.java", intent=test_intent,
                    project=pid, hints=hints)
         t2 = gtask(f"T2-{pid}", "Receiver", 2, deps=(f"T1-{pid}",), project=pid, hints=hints)
+        t2["observability"] = {"step_logs": ["rcv applied"]}
         return [t1, t2]
     rc = emit(encoding_pair("740", "Flux<EventDto>", "POSTs a JSON array of DTOs, expects 202"))
     check("G11 Flux request parameter vs 'JSON array' test intent REJECTED at emit (D2)",
@@ -104,16 +114,28 @@ def test_g11_emit_refusals(engine_world):
           bool(rc) and "streamed documents" in str(rc), str(rc))
     HINT_NO_METHODS = {"package": "com.demo.cfg", "implements": [], "dependencies": [],
                        "methods": [{"signature": "reorderWindow()", "returns": "Duration"}]}
+    # (b)'s trigger vocabulary lives in the stack profile now (config_trigger_pattern) -
+    # the cfgp fixture declares its planned stack, the same fact the real board carries.
+    (settings.COMPLETE_DIR / "execution-strategy-cfgp.json").write_text(json.dumps(
+        {"slug": "cfgp", "tech_stack": {"language": "Java 21"},
+         "observability": {"correlation_key": "traceId", "step_logs": ["cfg applied"],
+                           "audit_trail": "audit record",
+                           "metrics": [{"name": "cfg.applied", "tags": ["outcome"],
+                                        "counts": "cfg applied"}],
+                           "export": "meter registry"}}), encoding="utf-8")
     cfg_only = gtask("T2-744", "IngestService", 2, project="cfgp", hints=HINT_NO_METHODS,
                      intent="bind operational values through @ConfigurationProperties")
+    cfg_only["observability"] = {"step_logs": ["cfg applied"]}
     rc = emit([cfg_only])
-    check("G15 config-duty without a config unit REJECTED (D3/L1-L3)",
-          bool(rc) and "runtime configuration artifact" in str(rc), str(rc))
+    check("G15 config-duty without a config unit REJECTED (the holder spelling comes from "
+          "the stack profile, the duty law from the engine)",
+          bool(rc) and "runtime configuration document" in str(rc), str(rc)[:200])
     cfg_ok = [dict(cfg_only),
               gtask("T2-745", "application", 2, project="cfgp", hints=HINT_NO_METHODS,
                     path="src/main/resources/application.yml",
                     intent="runtime configuration: reorder-window=60s and metric bounds exactly as "
                            "the seed states them (literal values live here, nowhere else)")]
+    # the floor step has exactly ONE owner (the claim law): cfg_only carries it already
     draft2 = settings.ROOT / "blackboard" / "draft-g15.json"
     draft2.write_text(json.dumps(cfg_ok))
     rc = task_queue.emit_tasks([str(draft2)])

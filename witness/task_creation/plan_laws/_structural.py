@@ -6,14 +6,12 @@ import re
 from pathlib import Path
 import settings
 import ddd
+import stack_profile
 import tasks
 import telemetry
 import test_gate
 from plan_board import BUILD_MANIFEST_EXPORT, SCAFFOLD_EXPORT, load_index
 from plan_wiring import OBSERVABILITY_SURFACES, _claim_norm, _closest_spelling, _config_canon, _config_entry_shape, _route_key, _route_prose, _signature_param_text, _unit_family, _z_has_table, _z_tables, enforcers_text
-from ._vocab import (
-    LANGUAGE_RESERVED_SEGMENTS,
-)
 PKG = sys.modules[__package__]  # patched names resolve through the package attribute (gauntlet patch identity)
 _SIB = {
     '_strategy_language': '_security_laws',
@@ -95,7 +93,9 @@ def _reserved_segment_errors(staged):
     errors = []
     projects = {str(t.get("project", "")) for t in staged if t.get("project")}
     for slug in sorted(projects):
-        reserved = LANGUAGE_RESERVED_SEGMENTS.get(_strategy_language(slug))
+        # reserved segments are per-stack DATA (stack profile); no profile -> skip
+        reserved = set(stack_profile.words(stack_profile.for_slug(slug),
+                                           "reserved_name_segments"))
         if not reserved:
             continue
         for task in staged:

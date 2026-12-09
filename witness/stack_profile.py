@@ -112,6 +112,19 @@ def words(profile, *path):
     return [str(x) for x in raw] if isinstance(raw, list) else []
 
 
+def all_words(key):
+    """The UNION of one list-key across every installed profile. For facts that are
+    true of the FILESYSTEM whatever the planned stack (a file ending in .env is a
+    configuration document on every ecosystem) - the list still has one home per
+    stack: the skill. Adding a stack = adding its profile, never editing Python."""
+    out = []
+    for prof in _profiles().values():
+        for v in words(prof, key):
+            if v not in out:
+                out.append(v)
+    return out
+
+
 def text(profile, *path):
     """A declared human string (error-shape hints); None when absent."""
     raw = section(profile, *path)

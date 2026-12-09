@@ -11,11 +11,10 @@ from task_identity import _returns_signal
 
 FILE_ARTIFACT_RE = re.compile(
     r"\b[\w./-]*\w\.(?:ya?ml|properties|sql|json|xml|conf|ini|toml|env)\b", re.I)
-CONFIG_ARTIFACT_TAILS = ("application.yml", "application.yaml", "application.properties",
-                         "settings.py", "config.py", "config.ts", "config.js",
-                         "config.json", "config.yaml", ".env")
 CONFIG_TRIGGER_RE = re.compile(
-    r"@ConfigurationProperties|application\.(?:ya?ml|properties)|externalized[- ]config", re.I)
+    # the CONTRACT-ENGLISH core only; each stack's own configuration spellings come from
+    # the profile (config_trigger_pattern) so the trigger speaks no vendor from Python
+    r"externalized[- ]config", re.I)
 NULL_REJECT_RE = re.compile(
     r"rejects?[^.;]*\bnull\b|null[- ]?(?:reject|intoler)|\bnon-null\b", re.I)
 # argument + comparison inside parentheses (or adjacent): "revision (>=1, ...)",
@@ -137,8 +136,11 @@ def _mechanism_claimed(token, texts):
 
 
 def _path_is_config_artifact(path):
+    # the tails live in the stack profiles (data, one home per skill); a configuration
+    # document is a filesystem fact whatever the planned stack, so this joins the UNION
     p = str(path or "").replace("\\", "/").lower()
-    return any(p.endswith(tail) for tail in CONFIG_ARTIFACT_TAILS)
+    import stack_profile
+    return any(p.endswith(str(t).lower()) for t in stack_profile.all_words("config_file_tails"))
 
 
 def _signature_parameters(hints):

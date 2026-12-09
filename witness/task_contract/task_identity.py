@@ -104,9 +104,19 @@ def _instance_members(hints, product):
     return names
 
 
-def is_type_shape(name):
-    """A Java type is CamelCase; an ALL-CAPS token in an intent is a constant or a unit (BPM, RPM)."""
-    return bool(name) and not name.isupper()
+def is_type_shape(name, project=""):
+    """Type-shape test. With a PLANNED stack whose profile declares type_name_pattern,
+    that declared pattern decides (shape policy is stack vocabulary); otherwise the
+    legacy heuristic: an ALL-CAPS token is a constant or a unit (BPM, RPM), anything
+    else may name a type."""
+    if not name:
+        return False
+    if project:
+        import stack_profile
+        _tp = stack_profile.pattern(stack_profile.for_slug(str(project)), "type_name_pattern")
+        if _tp is not None:
+            return bool(_tp.match(name))
+    return not name.isupper()
 
 
 def exported_product(task):
@@ -137,7 +147,7 @@ def produced_types(task):
     if isinstance(export, str) and export.strip():
         names.add(export.strip().split(".")[-1])
     names.update(name for name in CAMEL_TYPE_RE.findall(str(task.get("intent", "")))
-                 if is_type_shape(name))
+                 if is_type_shape(name, str(task.get("project", ""))))
     return names
 
 
@@ -262,12 +272,11 @@ def is_database_task(task, index=None):
     which), a versioned runner script name (`V<n>__description.ext`), OR the STRUCTURAL
     hang: a stage-0 bootstrap task whose `dependsOn` names this domain's scaffold/manifest
     (export-keyed, S16's law: families are keyed by export marker, never by path shape).
-    The path-only test refused the database phase's OWN configuration-profile and backup
-    concerns when they landed outside the runner folder (2026-11-24 third run: the
-    application.yml task's scaffold edge was refused, the agent left the concern unqueued,
-    and the config-file bytes sat on disk with no owning task). NEVER a fixed folder
-    LOCATION: a literal folder check quietly refuses a correctly packaged schema - the
-    gate-vs-skill twin of the N8/S16 pair this codebase keeps relearning."""
+    A path-only test refuses the database phase's OWN configuration and backup concerns
+    when they land outside the runner folder, leaving bytes on disk with no owning task.
+    NEVER a fixed folder LOCATION: a literal folder check quietly refuses a correctly
+    packaged schema - the gate-vs-skill twin of the N8/S16 pair this codebase keeps
+    relearning."""
     path = str((task or {}).get("path", "")).replace("\\", "/")
     parts = tuple(p.lower() for p in path.split("/") if p)
     if "migration" in parts or "migrations" in parts:

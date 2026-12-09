@@ -13,9 +13,9 @@ from task_identity import STATIC_CALL_RE, _instance_members, _returns_publisher,
 from task_signals import CONFIG_TRIGGER_RE, FAIL_ANSWER_RE, FAIL_OUTCOME_RE, FILE_ARTIFACT_RE, MECHANISM_PROMISE_RE, METER_CLAIM_RE, _mechanism_claimed, _meter_pairs, _path_is_config_artifact, _signature_parameters, _surface_norm, per_record_signal_problems, via_token
 
 
-STREAM_REQUEST_TYPES = ("Flux<", "Observable<", "ReadableStream", "AsyncGenerator",
-                        "AsyncIterable", "stream of")
-ARRAY_REQUEST_TYPES = ("List<", "Set<", "Collection<", "Iterable<")
+# (c) request-encoding alignment lives on the profile now: STREAM/ARRAY type NAMES
+# are stack vocabulary; the body words below are contract English ("mandates an array
+# body" is what the test SAYS, in any ecosystem).
 ARRAY_BODY_RE = re.compile(r"JSON array|array of\b|single array|array body|array document", re.I)
 STREAM_BODY_RE = re.compile(r"streamed (?:JSON )?documents|line[- ]delimited|ndjson|"
                             r"newline[- ]delimited|sequence of (?:JSON )?documents|stream body", re.I)
@@ -26,8 +26,10 @@ STREAM_BODY_RE = re.compile(r"streamed (?:JSON )?documents|line[- ]delimited|ndj
 # field - never compiler output, never source reading.
 DML_CLAIM_RE = re.compile(r"\b(?:INSERT INTO|UPDATE\s+\w+\s+SET|DELETE FROM|"
                           r"SELECT\b[^\n]*\bFROM\b)", re.I)
+# the demand for a REAL substrate is contract English; the stack's concrete substitute
+# NAMES (an embedded engine, a container runner) come from the profile's substrate_pattern
 REAL_SUBSTRATE_RE = re.compile(
-    r"real (?:embedded )?(?:database|substitute|store|ddl|schema|h2)|"
+    r"real (?:embedded )?(?:database|substitute|store|ddl|schema)|"
     r"embedded substitute|against the (?:real |live )?(?:database|substitute|schema|ddl)|"
     r"actual (?:migration|ddl|schema)|(?:executes?|run(?:s|ning)?) (?:the )?(?:real|actual) "
     r"(?:ddl|migration)|migration ddl|real ddl", re.I)
@@ -87,16 +89,9 @@ VALUE_AXIS_RE = re.compile(
     r"|payload (?:differs|changed|comparison)", re.I)
 BOUNDARY_MARKER_RE = re.compile(r"out-of-process|external subscribers|"
                                 r"downstream subscribers", re.I)
-SELF_REGISTRATION_RES = {
-    "java": re.compile(r"@(?:Component|Service|Repository|RestController|Controller)\b|"
-                       r"self[- ]?registers?", re.I),
-    "typescript": re.compile(r"@Injectable\b|module provider|provided by\b|self[- ]?registers?", re.I),
-    "javascript": re.compile(r"@Injectable\b|module provider|provided by\b|self[- ]?registers?", re.I),
-    "python": re.compile(r"router registration|registered dependency|self[- ]?registers?", re.I),
-    "go": re.compile(r"self[- ]?registers?", re.I),
-}
-# Any language's generic stereotype vocabulary: used when the strategy names an
-# unknown stack - catches the plan's own words ("registers itself") without vocab.
+# the per-STACK stereotype vocabulary lives in the profiles (self_registration_pattern);
+# this generic clause catches the plan's own words ("registers itself") for ANY language,
+# so an unprofiled stack keeps the honesty half of the law without a Java default.
 GENERIC_SELF_REGISTRATION_RE = re.compile(r"self[- ]?registers?|registers? itself", re.I)
 
 
@@ -216,8 +211,7 @@ def plan_consistency(staged, index):
             own = str(task.get("path", "")).replace("\\", "/").lower()
             # (a) every duty an intent assigns must be executable through an OWNED
             #     artifact: a named file that no task's path carries is unschedulable
-            #     prose (seed-002 D3: "Also provide application.yml entries" inside a
-            #     one-java-file unit).
+            #     prose - a duty with no owner is decoration, not a plan.
             for match in FILE_ARTIFACT_RE.finditer(str(task.get("intent", ""))):
                 # normalized EXACTLY like owned_paths above (case and slashes): the join
                 # compares both sides in the same spelling, or a lawful artifact named
@@ -232,15 +226,21 @@ def plan_consistency(staged, index):
                     "task path owns it - move the duty to the unit that writes that file or "
                     "schedule a unit for it (duty without an owner is prose, not a plan)")
         # (b) a plan that speaks of externalized configuration must SCHEDULE the
-        #     config unit (seed-002 L1-L3: operational values with nothing to bind).
-        if any(CONFIG_TRIGGER_RE.search(str(u.get("intent", ""))) for u in units):
+        #     config unit: operational values with nothing to bind are a plan hole.
+        # (b) a plan that speaks of externalized configuration must SCHEDULE the
+        #     config unit (the trigger is contract English + the stack's own spellings).
+        _cfg_trig = stack_profile.pattern(stack_profile.for_slug(project),
+                                          "config_trigger_pattern")
+        if any(CONFIG_TRIGGER_RE.search(str(u.get("intent", "")))
+               or (_cfg_trig and _cfg_trig.search(str(u.get("intent", ""))))
+               for u in units):
             if not any(_path_is_config_artifact(u.get("path")) for u in units):
                 errors.append(
                     f"project {project or '?'}: an intent assigns operational configuration "
-                    "(@ConfigurationProperties / runtime config file / externalized-config) but "
-                    "no unit targets a runtime configuration artifact (application.yml, "
-                    "config.ts, settings.py per stack): schedule the config unit carrying the "
-                    "seed's literal values")
+                    "(the stack's configuration-properties holder / runtime config file / "
+                    "externalized-config) but no unit targets the stack's runtime "
+                    "configuration document (profile: config_file_tails): schedule the "
+                    "config unit carrying the seed's literal values")
         # (b2) BOOT-PATH CONNECTION KEYS (rule (h)'s machine leg): a config unit that
         #      tables a READER-LOCATION key (a path whose last segment is
         #      "locations"/"location" - the shape is universal, the gate names no vendor)
@@ -265,9 +265,11 @@ def plan_consistency(staged, index):
                     "each reader form's url key (distinct environment placeholders - never "
                     "one variable feeding two URL schemes), or drop the locations key and "
                     "state the disabled posture")
-    # (c) request-encoding alignment on each test+impl pair (seed-002 D2: a pinned
-    #     Flux<Dto> request can never receive the "JSON array" its test mandates).
+    # (c) request-encoding alignment on each test+impl pair: a pinned streamed-request
+    #     type can never receive the "JSON array" its test mandates (type NAMES come from
+    #     the stack profile; the body words are what the test SAYS).
     by_id = {str(u.get("id")): u for u in index.values() if isinstance(u, dict)}
+    _enc_cache = {}
     for task in staged:
         if task.get("stage") != settings.TDD_STAGE:
             continue
@@ -275,15 +277,23 @@ def plan_consistency(staged, index):
                        if str(dep).startswith("T1-")), None)
         if not isinstance(tester, dict):
             continue
+        _proj_t = str(task.get("project", ""))
+        if _proj_t not in _enc_cache:
+            _pp_e = stack_profile.for_slug(_proj_t)
+            _enc_cache[_proj_t] = (stack_profile.words(_pp_e, "request_stream_types"),
+                                   stack_profile.words(_pp_e, "request_array_types"))
+        _stream_types, _array_types = _enc_cache[_proj_t]
+        if not _stream_types and not _array_types:
+            continue  # the planned stack declares no request-shape vocabulary
         params = " ".join(_signature_parameters(task.get("ast_hints")))
         test_intent = str(tester.get("intent", ""))
-        if any(t in params for t in STREAM_REQUEST_TYPES) and ARRAY_BODY_RE.search(test_intent):
+        if any(t in params for t in _stream_types) and ARRAY_BODY_RE.search(test_intent):
             errors.append(
                 f"{task['id']}/{tester['id']}: pinned request parameter is a streamed "
-                "collection while the test intent mandates an array body - pair Flux/stream "
-                "types with streamed-document wording, or pin a List/array type (a decoder "
-                "can never satisfy both)")
-        elif any(t in params for t in ARRAY_REQUEST_TYPES) and STREAM_BODY_RE.search(test_intent):
+                "collection while the test intent mandates an array body - pair the stack's "
+                "stream types with streamed-document wording, or pin its array/collection "
+                "type (a decoder can never satisfy both)")
+        elif any(t in params for t in _array_types) and STREAM_BODY_RE.search(test_intent):
             errors.append(
                 f"{task['id']}/{tester['id']}: pinned request parameter is an array/collection "
                 "while the test intent mandates streamed documents - swap the parameter type or "
@@ -424,8 +434,9 @@ def plan_consistency(staged, index):
                         c.lower() in segment.lower() for c in candidates):
                     return True
             return False
-        self_reg = SELF_REGISTRATION_RES.get(strategy_language(project),
-                                             GENERIC_SELF_REGISTRATION_RE)
+        self_reg = (stack_profile.pattern(stack_profile.for_slug(project),
+                                          "self_registration_pattern")
+                    or GENERIC_SELF_REGISTRATION_RE)
         factory_claims, source_claims = {}, {}
         for u in live:
             if u.get("stage") != 2:
@@ -455,8 +466,8 @@ def plan_consistency(staged, index):
                 "the rule behind an unconsumed source executes zero times while its unit "
                 "tests and the boot gate stay green (2026-11-16: the reordering service "
                 "was a registered island; the seed's core rule never ran). Wrapping the "
-                "stream in an envelope (Mono<ResponseEntity<Flux<...>>>) is the same "
-                "publisher (2026-11-24: an SSE surface hid behind one to pass this check) "
+                "stream in a response envelope is the same publisher (an SSE surface hid "
+                "behind one to pass this check) "
                 "- the honest answers, in order of cheapness: name its "
                 "consumer unit in the DAG; route it in the wiring unit's duty list; "
                 "spell `out-of-process` / `external subscribers` / `downstream "
@@ -496,7 +507,9 @@ def plan_consistency(staged, index):
             if pair is None:
                 continue
             pair_intent = str(pair.get("intent", ""))
-            if not REAL_SUBSTRATE_RE.search(pair_intent):
+            _sub_re = stack_profile.pattern(stack_profile.for_slug(project), "substrate_pattern")
+            if not (REAL_SUBSTRATE_RE.search(pair_intent)
+                    or (_sub_re and _sub_re.search(pair_intent))):
                 errors.append(
                     f"{u['id']}/{pair['id']}: the unit executes SQL/DML against a schema, "
                     "but its paired test intent never demands a REAL-SUBSTRATE run "

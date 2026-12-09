@@ -4,7 +4,7 @@ from ._shared import (
     FIXTURE_SLUG,
     Path,
     _REPO,
-    _driver_out,
+    _board_world,
     _profiles,
     agent_profiles,
     ddd,
@@ -44,28 +44,27 @@ def test_driver_refusals_name_the_watcher_that_can_fix_them(engine_world, monkey
         / "V1__create_chat_sessions.sql").write_text("-- gauntlet driver fixture\n",
                                                     encoding="utf-8")
 
-    rc, out, billed = _driver_out(board, monkeypatch)
-    ok = (rc is None and "[skip] security" in out
-          and "[plan] the board is planned" in out and billed == [FIXTURE_SLUG])
+    import drain_report
+    import plan_obligations
+    _board_world(board, monkeypatch)
+    slug = FIXTURE_SLUG
+    ok = plan_obligations.planner_blockers(slug) == []
 
     (board / "complete" / "security-spec-ai-chat-agent.json").unlink()
-    rc2, out2, _b2 = _driver_out(board, monkeypatch)
-    ok = ok and rc2 == 1 and "run watchers/agent-security-architect.py" in out2
-    ok = ok and "[hint ] security" not in out2
+    blockers = " | ".join(plan_obligations.planner_blockers(slug))
+    ok = ok and "run watchers/agent-security-architect.py" in blockers
 
     shutil.copy(src / "security-spec-ai-chat-agent.json", board / "complete")
     perf = board / "complete" / "performance-spec-ai-chat-agent.json"
     doc = json.loads(perf.read_text(encoding="utf-8"))
     doc["open_questions"] = ["gauntlet driver: who bounds the queue?"]
     perf.write_text(json.dumps(doc), encoding="utf-8")
-    rc3, out3, _b3 = _driver_out(board, monkeypatch)
-    ok = ok and rc3 == 1 and "open question(s)" in out3
+    blockers3 = " | ".join(plan_obligations.planner_blockers(slug))
+    ok = ok and "open question(s)" in blockers3 and "agent-performance-architect.py" in blockers3
 
     # the waiver is disclosed out loud - and a spec that stayed on disk beside a
-    # VERBATIM waiver must surface the contradiction (the SB6 law, now judged on
-    # what the driver prints, not on what its source text contains). The quote is
-    # taken from the cited description file itself: the witness law is verbatim,
-    # so the test reuses the only source that can satisfy it.
+    # VERBATIM waiver must surface the contradiction (the SB6 law). The quote is taken from
+    # the cited description file itself: the witness law is verbatim.
     shutil.copy(src / "performance-spec-ai-chat-agent.json", board / "complete")
     slice_f = board / "domain" / f"domain-boundary-{FIXTURE_SLUG}.json"
     slice_doc = json.loads(slice_f.read_text(encoding="utf-8"))
@@ -78,22 +77,20 @@ def test_driver_refusals_name_the_watcher_that_can_fix_them(engine_world, monkey
     slice_doc["security_directive"] = {"required": False, "quote": quote,
                                        "source": "description"}
     slice_f.write_text(json.dumps(slice_doc), encoding="utf-8")
-    rc4, out4, _b4 = _driver_out(board, monkeypatch)
+    out4 = "\n".join(drain_report.waiver_disclosure(slug))
     ok = ok and "WAIVED by the business description" in out4 \
         and "contradicts the directive" in out4
     shutil.copy(src / f"domain-boundary-{FIXTURE_SLUG}.json", board / "domain")
-    # an unlawful strategy must stop the driver BEFORE any planner billing (the AG2
-    # law, formerly pinned by greping the driver's source order): fatal, and NOTHING
-    # further billed after the corruption
+    # an unlawful strategy is named as such, with the watcher that owns it
     (board / "complete" / "execution-strategy-ai-chat-agent.json").write_text(
         json.dumps({"slug": "wrong", "modules": []}), encoding="utf-8")
-    rc5, out5, billed5 = _driver_out(board, monkeypatch)
-    ok = ok and rc5 == 1 and "[fatal] strategy" in out5 and billed5 == []
+    blockers5 = " | ".join(plan_obligations.planner_blockers(slug))
+    ok = ok and "UNLAWFUL" in blockers5 and "agent-strategy-architect.py" in blockers5
     shutil.copy(src / "execution-strategy-ai-chat-agent.json", board / "complete")
-    w.check("K9 the planning verb refuses by watcher, treats open questions as FATAL, "
-            "discloses waivers (and a stale spec's contradiction) - all on rendered "
-            "output, never on driver source text", ok,
-            "\n".join(s.strip() for s in (out, out2, out3, out4) if s.strip())[:500])
+    w.check("K9 the plan roles' refusals name the WATCHER that can fix them, open questions "
+            "block, waivers (and a stale spec's contradiction) are disclosed, an unlawful "
+            "strategy is named - on the text an operator reads (doctor / planner blockers)",
+            ok, "\n".join((blockers, blockers3, out4, blockers5))[:500])
 
 
 def test_board_cli_hosts_the_writer_verbs_only(engine_world):

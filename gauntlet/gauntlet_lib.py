@@ -74,7 +74,6 @@ class EngineWorld:
         import attempt_ledger
         import ddd
         import dispatchers
-        import pipeline
         import prompts
         import status
         import task_queue
@@ -93,7 +92,7 @@ class EngineWorld:
 
         self.settings, self.attempt_ledger, self.ddd, self.dispatchers = (
             settings, attempt_ledger, ddd, dispatchers)
-        self.prompts, self.pipeline, self.status = prompts, pipeline, status
+        self.prompts, self.status = prompts, status
         self.task_queue, self.tasks, self.tdd_engine = task_queue, tasks, tdd_engine
         self.test_gate, self.workspace = test_gate, workspace
 

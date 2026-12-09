@@ -24,6 +24,4 @@ SECURITY_TOKEN_SECTIONS = ("trust_boundaries", "principals", "data_classificatio
 
 SECURITY_TRACE_FIELDS = ("intent",)
 
-CROSS_OWNER_RE = re.compile(r"cross[- ]owner|other tenant|another tenant|foreign (?:tenant|owner)"
-                            r"|owned by (?:a |another |someone else)|someone else", re.I)
 

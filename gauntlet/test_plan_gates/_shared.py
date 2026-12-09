@@ -28,7 +28,8 @@ from gauntlet_lib import gtask, task
 import assembly
 import attempt_ledger
 import ddd
-import pipeline
+import plan_obligations
+import plan_wave
 import prompts
 import task_queue
 import tasks as tasks_mod
@@ -277,6 +278,25 @@ def z_strategy(surfaces=("intake write",), contexts=("Intake",), exempt=None):
         json.dumps(strat))
     return strat
 
+def put_strategy(slug, ingress=None):
+    """Declare the typed strategy `ingress` for SLUG in an emit-level test. The rules read it
+    through `task_rules._strategy_ingress`; patching that reader keeps these emit tests off the
+    strategy file (a strategy file would drag in the unconditional observability floor, which
+    is not what they judge). The file-level read is pinned by TY9/TY10."""
+    import task_rules
+    if not hasattr(task_rules, "_real_strategy_ingress"):
+        task_rules._real_strategy_ingress = task_rules._strategy_ingress
+    real = task_rules._real_strategy_ingress
+    task_rules._strategy_ingress = (lambda s, _slug=slug, _ing=ingress or {}:
+                                    _ing if s == _slug else real(s))
+
+
+def drop_strategy(slug):
+    """Deliberately a no-op: the chain this declaration covers STAYS on the board for the rest
+    of the module (its records are in the queue), and a chain without a declared identity is
+    refused by every later emit that touches its project."""
+
+
 def z_board(entry_hints=Z_ENTRY_HINTS, entry_deps=("T1-672",), guard_stage=2, tester_intent=None):
     guard_intent = ("Enforce AZ-01 with the tenant-scoped-query ownership predicate at the lookup")
     if guard_stage == 3:
@@ -290,11 +310,16 @@ def z_board(entry_hints=Z_ENTRY_HINTS, entry_deps=("T1-672",), guard_stage=2, te
         guard = gtask("T2-673", "Guard", 2, deps=("T0-671",), intent=guard_intent,
                       project=Z_SLUG, path="src/main/java/surf/Guard.java", hints=Z_GUARD_HINTS)
         guard["observability"] = {"step_logs": ["packet received (IngressPacket)"]}
+    # a test intent that spells the cross-owner case ALSO carries it as the typed `test_rows`
+    # entry (M5: the CROSS_OWNER prose scraper is deleted; the field is the claim)
+    tester_hints = dict(entry_hints)
+    if tester_intent and "cross-owner" in tester_intent.lower():
+        tester_hints["test_rows"] = [{"ref": "AZ-01", "case": "cross-owner"}]
     entry_tester = gtask("T1-672", "EntryTest", 1, deps=("T0-671",),
                          intent=tester_intent or ("End-to-end request-path slice drives the "
                                                   "intake write surface and asserts the stored row"),
                          project=Z_SLUG, path="src/test/java/surf/EntryTest.java",
-                         hints=entry_hints)
+                         hints=tester_hints)
     entry = gtask("T2-672", "EntryHandler", 2, deps=entry_deps,
                   intent="POST /api/samples: the intake write surface accepts the device packet",
                   project=Z_SLUG, path="src/main/java/surf/EntryHandler.java",

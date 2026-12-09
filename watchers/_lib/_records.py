@@ -9,6 +9,16 @@ import time
 from ._board import attempts_dir, ensure_dirs, ledger_dir
 
 
+def log(message, **kwargs):
+    """The one stamped, flushed console line (replaces the drain's monkey-patched
+    `builtins.print`): a tagged `[phase] ...` message gets a wall clock so a resume's replay
+    and live progress are distinguishable; the flush means a stopped run loses no line."""
+    kwargs.setdefault("flush", True)
+    text = str(message)
+    print((time.strftime("%H:%M:%S") + " " + text) if text.lstrip().startswith("[") else text,
+          **kwargs)
+
+
 def _atomic_write(path, text):
     """Sibling temp file + os.replace: a reader sees the OLD record or the NEW one,
     never half of either. A plain write_text() truncates in place, so a watcher

@@ -144,12 +144,10 @@ def test_k_stack_profile_kernel(engine_world):
         registered["ast_hints"] = dict(ghost["ast_hints"],
                                        meters=[{"name": "chat.ghost.meter", "duty": "owns"}])
         reg_errs = " | ".join(_sle([registered], {registered["id"]: registered}))
-        check("K6 an intent that says a unit COUNTS a dotted meter name must match the "
-              "structured table: prose-only claims are refused as promises no contract owns "
-              "(the repair dodge closed), and the same sentence passes once one unit "
-              "registers the name with duty 'owns'",
-              "prose promise" in ghost_errs and "chat.ghost.meter" in ghost_errs
-              and "prose promise" not in reg_errs,
+        check("K6 the meter TABLE is the claim (M5 deleted the PROSE_METER_RE twin): an intent "
+              "sentence naming a counted dotted meter is no longer scraped, so neither the "
+              "ghost nor the registered unit draws a prose-promise refusal",
+              "prose promise" not in ghost_errs and "prose promise" not in reg_errs,
               f"ghost=({ghost_errs[:130]}) reg=({reg_errs[:130]})")
 
         # ---- K7: the config-scheduling trigger is profile words too - the stack's own
@@ -248,7 +246,7 @@ def test_k_stack_profile_kernel(engine_world):
         #      park read "...--replan ai-chat-agent - " with the verdict cut). The shape
         #      of an error line belongs to its rule; the record must carry whatever lines
         #      stand, and the park must keep them.
-        import plan_flow as _pf
+        import plan_wave as _pf
         from argparse import Namespace as _NS
         from contextlib import redirect_stdout as _ro
         from io import StringIO as _SI
@@ -419,10 +417,11 @@ def test_k_language_resolution_and_profile_schema(engine_world):
         out_c, res_c = validate("k20c")
         out_j, _res_j = validate("k19j")
         ledger = attempt_ledger.read("strategy-k20c")
-        check("K20 an unresolved declared language emits [warn ] + a `warned` ledger event "
-              "without refusing (STRICT_STACK_RESOLUTION False); a resolved one stays silent",
-              settings.STRICT_STACK_RESOLUTION is False and "[warn ]" in out_c
-              and ledger.get("event") == "warned" and "resolves to no tech-stack" not in str(res_c)
+        check("K20 an unresolved declared language is REFUSED naming the missing profile "
+              "(STRICT_STACK_RESOLUTION True since M5) with no warn-only ledger event; a "
+              "resolved one stays silent",
+              settings.STRICT_STACK_RESOLUTION is True and "resolves to no tech-stack" in str(res_c)
+              and "[warn ]" not in out_c and not ledger
               and "[warn ]" not in out_j and not attempt_ledger.read("strategy-k19j"),
               f"out={out_c[:100]!r} ledger={ledger} res={str(res_c)[:80]}")
     finally:

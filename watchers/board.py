@@ -22,7 +22,8 @@ def main(argv=None):
     import argparse
     p = argparse.ArgumentParser(prog="board", description="blackboard writer CLI (law only)",
                                 epilog="also: board.py unpark <role> <key> --note \"...\" ; "
-                                       "board.py migrate-typed <slug> --dry-run|--apply")
+                                       "board.py migrate-typed <slug> --dry-run|--apply ; "
+                                       "board.py retry [ids...] ; board.py tree-report")
     p.add_argument("--lint", metavar="FILE")
     p.add_argument("--emit", nargs="+", metavar="FILE")
     argv = sys.argv[1:] if argv is None else list(argv)
@@ -38,6 +39,15 @@ def main(argv=None):
             return 0
         print(f"no park for {ua.role}.{ua.key}")
         return 1
+    if argv[:1] == ["retry"]:
+        restored = task_queue.retry_error_tasks(argv[1:])
+        print(f"RESTORED {len(restored)} quarantined task(s) to the queue")
+        return 0
+    if argv[:1] == ["tree-report"]:
+        import drain_report
+        for line in drain_report.terminal_tree_report():
+            print(line)
+        return 0
     if argv[:1] == ["migrate-typed"]:
         m = argparse.ArgumentParser(prog="board migrate-typed",
                                     description="upgrade a domain's gen-1 (prose) drafts to "

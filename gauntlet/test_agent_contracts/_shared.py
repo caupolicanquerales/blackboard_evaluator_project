@@ -143,18 +143,11 @@ def _board_for_prompts(w):
     return board
 CONTRACTS = spec_contracts.iter_contracts()
 COINED = "gauntlet-token-x"
-def _driver_out(board, monkeypatch):
-    import run_phases
+def _board_world(board, monkeypatch):
+    """Point the engine's board paths at BOARD (the plan roles' obligations read them)."""
     for key, val in (("ROOT", board), ("BLACKBOARD", board),
                      ("COMPLETE_DIR", board / "complete"),
                      ("DOMAIN_DIR", board / "domain"),
                      ("CONTEXT_MAP_DIR", board / "context-map"),
                      ("QUEUE_DIR", board / "queue"), ("ERROR_DIR", board / "error")):
         monkeypatch.setattr(settings, key, val)
-    billed = []
-    monkeypatch.setattr(run_phases, "_plan_domain_tasks",
-                        lambda *a, **k: (billed.append(a[2] if len(a) > 2 else "?") or (True, "")))
-    buf = StringIO()
-    with redirect_stdout(buf):
-        rc = run_phases.specs_and_tasks(Namespace(seed=None), None)
-    return rc, buf.getvalue(), billed

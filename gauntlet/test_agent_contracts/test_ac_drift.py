@@ -102,13 +102,12 @@ def test_drift_pins(engine_world):
         stale += [f"{name}.{k}" for k in listed if _profile_present(prof, k)]
     chk("D6 every engine-read profile key is present or allowlisted", not unlisted, str(unlisted))
 
-    optional = sorted({k for row in assembly.STACKS.values() for k in row})
-    a_unlisted, a_stale = [], []
-    for stack, row in assembly.STACKS.items():
-        listed = GAPS["assembly_absent"].get(stack, [])
-        a_unlisted += [f"{stack}.{k}" for k in optional if k not in row and k not in listed]
-        a_stale += [f"{stack}.{k}" for k in listed if k in row]
-    chk("D7 every assembly.STACKS optional key is present or allowlisted", not a_unlisted, str(a_unlisted))
+    a_unlisted = stack_profile.assembly_problems() + [
+        f"{fw}.{k}" for fw, row in assembly.STACKS.items()
+        for k in ("skill", "not_applicable") if k not in row]
+    a_stale = [f"{k}" for k in GAPS.get("assembly_absent", {})]
+    chk("D7 every profile's `assembly` block declares every group (a dict, or an explicit null)",
+        not a_unlisted, str(a_unlisted))
 
     refused = []
     for name, prof in profiles.items():

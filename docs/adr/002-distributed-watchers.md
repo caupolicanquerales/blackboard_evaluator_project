@@ -120,8 +120,21 @@ Discovery Specialist (.github/agents/domain-boundary-discovery-specialist.agent.
 | `session_audit.py`, `telemetry.py`, `agent_runners.py` | witness plumbing - keep | agents' session layer, gates |
 | `tdd_engine.py`, `test_gate.py`, `verification.py`, `dispatchers.py`, `attempt_ledger.py`, `refactor_audit.py`, `assembly.py`, `closure.py`, `status.py` | drain LAW - keep | drain entry; drain watchers import them next |
 | `backends/*` | session mechanics - keep, TRIMMED | `_lib` (profiles, command, run_agent); the seven role wrappers DELETED |
-| `orchestration/pipeline.py`, `run_phases.py`, `cli_args.py`, `plan_flow.py`, `plan_gates.py`, `orchestrator_*.py` | TRANSITIONAL - the planner wave + drain still run here | deleted in parts 2-3 as `planner.py`/`emitter.py`/drain watchers arrive |
+| `orchestration/pipeline.py`, `run_phases.py`, `cli_args.py`, `plan_flow.py`, `plan_gates.py`, `drain_flow.py`, `drain_github.py`, `drain_opencode.py` | **DELETED (M5).** The planner wave is `task_creation/plan_wave.py` (driven by the planner watcher); the drain is the four stage watchers; reports are `drain_report.py` | - |
 | `prompts.py` | SPLIT: plan-role briefs DELETED (live in agents); planner + drain briefs + `_discipline` remain | planner transition, drain; emptied further at deletion part 3 |
 
 - [ ] supervisor conveniences to rebuild AFTER the above: a one-command launcher
       (starts N watcher processes) and a richer `status` reading the ledger.
+
+
+## Status (M5, final architecture)
+
+The migration is complete. Every role - discovery, mapping, strategy, database, security,
+performance, AI, planner, container **and tester, coder, evaluator, assembly** - is a watcher
+over the board with one predicate (`plan_obligations.obligation` for the plan roles; the
+stage-ready queue record for stages 1-4). `witness/orchestration/`, `drain_github.py` and
+`drain_opencode.py` are deleted; `settings.DRAIN_MODE` is "watchers" (`SWARM_DRAIN_MODE`).
+Typed task/strategy fields are law (`STRICT_TYPED_FIELDS`), the legacy prose regexes are gone, and
+`STRICT_STACK_RESOLUTION` refuses a strategy whose language has no tech-stack profile. Active pins:
+AS1-AS4 (assembly rows in each `stack-profile.json`), DW1-DW6 (the drain watchers), TY1-TY13,
+OB1-OB6, BR1-BR4, LA1-LA4, AG1-AG5, QR1, DOC1.

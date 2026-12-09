@@ -12,5 +12,4 @@ run_performance/run_ai/run_planner/run_planner_repair/run_pass` (+ optional
 
 Both are thin: phase post-checks call the gates (`ddd.validate_*`, `task_queue`,
 `tdd_engine.drain_queue`); agent subprocess plumbing lives in `../agent_runners.py`
-(shared, with the death-shim that orphans nothing). Entry points stay at the
-`witness/` root: `drain_github.py`, `drain_opencode.py`.
+(shared, with the death-shim that orphans nothing). The sessions are launched by `backends/launch.py` for every watcher (the drain entry scripts are gone).

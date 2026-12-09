@@ -1,5 +1,7 @@
 """test_plan_gates/test_pg_x_substrate.py: sections test_x_substrate_gates_a, test_x_substrate_gates_b, test_x_substrate_gates_c, test_x_substrate_gates_d (source order = the chain; the folder is the module)."""
 from ._shared import (
+    drop_strategy,
+    put_strategy,
     SEC_REPO,
     assembly,
     contextlib,
@@ -7,7 +9,8 @@ from ._shared import (
     gtask,
     io,
     json,
-    pipeline,
+    plan_obligations,
+    plan_wave,
     settings,
     tdd_engine,
     test_gate,
@@ -102,9 +105,12 @@ def test_x_substrate_gates_a(engine_world):
     xw2_chain_t2b = dict(xw2_chain_t2)
     xw2_chain_t2b["intent"] = ("append-only revision store: dedup by the client-supplied "
                                "idempotency key (natural identity), nextRevision per new key")
+    put_strategy("xx", ingress={"delivery": "at-least-once",
+                                "dedup_key": "client idempotency key (natural identity)"})
     rc_x = emit([xw2_chain_t1, xw2_chain_t2b, xw2_in_t1, xw2_in_t2, xw2_e2e, xw2_e2e2])
-    check("X3b the same chain ACCEPTS once the receiving store contract names the dedup key",
+    check("X3b the same chain ACCEPTS once the strategy declares `ingress.dedup_key`",
           rc_x is None, str(rc_x)[:200])
+    drop_strategy("xx")
 
 
 def test_x_substrate_gates_b(engine_world):
@@ -226,7 +232,7 @@ def test_x_substrate_gates_c(engine_world, monkeypatch):
         _q.unlink()
     check("X6e the planner brief's next-free numbers include T0 (2026-11-24: the manifest "
           "bootstrap id was hand-guessed because only stages 1-3 were printed)",
-          set(pipeline._next_free_for("anything")) == {"T0", "T1", "T2", "T3"})
+          set(plan_wave._next_free_for("anything")) == {"T0", "T1", "T2", "T3"})
 
 
 def test_x_substrate_gates_d(engine_world, monkeypatch):

@@ -1,10 +1,12 @@
-"""test_plan_gates/test_pg_typed.py: TY1-TY12 + QR1 - the M4 dual-read matrix.
+"""test_plan_gates/test_pg_typed.py: TY1-TY13 + QR1 - the typed fields as LAW.
 
 Every typed field (`ast_hints.files|test_rows|security|installs`, task `pairs` / `kind:
-integration`, strategy v2 `ingress` / `observability.correlation.mechanism`) sits beside the
-prose it replaces. The matrix per rule: typed-only is ACCEPTED silently, prose-only is ACCEPTED
-and prints `[legacy-prose]`, neither is REFUSED with the exact ERR pointer. Judged on the public
-boundaries (plan_consistency, emit, claim_draft, board.py migrate-typed): no source is read."""
+integration`, strategy v2 `ingress` / `observability.correlation.mechanism`) replaced the prose
+it used to be read from. M4 ran them dual-read; M5 flipped `settings.STRICT_TYPED_FIELDS` and
+DELETED the prose scrapers, so the matrix per rule is now: typed ACCEPTED silently, prose-only
+no longer answers (refused where the gate needs the claim), neither refused with the exact ERR
+pointer. Judged on the public boundaries (plan_consistency, emit, claim_draft, board.py
+migrate-typed): no source is read."""
 import contextlib
 import io
 import json
@@ -65,21 +67,20 @@ def test_ty1_files_typed_only_is_accepted_silently(engine_world):
     assert LEGACY not in out, out
 
 
-def test_ty2_files_prose_only_is_accepted_and_logged(engine_world):
+def test_ty2_files_named_only_in_prose_are_no_longer_scraped(engine_world):
     owner = _unit("tyf", "T2-912", 2, "writes the runtime document",
                   path="src/main/resources/application.yml")
-    claimant = _unit("tyf", "T2-913", 2, "binds the properties from application.yml")
+    claimant = _unit("tyf", "T2-913", 2, "binds the properties from phantom.yml")
     errors, out = _consistency([owner, claimant])
-    assert not [e for e in errors if "file artifact" in e], errors
-    assert f"{LEGACY} file-artifact" in out and "T2-913" in out, out
+    assert not [e for e in errors if "file artifact" in e], errors   # the scraper is deleted
+    assert LEGACY not in out, out
+    assert settings.STRICT_TYPED_FIELDS is True
 
 
 def test_ty3_files_neither_owned_is_refused_with_the_exact_pointer(engine_world):
     typed = _unit("tyf", "T2-914", 2, "binds the properties", hints=_hints(files=["ghost.yml"]))
-    prose = _unit("tyf", "T2-915", 2, "binds the properties from phantom.yml")
-    errors, _ = _consistency([typed, prose])
+    errors, _ = _consistency([typed])
     assert any(e.startswith("T2-914.ast_hints.files:") and "ghost.yml" in e for e in errors), errors
-    assert any(e.startswith("T2-915:") and "phantom.yml" in e for e in errors), errors
     structured = [e for e in tasks_mod.plan_consistency([typed], {typed["id"]: typed})
                   if hasattr(e, "as_tuple")]
     assert structured and structured[0].as_tuple()[0] == "T2-914.ast_hints.files"
@@ -126,18 +127,16 @@ def test_ty4_test_rows_typed_only_is_accepted_silently(engine_world):
     z_reset()
 
 
-def test_ty5_test_rows_prose_only_logged_and_neither_refused(engine_world):
+def test_ty5_test_rows_prose_only_and_neither_are_both_refused(engine_world):
     _z_world()
-    reason, out = _emit_logged(z_board(
-        entry_hints=Z_ENTRY_PINNED,
-        tester_intent=("End-to-end request-path slice drives the intake write surface: AZ-01 "
-                       "permitted, denied, and the cross-owner case where a foreign key is refused")))
-    assert reason is None, str(reason)[:300]
-    assert f"{LEGACY} test-row" in out, out
-    z_reset()
-    reason, _ = _emit_logged(z_board(entry_hints=Z_ENTRY_PINNED))
-    assert reason and "CROSS-OWNER" in str(reason) and "AZ-01" in str(reason), str(reason)[:300]
-    z_reset()
+    for batch in (z_board(entry_hints=Z_ENTRY_PINNED),
+                  [dict(r, intent=r["intent"] + " AZ-01 permitted, denied, cross-owner refused")
+                   if r["id"] == "T1-672" else r
+                   for r in z_board(entry_hints=Z_ENTRY_PINNED)]):
+        reason, _ = _emit_logged(batch)
+        assert reason and "CROSS-OWNER" in str(reason) and "test_rows" in str(reason) \
+            and "AZ-01" in str(reason), str(reason)[:300]
+        z_reset()
 
 
 # ---------------------------------------------------------------- pairs and kind: integration
@@ -207,19 +206,22 @@ def _chain(slug, extra_intent=""):
                   layer="interface")]
 
 
-def test_ty9_ingress_typed_dedup_beats_prose_and_neither_is_refused(engine_world):
+def test_ty9_ingress_typed_dedup_is_the_only_declaration(engine_world):
     slug = "tyi"
     _strategy(slug, ingress={"delivery": "at-least-once", "dedup_key": "deviceKey+tDevice"})
     errors, out = _consistency(_chain(slug))
-    assert not [e for e in errors if "idempotency duty" in e], errors
-    assert "ingress-dedup" not in out, out
+    assert not [e for e in errors if "idempotency identity" in e], errors
+    assert LEGACY not in out, out
+    _strategy(slug, ingress={"delivery": "at-most-once"})
+    errors, _ = _consistency(_chain(slug))
+    assert not [e for e in errors if "idempotency identity" in e], errors
+    # prose is no longer a declaration: the sentence below used to exempt the chain
     _strategy(slug, note="the ingress posture is at-most-once for the POST request path")
-    errors, out = _consistency(_chain(slug))
-    assert not [e for e in errors if "idempotency duty" in e], errors
-    assert f"{LEGACY} ingress-dedup" in out, out
+    errors, _ = _consistency(_chain(slug))
+    assert any(e.startswith(f"{slug}:") and "ingress" in e and "dedup_key" in e for e in errors), errors
     _strategy(slug)
     errors, _ = _consistency(_chain(slug))
-    assert any(e.startswith(f"{slug}:") and "idempotency duty" in e for e in errors), errors
+    assert any(e.startswith(f"{slug}:") and "declared idempotency identity" in e for e in errors), errors
     _drop_strategy(slug)
 
 
@@ -236,13 +238,12 @@ def test_ty10_ingress_correction_policy_decides_the_value_axis(engine_world):
     assert "ingress-correction" not in out
     _strategy(slug, ingress=base)
     prose = _chain(slug, "and applies corrections; the payload value is excluded from the identity")
-    errors, out = _consistency(prose)
-    assert not [e for e in errors if "VALUE-AXIS" in e], errors
-    assert f"{LEGACY} ingress-correction" in out, out
+    errors, _ = _consistency(prose)       # the sentence no longer decides the axis
+    assert any("VALUE-AXIS" in e for e in errors), errors
     _drop_strategy(slug)
 
 
-def test_ty11_correlation_mechanism_typed_installs_prose_and_neither(engine_world):
+def test_ty11_correlation_mechanism_needs_the_typed_install(engine_world):
     slug = "tym"
     mech = "context-propagation"
     plain = _unit(slug, "T2-950", 2, "logs every accepted packet")
@@ -254,13 +255,14 @@ def test_ty11_correlation_mechanism_typed_installs_prose_and_neither(engine_worl
     errors, out = _consistency([plain, installer])
     assert not [e for e in errors if "mechanism" in e], errors
     assert LEGACY not in out, out
+    # prose is not an install: an intent that merely SAYS it does not satisfy the typed promise
+    claimed = _unit(slug, "T2-952", 2, "adds the context-propagation dependency and boot wiring")
+    errors, _ = _consistency([plain, claimed])
+    assert any("INSTALLS the mechanism" in e for e in errors), errors
+    # and a strategy that only promises it in prose declares nothing the gate reads
     _strategy(slug, observability={"correlation_note": "ids propagated via context-propagation"})
     errors, _ = _consistency([plain])
-    assert any("the strategy promises" in e for e in errors), errors
-    claimed = _unit(slug, "T2-952", 2, "adds the context-propagation dependency and boot wiring")
-    errors, out = _consistency([plain, claimed])
-    assert not [e for e in errors if "the strategy promises" in e], errors
-    assert f"{LEGACY} mechanism-promise" in out, out
+    assert not [e for e in errors if "mechanism" in e], errors
     _drop_strategy(slug)
 
 
@@ -277,8 +279,9 @@ def test_ty12_migrate_typed_upgrades_gen1_drafts_at_zero_billing(engine_world):
     draft.write_text(json.dumps([t1, t2]))
     task_queue.stamp_draft_meta(slug, ddd.ROOT_CONTEXT)
     before = draft.read_bytes()
-    gen1_errors, gen1_out = _consistency([t1, t2])
-    assert LEGACY in gen1_out
+    gen1_errors, _ = _consistency([t1, t2])
+    # gen-1 (prose) is refused by the strict gate: the mechanism is promised, nothing is typed
+    assert any("INSTALLS the mechanism" in e for e in gen1_errors), gen1_errors
 
     def board(*args):
         return subprocess.run([sys.executable, str(_REPO / "watchers" / "board.py"), *args],
@@ -296,9 +299,9 @@ def test_ty12_migrate_typed_upgrades_gen1_drafts_at_zero_billing(engine_world):
     assert archived and archived[0].read_bytes() == before, "the pre-image is archived"
     sidecar = json.loads(task_queue.draft_meta_path(slug, ddd.ROOT_CONTEXT).read_text())
     assert sidecar["schema_gen"] == settings.SCHEMA_GEN_TYPED
-    gen2_errors, gen2_out = _consistency(list(batch.values()))
-    assert gen2_errors == gen1_errors, (gen1_errors, gen2_errors)     # same verdict
-    assert "file-artifact" not in gen2_out and "mechanism-promise" not in gen2_out, gen2_out
+    gen2_errors, _ = _consistency(list(batch.values()))
+    # the migration IS the upgrade path: the typed draft now satisfies the strict gate
+    assert not [e for e in gen2_errors if "INSTALLS the mechanism" in e], gen2_errors
     assert plan_migrate.migrate_typed(slug, apply=True) == {}          # idempotent
     cli = board("migrate-typed", slug, "--dry-run")
     assert cli.returncode == 0 and "DRY-RUN: 0 record(s)" in cli.stdout, cli.stdout + cli.stderr
@@ -317,3 +320,30 @@ def test_qr1_every_ast_hint_key_is_documented_in_the_quickref(engine_world):
     for field in ("pairs", "kind", "ingress", "mechanism"):
         assert re.search(rf"\b{field}\b", quickref), field
     assert set(settings.OPTIONAL_AST_HINT_KEYS) == set(settings.AST_HINT_OPTIONAL_KEYS)
+
+
+# ------------------------------------------------------------------------------------- TY13
+
+def test_ty13_strict_typed_fields_and_the_deleted_scrapers(engine_world):
+    """TY13: the typed fields are law (STRICT_TYPED_FIELDS), and the legacy prose regexes are
+    gone from every gate module - the only prose readers left are the migrator's own."""
+    import task_rules
+    import task_signals
+    import plan_laws
+    assert settings.STRICT_TYPED_FIELDS is True and settings.STRICT_STACK_RESOLUTION is True
+    gone = {"task_rules": ("VALUE_AXIS_RE", "DEDUP_RE"),
+            "task_signals": ("FILE_ARTIFACT_RE", "MECHANISM_PROMISE_RE", "VIA_TOKEN_RE"),
+            "plan_laws": ("CROSS_OWNER_RE", "PROSE_METER_RE")}
+    for module, names in gone.items():
+        mod = {"task_rules": task_rules, "task_signals": task_signals, "plan_laws": plan_laws}[module]
+        assert not [n for n in names if hasattr(mod, n)], (module, names)
+    import task_identity
+    assert not hasattr(task_identity, "PUBLISHER_FORMS") and not hasattr(task_identity, "SIGNAL_FORMS")
+    # the replay of the ai-chat-agent fixture strategy is lawful under the strict flags
+    shutil_target = settings.COMPLETE_DIR / "execution-strategy-ai-chat-agent.json"
+    import shutil
+    shutil.copy(_REPO / "gauntlet" / "fixtures" / "execution-strategy-ai-chat-agent.json", shutil_target)
+    try:
+        assert ddd.validate_strategy("ai-chat-agent") is None, ddd.validate_strategy("ai-chat-agent")
+    finally:
+        shutil_target.unlink(missing_ok=True)

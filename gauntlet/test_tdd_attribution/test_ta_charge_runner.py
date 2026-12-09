@@ -39,13 +39,14 @@ def test_b_charge_precedence(engine_world):
 
 
 def test_f_runner_output(engine_world):
+    import _lib
     W = engine_world
     ROOT = W.ROOT
     check = W.check
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
-        builtins.print("[run ] tagged line")
-        builtins.print("plain passthrough")
+        _lib.log("[run ] tagged line")      # M5: the stamped log, not a patched builtins.print
+        _lib.log("plain passthrough")
     lines = buf.getvalue().splitlines()
     check("F1 tagged lines carry an HH:MM:SS clock",
           bool(re.match(r"^\d{2}:\d{2}:\d{2} \[run \] tagged line$", lines[0])), lines[0])

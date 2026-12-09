@@ -148,9 +148,13 @@ NOTES
   keep only the chosen description in seed/).
 - watchers/_lib.py is pure mechanics (no CLI) and watchers/board.py is the
   writer CLI (--lint / --emit) the sessions call - neither is a watcher to run.
-- The TDD drain (tester/coder/evaluator/assembly) is still transitional:
-  driven by the witness/ drain entries, not by a watcher yet (ADR-002 "Remaining
-  migrations").
+- The TDD drain is four more watchers: agent-tester (stage 1), agent-coder (2),
+  agent-evaluator (3) and agent-assembly (4). Each wakes on a queued record of its
+  stage whose dependsOn are complete, runs ONE task through tdd_engine and parks at
+  the first quarantine (the engine's attempt ledger owns the retries). They run
+  only while SWARM_DRAIN_MODE is "watchers" (the default and only mode); the
+  drain_github/drain_opencode scripts and witness/orchestration/ no longer exist.
+  Operator verbs: watchers/board.py retry [ids] and watchers/board.py tree-report.
 - Ledger of every claim/done/refused/park: blackboard/ledger/swarm.jsonl.
 - A graded run is reproducible by recording THREE values: the backend plus the
   two model names (SWARM_SUPERVISOR_MODEL, SWARM_MODEL). The profiles stay

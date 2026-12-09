@@ -9,6 +9,7 @@ relaunched, so the operator sees WHY the board is where it is without reading a 
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -87,9 +88,9 @@ def show():
     for line in board_view.render():      # parks / locks / ledger: the doctor prints these rows too
         print("  " + line if not line.startswith(" ") else line)
     try:
-        pids = subprocess.run(["pgrep", "-f", "drain_github|drain_opencode"], capture_output=True,
+        pids = subprocess.run(["pgrep", "-f", "agent-(tester|coder|evaluator|assembly)"], capture_output=True,
                               text=True, timeout=5).stdout.split()
-        print("  drain processes: " + (", ".join(pids) if pids else "none running"))
+        print("  stage-watcher processes: " + (", ".join(pids) if pids else "none running"))
         watched = subprocess.run(["pgrep", "-f", "watchers/"], capture_output=True,
                                  text=True, timeout=5).stdout.split()
         print("  watcher processes: " + (", ".join(watched) if watched else "none running"))
@@ -119,7 +120,7 @@ def _token_rollup():
         out = subprocess.run(["ps", "-eo", "pid,lstart,cmd"], capture_output=True,
                              text=True, timeout=5).stdout
         for line in out.splitlines():
-            if "drain_github" in line or "drain_opencode" in line:
+            if re.search(r"agent-(tester|coder|evaluator|assembly)", line):
                 stamp = " ".join(line.split()[1:6])
                 cutoff = datetime.datetime.strptime(stamp, "%a %b %d %H:%M:%S %Y").timestamp()
                 break

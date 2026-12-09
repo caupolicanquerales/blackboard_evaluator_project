@@ -94,5 +94,64 @@
  ],
  "signal_forms": [
   "bool"
- ]
+ ],
+  "assembly": {
+    "framework": "python-fastapi",
+    "skill": "assembly-framework/python-fastapi/SKILL.md",
+    "entry": {
+      "entry_label": "app factories (FastAPI instances)",
+      "entry_globs": [
+        "src/**/main.py",
+        "app/**/main.py",
+        "backend/**/main.py"
+      ],
+      "entry_marker": "FastAPI(",
+      "entry_launch": "",
+      "entry_excludes": []
+    },
+    "schema": {
+      "schema_globs": [
+        "pyproject.toml",
+        "requirements.txt"
+      ],
+      "schema_markers": [
+        "alembic"
+      ],
+      "schema_hint": "add alembic (or an in-tree migrations package) to apply the schema"
+    },
+    "locations": {
+      "locations_keys": [
+        "script_location",
+        "version_locations"
+      ],
+      "locations_props_globs": [
+        "alembic.ini",
+        "*.ini",
+        "src/**/settings.py",
+        "app/**/settings.py"
+      ],
+      "classpath_roots": [
+        ".",
+        "src",
+        "app"
+      ]
+    },
+    "request": {
+      "request_globs": [
+        "tests/**/*.py",
+        "test/**/*.py"
+      ],
+      "request_markers": [
+        "TestClient",
+        "AsyncClient",
+        "client.post",
+        "client.get",
+        "httpx"
+      ]
+    },
+    "slice": null,
+    "base_config": null,
+    "config_doc": null,
+    "package": null
+  }
 }

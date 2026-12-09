@@ -8,7 +8,7 @@
 > writers (`watchers/board.py` hosts `--lint` / `--emit`), and lands done/refused/
 > parked as FILE STATE (O_EXCL locks, attempt ceilings, fact-addressed parks).
 > The former `orchestrators/` folder is now `witness/`: gates, writers, session
-> plumbing and the TRANSITIONAL planner/drain drivers — no scheduler. Control is
+> plumbing — no scheduler, no driver (the orchestrator is deleted). Control is
 > stigmergy: artifacts on the board, never agent-to-agent calls.
 > Each watcher file is **named after the agent it launches**:
 > `watchers/<agent-id>.py` ↔ `.github/agents/<agent-id>.agent.md` (the session's
@@ -167,8 +167,8 @@ One domain, end to end — who moves when, with the money visible:
                        the ENGINE then: claim ids · lint · repair ONLY guilty
                        buckets · ONE batch emit — all at $0)
                                    ▼
-                     queue/ T0–T3 + complete/ receipts ⇒ the DRAIN (transitional
-                       entry today): tester → red → coder PAYLOAD → weaver →
+                     queue/ T0–T3 + complete/ receipts ⇒ the DRAIN WATCHERS
+                       (agent-tester/coder/evaluator/assembly): tester → red → coder PAYLOAD → weaver →
                        green wave → evaluator refactor → assembly boot gate;
                        every verdict re-run by the engine, receipts on disk.
  Kill it at any millisecond: the board is the memory, the drafts are the work,
@@ -507,14 +507,13 @@ the plan; move the ENFORCEMENT, never the edge that re-cycles it).
 
 ```text
    witness/                        the LAW — pure functions over board bytes
-   ├── drain_opencode.py / drain_github.py   entry scripts (same pipeline)
    ├── settings.py  stacks.py  family_paths.py     budgets, the ONE toolchain
    │   stack_profile.py  prompts.py  workspace.py  registry (build markers), the
    │   ...                                         plan-law VOCABULARY reader
    │                                               (stack profiles are data),
    │                                               data-only briefs
-   ├── orchestration/  pipeline + cli_args, run_phases, plan_gates,
-   │                 plan_flow, drain_flow         WHEN things run, in order
+   │                                      (no orchestration/: WHEN things run is each
+   │                                       watcher's wake(), never a driver)
    ├── task_creation/  task_queue + plan_drafts, plan_board, plan_wiring,
    │                 plan_laws/ (package)        how a PLAN comes to be
    ├── task_contract/  tasks + task_identity, task_signals,
@@ -599,8 +598,8 @@ it wakes when its own `wake()` predicate over the board is true, and nothing els
 There is no arrow from one agent to another and no central caller: discovery leaves a
 slice in `blackboard/domain/`, and *that file* is what makes mapping's predicate true
 on its next poll. The plan boxes (discovery → mapping → strategy → specs →
-decomposition → emit) run as watchers today; the TDD drain below is still driven by
-the transitional `witness/drain_*.py` entry until its watchers land (ADR-002).
+decomposition → emit) and the TDD drain below (tester → coder → evaluator → assembly)
+all run as watchers (ADR-002); `witness/orchestration/` and the drain entry scripts are gone.
 
 ```text
 Business description (seed/*.md)
@@ -1078,6 +1077,20 @@ vocabularies enforced at the SPEC tier for both performance and security
 must never mutate one half of a pair (SF17), and the tier/parity/grounding locks
 across every carrier (SE1–SE11, PF1–PF15) are pinned the same way.
 
+## Gauntlet pins (active)
+
+<!-- pins:begin -->
+- M2/M3 control plane: LF3-LF7 (law fingerprints), OB1-OB6 (one obligation), BR1-BR4 (one board root), LA1-LA4 (one launcher).
+- M4 typed fields and generated mirrors: AG1-AG5 (`tools/render_agents.py`), TY1-TY13, QR1 (QUICKREF reachability).
+- M5 assembly rows and drain watchers: AS1-AS4, DW1-DW6, DOC1 (this block).
+<!-- pins:end -->
+
+`settings.STRICT_TYPED_FIELDS` and `settings.STRICT_STACK_RESOLUTION` are **True**: typed fields
+(`ast_hints.files|test_rows|security|installs`, `pairs`, `kind: integration`, strategy
+`ingress` / `observability.correlation.mechanism`) are the only claim the gates read, and a language
+that resolves to no `tech-stack` profile refuses the strategy. Upgrade an old draft with
+`python3 watchers/board.py migrate-typed <slug> --apply`.
+
 ## Repository layout
 
 Agent profiles: `.opencode/agents/*.md` is the only authored copy. `.github/agents/*.agent.md`
@@ -1111,12 +1124,14 @@ stack skills between `# stack-skills:begin/end` from the installed `tech-stack/*
 │   ├── agent-planner-architect.py                 # wakes: strategy + every registered SpecContract
 │   │                                              #     lawful, scaffold minted, storage delivered, no
 │   │                                              #     stage 1..3 task; delegates the per-context wave
-│   │                                              #     to plan_flow (never a second claim/emit copy);
+│   │                                              #     to plan_wave (never a second claim/emit copy);
 │   │                                              #     carries the operator rungs --replan/--retask
-│   └── (drain watchers stay transitional: run_phases drives the same plan_flow entry point)
+│   ├── agent-tester.py / agent-coder.py           # stage 1 / 2: the stage-ready queue record; one task
+│   ├── agent-evaluator.py / agent-assembly.py     #   through tdd_engine (stage 3 / 4; assembly queues its
+│   │                                              #   own T4 task and runs the wave-convergence gate)
+│   └── _stage_agent.py                            # their shared body (gated by settings.DRAIN_MODE)
 ├── witness/                       # THE LAW + plumbing the watchers call (formerly orchestrators/)
-│   ├── drain_opencode.py         # Entry point: OpenCode backend (DRAIN ONLY - transitional)
-│   ├── drain_github.py           # Entry point: GitHub Copilot CLI backend (DRAIN ONLY - transitional)
+│   ├── drain_report.py           # operator reports (terminal tree, stuck, waiver/risk disclosure)
 │   ├── family_paths.py            # sys.path bootstrap for the family folders below
 │   ├── settings.py                # Repository layout, stages, schema, timeouts, call budgets
 │   ├── workspace.py               # Seed and project-root resolution
@@ -1151,14 +1166,6 @@ stack skills between `# stack-skills:begin/end` from the installed `tech-stack/*
 │   ├── tdd_engine/                # execute_with_tdd, drain_queue, batching, deferrals
 │   │                              #   (package split, facade `import tdd_engine`)
 │   ├── telemetry.py               # Optional OpenTelemetry integration
-│   ├── orchestration/             # TRANSITIONAL driver family (deletes as watchers land)
-│   │   ├── pipeline.py            #   thin entry glue: stamped logging, CLI re-export, drain sequence
-│   │   ├── cli_args.py            #   shared argparse shape (drain verbs only)
-│   │   ├── run_phases.py          #   preflight of the planned board + the transitional planner wave
-│   │   ├── plan_gates.py          #   skip/reason/risk-surfacing helpers
-│   │   ├── plan_flow.py           #   re-export shim; the planning loop lives in task_creation/plan_wave.py
-│   │   │                          #     (watchers/agent-planner-architect.py drives this same wave)
-│   │   └── drain_flow.py          #   watch/single-pass drain, breakers, terminal tree
 │   ├── task_contract/             # tasks family (root: tasks.py - record contract)
 │   │   ├── tasks.py               #   validate() + stable re-export surface
 │   │   ├── task_identity.py       #   record schema/shape: ids, exports, ast_hints, stage-0 families
@@ -1352,23 +1359,20 @@ Order comes from the board: each watcher's `wake()` reads the same deterministic
 the old phase ladder called, so an upstream that is not lawful keeps every downstream
 watcher silent (zero sessions).
 
-### 4. Drain the queue (transitional OpenCode / GitHub entry)
+### 4. Drain the queue (the stage watchers)
 
-Once the watchers have filled `blackboard/queue/`, the TDD stages run from the
-transitional drain entry (its watchers are the next migration step, ADR-002):
-
-```bash
-python3 witness/drain_github.py   --seed seed/003_description.md --watch
-python3 witness/drain_opencode.py --seed seed/003_description.md
-```
-
-By default, output is written below `projects/<seed-title>/`. Use `--output` to choose another location:
+Once the plan watchers have filled `blackboard/queue/`, the TDD stages run as four more
+watchers (`SWARM_DRAIN_MODE=watchers`, the only mode):
 
 ```bash
-python3 witness/drain_opencode.py \
-  --seed seed/003_description.md \
-  --output projects/my-platform
+for r in agent-container agent-tester agent-coder agent-evaluator agent-assembly; do
+  python3 watchers/$r.py --watch &
+done
+python3 watchers/board.py retry [ids...]     # restore quarantined tasks
+python3 watchers/board.py tree-report        # the delivered-tree verdict
 ```
+
+Output is written below `projects/<seed-title>/` (the project root the container watcher creates).
 
 Each domain is generated as a separate project:
 
@@ -1422,7 +1426,7 @@ python3 watchers/board.py --lint <draft.json>        # the planner's single-file
 python3 watchers/board.py --emit <draft.json> ...    # validate + queue task JSON, then exit
 ```
 
-The transitional **drain** entries (`witness/drain_github.py`, `witness/drain_opencode.py`) expose the execution options:
+The stage watchers take the common watcher options (`--once`, `--watch`, `--interval`, `--backend`); the engine options below are the `tdd_engine.drain_queue` arguments they pass per task:
 
 | Option | Description |
 | --- | --- |
@@ -1512,7 +1516,7 @@ already spent at claim. A stop always says who can end it: every refusal names t
 watcher to run, and when a refusal names a board artifact the engine adds the
 producer it derives from the profiles (`witness/agent_profiles.producer_for`), so
 "waiting on watchers/<role>.py" survives in the ledger instead of living only in
-transcript prose. **In the drain tier** the transitional entry drives the queue:
+transcript prose. **In the drain tier** the stage watchers drive the queue, one claimed task each:
 
 At the start of a pass, the drain engine loads and validates the queue, builds an in-memory dependency graph, and places ready tasks in a priority heap. Tasks are ordered by:
 

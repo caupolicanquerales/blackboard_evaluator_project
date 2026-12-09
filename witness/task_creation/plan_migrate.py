@@ -25,9 +25,33 @@ import settings
 import ddd
 import plan_drafts
 import typed_fields
-from plan_laws import CROSS_OWNER_RE, SECURITY_REF_RE
+from plan_laws import SECURITY_REF_RE
 from task_rules import (INTEGRATION_MARK_RE, REAL_SUBSTRATE_RE, _strategy_doc)
-from task_signals import FILE_ARTIFACT_RE, MECHANISM_PROMISE_RE, _mechanism_claimed, via_token
+from task_signals import _mechanism_claimed
+
+# The GEN-1 prose readers live HERE and nowhere else (M5 deleted them from the gates): they
+# are how a prose-only draft is upgraded to typed fields, never how a gate judges one.
+_GEN1_CROSS_OWNER = re.compile(
+    r"cross[- ]owner|other tenant|another tenant|foreign (?:tenant|owner)"
+    r"|owned by (?:a |another |someone else)|someone else", re.I)
+_GEN1_FILE = re.compile(
+    r"\b[\w./-]*\w\.(?:ya?ml|properties|sql|json|xml|conf|ini|toml|env)\b", re.I)
+_GEN1_PROMISE = re.compile(r"\bvia\b[^.;\n]{0,80}\bpropagat\w*"
+                           r"|\bpropagat\w*[^.;\n]{0,80}\bvia\b", re.I)
+_GEN1_VIA = re.compile(r"\bvia\s+(?:the\s+)?([A-Za-z][\w]*(?:[-\s][A-Za-z][\w]*){0,2})", re.I)
+_GEN1_CONNECTIVES = {"and", "or", "plus", "a", "an", "the", "to", "of", "in", "on", "at", "by",
+                     "as", "using", "its", "it", "is", "no", "not", "via", "into", "that",
+                     "which", "for", "with", "from", "this", "are"}
+
+
+def __via_token(seg):
+    m = _GEN1_VIA.search(str(seg or ""))
+    words = m.group(1).split() if m else []
+    while words and words[0].lower() in _GEN1_CONNECTIVES:
+        words.pop(0)
+    while words and words[-1].lower() in _GEN1_CONNECTIVES:
+        words.pop()
+    return " ".join(words)
 
 
 def _spec_capabilities(slug):
@@ -51,8 +75,8 @@ def _mechanisms(slug):
         return [typed]
     out = []
     for seg in re.split(r"[.;\n]", json.dumps(doc)):
-        if MECHANISM_PROMISE_RE.search(seg):
-            token = via_token(seg)
+        if _GEN1_PROMISE.search(seg):
+            token = _via_token(seg)
             if token and token not in out:
                 out.append(token)
     return out
@@ -75,13 +99,13 @@ def _upgrade(task, by_suffix_t1, caps, mechanisms):
         return added
     if "files" not in hints:
         files = []
-        for match in FILE_ARTIFACT_RE.finditer(intent):
+        for match in _GEN1_FILE.finditer(intent):
             if match.group(0) not in files:
                 files.append(match.group(0))
         if files:
             added["ast_hints.files"] = files
     refs = sorted(set(SECURITY_REF_RE.findall(intent)))
-    if stage == 1 and "test_rows" not in hints and refs and CROSS_OWNER_RE.search(intent):
+    if stage == 1 and "test_rows" not in hints and refs and _GEN1_CROSS_OWNER.search(intent):
         added["ast_hints.test_rows"] = [{"ref": r, "case": "cross-owner"} for r in refs]
     if stage == 2 and "security" not in hints and refs:
         claims = [{"ref": r, "capability": caps[r]} for r in refs

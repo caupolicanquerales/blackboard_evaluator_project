@@ -11,7 +11,7 @@ from ._locks import _lock_record, claim, heartbeat, release
 from ._park import park, park_state
 import launch  # noqa: E402  (backends/ is on the path once ._board has run)
 from launch import CopilotArgs as _CopilotArgs  # noqa: E402
-from ._records import (attempts_bump, attempts_mark_inflight, attempts_reset, ledger)
+from ._records import (attempts_bump, attempts_mark_inflight, attempts_reset, ledger, log)
 
 MAX_CRASHES = 3
 
@@ -170,7 +170,7 @@ class Agent:
                 release(lock)
                 ledger("done", role=self.role, key=key, attempt=attempt)
                 if verbose:
-                    print(f"[{self.role}] {key}: DONE (attempt {attempt})")
+                    log(f"[{self.role}] {key}: DONE (attempt {attempt})")
                 self.finish(key, True, None)
                 outcomes.append((key, "done"))
                 continue
@@ -197,14 +197,14 @@ class Agent:
                 release(lock)
                 ledger("parked", role=self.role, key=key, attempt=attempt, note=reason)
                 if verbose:
-                    print(f"[{self.role}] {key}: PARKED after {attempt} attempts - {reason[:160]}")
+                    log(f"[{self.role}] {key}: PARKED after {attempt} attempts - {reason[:160]}")
                 self.finish(key, False, reason)
                 outcomes.append((key, "parked"))
             else:
                 release(lock)
                 ledger("refused", role=self.role, key=key, attempt=attempt, note=reason)
                 if verbose:
-                    print(f"[{self.role}] {key}: refused ({attempt}/{self.max_attempts}) - {reason[:160]}")
+                    log(f"[{self.role}] {key}: refused ({attempt}/{self.max_attempts}) - {reason[:160]}")
                 self.finish(key, False, reason)
                 outcomes.append((key, "refused"))
         return outcomes

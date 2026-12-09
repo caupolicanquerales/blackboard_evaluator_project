@@ -9,8 +9,6 @@ import settings
 from task_identity import _returns_signal
 
 
-FILE_ARTIFACT_RE = re.compile(
-    r"\b[\w./-]*\w\.(?:ya?ml|properties|sql|json|xml|conf|ini|toml|env)\b", re.I)
 CONFIG_TRIGGER_RE = re.compile(
     # the CONTRACT-ENGLISH core only; each stack's own configuration spellings come from
     # the profile (config_trigger_pattern) so the trigger speaks no vendor from Python
@@ -30,10 +28,6 @@ INTENT_WORD_TARGET = 80
 INTENT_WORD_CEILING = 180
 
 CONSTRUCTOR_CLAIM_RE = re.compile(r"\b(\w+)\s*\(\s*(?:>=|<=|>|<)\s*\d")
-MECHANISM_PROMISE_RE = re.compile(r"\bvia\b[^.;\n]{0,80}\bpropagat\w*"
-                                  r"|\bpropagat\w*[^.;\n]{0,80}\bvia\b", re.I)
-VIA_TOKEN_RE = re.compile(r"\bvia\s+(?:the\s+)?([A-Za-z][\w]*(?:[-\s][A-Za-z][\w]*){0,2})",
-                         re.I)
 # FAILURE-OUTCOME VOCABULARY - ONE home, TWO sides of the join (2026-12-09 live):
 # the TRIGGER is what a tabled `semantics` spells as a lost outcome (the strict,
 # original list); the ANSWER is every failure-outcome spelling the BOARD uses - a
@@ -53,30 +47,6 @@ STEP_STOP_TOKENS = {"the", "and", "for", "with", "into", "from", "that", "this",
                     "per", "each", "once", "after", "before", "when", "than", "then",
                     "over", "under", "not", "new", "raw", "all", "same", "every",
                     "their", "there", "which", "being", "was", "were", "been"}
-# Words that join mechanism NAMES rather than spelling one. VIA_TOKEN_RE reads up to three
-# words, so a coordinate list ends on the connective ("via Reactor Context and micrometer
-# context-propagation" -> "Reactor Context and"); kept verbatim, rule (t) would demand a
-# duty whose prose repeats that connective - a promise the plan can honor and still never
-# satisfy. (Found live 2026-12-03 by bench_live: the strategy architect bounced three
-# attempts on 'Reactor Context and' while its own draft named the library correctly.)
-VIA_CONNECTIVES = STEP_STOP_TOKENS | {"and", "or", "plus", "a", "an", "the", "to", "of",
-                                       "in", "on", "at", "by", "as", "using", "its", "it",
-                                       "is", "no", "not", "via", "into", "that", "which"}
-
-
-def via_token(seg):
-    """The mechanism name a strategy promises after 'via', connectives trimmed."""
-    m = VIA_TOKEN_RE.search(str(seg or ""))
-    if not m:
-        return ""
-    words = m.group(1).split()
-    while words and words[0].lower() in VIA_CONNECTIVES:
-        words.pop(0)
-    while words and words[-1].lower() in VIA_CONNECTIVES:
-        words.pop()
-    return " ".join(words)
-
-
 def _step_tokens(text):
     return {w for w in re.findall(r"[a-z]{4,}", str(text or "").lower())
             if w not in STEP_STOP_TOKENS}

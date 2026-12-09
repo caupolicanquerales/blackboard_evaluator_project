@@ -115,5 +115,106 @@
   "Flux<",
   "Observable<",
   "Publisher<"
- ]
+ ],
+  "assembly": {
+    "framework": "java-springboot",
+    "skill": "assembly-framework/java-springboot/SKILL.md",
+    "entry": {
+      "entry_label": "@SpringBootApplication classes",
+      "entry_globs": [
+        "src/main/java/**/*.java"
+      ],
+      "entry_marker": "@SpringBootApplication",
+      "entry_launch": "public static void main",
+      "entry_excludes": [
+        ".spec.",
+        ".test."
+      ]
+    },
+    "schema": {
+      "schema_globs": [
+        "pom.xml",
+        "build.gradle",
+        "build.gradle.kts",
+        "src/main/resources/*"
+      ],
+      "schema_markers": [
+        "flyway",
+        "liquibase",
+        "sql.init"
+      ],
+      "schema_hint": "add a migration runner (flyway/liquibase) or spring.sql.init.schema-locations"
+    },
+    "locations": {
+      "locations_keys": [
+        "spring.flyway.locations",
+        "flyway.locations",
+        "locations"
+      ],
+      "locations_props_globs": [
+        "src/main/resources/application*.yml",
+        "src/main/resources/application*.yaml",
+        "src/main/resources/application*.properties"
+      ],
+      "classpath_roots": [
+        "src/main/resources"
+      ]
+    },
+    "request": {
+      "request_globs": [
+        "src/test/java/**/*.java"
+      ],
+      "request_markers": [
+        "WebTestClient",
+        "TestRestTemplate",
+        "MockMvc",
+        "withSecure",
+        "@WebFluxTest",
+        "@WebMvcTest"
+      ]
+    },
+    "slice": {
+      "test_globs": [
+        "src/test/java/**/*.java"
+      ],
+      "slice_markers": [
+        "@SpringBootTest",
+        "@DataR2dbcTest",
+        "@DataJpaTest",
+        "@WebFluxTest",
+        "@WebMvcTest",
+        "@JsonTest",
+        "@JdbcTest"
+      ],
+      "slice_exempt_regex": "classes\\s*=|@ContextConfiguration"
+    },
+    "base_config": {
+      "base_config_globs": [
+        "src/main/resources/application.yml",
+        "src/main/resources/application.yaml",
+        "src/main/resources/application.properties"
+      ],
+      "substitute_value_markers": [
+        "h2:mem",
+        "hsqldb:mem",
+        "derby:mem"
+      ]
+    },
+    "config_doc": {
+      "config_doc_globs": [
+        "src/main/resources/application*.yml",
+        "src/main/resources/application*.yaml",
+        "src/test/resources/application*.yml",
+        "src/test/resources/application*.yaml"
+      ]
+    },
+    "package": {
+      "package_regex": "^\\s*package\\s+([\\w.]+)\\s*;",
+      "coverage_markers": [
+        "scanBasePackages",
+        "basePackages",
+        "ComponentScan"
+      ]
+    }
+  }
 }

@@ -8,7 +8,7 @@ import os
 import re
 from pathlib import Path
 
-import family_paths  # noqa: F401  - puts the family folders (orchestration,
+import family_paths  # noqa: F401  - puts the family folders (
                       # task_contract, task_creation) on sys.path BEFORE any
                       # module in this tree imports a family by flat name.
                       # Every module imports settings first (verified at split
@@ -77,7 +77,16 @@ CODER_WRITER = SKILLS_DIR / "read-write-file-ddd" / "writer-coder-changes" / "wr
 # A declared language that resolves to no tech-stack profile silences every profile-driven
 # law. False = warn (stdout + a `warned` ledger event on strategy-<slug>); True = refuse
 # the strategy. Flip only once every stack the operators use ships a profile.
-STRICT_STACK_RESOLUTION = False
+STRICT_STACK_RESOLUTION = True
+# M5: typed task/strategy fields are LAW. With True a gate that used to be satisfied by prose
+# (a cross-owner case, a file artifact, a promised mechanism, an ingress dedup identity) now
+# needs the typed field; `watchers/board.py migrate-typed --apply` upgrades a gen-1 draft.
+STRICT_TYPED_FIELDS = True
+# Who drains stages 1-4: only the ADR-002 stage watchers remain (`agent-tester`, `agent-coder`,
+# `agent-evaluator`, `agent-assembly`). "orchestrator" named the deleted drain entry; a stage
+# watcher refuses to run under any other value rather than guess.
+DRAIN_MODES = ("watchers",)
+DRAIN_MODE = os.environ.get("SWARM_DRAIN_MODE") or "watchers"
 
 DISCOVERY_AGENT = "domain-boundary-discovery-specialist"
 MAPPING_AGENT = "domain-context-mapping-specialist"
@@ -354,7 +363,7 @@ PROMPT_KEYS = ("id", "path", "kind", "layer", "feature", "export", "intent", "de
                "project", "ast_hints", "observability")
 PROJECTS_SUBDIR = "projects"
 # ADR-002: the writer verbs have exactly one home, and the brief must PRINT that home.
-# 2026-12-04 live: plan_flow still passed the pre-ADR drain entry as {runner}, so every
+# 2026-12-04 live: the plan wave still passed the pre-ADR drain entry as {runner}, so every
 # planner session was told "python3 witness/drain_github.py --lint" - a flag the script
 # no longer accepts (exit: unrecognized arguments). The agent behaved honestly (drafted,
 # could not verify, refused to bypass) and the wave stalled on an instruction, not a model.

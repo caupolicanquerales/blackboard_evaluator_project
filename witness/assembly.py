@@ -28,6 +28,7 @@ import tempfile
 from pathlib import Path
 
 import settings
+import stack_profile
 import stacks
 import task_queue
 import tasks
@@ -36,108 +37,12 @@ import workspace
 
 SKILL_FAMILY = "assembly-framework"
 
-# Assembly contract registry: one DATA row per stack the pipeline can scaffold.
-# Entry uniqueness and schema-wiring rules are evaluated generically from these rows, so
-# adding a stack means: register a probe, add one row here, ship the assembly skill.
-# No structural decision reads a stack name through if/elif anywhere else in the module.
-STACKS = {
-    "java-springboot": {
-        "skill": SKILL_FAMILY + "/java-springboot/SKILL.md",
-        "entry_label": "@SpringBootApplication classes",
-        "entry_globs": ("src/main/java/**/*.java",),
-        "entry_marker": "@SpringBootApplication",
-        "entry_launch": "public static void main",
-        "entry_excludes": (".spec.", ".test."),
-        "schema_globs": ("pom.xml", "build.gradle", "build.gradle.kts",
-                         "src/main/resources/*"),
-        "schema_markers": ("flyway", "liquibase", "sql.init"),
-        # seed-002 D3/L3: the marker check alone is marker-deep. A runner that exists
-        # but reads an EMPTY locations folder boots green over a schema-less runtime.
-        # The alignment rule below asserts the configured locations actually contain
-        # the db/migrations scripts. `locations_keys` are the runtime property names
-        # (framework namespace REQUIRED: spring.flyway.locations, never bare
-        # flyway.locations in a file no runtime reads); `classpath_roots` is where a
-        # classpath: location physically resolves to.
-        "locations_keys": ("spring.flyway.locations", "flyway.locations", "locations"),
-        "locations_props_globs": ("src/main/resources/application*.yml",
-                                  "src/main/resources/application*.yaml",
-                                  "src/main/resources/application*.properties"),
-        # plan rule (v) machine half: the STRUCTURED-DOCUMENT kinds among the config
-        # files (YAML-family) - their root-level lines must be namespaces, not flat
-        # dotted property paths. .properties files are legitimately flat and stay out.
-        "config_doc_globs": ("src/main/resources/application*.yml",
-                             "src/main/resources/application*.yaml",
-                             "src/test/resources/application*.yml",
-                             "src/test/resources/application*.yaml"),
-        "classpath_roots": ("src/main/resources",),
-        "schema_hint": "add a migration runner (flyway/liquibase) or spring.sql.init.schema-locations",
-        # seed-002 rerun F3: the VACUOUS boot. A composition root that cannot see the
-        # domain packages boots a context with NONE of the application, and the smoke
-        # test (which lives beside the entry) goes 1/1 green over a dead service. The
-        # probe is grammar-deep but stack-neutral: the entry file's package must be an
-        # ancestor-or-self of every other main-source package, UNLESS the entry spells
-        # one of the row's coverage markers (scan/config directives). Stacks without
-        # a package_regex row key (explicit module graphs) skip the rule.
-        "package_regex": stacks.PACKAGE_MATCH,
-        "coverage_markers": ("scanBasePackages", "basePackages", "ComponentScan"),
-        # seed-002 rerun, 13:45 live shape: @SpringBootTest/@DataR2dbcTest-style tests
-        # find the configuration by searching packages UPWARDS from the test class -
-        # a search that IGNORES scan directives. The assembly agent declared
-        # scanBasePackages, the smoke test went green, and two slice tests stayed
-        # red forever ("Unable to find a @SpringBootConfiguration by searching
-        # packages upwards") with NO payload able to fix them: the entry point must
-        # be an ANCESTOR PACKAGE of every context-discovering test, marker or not.
-        "test_globs": ("src/test/java/**/*.java",),
-        "slice_markers": ("@SpringBootTest", "@DataR2dbcTest", "@DataJpaTest",
-                          "@WebFluxTest", "@WebMvcTest", "@JsonTest", "@JdbcTest"),
-        "slice_exempt_regex": r"classes\s*=|@ContextConfiguration",
-        # seed-002 SECOND drain N1/N3: the delivered smoke booted a context and the
-        # suite mocked the database client - nothing ever sent a request through the
-        # wired entry against the real schema. The gate now requires (DATA, not code):
-        # a request-path slice marker in the test tree, and it refuses the embedded
-        # substitute living in the BASE config document or CWD-relative locations.
-        "request_globs": ("src/test/java/**/*.java",),
-        "request_markers": ("WebTestClient", "TestRestTemplate", "MockMvc",
-                            "withSecure", "@WebFluxTest", "@WebMvcTest"),
-        "base_config_globs": ("src/main/resources/application.yml",
-                              "src/main/resources/application.yaml",
-                              "src/main/resources/application.properties"),
-        "substitute_value_markers": ("h2:mem", "hsqldb:mem", "derby:mem"),
-    },
-    "typescript-nestjs": {
-        "skill": SKILL_FAMILY + "/typescript-nestjs/SKILL.md",
-        "entry_label": "modules calling NestFactory.create",
-        "entry_globs": ("src/**/*.ts",),
-        "entry_marker": "NestFactory.create",
-        "entry_launch": "",
-        "entry_excludes": (".spec.ts", ".test.ts"),
-        "schema_globs": ("package.json", "src/**/*.ts"),
-        "schema_markers": ("typeorm", "mikro-orm", "knex", "prisma", "migration"),
-        "locations_keys": (),
-        "locations_props_globs": ("src/**/*.ts", "ormconfig.json", ".env"),
-        "classpath_roots": ("src", "."),
-        "schema_hint": "wire the ORM migration tooling (TypeORM/Prisma/knex migrations)",
-        "request_globs": ("test/**/*.spec.ts", "test/**/*.e2e-spec.ts", "src/**/*.e2e-spec.ts"),
-        "request_markers": ("getHttpServer", "supertest", ".inject(", "createTestAgent"),
-    },
-    "python-fastapi": {
-        "skill": SKILL_FAMILY + "/python-fastapi/SKILL.md",
-        "entry_label": "app factories (FastAPI instances)",
-        "entry_globs": ("src/**/main.py", "app/**/main.py", "backend/**/main.py"),
-        "entry_marker": "FastAPI(",
-        "entry_launch": "",
-        "entry_excludes": (),
-        "schema_globs": ("pyproject.toml", "requirements.txt"),
-        "schema_markers": ("alembic",),
-        "locations_keys": ("script_location", "version_locations"),
-        "locations_props_globs": ("alembic.ini", "*.ini", "src/**/settings.py", "app/**/settings.py"),
-        "classpath_roots": (".", "src", "app"),
-        "schema_hint": "add alembic (or an in-tree migrations package) to apply the schema",
-        "request_globs": ("tests/**/*.py", "test/**/*.py"),
-        "request_markers": ("TestClient", "AsyncClient", "client.post", "client.get",
-                            "httpx"),
-    },
-}
+# Assembly contract rows: DATA in each tech-stack skill's `stack-profile.json` under `assembly`
+# (one row per framework; groups entry/schema/locations/request/slice/base_config/config_doc/
+# package, an inapplicable group is an explicit `null`). `stack_profile.assembly_rows()` flattens
+# them; entry uniqueness and schema-wiring rules are evaluated generically from these rows, and
+# no structural decision reads a stack name through if/elif anywhere in the module.
+STACKS = stack_profile.assembly_rows()
 
 # Build markers whose ecosystem the pipeline knows (the ONE toolchain registry,
 # stacks.ROWS, owns this list): when one exists but no assembly probe matched, that is
@@ -278,7 +183,7 @@ def _schema_problems(service_root: Path, stack: str) -> list:
            ("alembic", "migrations", "src/migrations", "src/alembic",
             "app/migrations", "backend/migrations", "db/migrations/versions")):
         return _migration_alignment_problems(service_root, stack)
-    hint = row.get("schema_hint", "register the stack in assembly.STACKS with its runner markers")
+    hint = row.get("schema_hint", "declare the stack's `assembly.schema` group in its stack-profile.json")
     return [f"db/migrations/*.sql exist but nothing applies them - {hint}: "
             "the app boots and dies on its first real query"]
 
@@ -594,10 +499,13 @@ def detect(service_root: Path):
         if row is None:
             found["skill"] = None
             found["problems"].append(
-                f"stack {found['stack']!r} has no assembly.STACKS row: cannot evaluate "
-                "entry/schema rules or load a skill - register it or extend the probe")
+                f"stack {found['stack']!r} has no `assembly` row in any tech-stack "
+                "stack-profile.json: cannot evaluate entry/schema rules or load a skill - add "
+                "the row to that stack's profile or extend the probe")
             return found
         found["skill"] = row["skill"]
+        # an inapplicable group is REPORTED, never a silent empty list
+        found["not_applicable"] = list(row.get("not_applicable", ()))
         found["problems"] = found["problems"] + _entry_problems(service_root, found["stack"]) \
             + _coverage_problems(service_root, found["stack"]) \
             + _schema_problems(service_root, found["stack"]) \
@@ -667,6 +575,9 @@ def gate(task):
     problems = contract.get("problems") or []
     if problems:
         return False, "assembly gate (structural): " + "; ".join(problems)
+    if contract.get("not_applicable"):
+        print(f"[asm  ] {task['id']} {contract['stack']}: not-applicable rule groups "
+              f"{', '.join(contract['not_applicable'])} (the profile declares them null)")
     test_gate.ensure_wrapper_executables(service)
     tool_command = [
         sys.executable, str(settings.RUN_TEST_TOOL),

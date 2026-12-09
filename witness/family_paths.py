@@ -3,7 +3,6 @@
 The refactor split monoliths into cohesive family folders, each keeping its
 root script:
 
-    orchestration/   pipeline.py + cli_args, run_phases, plan_gates, plan_flow (shim), drain_flow
     task_contract/   tasks.py    + task_identity, task_signals, task_rules
     task_creation/   task_queue.py + plan_drafts, plan_board, plan_wiring, plan_laws
     backends/        copilot_backend.py + opencode_backend.py  (the CLI adapters)
@@ -17,14 +16,14 @@ Every project module already imports ``settings`` before any family module
 (verified by the ordering scan at split time), and ``settings`` imports this
 module first - which is why no other file needs a bootstrap line. The two
 standalone entrypoints import it explicitly as the first project import, so even
-a direct ``python3 witness/drain_github.py`` primes the path before
-``import pipeline`` resolves into orchestration/.
+a direct ``python3 witness/status.py`` primes the path before the family
+modules resolve.
 """
 import os
 import sys
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-FAMILIES = ("orchestration", "task_contract", "task_creation", "backends")
+FAMILIES = ("task_contract", "task_creation", "backends")
 
 
 def install():

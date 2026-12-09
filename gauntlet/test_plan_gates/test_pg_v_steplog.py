@@ -6,7 +6,8 @@ from ._shared import (
     emit,
     gtask,
     json,
-    pipeline,
+    plan_obligations,
+    plan_wave,
     settings,
     sl_hints,
     task,
@@ -88,11 +89,11 @@ def test_v_step_log_claims_b(engine_world):
           bool(rc_v) and "NO `observability` object" in str(rc_v), str(rc_v))
     (settings.ROOT / "blackboard" / "complete" / "execution-strategy-resume.json").write_text(
         json.dumps({"slug": "resume", "observability": FULL_FLOOR}))
-    _gap_a = pipeline._strategy_phase_gaps(["resume"])
+    _gap_a = plan_obligations.strategy_phase_gaps(["resume"])
     t0_ok = gtask("T0-805", "Scaffold", 0, project="resume")
     t0_ok["layer"] = "root"
     emit([t0_ok])
-    _gap_b = pipeline._strategy_phase_gaps(["resume"])
+    _gap_b = plan_obligations.strategy_phase_gaps(["resume"])
     check("V9 a strategy on disk with NO scaffold task reads as an OPEN phase-1 gap (the "
           "resume state after V6's incident no longer silently skips then dies [fatal])",
           _gap_a == ["resume"] and _gap_b == [], f"{_gap_a} {_gap_b}")

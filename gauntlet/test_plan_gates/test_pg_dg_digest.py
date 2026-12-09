@@ -1067,8 +1067,10 @@ def test_dg_duty_digest(engine_world):
               "field to fix - the gate never outstricts the code it protects (no framework is "
               "demanded: it only unlocks the mapping tables)",
           _sp18b["stk5"][0] is None and _sp18b["stk5"][1] == "Java 21" and _sp18b["stk5"][2]
-          and _sp18b["stk6"][0] is None and _sp18b["stk6"][1] == "Kotlin 2"
-          and not _sp18b["stk6"][2]
+          # STRICT_STACK_RESOLUTION (M5): a language no tech-stack profile resolves is REFUSED
+          # at the gate - Kotlin ships no profile - instead of silencing every profile law
+          and "resolves to no tech-stack profile" in str(_sp18b["stk6"][0])
+          and _sp18b["stk6"][1] == "Kotlin 2" and not _sp18b["stk6"][2]
           and _sp18b["stk7"][0] is not None and "language" in _sp18b["stk7"][0],
           str(_sp18b)[:300])
 

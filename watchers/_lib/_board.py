@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 # The bootstrap is path-only and runs once at import: the witness root makes the flat law
-# modules importable, and family_paths puts orchestration/, task_contract/, task_creation/
+# modules importable, and family_paths puts task_contract/, task_creation/
 # and backends/ beside it - so every watcher's wake() can state its obligation in law terms
 # without repeating a bootstrapping dance.
 _WITNESS = str(ROOT / "witness")

@@ -24,6 +24,7 @@ import settings
 import ddd
 import spec_contracts
 import task_queue
+import workspace
 
 
 class Reason(str):
@@ -96,6 +97,38 @@ def waived(contract, slug):
 
 # ------------------------------------------------------------------------------ planner
 
+
+def migration_files(slug):
+    """True when the database architect delivered what its OWN records promise.
+
+    (2026-11-26 generic-law fix) this gate used to scan for one ecosystem's FILE
+    NAMING ("V*__*.sql" - Flyway's convention) inside the engine, silently fataling
+    any other stack's lawful scripts (alembic versions, TypeORM migrations). The
+    stack-neutral law was always the intent: the DB task records carry the paths
+    their skill declared, so the gate checks those declared files exist. Location,
+    naming and layout belong to the active stack skill; the engine judges only the
+    promise-vs-delivery join (2026-11-17's lesson, without the Maven dialect).
+    """
+    root = workspace.project_root_for(slug)
+    if not root.is_dir():
+        return False
+    index = task_queue.load_index(include_error=True)
+    declared = [index.get(tid) for tid in task_queue.database_task_ids(slug)]
+    return any(rec and rec.get("path")
+               and workspace.task_path(rec.get("project") or slug, rec["path"]).is_file()
+               for rec in declared)
+
+
+def strategy_phase_gaps(slugs):
+    """Domains whose strategy file is on disk but whose stage-0 scaffold task never
+    landed - the resumable partial state (2026-11-16 09:50: the claim gate refused
+    T0 before decomposition could exist, the strategy file survived; skipping phase
+    1 on `database_slugs()` alone made every relaunch die [fatal] again at zero
+    sessions, unable to heal the state it was handed)."""
+    return [slug for slug in slugs if task_queue.scaffold_task_id(slug) == settings.SCAFFOLD_NONE]
+
+
+
 def planner_blockers(slug):
     """WHY this domain is not ready, each gap naming the watcher that closes it - the law
     every refusal here follows (every stop names the WATCHER to run, never a scheduler)."""
@@ -119,10 +152,9 @@ def planner_blockers(slug):
     # plan_gates._migration_files: storage files live under the project root, so this one
     # call also proves the container agent delivered
     if persistence.get("drivers") or persistence.get("stores"):
-        from plan_gates import _migration_files
         if not task_queue.database_task_ids(slug):
             out.append("no stage-0 storage task queued (run watchers/agent-database-architect.py)")
-        elif not _migration_files(slug):
+        elif not migration_files(slug):
             out.append("declared migration scripts not on disk (run watchers/agent-container.py "
                        "then watchers/agent-database-architect.py)")
     for contract in spec_contracts.iter_contracts():

@@ -111,5 +111,64 @@
   "boolean",
   "Promise<Boolean>",
   "Observable<Boolean>"
- ]
+ ],
+  "assembly": {
+    "framework": "typescript-nestjs",
+    "skill": "assembly-framework/typescript-nestjs/SKILL.md",
+    "entry": {
+      "entry_label": "modules calling NestFactory.create",
+      "entry_globs": [
+        "src/**/*.ts"
+      ],
+      "entry_marker": "NestFactory.create",
+      "entry_launch": "",
+      "entry_excludes": [
+        ".spec.ts",
+        ".test.ts"
+      ]
+    },
+    "schema": {
+      "schema_globs": [
+        "package.json",
+        "src/**/*.ts"
+      ],
+      "schema_markers": [
+        "typeorm",
+        "mikro-orm",
+        "knex",
+        "prisma",
+        "migration"
+      ],
+      "schema_hint": "wire the ORM migration tooling (TypeORM/Prisma/knex migrations)"
+    },
+    "locations": {
+      "locations_keys": [],
+      "locations_props_globs": [
+        "src/**/*.ts",
+        "ormconfig.json",
+        ".env"
+      ],
+      "classpath_roots": [
+        "src",
+        "."
+      ]
+    },
+    "request": {
+      "request_globs": [
+        "test/**/*.spec.ts",
+        "test/**/*.e2e-spec.ts",
+        "src/**/*.e2e-spec.ts"
+      ],
+      "request_markers": [
+        "getHttpServer",
+        "supertest",
+        ".inject(",
+        "createTestAgent"
+      ]
+    },
+    "slice": null,
+    "base_config": null,
+    "config_doc": null,
+    "package": null
+  }
 }

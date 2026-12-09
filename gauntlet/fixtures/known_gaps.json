@@ -1,15 +1,7 @@
 {
   "profile_absent": {},
-  "assembly_absent": {
-    "typescript-nestjs": [
-      "base_config_globs", "config_doc_globs", "coverage_markers", "package_regex",
-      "slice_exempt_regex", "slice_markers", "substitute_value_markers", "test_globs"
-    ],
-    "python-fastapi": [
-      "base_config_globs", "config_doc_globs", "coverage_markers", "package_regex",
-      "slice_exempt_regex", "slice_markers", "substitute_value_markers", "test_globs"
-    ]
-  },
   "channel_refused_tails": [],
-  "gh_tool_overgrant": ["agent-container"]
+  "gh_tool_overgrant": [
+    "agent-container"
+  ]
 }

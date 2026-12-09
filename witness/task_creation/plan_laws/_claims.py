@@ -12,9 +12,6 @@ import test_gate
 from plan_board import BUILD_MANIFEST_EXPORT, SCAFFOLD_EXPORT, load_index
 from plan_wiring import OBSERVABILITY_SURFACES, _claim_norm, _closest_spelling, _config_canon, _config_entry_shape, _route_key, _route_prose, _signature_param_text, _unit_family, _z_has_table, _z_tables, enforcers_text
 PKG = sys.modules[__package__]  # patched names resolve through the package attribute (gauntlet patch identity)
-# dotted lowercase identifier named right after a counting verb - shape, not vendor
-PROSE_METER_RE = re.compile(
-    r"\b(?:counts|increments)\s+([A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_-]+){1,})\b", re.I)
 _SIB = {
     '_perf_budget_closure_errors': '_closure_laws',
 }
@@ -258,22 +255,6 @@ def _shared_literal_errors(staged, index):
                     slot = meters.setdefault(str(entry["name"]),
                                              {"owns": set(), "uses": set()})
                     slot[entry.get("duty")].add(_unit_family(record))
-        # z1's PROSE twin (2026-12-09 audit): an intent that says a unit COUNTS a
-        # dotted meter name is the sentence the coder builds from - if no structured
-        # table registers that name, the promise is decoration no contract owns (the
-        # repair dodge this closes: move the claim out of the field the gate reads and
-        # into the prose it does not). The table is the claim; the prose must match it.
-        _known_meters = {str(k).casefold() for k in meters}
-        for record in units:
-            if int(record.get("stage") or 0) != 2:
-                continue
-            for pm in PROSE_METER_RE.finditer(str(record.get("intent", ""))):
-                if pm.group(1).casefold() not in _known_meters:
-                    errors.append(
-                        f"{record.get('id')}: the intent says it counts '{pm.group(1)}' but "
-                        "no unit's `ast_hints.meters` registers that name - a prose promise "
-                        "no contract owns: add the entry VERBATIM to the meter table of the "
-                        "unit that registers it (duty 'owns'), or drop the sentence")
         routes = {}
         for record in units:
             for entry in _z_tables(record, "routes"):

@@ -26,7 +26,7 @@ from ._board import (ROOT, board_dirs, board_root, ensure_dirs, family_paths,
 from ._facts import facts_of, sha256, sha256_text
 from ._locks import claim, release, touch, heartbeat, lock_verdict, _lock_record, _takeover
 from ._records import (_atomic_write, attempts_bump, attempts_mark_inflight, attempts_reset,
-                       ledger)
+                       ledger, log)
 from ._park import park, park_state, unpark
 from ._backend import BACKENDS, ENV_DEFAULT_BACKEND
 from ._agent import Agent, _CopilotArgs

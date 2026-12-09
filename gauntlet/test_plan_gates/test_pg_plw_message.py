@@ -2,7 +2,7 @@
 wave hands its sessions carry a RUNNABLE board-CLI command (one interpreter token, the
 BOARD_CLI single home).
 
-Behaviour, not source: the section drives the real `plan_flow._plan_domain_tasks` with a
+Behaviour, not source: the section drives the real `plan_wave._plan_domain_tasks` with a
 capturing fake backend on a self-seeded fixture board, and judges the messages EXACTLY
 as a session would receive them. The defect that bred this law (2026-12-09 live): the
 prompt templates own the literal `python3 {runner}` while the flow's three call sites
@@ -28,7 +28,7 @@ def test_plw_wave_messages_carry_runnable_commands(engine_world):
 
     W = engine_world
     check = W.check
-    plan_flow = importlib.import_module("plan_flow")
+    plan_wave = importlib.import_module("plan_wave")
 
     # ---- the self-seeded planable world (the K9 fixture board, in-sandbox): every plan
     #      input a real wave joins - strategy, slice, map, specs, T0 queue, delivered
@@ -112,17 +112,17 @@ def test_plw_wave_messages_carry_runnable_commands(engine_world):
 
         # ---- RUN A: a draft the per-file claim gate refuses -> the CLAIM-REPAIR seam.
         be_a = PlwBackend("guilty")
-        plan_flow._plan_domain_tasks(Namespace(replan=False, parallel=1), be_a,
+        plan_wave._plan_domain_tasks(Namespace(replan=False, parallel=1), be_a,
                                      "ai-chat-agent")
         # ---- RUN B: claimable drafts whose CROSS-CONTEXT pin the batch emit refuses ->
         #      the BATCH-REPAIR seam (the exact 2026-12-09 live shape: guessed sibling
         #      names refused only at the batch).
         be_b = PlwBackend("clean")
-        plan_flow._plan_domain_tasks(Namespace(replan=False, parallel=1), be_b,
+        plan_wave._plan_domain_tasks(Namespace(replan=False, parallel=1), be_b,
                                      "ai-chat-agent")
         all_msgs = be_a.messages + be_b.messages
         check("PLW1 every message the planning wave bills carries a RUNNABLE lint command: "
-              "driving plan_flow itself (claim-refusal AND batch-refusal waves, fake backend, "
+              "driving plan_wave itself (claim-refusal AND batch-refusal waves, fake backend, "
               "zero tokens) shows both LINT templates composed with the flow's own call-site "
               "value render `python3 <settings.BOARD_CLI> --lint ...` with exactly ONE "
               "interpreter token - the doubled `python3 python3` brief that made the 2026-12-09 "

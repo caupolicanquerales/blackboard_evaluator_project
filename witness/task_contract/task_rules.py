@@ -11,7 +11,7 @@ import settings
 import stack_profile
 import typed_fields
 from task_identity import STATIC_CALL_RE, _instance_members, _returns_publisher, _simple_return_type, exported_product, step_log_entries
-from task_signals import CONFIG_TRIGGER_RE, FAIL_ANSWER_RE, FAIL_OUTCOME_RE, FILE_ARTIFACT_RE, MECHANISM_PROMISE_RE, METER_CLAIM_RE, _mechanism_claimed, _meter_pairs, _path_is_config_artifact, _signature_parameters, _surface_norm, per_record_signal_problems, via_token
+from task_signals import CONFIG_TRIGGER_RE, FAIL_ANSWER_RE, FAIL_OUTCOME_RE, METER_CLAIM_RE, _mechanism_claimed, _meter_pairs, _path_is_config_artifact, _signature_parameters, _surface_norm, per_record_signal_problems
 
 
 # (c) request-encoding alignment lives on the profile now: STREAM/ARRAY type NAMES
@@ -38,8 +38,6 @@ INTEGRATION_MARK_RE = re.compile(r"end[- ]to[- ]end|integration slice|request[- 
 APPEND_CHAIN_RE = re.compile(r"revision|append[- ]only|supersedes", re.I)
 INBOUND_RE = re.compile(r"@(?:Post|Get|Put|Request)Mapping|/api/|\broutes?\b.*(?:POST|GET)|"
                         r"POST\b[^\n]*(?:body|endpoint|packet)|inbound (?:http|request)", re.I)
-DEDUP_RE = re.compile(r"idempoten|dedup|client[- ]supplied|client[- ]key|natural key|"
-                      r"at[- ]most[- ]once|unique business key", re.I)
 # (r) PACKAGED-SCHEMA TRAVEL: a stack whose runner ships INSIDE the artifact must be
 # pointed at that packaged location - a CWD-relative one boots green over an empty
 # schema. Enforced at EMIT (the config unit's frozen test pins the location string, so
@@ -72,22 +70,6 @@ DEDUP_RE = re.compile(r"idempoten|dedup|client[- ]supplied|client[- ]key|natural
 #     declared uncounted-failures posture). Meter NAMES stay abstract here; the stack
 #     skill names the registry.
 CORRECTION_RE = re.compile(r"correct\w*|backfill\w*|supersed\w*", re.I)
-VALUE_AXIS_RE = re.compile(
-    r"(?:value|payload|measurement)\w*[^.;\n]{0,80}(?:part of|inside|outside|excluded?"
-    r"|not in|included|covered|discriminat|compared?|dedup\w*|no-op|revision)"
-    r"|(?:identity|key)[^.;\n]{0,60}(?:includes?|excludes?|covers)[^.;\n]{0,40}"
-    r"(?:value|payload)"
-    # 2026-12-03: a plan that answers the axis by REFUSING the changed payload is the
-    # strongest of the three postures - nothing is dropped silently - but the law only
-    # enumerated no-op and revision, so a live board stating "same key + different content
-    # = conflict refused" was refused as undeclared. Narrow branch: sameness of the KEY,
-    # difference of the PAYLOAD, and an explicit refusal, all in one segment - so ordinary
-    # input validation ("malformed payload is rejected") still does not satisfy it.
-    r"|(?:same|identical|existing) (?:key|id)[^.;\n]{0,60}"
-    r"(?:different|changed|mismatch\w*|same)[^.;\n]{0,40}(?:refus\w*|conflict|reject\w*|409)"
-    r"|correction flag|client[- ]supplied (?:version|sequence|counter)"
-    r"|value (?:comparison|hash)|compare[sd]? (?:the )?(?:value|payload)"
-    r"|payload (?:differs|changed|comparison)", re.I)
 BOUNDARY_MARKER_RE = re.compile(r"out-of-process|external subscribers|"
                                 r"downstream subscribers", re.I)
 # the per-STACK stereotype vocabulary lives in the profiles (self_registration_pattern);
@@ -207,16 +189,10 @@ def _strategy_ingress(slug):
     return ingress if isinstance(ingress, dict) else {}
 
 
-def _value_axis_decided(slug, corpus):
-    """Rule (s)'s question - is the correction-vs-retry axis decided? - answered by the typed
-    `ingress.correction_policy` first, by the VALUE_AXIS prose second (`[legacy-prose]`)."""
-    if str(_strategy_ingress(slug).get("correction_policy") or "").strip():
-        return True
-    if any(VALUE_AXIS_RE.search(seg) for seg in re.split(r"[.;\n]", corpus)):
-        typed_fields.legacy_prose("ingress-correction", f"{slug}: the value axis is stated "
-                                  "in prose, not `ingress.correction_policy`")
-        return True
-    return False
+def _value_axis_decided(slug, _corpus=""):
+    """Rule (s)'s question - is the correction-vs-retry axis decided? - is answered by the
+    strategy's typed `ingress.correction_policy` (the VALUE_AXIS prose scraper is gone)."""
+    return bool(str(_strategy_ingress(slug).get("correction_policy") or "").strip())
 
 
 def plan_consistency(staged, index):
@@ -247,7 +223,7 @@ def plan_consistency(staged, index):
             # assign, and ownership is NORMALIZED PATH EQUALITY. Only a unit that carries no
             # typed list falls back to scanning its intent prose (`[legacy-prose]`).
             typed_files = typed_fields.typed_list(task, "files")
-            if typed_files:
+            if True:
                 for raw in typed_files:
                     token = typed_fields.norm_path(raw)
                     if typed_fields.norm_path(own) == token or any(
@@ -259,23 +235,8 @@ def plan_consistency(staged, index):
                         f"the file artifact '{raw}' is assigned but no task path owns it - "
                         "move the duty to the unit that writes that file or schedule a unit "
                         "for it (duty without an owner is prose, not a plan)"))
-                continue
-            for match in FILE_ARTIFACT_RE.finditer(str(task.get("intent", ""))):
-                # normalized EXACTLY like owned_paths above (case and slashes): the join
-                # compares both sides in the same spelling, or a lawful artifact named
-                # in its authored form (versioned scripts, camelCase sources) is refused
-                # while its owner sits in the index - a phantom every repair round then
-                # bills to dodge.
-                token = match.group(0).lstrip("./").lower()
-                typed_fields.legacy_prose("file-artifact", f"{task['id']} names "
-                                          f"'{match.group(0)}' in its intent prose")
-                if any(token == own or token in p or p.endswith(token) for p in owned_paths):
-                    continue
-                errors.append(typed_fields.Refusal(
-                    task['id'],
-                    f"intent assigns the file artifact '{match.group(0)}' but no "
-                    "task path owns it - move the duty to the unit that writes that file or "
-                    "schedule a unit for it (duty without an owner is prose, not a plan)"))
+            # STRICT_TYPED_FIELDS: a file duty is stated as `ast_hints.files`; a file named only in
+            # intent prose is no longer scraped (`watchers/board.py migrate-typed` upgrades drafts)
         # (b) a plan that speaks of externalized configuration must SCHEDULE the
         #     config unit: operational values with nothing to bind are a plan hole.
         # (b) a plan that speaks of externalized configuration must SCHEDULE the
@@ -628,23 +589,15 @@ def plan_consistency(staged, index):
         if ingress and (ingress.get("delivery") == "at-most-once"
                         or str(ingress.get("dedup_key") or "").strip()):
             strategy_exempt = True          # typed: the posture / dedup identity is declared
-        if not strategy_exempt:
-            for segment in re.split(r"[.;\n]", _strategy_text(project)):
-                if DEDUP_RE.search(segment) and re.search(r"ingress|inbound|post|http|request",
-                                                          segment, re.I):
-                    strategy_exempt = True
-                    typed_fields.legacy_prose("ingress-dedup", f"{project}: the strategy "
-                                              "declares the posture in prose, not `ingress`")
-                    break
         if (APPEND_CHAIN_RE.search(chain_text) and INBOUND_RE.search(chain_text)
-                and not DEDUP_RE.search(chain_text) and not strategy_exempt):
+                and not strategy_exempt):
             errors.append(
                 f"{project}: the ingress chain ({', '.join(sorted(chain_ids)[:5])}) is "
                 "at-least-once inbound over an append-only revision chain with NO "
-                "idempotency duty ON THE CHAIN: name the client-supplied dedup key (or "
-                "natural identity) in the receiving use-case/store contracts, or declare "
-                "the at-most-once posture in the strategy - otherwise every network "
-                "retry mints a revision the device never sent twice")
+                "declared idempotency identity: the strategy must carry `ingress` with "
+                "`dedup_key` (the client-supplied key / natural identity) or "
+                "`delivery: at-most-once` - otherwise every network retry mints a revision "
+                "the device never sent twice")
         # (r) profile-driven (see the vocabulary note at the top of the module): the
         #     trigger is the stack's OWN script naming, the demand its OWN packaged form.
         _pp = stack_profile.for_slug(project)
@@ -679,7 +632,7 @@ def plan_consistency(staged, index):
         #     honored, the correction rule died undisclosed and untested).
         stext = _strategy_text(project)
         axis_corpus = " ".join([chain_text, stext])
-        if (inbound and (DEDUP_RE.search(chain_text) or strategy_exempt)
+        if (inbound and strategy_exempt
                 and APPEND_CHAIN_RE.search(axis_corpus)
                 and CORRECTION_RE.search(axis_corpus)
                 and not _value_axis_decided(project, axis_corpus)):
@@ -717,38 +670,14 @@ def plan_consistency(staged, index):
             and isinstance(_strategy_doc(project)["observability"].get("correlation"), dict) \
             else ""
         if typed_mech and duty_texts and \
-                _surface_norm(typed_mech).replace("_", "-") not in installs \
-                and not _mechanism_claimed(typed_mech, duty_texts):
+                _surface_norm(typed_mech).replace("_", "-") not in installs:
             errors.append(typed_fields.Refusal(
                 f"{project}.observability.correlation.mechanism",
                 f"the strategy declares the mechanism '{typed_mech}' but NO stage-2 unit "
-                "installs it (list it in that unit's `ast_hints.installs`, or state the "
-                "install duty - dependency + boot/wiring - in its intent). Manual discipline "
+                "INSTALLS the mechanism (list it in that unit's `ast_hints.installs` - dependency + "
+                "boot/wiring). Manual discipline "
                 "is not the declared mechanism; if the plan will not install it, amend the "
                 "strategy instead of emitting the mismatch"))
-        if stext and duty_texts and not typed_mech:
-            for seg in re.split(r"[.;\n]", stext):
-                if not MECHANISM_PROMISE_RE.search(seg):
-                    continue
-                token = via_token(seg)
-                if not token:
-                    continue
-                if _surface_norm(token).replace("_", "-") in installs:
-                    continue
-                if _mechanism_claimed(token, duty_texts):
-                    typed_fields.legacy_prose("mechanism-promise", f"{project}: '{token}' is "
-                                              "promised in prose and claimed in prose")
-                    continue
-                errors.append(
-                    f"{project}: the strategy promises "
-                    f"\"{seg.strip().strip('\",[]{} ')[:140]}\" but NO unit "
-                    f"schedules the duty that INSTALLS the mechanism '{token}' (declare it "
-                    "as a dependency + boot/wiring duty of the correlation, wiring or "
-                    "config unit - the mechanism's concrete shape comes from the active "
-                    "tech-stack skill). Manual discipline is not the promised mechanism: "
-                    "a future line that forgets the hand-pass silently loses it. If the "
-                    "plan will not install it, amend the promise to what the plan actually "
-                    "ships instead of emitting the mismatch")
         # (u) THE FLOOR MUST COVER EVERY ACKNOWLEDGED OUTCOME: step logs pair with a
         #     metric (or an explicit uncounted_steps exemption), and failure/drop
         #     vocabulary tabled in `semantics` pairs with a counting meter (or a

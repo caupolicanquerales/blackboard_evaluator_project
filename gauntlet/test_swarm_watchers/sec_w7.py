@@ -3,7 +3,7 @@
 # resolution is bypassed, the run bills sessions on the wrong tree (or on a missing
 # profile) and the ledger looks healthy. So both are judged on the CALL, stubbed at the
 # flow boundary - no CLI, no token.
-import plan_flow as _pf
+import plan_wave as _pf
 _planner, _seen, _wave = agents["planner"], {}, _pf._plan_domain_tasks
 _pf._plan_domain_tasks = lambda args, impl, slug: (
     _seen.update(args=args, impl=impl.__name__, slug=slug) or (True, ""))
@@ -25,7 +25,7 @@ try:
 finally:
     _pf._plan_domain_tasks = _wave
     _planner.backend = None
-check("W7 the planner hands the wave to plan_flow with the RESOLVED backend module and "
+check("W7 the planner hands the wave to plan_wave with the RESOLVED backend module and "
       "the args that path reads (session timeout, no_auto, and copilot's bin/tool only on "
       "the github tree), and an unresolvable profile refuses BEFORE the wave runs - no "
       "session is billed on a tree it cannot name",

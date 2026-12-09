@@ -3,7 +3,6 @@
 #     wake() = the keys with an obligation and gate(k) = obligation(k), so what wakes a role
 #     and what lets it finish cannot disagree. No session is started here: predicates only.
 import importlib.util as _ob_ilu
-import plan_gates as _ob_pg
 import plan_obligations as _ob_po
 import task_queue as _ob_tq
 import ddd as _ob_ddd
@@ -188,8 +187,9 @@ try:
         _p.unlink()
     (BOARD / "queue" / "T1-950-other.json").write_text(json.dumps(
         {**_ob_task("T1-950"), "project": "other-domain"}))
-    _ob_global = _ob_pg._application_tasks_queued()
-    _ob_mine = _ob_pg._application_tasks_queued(_OB_SLUG)
+    _ob_global = any((m := settings.ID_PATTERN.match(t)) and int(m.group(1)) >= 1
+                     for t in _ob_tq.load_index())      # the legacy "any task on the board" answer
+    _ob_mine = _ob_po.planned(_OB_SLUG)
     _ob_wake = _ob_planner.wake()
 finally:
     _ob_restore(_ob_snap)

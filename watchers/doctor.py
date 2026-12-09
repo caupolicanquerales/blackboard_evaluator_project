@@ -22,6 +22,7 @@ sys.path.insert(0, str(HERE))
 import _lib  # noqa: E402  (bootstraps the witness law tree on import)
 import board_paths  # noqa: E402
 import board_view  # noqa: E402
+import ddd  # noqa: E402
 import plan_obligations  # noqa: E402
 import settings  # noqa: E402
 import task_queue  # noqa: E402
@@ -146,6 +147,21 @@ def _laws():
                     print(f"      silent because: [{key}] blocked - {why[:240]}")
 
 
+def _risks():
+    """The disclosures the old drain printed on every launch: waivers and recorded risks."""
+    import drain_report
+    print("== disclosures (waivers and recorded risks, per domain)")
+    shown = False
+    for slug in _slugs():
+        for line in drain_report.waiver_disclosure(slug):
+            print(f"  {line}")
+            shown = True
+        if ddd.security_spec_path(slug).is_file():
+            drain_report.surface_security_risks(slug)
+            shown = True
+    print("" if shown else "  none")
+
+
 def _tasks():
     print("== queue (the drain's own joins, asked now)")
     index = task_queue.load_index()
@@ -188,6 +204,7 @@ def main():
     _processes()
     _locks_and_parks()
     _laws()
+    _risks()
     _tasks()
     _ledger_tail()
     return 0

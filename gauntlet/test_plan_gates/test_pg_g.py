@@ -141,10 +141,12 @@ def test_g11_emit_refusals(engine_world):
     rc = task_queue.emit_tasks([str(draft2)])
     check("G16 same plan accepted once the config unit is scheduled with the literals",
           rc is None and (settings.QUEUE_DIR / "T2-745-cfgp.json").is_file(), str(rc))
-    orphan_file = gtask("T2-746", "Writer", 2, project="ownp", hints=HINT_NO_METHODS,
-                        intent="store events; Also provide application.yml entries for retention")
+    orphan_file = gtask("T2-746", "Writer", 2, project="ownp",
+                        hints=dict(HINT_NO_METHODS, files=["application.yml"]),
+                        intent="store events and provide the retention entries")
     rc = emit([orphan_file])
-    check("G17 intent naming an UNOWNED file artifact REJECTED ('also provide' root pattern)",
+    check("G17 a typed `ast_hints.files` artifact no task path owns is REJECTED (M5: the intent "
+          "prose is no longer scraped for file names)",
           bool(rc) and "no task path owns" in str(rc), str(rc))
     # G17b the OWNING side of the same join (2026-12-09 live burn): an intent that names
     # an artifact the queue ALREADY owns must pass even when the authored spell differs in

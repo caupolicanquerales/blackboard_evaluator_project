@@ -2,10 +2,8 @@
 context, engine-side claim, routed bounded repair, ONE batch emit, the
 post-amendment shape gate. Sessions decide, Python joins and judges.
 
-(Extracted from pipeline.py, 2026-11-26; moved here from orchestration/plan_flow.py in M3 -
-`plan_flow` stays as a re-export shim so existing imports keep resolving. The wave lives in
-task_creation/ because it is the engine side of the planner role, driven by the watcher and
-the drain alike.)"""
+(Extracted from the old pipeline, 2026-11-26. It lives in task_creation/ because it is the
+engine side of the planner role: `watchers/agent-planner-architect.py` drives it.)"""
 from pathlib import Path
 
 import settings

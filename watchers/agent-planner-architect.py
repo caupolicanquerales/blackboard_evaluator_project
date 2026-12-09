@@ -11,8 +11,8 @@ registry (no gate may need an engine edit for a new seed or architecture).
 
 This is the one role whose work is a WAVE rather than a turn: phase 2 runs ONE session per
 bounded context, then the engine claims each draft, runs the bounded repair rounds, and emits
-the batch once. That sequence is law and it lives in `plan_flow._plan_domain_tasks` - the same
-function `run_phases` calls. So this watcher does NOT restate it: it adds the stigmergy every
+the batch once. That sequence is law and it lives in `plan_wave._plan_domain_tasks` - the same
+function the plan wave exposes. So this watcher does NOT restate it: it adds the stigmergy every
 other watcher has (wake, claim, fact-hashed park, loud refusal, per-role attempt ceiling) and
 delegates the wave. Copying the draft/claim/emit order here would create a second
 representation of one rule, which is precisely what this suite was redesigned to remove.
@@ -152,7 +152,7 @@ class Planner(_lib.Agent):
               f"({Path(path).relative_to(_lib.ROOT)})")
         impl = importlib.import_module("opencode_backend" if backend_name == "opencode"
                                        else "copilot_backend")
-        from plan_flow import _plan_domain_tasks
+        from plan_wave import _plan_domain_tasks
         ok, reason = _plan_domain_tasks(self._cli_args(backend_name), impl, key)
         return (bool(ok), str(reason or ""))
 

@@ -52,26 +52,19 @@ STATIC_CALL_RE = re.compile(r"\b([A-Z][A-Za-z0-9]{2,})\.([a-z][A-Za-z0-9]*)\(")
 # the PROFILE (Rust's impl Stream, Go's <-chan and (bool, error), a Python
 # Awaitable[bool]: data, not code); the constants below serve ONLY stacks with no
 # declaration, and each entry here is a spelling some live board already relies on.
-PUBLISHER_FORMS = ("flux<", "observable<", "publisher<", "readablestream", "asyncgenerator",
-                   "asynciterable")
-SIGNAL_FORMS = {"boolean", "bool", "java.lang.boolean", "mono<boolean>", "flux<boolean>",
-                "observable<boolean>", "publisher<boolean>", "task<bool>",
-                "promise<boolean>", "mono<java.lang.boolean>", "result<boolean>"}
-
-
 def _norm_forms(forms):
     return [str(f).strip().lower().replace(" ", "") for f in forms if str(f).strip()]
 
 
 def _publisher_forms(project=""):
-    """The classification vocabulary: the planned stack's declared forms win; an
-    undeclared stack keeps the legacy union (behavior-preserving, no new defaults)."""
-    if project:
-        import stack_profile
-        declared = stack_profile.words(stack_profile.for_slug(str(project)), "publisher_forms")
-        if declared:
-            return _norm_forms(declared)
-    return _norm_forms(PUBLISHER_FORMS)
+    """The classification vocabulary: the planned stack's declared forms (stack-profile.json);
+    with no project, the union over every installed profile. No profile = no forms: the law
+    is silent by declared absence, never a Java default."""
+    import stack_profile
+    profile = stack_profile.for_slug(str(project)) if project else {}
+    if profile:
+        return _norm_forms(stack_profile.words(profile, "publisher_forms"))
+    return _norm_forms(stack_profile.all_words("publisher_forms"))
 
 
 def _returns_publisher(returns, project=""):
@@ -86,12 +79,11 @@ def _returns_publisher(returns, project=""):
 
 
 def _signal_forms(project=""):
-    if project:
-        import stack_profile
-        declared = stack_profile.words(stack_profile.for_slug(str(project)), "signal_forms")
-        if declared:
-            return set(_norm_forms(declared))
-    return set(_norm_forms(SIGNAL_FORMS))
+    import stack_profile
+    profile = stack_profile.for_slug(str(project)) if project else {}
+    if profile:
+        return set(_norm_forms(stack_profile.words(profile, "signal_forms")))
+    return set(_norm_forms(stack_profile.all_words("signal_forms")))
 
 
 def _returns_signal(returns, project=""):

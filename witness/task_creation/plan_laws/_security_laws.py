@@ -13,7 +13,6 @@ import test_gate
 from plan_board import BUILD_MANIFEST_EXPORT, SCAFFOLD_EXPORT, load_index
 from plan_wiring import OBSERVABILITY_SURFACES, _claim_norm, _closest_spelling, _config_canon, _config_entry_shape, _route_key, _route_prose, _signature_param_text, _unit_family, _z_has_table, _z_tables, enforcers_text
 from ._vocab import (
-    CROSS_OWNER_RE,
     SECURITY_REF_RE,
     SECURITY_TOKEN_SECTIONS,
     SECURITY_TRACE_FIELDS,
@@ -204,21 +203,16 @@ def _security_reach_errors(slug, spec, claims, by_id):
             typed_pair = tester_by_id.get(str(entry.get("pairs") or "").strip())
             pair = [typed_pair] if typed_pair is not None \
                 else (testers.get(mark[-1], []) if len(mark) == 2 else [])
-            # TYPED FIRST: a `test_rows` entry {ref: rid, case: cross-owner} on the pair;
-            # the prose reading (row id + CROSS_OWNER wording in the intent) is the fallback.
+            # STRICT_TYPED_FIELDS: the pair carries a `test_rows` entry {ref: rid, case:
+            # cross-owner}; the CROSS_OWNER prose scraper is gone.
             typed_row = any(isinstance(e, dict) and str(e.get("ref", "")).strip() == rid
                             and e.get("case") in settings.TEST_ROW_CASES
                             for tester in pair for e in typed_fields.typed_list(tester, "test_rows"))
-            prose_row = any(rid in _unit_text(tester)
-                            and CROSS_OWNER_RE.search(str(tester.get("intent", "")))
-                            for tester in pair)
-            if prose_row and not typed_row:
-                typed_fields.legacy_prose("test-row", f"{entry.get('id')}: {rid} cross-owner "
-                                          "case is stated in test intent prose, not `test_rows`")
-            if not (typed_row or prose_row):
+            if not typed_row:
                 errors.append(
                     f"{slug}/{entry.get('id')}: {rid} is enforced on the request path but the "
-                    "paired stage-1 test never carries the row and its CROSS-OWNER case (a valid "
+                    "paired stage-1 test never carries the row and its CROSS-OWNER case - add "
+                    f"`ast_hints.test_rows` [{{ref: {rid}, case: cross-owner}}] (a valid "
                     "identifier owned by someone else, refused) - the spec's `test_duty` is "
                     "asserted AT the lookup: a permission rule proven only on its own unit test "
                     "is a rule no request ever meets")

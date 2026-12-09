@@ -426,9 +426,17 @@ def drain_queue(args, invoke_for_task):
             return item
         return None
 
+    # A stage watcher drains ONE role's work: `args.stage` keeps the walk on its stage and
+    # `args.only` on its one claimed task (both absent = the whole queue, the historical walk).
+    only_stage = getattr(args, "stage", None)
+    only_task = getattr(args, "only", None)
     for stage in sorted(by_stage):
+        if only_stage is not None and stage != only_stage:
+            continue
         ready = []
         for task_id in by_stage[stage]:
+            if only_task is not None and task_id != only_task:
+                continue
             if task_id in remaining and eligible(task_id):
                 heapq.heappush(ready, (tasks.task_sort_key(by_id[task_id]), task_id))
 
@@ -469,7 +477,8 @@ def drain_queue(args, invoke_for_task):
                     if args.limit and processed["count"] >= args.limit:
                         return processed["count"], []
 
-        if any(task_id in remaining for task_id in by_stage[stage]):
+        if any(task_id in remaining for task_id in by_stage[stage]
+               if only_task is None or task_id == only_task):
             blocked = sorted(remaining, key=lambda item: tasks.task_sort_key(by_id[item]))
             return processed["count"], blocked
     if remaining:

@@ -240,3 +240,40 @@ def text(profile, *path):
     """A declared human string (error-shape hints); None when absent."""
     raw = section(profile, *path)
     return raw if isinstance(raw, str) and raw.strip() else None
+
+
+ASSEMBLY_GROUPS = ("entry", "schema", "locations", "request", "slice", "base_config",
+                   "config_doc", "package")
+
+
+def assembly_rows():
+    """{framework: flat assembly row} from every profile's `assembly` block.
+
+    A group is a dict of flat row keys or an explicit `null` (the stack has no such rule: its
+    name lands in the row's `not_applicable` list, so the gate reports it instead of treating
+    absence as a silent empty list). A profile without `assembly` contributes no row; a group
+    missing altogether is a profile defect (`assembly_problems`)."""
+    rows = {}
+    for prof in _profiles().values():
+        block = prof.get("assembly") if isinstance(prof, dict) else None
+        if not isinstance(block, dict) or not block.get("framework"):
+            continue
+        row = {"skill": block.get("skill"), "not_applicable": []}
+        for group in ASSEMBLY_GROUPS:
+            value = block.get(group)
+            if value is None:
+                row["not_applicable"].append(group)
+            elif isinstance(value, dict):
+                row.update({k: (tuple(v) if isinstance(v, list) else v) for k, v in value.items()})
+        rows[str(block["framework"])] = row
+    return rows
+
+
+def assembly_problems():
+    """Profiles whose `assembly` block omits a group instead of declaring it `null`."""
+    out = []
+    for name, prof in _profiles().items():
+        block = prof.get("assembly")
+        if isinstance(block, dict):
+            out += [f"{name}.assembly.{g}" for g in ASSEMBLY_GROUPS if g not in block]
+    return out

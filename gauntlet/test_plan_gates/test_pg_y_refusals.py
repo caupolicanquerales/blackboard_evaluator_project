@@ -3,7 +3,10 @@ from ._shared import (
     emit,
     gtask,
     json,
-    pipeline,
+    drop_strategy,
+    plan_obligations,
+    put_strategy,
+    plan_wave,
     settings,
     xu_hints,
     z_hints,
@@ -63,6 +66,8 @@ def test_y_refusal_classes_a(engine_world):
               path="src/main/java/x/CorSliceSupport.java",
               intent="test support for the integration slice", hints=xu_hints),
     ]
+    put_strategy("ax", ingress={"delivery": "at-least-once",
+                                "dedup_key": "device+metric+t_device"})   # typed (q): identity
     rc_y = emit(y1_units)
     check("Y1 (s) a deduped chain whose history SPEAKS of corrections is REFUSED while no "
           "contract states the value axis (PART III G2: UNIQUE(device,metric,t_device) "
@@ -75,10 +80,13 @@ def test_y_refusal_classes_a(engine_world):
         "retry-vs-correction discriminator is required: the payload comparison duty rewrites "
         "a same-identity new-value resend as a revision append and never as a no-op; nextRevision "
         "per delivery")
+    put_strategy("ax", ingress={"delivery": "at-least-once", "dedup_key": "device+metric+t_device",
+                                "correction_policy": "revision"})     # typed (s): the axis
     rc_y = emit(y1_fixed)
-    check("Y1b the chain ACCEPTS once the receiving store contract states the VALUE-AXIS "
-          "decision beside the identity (excluded + payload-comparison discriminator)",
+    check("Y1b the chain ACCEPTS once the strategy states the VALUE-AXIS decision as "
+          "`ingress.correction_policy` (the prose answer is no longer scraped)",
           rc_y is None, str(rc_y)[:250])
+    drop_strategy("ax")
     # Y1c/Y1d (2026-12-03 live board): the axis was DECIDED as "same key + different content
     # = conflict refused" and the law refused it anyway, because it enumerated only no-op and
     # revision. Refusal is the strongest of the three postures - nothing is dropped silently -
@@ -89,30 +97,23 @@ def test_y_refusal_classes_a(engine_world):
     # no-op and revision. Widened - and the widening is tested where it lives: on the pattern
     # itself, deterministically, not through a chain-closing emit whose corpus depends on which
     # records the board happens to hold. Y1/Y1b above still cover the law end to end.
-    from task_rules import VALUE_AXIS_RE as _VA
-    _y1_conflict_text = ("dedup by (sessionId, messageId); a resend of the same key with the "
-                         "same payload is a no-op returning the stored record, and the same key "
-                         "with a different payload is refused as a 409 conflict")
-    _y1_validation_text = ("dedup by the natural identity (device, metric, t_device); a "
-                           "malformed payload is rejected before insert")
-    _y1_silence_text = ("append-only revision store; corrections append a new revision; dedup "
-                        "by the natural identity (device, metric, t_device)")
-    check("Y1c rule (s) accepts REFUSAL as an axis decision: the same key + a different "
-          "payload + an explicit conflict/refusal in one segment satisfies the law, because a "
-          "declined write cannot hide a dropped correction (the live board had decided exactly "
-          "this and was refused for it)",
-          bool(_VA.search(_y1_conflict_text)))
-    check("Y1d and the branch stays narrow: plain input validation ('a malformed payload is "
-          "rejected') never pairs a SAME key with a DIFFERENT payload, so it does NOT satisfy "
-          "(s) - and neither does the unadorned corrections text; the widening cannot become a "
-          "free pass",
-          not _VA.search(_y1_validation_text) and not _VA.search(_y1_silence_text))
+    # Y1c/Y1d (M5): the VALUE_AXIS prose scraper is DELETED - the axis decision is the
+    # strategy's typed `ingress.correction_policy` (revision | no-op | reject); a refusal
+    # posture is `reject`, so the 2026-12-03 board's "same key + different payload = conflict
+    # refused" is stated as data, and a strategy that leaves it out is refused as undecided.
+    import task_rules as _tr
+    import settings as _st
+    check("Y1c the typed axis vocabulary names all three postures, REFUSAL included",
+          set(_st.INGRESS_CORRECTION_POLICIES) == {"revision", "no-op", "reject"})
+    check("Y1d and the prose scraper is gone: a sentence can no longer buy the decision",
+          not hasattr(_tr, "VALUE_AXIS_RE") and not hasattr(_tr, "DEDUP_RE"))
 
     # Y2/Y2b/Y2c: (t) a strategy-promised mechanism needs a scheduled, UNNEGATED install duty.
     (settings.ROOT / "blackboard" / "complete" / "execution-strategy-mech.json").write_text(json.dumps(
         {"slug": "mech", "observability": {
             "correlation_key": "requestId carried in the async context and propagated to log "
                                "lines via context-propagation",
+            "correlation": {"mechanism": "context-propagation"},
             "step_logs": ["packet received"],
             "audit_trail": {"record_fields": ["actor", "action", "outcome", "timestamp"]},
             "metrics": [{"name": "packets.received", "type": "counter", "tags": []}],
@@ -128,10 +129,11 @@ def test_y_refusal_classes_a(engine_world):
           bool(rc_y) and "INSTALLS the mechanism" in str(rc_y), str(rc_y)[:250])
     mech_wiring = gtask("T2-964", "com.mech.Wiring", 2, project="mech",
                         intent="wiring unit: add the context-propagation dependency and enable "
-                               "automatic context-propagation at boot", hints=mech_hints)
+                               "automatic context-propagation at boot",
+                        hints=dict(mech_hints, installs=["context-propagation"]))
     rc_y = emit([mech_claimer, mech_wiring])
-    check("Y2b the batch ACCEPTS once a unit declares the install duty with the strategy's own "
-          "mechanism token", rc_y is None, str(rc_y)[:250])
+    check("Y2b the batch ACCEPTS once a unit lists the strategy's own mechanism token in "
+          "`ast_hints.installs`", rc_y is None, str(rc_y)[:250])
     mech_negated = gtask("T2-965", "com.mech.Manual", 2, project="mech",
                          intent="correlation via manual argument passing: no context-propagation "
                                 "library is used, log lines carry the key only when hand-passed",
@@ -163,8 +165,8 @@ def test_y_refusal_classes_a(engine_world):
           bool(rc_y) and "INSTALLS the mechanism" in str(rc_y), str(rc_y)[:250])
     (settings.ROOT / "blackboard" / "complete" / "execution-strategy-mecht.json").write_text(
         json.dumps({"slug": "mecht", "observability": {
-            "correlation_key": "traceId propagated via Reactor Context and micrometer "
-                               "context-propagation",
+            "correlation": {"mechanism": "Reactor Context"},
+            "correlation_key": "traceId",
             "step_logs": ["packet received"],
             "audit_trail": {"record_fields": ["actor", "action", "outcome", "timestamp"]},
             "metrics": [{"name": "packets.received", "type": "counter", "tags": []}],
@@ -173,12 +175,12 @@ def test_y_refusal_classes_a(engine_world):
                     "methods": [{"signature": "ingest(P p)", "returns": "void"}]}
     _mecht_duty = gtask("T2-978", "com.mecht.Wiring", 2, project="mecht",
                         intent="wiring unit: add the Reactor Context dependency and enable the "
-                               "micrometer bridge at boot", hints=_mecht_hints)
+                               "micrometer bridge at boot",
+                        hints=dict(_mecht_hints, installs=["Reactor Context"]))
     rc_y = emit([_mecht_duty])
-    check("Y2f the extracted token is the MECHANISM, not the connective that followed it: a "
-          "duty naming 'Reactor Context' satisfies a strategy promising 'via Reactor Context "
-          "and micrometer context-propagation' (the live refusal demanded the literal words "
-          "'Reactor Context and', which no honest plan can schedule)",
+    check("Y2f the typed mechanism is exactly the token the unit lists (no connective "
+          "extraction from prose any more): `installs: [\"Reactor Context\"]` satisfies "
+          "`correlation.mechanism: Reactor Context`",
           "INSTALLS the mechanism" not in str(rc_y), str(rc_y)[:260])
     # Y3/Y3b/Y3c: (u) layer 1 - every promised boundary crossing is counted or exempted.
     flr_task = flr_seed()

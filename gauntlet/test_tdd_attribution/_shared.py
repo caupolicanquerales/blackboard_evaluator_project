@@ -32,7 +32,7 @@ import settings
 from gauntlet_lib import demand_verdict, gtask, task
 import assembly
 import dispatchers
-import pipeline
+import drain_report
 import prompts
 import status
 import task_queue

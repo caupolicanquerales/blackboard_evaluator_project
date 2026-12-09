@@ -2,7 +2,7 @@
 from ._shared import (
     assembly,
     json,
-    pipeline,
+    drain_report,
     settings,
     task,
     task_queue,
@@ -44,17 +44,17 @@ def test_t_assembly_schedule(engine_world):
     # terminal tree report, board-driven:
     st2 = dict(task(tid="T2-780", export="SvcX", deps=()))
     (ROOT / "blackboard" / "complete" / "T2-780-p.json").write_text(json.dumps(st2))
-    report = pipeline._terminal_tree_report(gate=lambda rec: (True, ""))
+    report = drain_report.terminal_tree_report(gate=lambda rec: (True, ""))
     check("T3 a domain with no completed boot is reported NEVER BOOTED (silent-exit shape died)",
           any(line.startswith("[tree   ] p:") and "NEVER BOOTED" in line for line in report),
           str(report))
     (ROOT / "blackboard" / "complete" / "T4-781-p.json").write_text(
         json.dumps(dict(task(tid="T4-781", export="App", deps=(), stage=4,
                             targetAgent="agent-assembly", path="src/main/java/x/App.java"))))
-    report = pipeline._terminal_tree_report(gate=lambda rec: (False, "dangling import"))
+    report = drain_report.terminal_tree_report(gate=lambda rec: (False, "dangling import"))
     check("T4 completed-but-red boot surfaces as RED DELIVERED TREE via the real gate",
           any("DELIVERED TREE IS BROKEN" in line for line in report), str(report))
-    report = pipeline._terminal_tree_report(gate=lambda rec: (True, ""))
+    report = drain_report.terminal_tree_report(gate=lambda rec: (True, ""))
     check("T5 green boot gate yields the GREEN tree line",
           any(line.startswith("[tree   ] p:") and "GREEN - the delivered tree" in line
               for line in report), str(report))

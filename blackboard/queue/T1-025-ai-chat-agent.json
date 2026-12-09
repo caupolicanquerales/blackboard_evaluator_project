@@ -1,0 +1,33 @@
+{
+  "id": "T1-025",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/turn/infrastructure/ServiceCredentialAuthenticationManagerTest.java",
+  "export": "ServiceCredentialAuthenticationManagerTest",
+  "intent": "ServiceCredentialAuthenticationManagerTest with spring-security-test: a configured id and secret authenticate as a service principal; a wrong secret is refused; the secret never appears in the refusal message.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.turn.infrastructure",
+    "implements": [
+      "ReactiveAuthenticationManager"
+    ],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "Mono<Authentication> authenticate(Authentication authentication)",
+        "returns": "Mono<Authentication>",
+        "semantics": "an unknown or wrong credential yields an empty or failed Mono"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

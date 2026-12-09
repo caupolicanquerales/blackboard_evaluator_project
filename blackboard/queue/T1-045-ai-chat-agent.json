@@ -1,0 +1,31 @@
+{
+  "id": "T1-045",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/memory/domain/RunningSummaryTest.java",
+  "export": "RunningSummaryTest",
+  "intent": "RunningSummaryTest proves advance(...) returns a new RunningSummary with version incremented by one and the given coversThroughSequence; it refuses with IllegalArgumentException a coversThroughSequence lower than the current one, a negative one, and a null summary text. Plain JUnit 5 and AssertJ; no Spring context.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.memory.domain",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "RunningSummary advance(String summaryText, long coversThroughSequence)",
+        "returns": "RunningSummary",
+        "semantics": "throws IllegalArgumentException when coversThroughSequence < this.coversThroughSequence or coversThroughSequence < 0; summaryText must not be null"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

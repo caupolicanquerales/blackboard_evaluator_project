@@ -1,0 +1,84 @@
+{
+  "id": "T1-028",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/turn/domain/TurnTest.java",
+  "export": "TurnTest",
+  "intent": "TurnTest proves the status values are exactly IN_PROGRESS, STREAMING, COMPLETED and STOPPED_BY_LIMIT; a sixth recordToolCall is refused and the count stays 5; complete after stopByLimit is refused; restore keeps the stored version; a null argument to start is refused.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.turn.domain",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "static Turn start(UUID id, UUID sessionId, String clientMessageKey, Instant startedAt)",
+        "returns": "Turn",
+        "semantics": "rejects null arguments; status IN_PROGRESS, toolCallCount 0, version 0"
+      },
+      {
+        "signature": "static Turn restore(UUID id, UUID sessionId, String clientMessageKey, TurnStatus status, int toolCallCount, Instant startedAt, Instant finishedAt, long version)",
+        "returns": "Turn",
+        "semantics": "rebuilds a stored turn; rejects toolCallCount outside 0 to 5"
+      },
+      {
+        "signature": "Turn startStreaming()",
+        "returns": "Turn",
+        "semantics": "IN_PROGRESS to STREAMING only"
+      },
+      {
+        "signature": "Turn recordToolCall()",
+        "returns": "Turn",
+        "semantics": "refuses a sixth call with IllegalStateException; count never exceeds 5"
+      },
+      {
+        "signature": "Turn complete(Instant finishedAt)",
+        "returns": "Turn",
+        "semantics": "STREAMING to COMPLETED only"
+      },
+      {
+        "signature": "Turn stopByLimit(Instant finishedAt)",
+        "returns": "Turn",
+        "semantics": "IN_PROGRESS or STREAMING to STOPPED_BY_LIMIT only"
+      },
+      {
+        "signature": "UUID id()",
+        "returns": "UUID"
+      },
+      {
+        "signature": "UUID sessionId()",
+        "returns": "UUID"
+      },
+      {
+        "signature": "String clientMessageKey()",
+        "returns": "String"
+      },
+      {
+        "signature": "TurnStatus status()",
+        "returns": "TurnStatus"
+      },
+      {
+        "signature": "int toolCallCount()",
+        "returns": "int"
+      },
+      {
+        "signature": "Instant finishedAt()",
+        "returns": "Instant"
+      },
+      {
+        "signature": "long version()",
+        "returns": "long"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

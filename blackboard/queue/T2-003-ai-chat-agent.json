@@ -1,0 +1,35 @@
+{
+  "id": "T2-003",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-003",
+    "T0-001",
+    "T0-006",
+    "T2-002"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/shared/infrastructure/FieldRedactor.java",
+  "export": "FieldRedactor",
+  "intent": "FieldRedactor implements RedactionPort (SI-05, capability log-redaction; RedactionPort plus this adapter, applied BEFORE the audit or step-log write, never a logger call). Masks values of content, summary_text and credential with the literal [REDACTED]; other keys pass through unchanged; returns an unmodifiable copy and never mutates the input.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.shared.infrastructure",
+    "implements": [
+      "RedactionPort"
+    ],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "Map<String, String> redact(Map<String, String> fields)",
+        "returns": "Map<String, String>",
+        "semantics": "rejects null; returns an unmodifiable copy; content, summary_text and credential values replaced by [REDACTED]"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "id": "T2-040",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-040",
+    "T0-001",
+    "T0-006",
+    "T2-028",
+    "T2-033",
+    "T2-054"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/turn/application/IdempotentTurnStart.java",
+  "export": "IdempotentTurnStart",
+  "intent": "Dedup identity for a Turn: (session_id, client_message_key). Nested record Admission(turn, fresh). A new key saves an IN_PROGRESS turn; a known key with the same content returns the stored turn, appends nothing and triggers no model call; a known key with different content is refused as a conflict. The stored user message is read through the history reader to compare content. Stereotype @Component.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.turn.application",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "TurnRepository",
+        "task_id": "T2-033"
+      },
+      {
+        "type": "HistoryEntryReader",
+        "task_id": "T2-054"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<IdempotentTurnStart.Admission> startOrReplay(UUID sessionId, String clientMessageKey, String content)",
+        "returns": "Mono<IdempotentTurnStart.Admission>",
+        "semantics": "rejects null arguments; known key with different content errors with IllegalStateException"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

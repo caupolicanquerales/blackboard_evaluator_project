@@ -1,0 +1,38 @@
+{
+  "id": "T2-019",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-019",
+    "T0-001",
+    "T0-006",
+    "T2-011"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/chatsession/infrastructure/AuditTrailLogListener.java",
+  "export": "AuditTrailLogListener",
+  "intent": "Listener that is the audit sink for AuditTrailAdapter: @EventListener onAudit(AuditPort.AuditEntry entry) writes one INFO line per entry through a private static final SLF4J Logger to the file sink, with the fields as structured key-value arguments (actor already hashed, action, outcome, timestamp, correlationId). No message content is logged. Annotated @Component.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.chatsession.infrastructure",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "AuditPort",
+        "task_id": "T2-011"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "void onAudit(AuditPort.AuditEntry entry)",
+        "returns": "void",
+        "semantics": "entry required"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

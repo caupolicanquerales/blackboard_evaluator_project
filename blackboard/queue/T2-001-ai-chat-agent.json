@@ -1,0 +1,103 @@
+{
+  "id": "T2-001",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-001",
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "code",
+  "path": "src/main/resources/application.yml",
+  "export": "application",
+  "intent": "Runtime configuration document in YAML nested form. Base document: r2dbc and jdbc URLs, credentials and payload-cipher bundle PEM paths are bare placeholders with no default (fail-fast when unset); flyway enabled with locations classpath:db/migration; file log logs/ai-chat-agent.log in ECS with rolling max-file-size 10MB and max-history 7; chat.turn.timeout 30s, chat.turn.max-tool-calls 5, chat.context.window-messages 12, chat.context.token-limit 16000, chat.model.re-ask-bound 1. Boot duty: spring.reactor.context-propagation set to auto installs Reactor automatic context propagation so the requestId in the Reactor Context reaches log lines. Second document on profile test: embedded H2 URLs with NON_KEYWORDS=VALUE, user sa, no provider keys, payload-cipher bundle bound to test material.",
+  "layer": "composition-root",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "spring.r2dbc.url",
+        "kind": "value"
+      },
+      {
+        "path": "spring.r2dbc.username",
+        "kind": "value"
+      },
+      {
+        "path": "spring.r2dbc.password",
+        "kind": "value"
+      },
+      {
+        "path": "spring.flyway.enabled",
+        "kind": "value"
+      },
+      {
+        "path": "spring.flyway.url",
+        "kind": "value"
+      },
+      {
+        "path": "spring.flyway.user",
+        "kind": "value"
+      },
+      {
+        "path": "spring.flyway.password",
+        "kind": "value"
+      },
+      {
+        "path": "spring.flyway.locations",
+        "kind": "value"
+      },
+      {
+        "path": "spring.ssl.bundle.pem.payload-cipher.keystore.certificate",
+        "kind": "value"
+      },
+      {
+        "path": "spring.ssl.bundle.pem.payload-cipher.keystore.private-key",
+        "kind": "value"
+      },
+      {
+        "path": "logging.file.name",
+        "kind": "value"
+      },
+      {
+        "path": "logging.structured.format.file",
+        "kind": "value"
+      },
+      {
+        "path": "logging.logback.rollingpolicy.max-file-size",
+        "kind": "value"
+      },
+      {
+        "path": "logging.logback.rollingpolicy.max-history",
+        "kind": "value"
+      },
+      {
+        "path": "chat.turn.timeout",
+        "kind": "value"
+      },
+      {
+        "path": "chat.turn.max-tool-calls",
+        "kind": "value"
+      },
+      {
+        "path": "chat.context.window-messages",
+        "kind": "value"
+      },
+      {
+        "path": "chat.context.token-limit",
+        "kind": "value"
+      },
+      {
+        "path": "chat.model.re-ask-bound",
+        "kind": "value"
+      }
+    ]
+  }
+}

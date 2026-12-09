@@ -1,0 +1,40 @@
+{
+  "id": "T1-020",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006",
+    "T1-009",
+    "T1-012"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/chatsession/infrastructure/SpringChatSessionEventPublisherTest.java",
+  "export": "SpringChatSessionEventPublisherTest",
+  "intent": "SpringChatSessionEventPublisherTest publishes a ChatSessionCreated through a recording ApplicationEventPublisher and asserts the event is delivered exactly once with an identical payload and the returned Mono completes empty; a null event is refused with NullPointerException.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.chatsession.infrastructure",
+    "implements": [
+      "ChatSessionEventPublisher"
+    ],
+    "dependencies": [
+      {
+        "type": "ChatSessionCreated",
+        "task_id": "T2-009"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<Void> publishCreated(ChatSessionCreated event)",
+        "returns": "Mono<Void>",
+        "semantics": "event required"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

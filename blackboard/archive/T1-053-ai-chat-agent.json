@@ -1,0 +1,37 @@
+{
+  "id": "T1-053",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006",
+    "T1-051"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/history/application/HistoryEntryAppenderTest.java",
+  "export": "HistoryEntryAppenderTest",
+  "intent": "Reflection proof of the port's method table: exactly one public method, appendAll, taking a List of HistoryEntry and returning a Flux of HistoryEntry, and no method whose name starts with update, delete, remove or save. Plain JUnit 5 with AssertJ.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.history.application",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "HistoryEntry",
+        "task_id": "T2-051"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<HistoryEntry> appendAll(List<HistoryEntry> entries)",
+        "returns": "Flux<HistoryEntry>",
+        "semantics": "entries must be non-null; an empty list completes empty"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

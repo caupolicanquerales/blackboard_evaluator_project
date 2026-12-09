@@ -1,0 +1,37 @@
+{
+  "id": "T1-012",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006",
+    "T1-009"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/chatsession/application/ChatSessionEventPublisherTest.java",
+  "export": "ChatSessionEventPublisherTest",
+  "intent": "ChatSessionEventPublisherTest proves the publish contract with a test-local fake: publishCreated receives the ChatSessionCreated event unchanged and completes empty; a null event is refused with NullPointerException.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.chatsession.application",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatSessionCreated",
+        "task_id": "T2-009"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<Void> publishCreated(ChatSessionCreated event)",
+        "returns": "Mono<Void>",
+        "semantics": "event required"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

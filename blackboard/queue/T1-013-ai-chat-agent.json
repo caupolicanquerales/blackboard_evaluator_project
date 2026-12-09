@@ -1,0 +1,60 @@
+{
+  "id": "T1-013",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006",
+    "T1-006",
+    "T1-007",
+    "T1-008",
+    "T1-009",
+    "T1-010",
+    "T1-011",
+    "T1-012"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/chatsession/application/ChatSessionServiceTest.java",
+  "export": "ChatSessionServiceTest",
+  "intent": "ChatSessionServiceTest drives create with fakes: a verified caller gets a session whose owner and tenant equal the caller, whose id comes from the generator, saved exactly once, followed by one ChatSessionCreated publish and one 'session created' audit entry. A failing store save publishes no event and appends no audit entry. AZ-01 bearer-jwt-proof (Create chat session, POST, principal P-01, ownership_rule owner) is asserted here at the create call: permitted: a verified user creates their own session; denied: unauthenticated create refused (a blank subject or tenant is refused with IllegalArgumentException and no save, event or audit entry); cross-owner: caller cannot bind another identity (the saved owner and tenant always equal the caller's subject and tenant, never a foreign identity).",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.chatsession.application",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatSessionStore",
+        "task_id": "T2-010"
+      },
+      {
+        "type": "OpaqueReferenceGenerator",
+        "task_id": "T2-008"
+      },
+      {
+        "type": "ChatSessionEventPublisher",
+        "task_id": "T2-012"
+      },
+      {
+        "type": "AuditPort",
+        "task_id": "T2-011"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<ChatSession> create(CallerIdentity caller)",
+        "returns": "Mono<ChatSession>",
+        "semantics": "caller required"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  },
+  "observability": {
+    "step_logs": [
+      "session created"
+    ]
+  }
+}

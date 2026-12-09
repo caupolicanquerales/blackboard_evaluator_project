@@ -1,0 +1,26 @@
+{
+  "id": "T2-007",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-007",
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/chatsession/domain/CallerIdentity.java",
+  "export": "CallerIdentity",
+  "intent": "Record CallerIdentity(String userId, String tenantId) carrying the verified end-user identity and tenant that every session operation is bound to. The compact constructor rejects null or blank fields with IllegalArgumentException. Stdlib only, no framework types.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.chatsession.domain",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "id": "T2-034",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-034",
+    "T0-001",
+    "T0-006",
+    "T2-029",
+    "T2-030"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/turn/application/TurnOutcomePublisher.java",
+  "export": "TurnOutcomePublisher",
+  "intent": "Outbound port publishing the turn outcome events. The returned Mono completes only after every in-process subscriber has applied the event, which is the read-after-event posture. Reactor and turn domain types only.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.turn.application",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "Mono<Void> publishCompleted(TurnCompleted event)",
+        "returns": "Mono<Void>",
+        "semantics": "rejects null event; completes after subscribers applied it"
+      },
+      {
+        "signature": "Mono<Void> publishStoppedByLimit(TurnStoppedByLimit event)",
+        "returns": "Mono<Void>",
+        "semantics": "rejects null event; completes after subscribers applied it"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

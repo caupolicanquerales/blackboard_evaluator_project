@@ -1,0 +1,38 @@
+{
+  "id": "T2-047",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-047",
+    "T0-001",
+    "T0-006",
+    "T2-045"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/memory/application/RunningSummaryRepository.java",
+  "export": "RunningSummaryRepository",
+  "intent": "RunningSummaryRepository is the outbound port Conversation Memory owns for its running summary store, named by business role. findBySessionId yields empty when no summary exists. save applies optimistic versioning and fails with a conflict signal when the stored version is not the summary's version minus one. Imports reactor.core.publisher and java.util only.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.memory.application",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "Mono<RunningSummary> findBySessionId(UUID sessionId)",
+        "returns": "Mono<RunningSummary>",
+        "semantics": "sessionId must not be null; the Mono completes empty when no summary exists"
+      },
+      {
+        "signature": "Mono<RunningSummary> save(RunningSummary summary)",
+        "returns": "Mono<RunningSummary>",
+        "semantics": "summary must not be null; summary.version is the new version and the stored version must equal it minus one"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

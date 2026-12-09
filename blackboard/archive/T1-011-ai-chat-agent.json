@@ -1,0 +1,31 @@
+{
+  "id": "T1-011",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/chatsession/application/AuditPortTest.java",
+  "export": "AuditPortTest",
+  "intent": "AuditPortTest proves the audit entry contract with a test-local fake of AuditPort: append receives every field of the entry (actor, action, outcome, timestamp, correlationId) unchanged and completes; a null entry is refused with NullPointerException.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.chatsession.application",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "Mono<Void> append(AuditEntry entry)",
+        "returns": "Mono<Void>",
+        "semantics": "entry required; carries no message content"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

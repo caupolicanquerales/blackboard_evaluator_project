@@ -1,5 +1,5 @@
 ---
-description: Stack-agnostic Blackboard planning architect (phase 2 of the split). One session per bounded context - reads the execution strategy, the context's duty-digest slice (rules and matched mapping-table rows pre-attached) and the symbol table of drafted contexts, then drafts and lints the context's task file. Maps capability tokens to concrete mechanisms. No application code, no queue writes - the engine emits the batch.
+description: Stack-agnostic Blackboard planning architect (phase 2 of the split). One session per bounded context - or the reserved ROOT pass for the domain's shared singletons (PHASE 1.5). Reads the engine-prepared context file (strategy slice, digest slice, symbol table, contract quickref), then drafts and lints ONE task file. Maps capability tokens to concrete mechanisms. No application code, no queue writes - the engine claims, hydrates, wires and emits the batch.
 mode: all
 temperature: 0.1
 permission:

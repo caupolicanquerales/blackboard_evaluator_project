@@ -1,0 +1,69 @@
+{
+  "id": "T1-048",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006",
+    "T1-001",
+    "T1-044",
+    "T1-046",
+    "T1-047",
+    "T1-054"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/memory/application/ContextWindowAssemblerTest.java",
+  "export": "ContextWindowAssemblerTest",
+  "intent": "ContextWindowAssemblerTest drives assemble with a fake HistoryReadPort and a fake RunningSummaryRepository. PB-03 page-size-limit: the history port is read once with window size 12 and the repository once, at most thirteen read statements per assembly. PB-04 payload-limit: a fixture whose tokens exceed 16000 yields a window whose total is at most 16000. The chat.context.assembled counter increments per assembly, asserted on SimpleMeterRegistry. AZ-04 [security:authorization_matrix] owner-and-tenant, principal P-01, role end user, surface Context Window query (internal-call), test_duty asserted at the assemble(sessionId) lookup: permitted: owner context window assembled; denied: unauthorized session yields no window; cross-owner: other session history never included (a valid session identifier owned by another principal is refused and its history never enters the window). Mockito and StepVerifier allowed.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.memory.application",
+    "implements": [
+      "ContextWindowQuery"
+    ],
+    "dependencies": [
+      {
+        "type": "ContextWindowQuery",
+        "task_id": "T2-046"
+      },
+      {
+        "type": "RunningSummaryRepository",
+        "task_id": "T2-047"
+      },
+      {
+        "type": "HistoryEntryReader",
+        "task_id": "T2-054"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<ContextWindow> assemble(UUID sessionId)",
+        "returns": "Mono<ContextWindow>"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.context.assembled",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.context.window-messages",
+        "kind": "value"
+      },
+      {
+        "path": "chat.context.token-limit",
+        "kind": "value"
+      }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "context window assembled"
+    ]
+  }
+}

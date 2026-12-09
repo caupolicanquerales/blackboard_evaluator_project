@@ -1,0 +1,49 @@
+{
+  "id": "T1-014",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006",
+    "T1-006",
+    "T1-007",
+    "T1-010",
+    "T1-011"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/chatsession/application/ChatSessionAuthorizerTest.java",
+  "export": "ChatSessionAuthorizerTest",
+  "intent": "ChatSessionAuthorizerTest proves AZ-02 owner-scoped-query with a fake store: the owner of a session in the caller's tenant is allowed; a missing session and a session of another tenant fail with the same AccessDenied; a same-tenant non-owner is denied; each denial appends exactly one denied audit entry and an allowed call appends none. A cross-owner user from another tenant is denied.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.chatsession.application",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatSessionStore",
+        "task_id": "T2-010"
+      },
+      {
+        "type": "AuditPort",
+        "task_id": "T2-011"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<ChatSession> authorize(UUID sessionId, CallerIdentity caller)",
+        "returns": "Mono<ChatSession>",
+        "semantics": "sessionId and caller required; emits the session only when tenant and owner both match; otherwise errors with the nested AccessDenied, identical for missing, foreign-tenant and non-owner"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  },
+  "observability": {
+    "step_logs": [
+      "session authorization denied"
+    ]
+  }
+}

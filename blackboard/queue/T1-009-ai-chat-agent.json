@@ -1,0 +1,34 @@
+{
+  "id": "T1-009",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/chatsession/domain/ChatSessionCreatedTest.java",
+  "export": "ChatSessionCreatedTest",
+  "intent": "ChatSessionCreatedTest proves the event payload: the created event carries the session identifier and creation instant only; a null identifier or instant is refused with NullPointerException; no owner user identity or tenant identity is present in the record components.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.chatsession.domain",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "UUID sessionId()",
+        "returns": "UUID"
+      },
+      {
+        "signature": "Instant createdAt()",
+        "returns": "Instant"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

@@ -1,5 +1,5 @@
 ---
-description: Domain boundary discovery specialist. Analyzes a business description to discover subdomains, bounded contexts, ubiquitous language, owned invariants, and domain events, then writes one validated JSON file per subdomain to blackboard/domain/. Use before context mapping. No application code.
+description: Analyzes a business description to discover subdomains, bounded contexts, ubiquitous language, owned invariants, and domain events, then writes one validated JSON file per subdomain to blackboard/domain/. Use before context mapping. No application code.
 mode: all
 temperature: 0.1
 permission:

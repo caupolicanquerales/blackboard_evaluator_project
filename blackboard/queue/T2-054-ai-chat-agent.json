@@ -1,0 +1,48 @@
+{
+  "id": "T2-054",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-054",
+    "T0-001",
+    "T0-006",
+    "T2-051"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/history/application/HistoryEntryReader.java",
+  "export": "HistoryEntryReader",
+  "intent": "Outbound synchronous read port, strongly consistent, named by business role. pageAfter returns one ascending keyset page after afterSequence; recentWindow returns the newest entries by descending sequence, the synchronous read Conversation Memory consumes; hasEntriesForTurn answers whether any entry exists for a Turn identity. Read-only: no write member. Imports reactor.core.publisher and java only.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.history.application",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "HistoryEntry",
+        "task_id": "T2-051"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<HistoryEntry> pageAfter(UUID sessionId, long afterSequence, int limit)",
+        "returns": "Flux<HistoryEntry>",
+        "semantics": "limit must be positive; a page never exceeds the page ceiling"
+      },
+      {
+        "signature": "Flux<HistoryEntry> recentWindow(UUID sessionId, int limit)",
+        "returns": "Flux<HistoryEntry>",
+        "semantics": "limit must be positive; ordered by sequence descending"
+      },
+      {
+        "signature": "Mono<Boolean> hasEntriesForTurn(UUID turnId)",
+        "returns": "Mono<Boolean>",
+        "semantics": "turnId must be non-null"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

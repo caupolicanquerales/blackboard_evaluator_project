@@ -1,0 +1,57 @@
+{
+  "id": "T1-055",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-002",
+    "T0-003",
+    "T0-004",
+    "T0-006",
+    "T1-051",
+    "T1-053"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/history/infrastructure/HistoryEntryAppenderAdapterTest.java",
+  "export": "HistoryEntryAppenderAdapterTest",
+  "intent": "Store-slice test on the real substrate: runs V1, V2 and V3 from classpath:db/migration on the embedded substitute, appends a batch of USER_MESSAGE, TOOL_CALL and ASSISTANT_REPLY entries and reads each row back. A duplicate (session_id, sequence_no) is refused and the batch rolls back whole. A corrective entry appends a second row beside the first. Asserts chat.history.appended counted per kind on a SimpleMeterRegistry and the published HistoryEntryAppended record. Isolation: a UNIQUE session identifier per case.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.history.infrastructure",
+    "implements": [
+      "HistoryEntryAppender"
+    ],
+    "dependencies": [
+      {
+        "type": "HistoryEntryAppender",
+        "task_id": "T2-053"
+      },
+      {
+        "type": "HistoryEntry",
+        "task_id": "T2-051"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<HistoryEntry> appendAll(List<HistoryEntry> entries)",
+        "returns": "Flux<HistoryEntry>",
+        "semantics": "entries must be non-null; an empty list completes empty; persisted atomically"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.history.appended",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": []
+  },
+  "observability": {
+    "step_logs": [
+      "history entry appended"
+    ]
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "id": "T2-006",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-006",
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/chatsession/domain/ChatSession.java",
+  "export": "ChatSession",
+  "intent": "Immutable record ChatSession(UUID id, String ownerUserId, String tenantId, Instant createdAt, long version). Every session has exactly one non-blank owner user and one non-blank tenant; the compact constructor throws IllegalArgumentException otherwise. Version is 0 on creation (matches the migration default). Stdlib only, no framework annotations.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.chatsession.domain",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "UUID id()",
+        "returns": "UUID"
+      },
+      {
+        "signature": "String ownerUserId()",
+        "returns": "String"
+      },
+      {
+        "signature": "String tenantId()",
+        "returns": "String"
+      },
+      {
+        "signature": "Instant createdAt()",
+        "returns": "Instant"
+      },
+      {
+        "signature": "long version()",
+        "returns": "long"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

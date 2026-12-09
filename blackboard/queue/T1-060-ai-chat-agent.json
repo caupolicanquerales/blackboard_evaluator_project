@@ -1,0 +1,98 @@
+{
+  "id": "T1-060",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-002",
+    "T0-003",
+    "T0-004",
+    "T0-006",
+    "T1-051",
+    "T1-058",
+    "T1-059"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/history/interfaces/HistoryControllerTest.java",
+  "export": "HistoryControllerTest",
+  "intent": "End-to-end request-path slice: WebTestClient drives GET /api/chat/sessions/{sessionId}/history at the reload use case, the real reader adapter and the real V1 to V3 migrations on the embedded substitute. Owner reload returns 200 with entries ascending after afterSequence. Cross-owner: a foreign tenant's session is refused 403 with a code-only body. AZ-05 test_duty: permitted: owner reloads own history; denied: history not requested before authorization (the reader is never called when the decision refuses); cross-owner: other user receives no entries. Assert the chat.history.reloaded counter with outcome served or denied and the 'history reloaded' step log via a ListAppender. Isolation: a UNIQUE session identifier per case, rows seeded per case.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.history.interfaces",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ReloadChatHistory",
+        "task_id": "T2-058"
+      },
+      {
+        "type": "HistoryEntry",
+        "task_id": "T2-051"
+      },
+      {
+        "type": "ChatSessionService",
+        "task_id": "T2-013"
+      },
+      {
+        "type": "RedactionPort",
+        "task_id": "T2-002"
+      },
+      {
+        "type": "AesGcmPayloadCipher",
+        "task_id": "T2-004"
+      },
+      {
+        "type": "ServiceCredentialAuthenticationManager",
+        "task_id": "T2-025"
+      },
+      {
+        "type": "SendMessageController",
+        "task_id": "T2-027"
+      },
+      {
+        "type": "TurnExecutor",
+        "task_id": "T2-039"
+      },
+      {
+        "type": "SpringAiChatModelAdapter",
+        "task_id": "T2-022"
+      },
+      {
+        "type": "ContextWindowAssembler",
+        "task_id": "T2-048"
+      },
+      {
+        "type": "RunningSummaryUpdater",
+        "task_id": "T2-050"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<HistoryEntryView> history(UUID sessionId, long afterSequence, int limit, Mono<Principal> principal)",
+        "returns": "Flux<HistoryEntryView>",
+        "semantics": "limit must be positive"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.history.reloaded",
+        "duty": "owns"
+      }
+    ],
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/api/chat/sessions/{sessionId}/history",
+        "duty": "serves"
+      }
+    ],
+    "config": []
+  },
+  "observability": {
+    "step_logs": [
+      "history reloaded"
+    ]
+  }
+}

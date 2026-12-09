@@ -1,0 +1,34 @@
+{
+  "id": "T1-003",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006",
+    "T1-002"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/shared/infrastructure/FieldRedactorTest.java",
+  "export": "FieldRedactorTest",
+  "intent": "FieldRedactorTest drives redact over a map carrying content, summary_text, credential and one non-sensitive key: the three sensitive values come back as [REDACTED], the non-sensitive value unchanged, the input map unchanged, and no sensitive value text appears in the returned values. A null argument is refused.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.shared.infrastructure",
+    "implements": [
+      "RedactionPort"
+    ],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "Map<String, String> redact(Map<String, String> fields)",
+        "returns": "Map<String, String>",
+        "semantics": "rejects null; returns an unmodifiable copy; content, summary_text and credential values replaced by [REDACTED]"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

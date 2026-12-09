@@ -1,0 +1,36 @@
+{
+  "id": "T1-017",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/chatsession/infrastructure/OwnerIdentityRedactorTest.java",
+  "export": "OwnerIdentityRedactorTest",
+  "intent": "OwnerIdentityRedactorTest proves DC-01 hashing with the real delegating encoder: redact(owner) returns a value different from the raw owner id, verifiable by the same encoder's matches, carrying an id prefix; a null owner is refused with NullPointerException.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.chatsession.infrastructure",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "PasswordEncoder",
+        "task_id": "T2-016"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "String redact(String ownerUserId)",
+        "returns": "String",
+        "semantics": "ownerUserId required; returns the encoder hash, never the raw identity"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

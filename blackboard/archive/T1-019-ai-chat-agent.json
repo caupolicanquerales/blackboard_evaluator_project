@@ -1,0 +1,37 @@
+{
+  "id": "T1-019",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006",
+    "T1-011"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/chatsession/infrastructure/AuditTrailLogListenerTest.java",
+  "export": "AuditTrailLogListenerTest",
+  "intent": "AuditTrailLogListenerTest attaches a Logback ListAppender to the listener's logger and asserts one INFO event per audit entry whose structured key-value fields carry actor, action, outcome, timestamp and correlationId, and nothing else. Assertions use the structured fields, never formatted text.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.chatsession.infrastructure",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "AuditPort",
+        "task_id": "T2-011"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "void onAudit(AuditPort.AuditEntry entry)",
+        "returns": "void",
+        "semantics": "entry required"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

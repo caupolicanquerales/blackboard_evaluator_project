@@ -1,0 +1,36 @@
+{
+  "id": "T1-031",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/turn/web/SendMessageRequestTest.java",
+  "export": "SendMessageRequestTest",
+  "intent": "SendMessageRequestTest runs the jakarta.validation Validator over the record: a blank clientMessageKey and a blank content each produce a violation; a valid pair produces none.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.turn.web",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "String clientMessageKey()",
+        "returns": "String",
+        "semantics": "record accessor; the client-supplied idempotency key, NotBlank"
+      },
+      {
+        "signature": "String content()",
+        "returns": "String",
+        "semantics": "record accessor; the user message text, NotBlank"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

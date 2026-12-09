@@ -1,0 +1,62 @@
+{
+  "id": "T2-059",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-059",
+    "T0-001",
+    "T0-006",
+    "T2-053",
+    "T2-054",
+    "T2-057",
+    "T2-058",
+    "T2-014"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/HistoryWiringConfiguration.java",
+  "export": "HistoryWiringConfiguration",
+  "intent": "Composition wiring for the Chat History Log use cases. They are plain application classes, so this @Configuration is their provider. The appendTurnOutcome bean receives retryAttempts and retryBackoff bound by @Value from keys chat.history.retry.attempts and chat.history.retry.backoff. The reloadChatHistory bean provides ReloadChatHistory. Adapters are provided by their own @Component stereotype; the authorization port by Chat Session Ownership. Never a second bean of an adapter.",
+  "layer": "composition-root",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "AppendTurnOutcome",
+        "task_id": "T2-057"
+      },
+      {
+        "type": "ReloadChatHistory",
+        "task_id": "T2-058"
+      },
+      {
+        "type": "HistoryEntryAppender",
+        "task_id": "T2-053"
+      },
+      {
+        "type": "HistoryEntryReader",
+        "task_id": "T2-054"
+      },
+      {
+        "type": "ChatSessionAuthorizer",
+        "task_id": "T2-014"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "AppendTurnOutcome appendTurnOutcome(HistoryEntryAppender appender, HistoryEntryReader reader, ChatSessionAuthorizationPort authorization, int retryAttempts, Duration retryBackoff)",
+        "returns": "AppendTurnOutcome",
+        "semantics": "retryAttempts and retryBackoff come from config and are never defaulted in code"
+      },
+      {
+        "signature": "ReloadChatHistory reloadChatHistory(HistoryEntryReader reader, ChatSessionAuthorizationPort authorization)",
+        "returns": "ReloadChatHistory"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

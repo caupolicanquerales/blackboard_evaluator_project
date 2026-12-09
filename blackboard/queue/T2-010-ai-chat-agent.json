@@ -1,0 +1,43 @@
+{
+  "id": "T2-010",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-010",
+    "T0-001",
+    "T0-006",
+    "T2-006"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/chatsession/application/ChatSessionStore.java",
+  "export": "ChatSessionStore",
+  "intent": "Outbound application port named by business role (chat session persistence). Imports only reactor and java types plus the domain ChatSession. save(ChatSession) returns Mono<ChatSession>; findByIdAndTenant(UUID, String) returns Mono<ChatSession> and completes empty when no row matches both the session id and the tenant (tenant-scoped query; SI-02 is enforced by the adapter).",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.chatsession.application",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatSession",
+        "task_id": "T2-006"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<ChatSession> save(ChatSession session)",
+        "returns": "Mono<ChatSession>",
+        "semantics": "session required; fails the Mono on a duplicate id"
+      },
+      {
+        "signature": "Mono<ChatSession> findByIdAndTenant(UUID sessionId, String tenantId)",
+        "returns": "Mono<ChatSession>",
+        "semantics": "sessionId and tenantId required; completes empty when no row matches both"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

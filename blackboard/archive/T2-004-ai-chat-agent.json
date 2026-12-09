@@ -1,0 +1,47 @@
+{
+  "id": "T2-004",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-004",
+    "T0-001",
+    "T0-006",
+    "T2-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/shared/infrastructure/AesGcmPayloadCipher.java",
+  "export": "AesGcmPayloadCipher",
+  "intent": "AesGcmPayloadCipher implements DC-03 field-encryption (covering DC-01 and DC-04 at rest): the plan's own adapter at the store boundary. Constructor takes org.springframework.boot.ssl.SslBundles and reads the key through bundle payload-cipher. encrypt uses AES/GCM with a fresh 12-byte random nonce and returns Base64 of nonce plus ciphertext; decrypt reverses it and fails on tag mismatch.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.shared.infrastructure",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "String encrypt(String plaintext)",
+        "returns": "String",
+        "semantics": "rejects null; output never equals the plaintext"
+      },
+      {
+        "signature": "String decrypt(String ciphertext)",
+        "returns": "String",
+        "semantics": "rejects null; fails on authentication tag mismatch"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "spring.ssl.bundle.pem.payload-cipher.keystore.certificate",
+        "kind": "value"
+      },
+      {
+        "path": "spring.ssl.bundle.pem.payload-cipher.keystore.private-key",
+        "kind": "value"
+      }
+    ]
+  }
+}

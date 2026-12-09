@@ -1,0 +1,32 @@
+{
+  "id": "T2-036",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-036",
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/turn/application/ToolCallPort.java",
+  "export": "ToolCallPort",
+  "intent": "Outbound port invoking one named tool for a Turn, named by business role. Returns the textual result as Mono<String>; one invocation per call; the caller counts it. No Spring AI types.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.turn.application",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "Mono<String> invoke(String toolName, String arguments)",
+        "returns": "Mono<String>",
+        "semantics": "rejects null toolName; an unknown tool fails the Mono"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

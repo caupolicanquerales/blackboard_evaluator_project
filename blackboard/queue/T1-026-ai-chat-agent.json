@@ -1,0 +1,39 @@
+{
+  "id": "T1-026",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006",
+    "T1-038"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/turn/web/TurnAdmissionGuardTest.java",
+  "export": "TurnAdmissionGuardTest",
+  "intent": "PB-07 bounded-queue: waiting Turn count per session at most one. PB-09 rate-limit: sends above the PA-01 ceiling rejected; an over-ceiling send returns the rejection status. PB-08 bounded-buffer: buffered chunks never exceed the bound. TurnAdmissionGuardTest with a WebTestClient-bound filter: with one turn running and one waiting, a third send to the session gets a declared 429 with Retry-After and the chain is not invoked; the single waiter passes; a Token Stream over the chunk bound is refused before streaming starts; every refused send increments chat.turn.rejected on a SimpleMeterRegistry.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.turn.web",
+    "implements": [
+      "WebFilter"
+    ],
+    "dependencies": [
+      {
+        "type": "SessionTurnGate",
+        "task_id": "T2-038"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain)",
+        "returns": "Mono<Void>",
+        "semantics": "refusal writes the declared 429 with Retry-After and completes without invoking the chain"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

@@ -1,0 +1,102 @@
+{
+  "id": "T1-001",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/ConfigurationBootTest.java",
+  "export": "ConfigurationBootTest",
+  "intent": "Boot test under the test profile proves the test document activates embedded H2 URLs for r2dbc and jdbc, and binds chat.turn.timeout to 30s, chat.turn.max-tool-calls to 5, chat.context.window-messages to 12, chat.context.token-limit to 16000, spring.flyway.locations to classpath:db/migration and logging.structured.format.file to ecs. A context started without the test profile and without the placeholder variables fails to start.",
+  "layer": "composition-root",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "spring.r2dbc.url",
+        "kind": "value"
+      },
+      {
+        "path": "spring.r2dbc.username",
+        "kind": "value"
+      },
+      {
+        "path": "spring.r2dbc.password",
+        "kind": "value"
+      },
+      {
+        "path": "spring.flyway.enabled",
+        "kind": "value"
+      },
+      {
+        "path": "spring.flyway.url",
+        "kind": "value"
+      },
+      {
+        "path": "spring.flyway.user",
+        "kind": "value"
+      },
+      {
+        "path": "spring.flyway.password",
+        "kind": "value"
+      },
+      {
+        "path": "spring.flyway.locations",
+        "kind": "value"
+      },
+      {
+        "path": "spring.ssl.bundle.pem.payload-cipher.keystore.certificate",
+        "kind": "value"
+      },
+      {
+        "path": "spring.ssl.bundle.pem.payload-cipher.keystore.private-key",
+        "kind": "value"
+      },
+      {
+        "path": "logging.file.name",
+        "kind": "value"
+      },
+      {
+        "path": "logging.structured.format.file",
+        "kind": "value"
+      },
+      {
+        "path": "logging.logback.rollingpolicy.max-file-size",
+        "kind": "value"
+      },
+      {
+        "path": "logging.logback.rollingpolicy.max-history",
+        "kind": "value"
+      },
+      {
+        "path": "chat.turn.timeout",
+        "kind": "value"
+      },
+      {
+        "path": "chat.turn.max-tool-calls",
+        "kind": "value"
+      },
+      {
+        "path": "chat.context.window-messages",
+        "kind": "value"
+      },
+      {
+        "path": "chat.context.token-limit",
+        "kind": "value"
+      },
+      {
+        "path": "chat.model.re-ask-bound",
+        "kind": "value"
+      }
+    ]
+  }
+}

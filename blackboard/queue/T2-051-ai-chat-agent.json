@@ -1,0 +1,67 @@
+{
+  "id": "T2-051",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-051",
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/history/domain/HistoryEntry.java",
+  "export": "HistoryEntry",
+  "intent": "Immutable record of one History log entry: id, sessionId, turnId, sequence (long), kind, content, tokenCount (int), createdAt (Instant). Constructor refuses tokenCount below 0 and null kind, content or sessionId. Nested enum Kind holds USER_MESSAGE, TOOL_CALL, ASSISTANT_REPLY. Stdlib only; no setters, no framework annotations.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.history.domain",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "UUID id()",
+        "returns": "UUID",
+        "semantics": "entry identity"
+      },
+      {
+        "signature": "UUID sessionId()",
+        "returns": "UUID",
+        "semantics": "owning session"
+      },
+      {
+        "signature": "UUID turnId()",
+        "returns": "UUID",
+        "semantics": "Turn identity the entry belongs to"
+      },
+      {
+        "signature": "long sequence()",
+        "returns": "long",
+        "semantics": "ascending position within the session; never negative"
+      },
+      {
+        "signature": "Kind kind()",
+        "returns": "Kind",
+        "semantics": "USER_MESSAGE, TOOL_CALL or ASSISTANT_REPLY"
+      },
+      {
+        "signature": "String content()",
+        "returns": "String",
+        "semantics": "non-null entry text"
+      },
+      {
+        "signature": "int tokenCount()",
+        "returns": "int",
+        "semantics": "zero or positive"
+      },
+      {
+        "signature": "Instant createdAt()",
+        "returns": "Instant",
+        "semantics": "creation instant"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

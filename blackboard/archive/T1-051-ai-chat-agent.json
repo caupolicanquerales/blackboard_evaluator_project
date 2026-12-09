@@ -1,0 +1,66 @@
+{
+  "id": "T1-051",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/history/domain/HistoryEntryTest.java",
+  "export": "HistoryEntryTest",
+  "intent": "Proves the HistoryEntry value object refuses a negative tokenCount and null kind, content or sessionId, and accepts a zero tokenCount (no upper token limit is enforced). Plain JUnit 5 and AssertJ, no framework context.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.history.domain",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "UUID id()",
+        "returns": "UUID",
+        "semantics": "entry identity"
+      },
+      {
+        "signature": "UUID sessionId()",
+        "returns": "UUID",
+        "semantics": "owning session"
+      },
+      {
+        "signature": "UUID turnId()",
+        "returns": "UUID",
+        "semantics": "Turn identity the entry belongs to"
+      },
+      {
+        "signature": "long sequence()",
+        "returns": "long",
+        "semantics": "ascending position within the session; never negative"
+      },
+      {
+        "signature": "Kind kind()",
+        "returns": "Kind",
+        "semantics": "USER_MESSAGE, TOOL_CALL or ASSISTANT_REPLY"
+      },
+      {
+        "signature": "String content()",
+        "returns": "String",
+        "semantics": "non-null entry text"
+      },
+      {
+        "signature": "int tokenCount()",
+        "returns": "int",
+        "semantics": "zero or positive"
+      },
+      {
+        "signature": "Instant createdAt()",
+        "returns": "Instant",
+        "semantics": "creation instant"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

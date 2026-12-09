@@ -1,0 +1,39 @@
+{
+  "id": "T1-023",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006",
+    "T1-036"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/turn/infrastructure/SpringAiToolCallAdapterTest.java",
+  "export": "SpringAiToolCallAdapterTest",
+  "intent": "SpringAiToolCallAdapterTest with a stub tool registry: a registered tool returns its textual result as a Mono; an unknown tool name fails the Mono.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.turn.infrastructure",
+    "implements": [
+      "ToolCallPort"
+    ],
+    "dependencies": [
+      {
+        "type": "ToolCallPort",
+        "task_id": "T2-036"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<String> invoke(String toolName, String arguments)",
+        "returns": "Mono<String>",
+        "semantics": "unknown tool fails the Mono"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

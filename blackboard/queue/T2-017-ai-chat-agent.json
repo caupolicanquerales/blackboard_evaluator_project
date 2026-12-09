@@ -1,0 +1,38 @@
+{
+  "id": "T2-017",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-017",
+    "T0-001",
+    "T0-006",
+    "T2-016"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/chatsession/infrastructure/OwnerIdentityRedactor.java",
+  "export": "OwnerIdentityRedactor",
+  "intent": "DC-01 hashing (credential-handling): redact(String ownerUserId) returns the PasswordEncoder hash of the owner identity, so no log or audit field carries the raw owner id. The input is required (NullPointerException). The encoder is the PasswordEncoder bean from ChatSessionWiringConfiguration. Annotated @Component.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.chatsession.infrastructure",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "PasswordEncoder",
+        "task_id": "T2-016"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "String redact(String ownerUserId)",
+        "returns": "String",
+        "semantics": "ownerUserId required; returns the encoder hash, never the raw identity"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

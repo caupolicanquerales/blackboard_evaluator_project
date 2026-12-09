@@ -1,5 +1,5 @@
 ---
-description: Domain context mapping specialist. Reads the per-domain boundary files from blackboard/domain/, builds and validates the DDD context map (relationships, boundary protection, cross-boundary flows), then writes one small blackboard/context-map/context-map-<slug>.json per domain file. Does not copy subdomain or context definitions. No application code.
+description: Reads the per-domain boundary files from blackboard/domain/, builds and validates the DDD context map (relationships, boundary protection, cross-boundary flows), then writes one small blackboard/context-map/context-map-<slug>.json per domain file. Does not copy subdomain or context definitions. No application code.
 mode: all
 temperature: 0.1
 permission:

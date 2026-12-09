@@ -1,0 +1,42 @@
+{
+  "id": "T1-061",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006",
+    "T1-052",
+    "T1-057"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/history/interfaces/TurnOutcomeSubscriberTest.java",
+  "export": "TurnOutcomeSubscriberTest",
+  "intent": "Drives the Append turn outcome surface through the real AppendTurnOutcome with fake ports and an in-memory appender. Permitted: a valid JSON TurnCompleted payload for an owned session appends its items once. AZ-06 test_duty asserted at the authorization lookup in the use case: permitted: owned session outcome appended once; denied: unowned session outcome dropped; cross-owner: a valid session identifier owned by another user or tenant is refused by the authorization decision and nothing is appended. Typed-deserialization row: malformed JSON or an unknown field is refused and dropped, never reaching the use case, and increments chat.history.rejected on a SimpleMeterRegistry. Duplicate delivery yields one append. Isolation: a UNIQUE turn identifier per case.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.history.interfaces",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "AppendTurnOutcome",
+        "task_id": "T2-057"
+      },
+      {
+        "type": "TurnOutcome",
+        "task_id": "T2-052"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<Void> consume(String payloadJson)",
+        "returns": "Mono<Void>",
+        "semantics": "payloadJson must be non-null; a malformed payload completes empty"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

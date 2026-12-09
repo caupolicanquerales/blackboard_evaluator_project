@@ -1,0 +1,85 @@
+{
+  "id": "T2-021",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-021",
+    "T0-001",
+    "T0-002",
+    "T0-006",
+    "T2-013",
+    "T2-002",
+    "T2-004",
+    "T2-025",
+    "T2-027",
+    "T2-039",
+    "T2-022",
+    "T2-048",
+    "T2-050"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/chatsession/interfaces/CreateChatSessionController.java",
+  "export": "CreateChatSessionController",
+  "intent": "Unit IS the surface 'Create chat session' (POST /api/chat/sessions). AZ-01 bearer-jwt-proof: the verified Jwt principal supplies CallerIdentity(subject, tenant claim) through the ReactiveJwtDecoder bean; no request field names an owner. SI-04 deny-by-default: unauthenticated requests never reach create(Jwt), the root admission chain's terminal denyAll. create delegates to ChatSessionService.create and answers 2xx with nested record CreateChatSessionResponse(UUID sessionId). Annotated @RestController, @RequestMapping('/api/chat/sessions'), @PostMapping on create. No entities in the response, no business logic.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.chatsession.interfaces",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatSessionService",
+        "task_id": "T2-013"
+      },
+      {
+        "type": "RedactionPort",
+        "task_id": "T2-002"
+      },
+      {
+        "type": "AesGcmPayloadCipher",
+        "task_id": "T2-004"
+      },
+      {
+        "type": "ServiceCredentialAuthenticationManager",
+        "task_id": "T2-025"
+      },
+      {
+        "type": "SendMessageController",
+        "task_id": "T2-027"
+      },
+      {
+        "type": "TurnExecutor",
+        "task_id": "T2-039"
+      },
+      {
+        "type": "SpringAiChatModelAdapter",
+        "task_id": "T2-022"
+      },
+      {
+        "type": "ContextWindowAssembler",
+        "task_id": "T2-048"
+      },
+      {
+        "type": "RunningSummaryUpdater",
+        "task_id": "T2-050"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<ResponseEntity<CreateChatSessionResponse>> create(Jwt principal)",
+        "returns": "Mono<ResponseEntity<CreateChatSessionResponse>>",
+        "semantics": "principal required; an unauthenticated request never reaches this method"
+      }
+    ],
+    "meters": [],
+    "routes": [
+      {
+        "method": "POST",
+        "path": "/api/chat/sessions",
+        "duty": "serves"
+      }
+    ],
+    "config": []
+  }
+}

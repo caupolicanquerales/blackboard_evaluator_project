@@ -1,0 +1,32 @@
+{
+  "id": "T2-011",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-011",
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/chatsession/application/AuditPort.java",
+  "export": "AuditPort",
+  "intent": "Application port AuditPort, the strategy's own audit port (SI-10 audit-event). Nested record AuditPort.AuditEntry(String actor, String action, String outcome, Instant timestamp, String correlationId) holds the audit fields and no message content. append(AuditEntry) returns Mono<Void>; entry required. Imports only reactor and java types.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.chatsession.application",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "Mono<Void> append(AuditEntry entry)",
+        "returns": "Mono<Void>",
+        "semantics": "entry required; carries no message content"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

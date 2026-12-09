@@ -1,0 +1,95 @@
+{
+  "id": "T2-005",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-005",
+    "T0-001",
+    "T0-006",
+    "T2-001",
+    "T2-013",
+    "T2-002",
+    "T2-004",
+    "T2-025",
+    "T2-027",
+    "T2-039",
+    "T2-022",
+    "T2-048",
+    "T2-050"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/AdmissionSecurityConfiguration.java",
+  "export": "AdmissionSecurityConfiguration",
+  "intent": "Root admission gate: @Configuration with @EnableWebFluxSecurity exposing one SecurityWebFilterChain bean over ServerHttpSecurity. Its terminal matcher anyExchange().denyAll() is deny-by-default (SI-04, capability deny-by-default, policy-port plus wiring duty); each addressed surface is admitted only by its declared rule, and an absent or failing decision denies.",
+  "layer": "composition-root",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatSessionService",
+        "task_id": "T2-013"
+      },
+      {
+        "type": "RedactionPort",
+        "task_id": "T2-002"
+      },
+      {
+        "type": "AesGcmPayloadCipher",
+        "task_id": "T2-004"
+      },
+      {
+        "type": "ServiceCredentialAuthenticationManager",
+        "task_id": "T2-025"
+      },
+      {
+        "type": "SendMessageController",
+        "task_id": "T2-027"
+      },
+      {
+        "type": "TurnExecutor",
+        "task_id": "T2-039"
+      },
+      {
+        "type": "SpringAiChatModelAdapter",
+        "task_id": "T2-022"
+      },
+      {
+        "type": "ContextWindowAssembler",
+        "task_id": "T2-048"
+      },
+      {
+        "type": "RunningSummaryUpdater",
+        "task_id": "T2-050"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "SecurityWebFilterChain admissionChain(ServerHttpSecurity http)",
+        "returns": "SecurityWebFilterChain"
+      }
+    ],
+    "meters": [],
+    "routes": [
+      {
+        "method": "POST",
+        "path": "/api/chat/sessions",
+        "duty": "uses"
+      },
+      {
+        "method": "POST",
+        "path": "/api/chat/sessions/{sessionId}/messages",
+        "duty": "uses"
+      },
+      {
+        "method": "GET",
+        "path": "/api/chat/sessions/{sessionId}/history",
+        "duty": "uses"
+      }
+    ],
+    "config": []
+  },
+  "root_gate": true
+}

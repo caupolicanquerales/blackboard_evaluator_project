@@ -1,0 +1,46 @@
+{
+  "id": "T1-004",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006",
+    "T1-001"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/shared/infrastructure/AesGcmPayloadCipherTest.java",
+  "export": "AesGcmPayloadCipherTest",
+  "intent": "AesGcmPayloadCipherTest runs under the test profile bundle: decrypt(encrypt(x)) equals x; encrypting the same plaintext twice yields different outputs (fresh nonce per call); the ciphertext does not contain the plaintext; a tampered ciphertext fails decryption; a null argument is refused.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.shared.infrastructure",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "String encrypt(String plaintext)",
+        "returns": "String",
+        "semantics": "rejects null; output never equals the plaintext"
+      },
+      {
+        "signature": "String decrypt(String ciphertext)",
+        "returns": "String",
+        "semantics": "rejects null; fails on authentication tag mismatch"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "spring.ssl.bundle.pem.payload-cipher.keystore.certificate",
+        "kind": "value"
+      },
+      {
+        "path": "spring.ssl.bundle.pem.payload-cipher.keystore.private-key",
+        "kind": "value"
+      }
+    ]
+  }
+}

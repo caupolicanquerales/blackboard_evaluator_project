@@ -1,0 +1,32 @@
+{
+  "id": "T2-002",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-002",
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/shared/application/RedactionPort.java",
+  "export": "RedactionPort",
+  "intent": "RedactionPort is the application-layer outbound port for log-redaction (SI-05, capability log-redaction): Map<String, String> redact(Map<String, String> fields) over named fields, imports java types only. Returns a copy in which the values of content, summary_text and credential are replaced by the literal [REDACTED]; called before any audit or step-log write.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.shared.application",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "Map<String, String> redact(Map<String, String> fields)",
+        "returns": "Map<String, String>",
+        "semantics": "rejects null; returns a new map with the same keys; never mutates the input"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

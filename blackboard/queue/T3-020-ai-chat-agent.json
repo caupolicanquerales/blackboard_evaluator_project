@@ -1,0 +1,15 @@
+{
+  "id": "T3-020",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+    "T2-020"
+  ],
+  "kind": "refactor",
+  "path": "src/main/java/com/blackboard/aichat/chatsession/infrastructure/SpringChatSessionEventPublisher.java",
+  "export": "SpringChatSessionEventPublisher",
+  "intent": "Refactor SpringChatSessionEventPublisher: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent"
+}

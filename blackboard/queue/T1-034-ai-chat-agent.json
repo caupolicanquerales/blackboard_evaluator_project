@@ -1,0 +1,38 @@
+{
+  "id": "T1-034",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006",
+    "T1-029",
+    "T1-030"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/turn/application/TurnOutcomePublisherTest.java",
+  "export": "TurnOutcomePublisherTest",
+  "intent": "TurnOutcomePublisherTest is a contract test against an in-memory stub: each publish method yields a Mono that completes empty only after the stub records the event; null events are refused.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.turn.application",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "Mono<Void> publishCompleted(TurnCompleted event)",
+        "returns": "Mono<Void>",
+        "semantics": "rejects null event; completes after subscribers applied it"
+      },
+      {
+        "signature": "Mono<Void> publishStoppedByLimit(TurnStoppedByLimit event)",
+        "returns": "Mono<Void>",
+        "semantics": "rejects null event; completes after subscribers applied it"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

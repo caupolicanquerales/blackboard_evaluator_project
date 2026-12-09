@@ -1,0 +1,25 @@
+{
+  "id": "T1-029",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/turn/domain/TurnCompletedTest.java",
+  "export": "TurnCompletedTest",
+  "intent": "TurnCompletedTest proves construction refuses null turnId, sessionId or finishedAt and a toolCallCount outside 0 to 5; a valid event carries the same values it was built with.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.turn.domain",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

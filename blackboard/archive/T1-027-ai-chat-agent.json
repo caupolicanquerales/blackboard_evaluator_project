@@ -1,0 +1,87 @@
+{
+  "id": "T1-027",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-002",
+    "T0-003",
+    "T0-004",
+    "T0-006",
+    "T1-031",
+    "T1-041"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/turn/web/SendMessageControllerTest.java",
+  "export": "SendMessageControllerTest",
+  "intent": "End-to-end request-path slice: WebTestClient drives POST /api/chat/sessions/{sessionId}/messages against the embedded substitute with the real V1 to V4 migrations. Permitted: owner sends and streams the reply. Denied: an unauthorized send starts no turn and no history row appears. AZ-03 owner-and-tenant test_duty: permitted: owner sends and streams reply; denied: unauthorized send starts no turn; cross-owner: other user cannot send into session. Cross-owner case: a valid sessionId owned by another user is refused 403 and no turn starts. A blank clientMessageKey is refused before any turn starts. Isolation: UNIQUE identity per case (fresh session and key per case).",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.turn.web",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "SendMessageRequest",
+        "task_id": "T2-031"
+      },
+      {
+        "type": "SendMessageCommand",
+        "task_id": "T2-032"
+      },
+      {
+        "type": "SendMessageUseCase",
+        "task_id": "T2-041"
+      },
+      {
+        "type": "ChatSessionService",
+        "task_id": "T2-013"
+      },
+      {
+        "type": "RedactionPort",
+        "task_id": "T2-002"
+      },
+      {
+        "type": "AesGcmPayloadCipher",
+        "task_id": "T2-004"
+      },
+      {
+        "type": "ServiceCredentialAuthenticationManager",
+        "task_id": "T2-025"
+      },
+      {
+        "type": "TurnExecutor",
+        "task_id": "T2-039"
+      },
+      {
+        "type": "SpringAiChatModelAdapter",
+        "task_id": "T2-022"
+      },
+      {
+        "type": "ContextWindowAssembler",
+        "task_id": "T2-048"
+      },
+      {
+        "type": "RunningSummaryUpdater",
+        "task_id": "T2-050"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<ServerSentEvent<String>> sendMessage(UUID sessionId, SendMessageRequest request, Mono<Principal> principal)",
+        "returns": "Flux<ServerSentEvent<String>>",
+        "semantics": "rejects an invalid request before any turn starts; ownership refusal is 403"
+      }
+    ],
+    "meters": [],
+    "routes": [
+      {
+        "method": "POST",
+        "path": "/api/chat/sessions/{sessionId}/messages",
+        "duty": "serves"
+      }
+    ],
+    "config": []
+  }
+}

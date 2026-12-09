@@ -1,5 +1,5 @@
 ---
-description: Bootstrap agent (stage 0). Generates the project root and scaffold for a blackboard task by loading the matching mcp-server-alternatives skill (Spring Boot, FastAPI, or NestJS).
+description: Bootstrap agent (stage 0). Generates the project root and scaffold for a blackboard task by injecting the matching mcp-server-alternatives skill (Spring Boot, FastAPI, or NestJS).
 mode: subagent
 temperature: 0.1
 permission:

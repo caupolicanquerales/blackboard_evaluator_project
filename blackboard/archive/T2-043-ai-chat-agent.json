@@ -1,0 +1,47 @@
+{
+  "id": "T2-043",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-043",
+    "T0-001",
+    "T0-006",
+    "T2-029",
+    "T2-030",
+    "T2-034"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/turn/infrastructure/InProcessTurnOutcomePublisher.java",
+  "export": "InProcessTurnOutcomePublisher",
+  "intent": "In-process adapter of TurnOutcomePublisher over Spring ApplicationEventPublisher, delivered synchronously. Each Mono completes only after every listener has returned, so the permit release follows application. Stereotype @Component. Listener wiring belongs to the consumer units, not here.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.turn.infrastructure",
+    "implements": [
+      "TurnOutcomePublisher"
+    ],
+    "dependencies": [
+      {
+        "type": "TurnOutcomePublisher",
+        "task_id": "T2-034"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<Void> publishCompleted(TurnCompleted event)",
+        "returns": "Mono<Void>",
+        "semantics": "completes after listeners returned"
+      },
+      {
+        "signature": "Mono<Void> publishStoppedByLimit(TurnStoppedByLimit event)",
+        "returns": "Mono<Void>",
+        "semantics": "completes after listeners returned"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

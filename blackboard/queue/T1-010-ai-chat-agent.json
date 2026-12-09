@@ -1,0 +1,42 @@
+{
+  "id": "T1-010",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006",
+    "T1-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/chatsession/application/ChatSessionStorePortTest.java",
+  "export": "ChatSessionStorePortTest",
+  "intent": "ChatSessionStorePortTest proves the lookup contract the authorizer depends on, using a test-local fake of ChatSessionStore: findByIdAndTenant completes empty for a session id that exists under another tenant and emits the session for the matching tenant; save emits the persisted session.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.chatsession.application",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatSession",
+        "task_id": "T2-006"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<ChatSession> save(ChatSession session)",
+        "returns": "Mono<ChatSession>",
+        "semantics": "session required; fails the Mono on a duplicate id"
+      },
+      {
+        "signature": "Mono<ChatSession> findByIdAndTenant(UUID sessionId, String tenantId)",
+        "returns": "Mono<ChatSession>",
+        "semantics": "sessionId and tenantId required; completes empty when no row matches both"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

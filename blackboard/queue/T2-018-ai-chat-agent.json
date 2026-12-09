@@ -1,0 +1,50 @@
+{
+  "id": "T2-018",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-018",
+    "T0-001",
+    "T0-006",
+    "T2-011",
+    "T2-017"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/chatsession/infrastructure/AuditTrailAdapter.java",
+  "export": "AuditTrailAdapter",
+  "intent": "Infrastructure adapter for AuditPort (SI-10 audit-event). append(entry) replaces the actor with the result of redact(actor) on the injected OwnerIdentityRedactor before anything leaves the adapter (DC-01 hashing), publishes the redacted AuditPort.AuditEntry through the Spring ApplicationEventPublisher to AuditTrailLogListener, and when outcome is 'denied' increments chat.session.denied with tag reason='forbidden-not-found' on the injected MeterRegistry. Annotated @Component.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.chatsession.infrastructure",
+    "implements": [
+      "AuditPort"
+    ],
+    "dependencies": [
+      {
+        "type": "AuditPort",
+        "task_id": "T2-011"
+      },
+      {
+        "type": "OwnerIdentityRedactor",
+        "task_id": "T2-017"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<Void> append(AuditPort.AuditEntry entry)",
+        "returns": "Mono<Void>",
+        "semantics": "entry required; actor replaced by the redacted hash before publish"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.session.denied",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": []
+  }
+}

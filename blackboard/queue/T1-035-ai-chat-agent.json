@@ -1,0 +1,31 @@
+{
+  "id": "T1-035",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/turn/application/ChatModelPortTest.java",
+  "export": "ChatModelPortTest",
+  "intent": "ChatModelPortTest is a contract test against a stub model: streamReply emits the stub chunks in order as a Flux and refuses a null context window.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.turn.application",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "Flux<String> streamReply(List<String> contextWindow)",
+        "returns": "Flux<String>",
+        "semantics": "rejects null list; emits chunks non-blocking"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

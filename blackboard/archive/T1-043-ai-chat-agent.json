@@ -1,0 +1,44 @@
+{
+  "id": "T1-043",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006",
+    "T1-034"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/turn/infrastructure/InProcessTurnOutcomePublisherTest.java",
+  "export": "InProcessTurnOutcomePublisherTest",
+  "intent": "InProcessTurnOutcomePublisherTest registers an ApplicationListener: it observes TurnCompleted and TurnStoppedByLimit before the returned Mono completes; publishing with no listener completes empty.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.turn.infrastructure",
+    "implements": [
+      "TurnOutcomePublisher"
+    ],
+    "dependencies": [
+      {
+        "type": "TurnOutcomePublisher",
+        "task_id": "T2-034"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<Void> publishCompleted(TurnCompleted event)",
+        "returns": "Mono<Void>",
+        "semantics": "completes after listeners returned"
+      },
+      {
+        "signature": "Mono<Void> publishStoppedByLimit(TurnStoppedByLimit event)",
+        "returns": "Mono<Void>",
+        "semantics": "completes after listeners returned"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

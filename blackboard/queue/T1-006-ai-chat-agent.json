@@ -1,0 +1,46 @@
+{
+  "id": "T1-006",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/chatsession/domain/ChatSessionTest.java",
+  "export": "ChatSessionTest",
+  "intent": "ChatSessionTest proves the aggregate binds exactly one owner user and one tenant: valid owner and tenant construct a session at version 0; a null or blank owner and a blank tenant are each refused with IllegalArgumentException; the record exposes the bound identifiers unchanged.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.chatsession.domain",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "UUID id()",
+        "returns": "UUID"
+      },
+      {
+        "signature": "String ownerUserId()",
+        "returns": "String"
+      },
+      {
+        "signature": "String tenantId()",
+        "returns": "String"
+      },
+      {
+        "signature": "Instant createdAt()",
+        "returns": "Instant"
+      },
+      {
+        "signature": "long version()",
+        "returns": "long"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

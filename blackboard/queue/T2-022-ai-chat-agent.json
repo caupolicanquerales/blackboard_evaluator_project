@@ -1,0 +1,40 @@
+{
+  "id": "T2-022",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-022",
+    "T0-001",
+    "T0-006",
+    "T2-035"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/turn/infrastructure/SpringAiChatModelAdapter.java",
+  "export": "SpringAiChatModelAdapter",
+  "intent": "Anticorruption adapter for the AI model provider over Spring AI ChatClient (BOM 1.0.0). AM-01 offline-model-port (offline-stub): provide offline stand-ins for the model and tool registry ports, with the test-only substitute winning over the production binding and a boot test proving resolution to the stand-in. AC-04 prompt-contract (prompt-contract): hold the generation prompt as a versioned source artifact whose five elements are members of its table. Maps the context window to a prompt and streams text chunks non-blocking. No Spring AI type leaves the adapter. The provider credential comes from key custody and is never logged. Stereotype @Component.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.turn.infrastructure",
+    "implements": [
+      "ChatModelPort"
+    ],
+    "dependencies": [
+      {
+        "type": "ChatModelPort",
+        "task_id": "T2-035"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<String> streamReply(List<String> contextWindow)",
+        "returns": "Flux<String>",
+        "semantics": "emits chunks non-blocking"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

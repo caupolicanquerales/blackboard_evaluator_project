@@ -1,0 +1,34 @@
+{
+  "id": "T2-025",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-025",
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/turn/infrastructure/ServiceCredentialAuthenticationManager.java",
+  "export": "ServiceCredentialAuthenticationManager",
+  "intent": "SI-11 service-credential-proof: the same chain machinery as device-credential-proof (httpBasic or a token check) behind a per-service ReactiveAuthenticationManager over the configured credential list. The principal is a service; secrets are stored as hashes; the provider credential is held by key custody, never in source or logs; fail fast when the list is absent. Stereotype @Component.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.turn.infrastructure",
+    "implements": [
+      "ReactiveAuthenticationManager"
+    ],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "Mono<Authentication> authenticate(Authentication authentication)",
+        "returns": "Mono<Authentication>",
+        "semantics": "an unknown or wrong credential yields an empty or failed Mono"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

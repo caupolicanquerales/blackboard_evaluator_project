@@ -1,0 +1,38 @@
+{
+  "id": "T2-012",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-012",
+    "T0-001",
+    "T0-006",
+    "T2-009"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/chatsession/application/ChatSessionEventPublisher.java",
+  "export": "ChatSessionEventPublisher",
+  "intent": "Outbound application port that publishes ChatSessionCreated after a Chat Session is saved, named by business role. publishCreated(ChatSessionCreated) returns Mono<Void>; event required. Imports only reactor and java types plus the domain event.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.blackboard.aichat.chatsession.application",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatSessionCreated",
+        "task_id": "T2-009"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<Void> publishCreated(ChatSessionCreated event)",
+        "returns": "Mono<Void>",
+        "semantics": "event required"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

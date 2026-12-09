@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 import settings
+import vocab_loader
 from task_rules import STACK_KEYS, stack_table, stack_terms, strategy_layers
 
 SECURITY_SPEC_PREFIX = "security-spec-"
@@ -43,10 +44,7 @@ SECURITY_SOURCE_SECTIONS = ("actors", "external_systems", "external system", "co
 # The spec's own key list (the skill's references/security-spec.schema.json is the same
 # contract in data form): a missing surface is an unasked question, not an empty table the
 # next agent reads as "none needed".
-SECURITY_SPEC_KEYS = ("schema_version", "report_type", "slug", "metadata", "assumptions",
-                     "trust_boundaries", "principals", "data_classification",
-                     "authorization_matrix", "invariants", "secrets", "error_policy",
-                     "duties", "risks", "open_questions")
+SECURITY_SPEC_KEYS = vocab_loader.get("security", "spec_keys")
 
 SECURITY_ID_SECTIONS = ("assumptions", "trust_boundaries", "principals", "data_classification",
                         "authorization_matrix", "invariants", "risks")
@@ -59,11 +57,9 @@ SECURITY_CAPABILITY_RE = re.compile(r"^[a-z][a-z0-9]*(?:-[a-z0-9]+){0,3}$")
 # strategy `layers` first (task_rules.strategy_layers); this legacy set applies only
 # to strategies that declare no vocabulary. The engine owns consistency, the seed
 # owns the architecture.
-SECURITY_LAYER_WORDS = ("interface", "application", "domain", "infrastructure")
+SECURITY_LAYER_WORDS = vocab_loader.get("security", "layer_words")
 
-SECURITY_UNIT_KINDS = ("policy-port", "policy-adapter", "ownership-predicate", "validator",
-                       "redaction", "audit-event", "credential-handling", "key-custody",
-                       "classification-rule")
+SECURITY_UNIT_KINDS = vocab_loader.get("security", "unit_kinds")
 
 # A risk is discharged by a control this spec declares, OR accepted on the record - never left
 # hanging. `RISK_ACCEPTED_PREFIXES` is the explicit form of "we will not mitigate this here": legal,
@@ -136,9 +132,9 @@ PHASE2_DIGEST_PREFIX = "phase2-digest-"
 _SKILLS_REL = settings.SKILLS_REL
 
 PHASE2_TABLES = {  # spec file prefix -> mapping table (the spring stack is the only one today)
-    "security-spec-": f"{_SKILLS_REL}/tech-stack-architect/spring-security-architect/SKILL.md",
-    "performance-spec-": f"{_SKILLS_REL}/tech-stack-architect/spring-performance-architect/SKILL.md",
-    "ai-spec-": f"{_SKILLS_REL}/tech-stack-architect/spring-ai-architect/SKILL.md",
+    "security-spec-": vocab_loader.rel_path("security", "mapping_table"),
+    "performance-spec-": vocab_loader.rel_path("performance", "mapping_table"),
+    "ai-spec-": vocab_loader.rel_path("ai", "mapping_table"),
 }
 
 BUILD_COORDINATES_RE = re.compile(r"^#+\s*Build coordinates.*?$", re.M | re.I)
@@ -205,33 +201,20 @@ PERFORMANCE_SPEC_PREFIX = "performance-spec-"
 
 AI_SPEC_PREFIX = "ai-spec-"
 
-PERFORMANCE_SPEC_KEYS = ("schema_version", "report_type", "slug", "metadata", "assumptions",
-                         "workload", "budgets", "invariants", "duties", "risks",
-                         "open_questions")
+PERFORMANCE_SPEC_KEYS = vocab_loader.get("performance", "spec_keys")
 
-AI_SPEC_KEYS = ("schema_version", "report_type", "slug", "metadata", "assumptions",
-                "model_roles", "capabilities", "invariants", "duties", "risks",
-                "open_questions")
+AI_SPEC_KEYS = vocab_loader.get("ai", "spec_keys")
 
 # Deterministic proof surfaces only: every kind names something a stage-1 test can count
 # or read without a clock. A limit that survives only as "must be fast" is the wall-clock
 # flake waiting to happen in CI - the enum has NO timing member, and the refusal says so.
-PERFORMANCE_MEASUREMENT_KINDS = ("query-count", "config-key", "status-code", "payload-size",
-                                 "queue-depth", "deterministic-count")
+PERFORMANCE_MEASUREMENT_KINDS = vocab_loader.get("performance", "measurement_kinds")
 
-AI_MEASUREMENT_KINDS = ("stub-call-count", "schema-validation", "config-key", "status-code",
-                        "payload-size", "deterministic-count")
+AI_MEASUREMENT_KINDS = vocab_loader.get("ai", "measurement_kinds")
 
-PERFORMANCE_UNIT_KINDS = ("admission-control", "rate-limit-policy", "concurrency-guard",
-                          "cache-policy", "retry-policy", "pagination-rule",
-                          "resource-ceiling", "batch-policy", "timeout-policy",
-                          "budget-observer")
+PERFORMANCE_UNIT_KINDS = vocab_loader.get("performance", "unit_kinds")
 
-AI_UNIT_KINDS = ("model-port-adapter", "prompt-contract", "output-validator",
-                 "context-budget", "fallback-policy", "retrieval-adapter", "tool-guard",
-                 "eval-harness", "memory-adapter", "offline-stub",
-                 # homes for the multi-agent trio and the delivery shape:
-                 "orchestration-router", "loop-governor", "approval-gate", "stream-delivery")
+AI_UNIT_KINDS = vocab_loader.get("ai", "unit_kinds")
 
 # The AI capability vocabulary is CLOSED on purpose (the user's base set): an invented
 # token is a capability no stack table can map, and the mapping tables carry rows for
@@ -239,22 +222,9 @@ AI_UNIT_KINDS = ("model-port-adapter", "prompt-contract", "output-validator",
 # has no lawful channel to realize.
 AI_HANDOFF_TOKEN = "agent-handoff"  # ONE name for the topology-termination trigger (the
                                     # tuple member and the _specs probe restated it twice)
-AI_CAPABILITY_TOKENS = ("prompt-contract", "structured-output-guard", "context-budget-cap",
-                        "fallback-model-route", "retrieval-scope-guard", "tool-call-guard",
-                        "eval-golden-set", "memory-boundary", "offline-model-port",
-                        "token-cost-cap",
-                        # the multi-agent trio (2026-11-19 operator review): a single-agent
-                        # vocabulary silently permits an unbounded autonomous loop - each
-                        # call valid and small, the cycle infinite. Delegation, termination
-                        # and human custody are separate closed duties, not folklore:
-                        AI_HANDOFF_TOKEN, "loop-budget-cap", "human-approval-gate",
-                        # the DELIVERY-SHAPE token (2026-11-19 operator review): whether a flow
-                        # holds a request-response connection or pushes incremental events is an
-                        # architecture decision the spec must make visible to phase 2 - named
-                        # transport-free (SSE/WebSockets/queues are the stack table's choice):
-                        "incremental-progress-stream")
+AI_CAPABILITY_TOKENS = vocab_loader.get("ai", "capability_tokens")
 
-AI_STATEFULNESS = ("none", "session", "durable")
+AI_STATEFULNESS = vocab_loader.get("ai", "statefulness")
 
 # Memory TECHNIQUE (2026-11-19 operator review): statefulness names the tier, the technique
 # names how history is kept under the tier - window, compaction, or semantic recall. A
@@ -263,7 +233,7 @@ AI_STATEFULNESS = ("none", "session", "durable")
 # 15th capability token: the token vocabulary is what duties claim and tables map; the
 # technique refines one existing token's (memory-boundary) obligation, and keeping it out
 # of the closed set holds PF12 parity stable.
-AI_MEMORY_TECHNIQUES = ("sliding-window", "rolling-summary", "semantic-episodic")
+AI_MEMORY_TECHNIQUES = vocab_loader.get("ai", "memory_techniques")
 
 # The AI law no spec may omit: model access is a PORT with an offline stand-in, and no
 # gate may reach a live endpoint. An AI plan without this invariant can always be built

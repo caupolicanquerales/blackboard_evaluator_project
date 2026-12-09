@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import settings
+import vocab_loader
 from task_rules import STACK_KEYS, stack_table, stack_terms, strategy_layers
 from ._vocab import (
     AI_CAPABILITY_TOKENS,
@@ -47,20 +48,8 @@ def _performance_capability_tokens():
     SI-03 got poisoned with a foreign mechanism once already. The skill now NAMES every
     token; the engine refuses any token that paragraph does not name. If the paragraph
     cannot be parsed the check FAILS OPEN - the skill text stays the single source."""
-    if _performance_capability_tokens.cache is not None:
-        return _performance_capability_tokens.cache
-    try:
-        text = (settings.SKILLS_DIR / "architect-practices"
-                / "performance-strategy" / "SKILL.md").read_text(encoding="utf-8")
-    except OSError:
-        _performance_capability_tokens.cache = frozenset()
-        return _performance_capability_tokens.cache
-    match = re.search(r"A budget bounds one thing:(.*?)Each names its token", text, re.S)
-    tokens = set()
-    if match:
-        for group in re.findall(r"\(([^)]*)\)", match.group(1)):
-            tokens.update(part.strip() for part in group.split(",") if part.strip())
-    _performance_capability_tokens.cache = frozenset(tokens)
+    if _performance_capability_tokens.cache is None:
+        _performance_capability_tokens.cache = vocab_loader.tokens("performance")
     return _performance_capability_tokens.cache
 
 def performance_spec_path(slug):

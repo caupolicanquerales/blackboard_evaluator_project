@@ -1,0 +1,22 @@
+{
+  "capability_tokens": [
+    "append-only-history", "audit-event", "bearer-jwt-proof", "boundary-validation",
+    "credential-rotation", "deny-by-default", "device-binding-check", "device-credential-proof",
+    "envelope-encryption", "error-code-only", "external-key-store", "field-encryption",
+    "hashing", "key-separation", "log-redaction", "metric-tag-bound", "mutual-tls-proof",
+    "opaque-reference", "owner-scoped-query", "role-check", "scope-check",
+    "service-credential-proof", "tenant-scoped-query", "tokenization", "typed-deserialization"
+  ],
+  "unit_kinds": [
+    "policy-port", "policy-adapter", "ownership-predicate", "validator", "redaction",
+    "audit-event", "credential-handling", "key-custody", "classification-rule"
+  ],
+  "layer_words": ["interface", "application", "domain", "infrastructure"],
+  "spec_keys": [
+    "schema_version", "report_type", "slug", "metadata", "assumptions", "trust_boundaries",
+    "principals", "data_classification", "authorization_matrix", "invariants", "secrets",
+    "error_policy", "duties", "risks", "open_questions"
+  ],
+  "carrier": "architect-practices/security-strategy/SKILL.md",
+  "mapping_table": "tech-stack-architect/spring-security-architect/SKILL.md"
+}

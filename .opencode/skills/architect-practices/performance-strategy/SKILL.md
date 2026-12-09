@@ -69,3 +69,27 @@ artifact means the phase decided the architect's job; the gate refuses it. Undec
 a surface, flow or persisted concept no input declared, or conflicting requirements - goes to
 `open_questions`, which STOPS the run. A missing NUMBER is the baseline assumption's job
 (see Workload), never an open question.
+
+# Closed vocabularies (rendered from `references/vocab.json`)
+Capability tokens (the closed set a budget's token must come from, VERBATIM):
+<!-- vocab:begin performance.capability_tokens:list -->
+- `rate-limit`
+- `bounded-semaphore`
+- `bounded-queue`
+- `bounded-buffer`
+- `backpressure`
+- `drop-policy`
+- `bounded-window`
+- `subscriber-limit`
+- `read-through-cache`
+- `negative-cache`
+- `idempotent-retry`
+- `bounded-attempts`
+- `page-size-limit`
+- `payload-limit`
+- `pool-limit`
+- `timeout-budget`
+- `batch-load`
+<!-- vocab:end -->
+
+Measurement kinds: <!-- vocab:begin performance.measurement_kinds:pipe -->`query-count | config-key | status-code | payload-size | queue-depth | deterministic-count`<!-- vocab:end -->

@@ -27,6 +27,7 @@ from pathlib import Path
 
 import ddd
 import settings
+import vocab_loader
 
 # the tree name, once (2026-12-04 audit: every consumer restated ".opencode/skills"
 # by hand - the relative form is root-independent, which is what makes it safe to
@@ -115,8 +116,8 @@ SECURITY = SpecContract(
     watcher=settings.SECURITY_AGENT,
     artifact_prefix="security-spec",
     required_sections=tuple(ddd.SECURITY_SPEC_KEYS),
-    closed_token_skill_path=f"{_SKILL_REL}/architect-practices/security-strategy/SKILL.md",
-    closed_tokens=ddd._security_capability_tokens,
+    closed_token_skill_path=vocab_loader.rel_path("security", "carrier"),
+    closed_tokens=lambda: vocab_loader.tokens("security"),
     tokens_at=("duties", "capability"),
     forbidden_realization_terms=("@PreAuthorize",),
     leak_probe_at=("duties", "obligation"),
@@ -129,8 +130,8 @@ PERFORMANCE = SpecContract(
     watcher=settings.PERFORMANCE_AGENT,
     artifact_prefix="performance-spec",
     required_sections=tuple(ddd.PERFORMANCE_SPEC_KEYS),
-    closed_token_skill_path=f"{_SKILL_REL}/architect-practices/performance-strategy/SKILL.md",
-    closed_tokens=ddd._performance_capability_tokens,
+    closed_token_skill_path=vocab_loader.rel_path("performance", "carrier"),
+    closed_tokens=lambda: vocab_loader.tokens("performance"),
     tokens_at=("duties", "capability"),
     forbidden_realization_terms=("@Cacheable",),
     leak_probe_at=("duties", "obligation"),
@@ -142,8 +143,8 @@ AI = SpecContract(
     watcher=settings.AI_AGENT,
     artifact_prefix="ai-spec",
     required_sections=tuple(ddd.AI_SPEC_KEYS),
-    closed_token_skill_path=f"{_SKILL_REL}/architect-practices/ai-strategy/SKILL.md",
-    closed_tokens=lambda: frozenset(ddd.AI_CAPABILITY_TOKENS),
+    closed_token_skill_path=vocab_loader.rel_path("ai", "carrier"),
+    closed_tokens=lambda: vocab_loader.tokens("ai"),
     tokens_at=("capabilities", "capability"),
     # the AI gate bans two classes: the shared realization scan and, on top,
     # TRANSPORT names - the delivery SHAPE belongs to the spec, the protocol

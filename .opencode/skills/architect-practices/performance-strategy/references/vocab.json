@@ -1,0 +1,21 @@
+{
+  "capability_tokens": [
+    "rate-limit", "bounded-semaphore", "bounded-queue", "bounded-buffer", "backpressure",
+    "drop-policy", "bounded-window", "subscriber-limit", "read-through-cache", "negative-cache",
+    "idempotent-retry", "bounded-attempts", "page-size-limit", "payload-limit", "pool-limit",
+    "timeout-budget", "batch-load"
+  ],
+  "unit_kinds": [
+    "admission-control", "rate-limit-policy", "concurrency-guard", "cache-policy", "retry-policy",
+    "pagination-rule", "resource-ceiling", "batch-policy", "timeout-policy", "budget-observer"
+  ],
+  "measurement_kinds": [
+    "query-count", "config-key", "status-code", "payload-size", "queue-depth", "deterministic-count"
+  ],
+  "spec_keys": [
+    "schema_version", "report_type", "slug", "metadata", "assumptions", "workload", "budgets",
+    "invariants", "duties", "risks", "open_questions"
+  ],
+  "carrier": "architect-practices/performance-strategy/SKILL.md",
+  "mapping_table": "tech-stack-architect/spring-performance-architect/SKILL.md"
+}

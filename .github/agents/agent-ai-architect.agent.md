@@ -41,10 +41,7 @@ Any input missing or refused => report and stop. Never repair, rewrite, or re-de
        `context-budget-cap` too; `semantic-episodic` = embedded, top-K per query, behind the
        `retrieval-scope-guard`.
    - `capabilities`: one entry per AI behavior, keyed VERBATIM to a strategy `surfaces[].name`
-     or a context-map flow, each carrying exactly ONE token from the skill's CLOSED vocabulary (prompt-contract,
-     structured-output-guard, context-budget-cap, fallback-model-route, retrieval-scope-guard,
-     tool-call-guard, eval-golden-set, memory-boundary, offline-model-port, token-cost-cap,
-     agent-handoff, loop-budget-cap, human-approval-gate, incremental-progress-stream
+     or a context-map flow, each carrying exactly ONE token from the skill's CLOSED vocabulary (<!-- vocab:begin ai.capability_tokens:inline -->prompt-contract, structured-output-guard, context-budget-cap, fallback-model-route, retrieval-scope-guard, tool-call-guard, eval-golden-set, memory-boundary, offline-model-port, token-cost-cap, agent-handoff, loop-budget-cap, human-approval-gate, incremental-progress-stream<!-- vocab:end -->
      ) and a deterministic `measurement` (stub-call-count, schema-validation, config-key,
      status-code, payload-size, deterministic-count).
    - a `prompt-contract` names a SOURCE TYPE as its home: the unit's table holds the five

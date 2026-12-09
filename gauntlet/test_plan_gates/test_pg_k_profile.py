@@ -325,3 +325,107 @@ def test_k_stack_profile_kernel(engine_world):
         shutil.rmtree(scratch, ignore_errors=True)
         for slug in ("profj", "profc", "profpy"):
             (settings.COMPLETE_DIR / f"execution-strategy-{slug}.json").unlink(missing_ok=True)
+
+
+def test_k_language_resolution_and_profile_schema(engine_world):
+    import contextlib
+    import io
+    import importlib
+
+    import attempt_ledger
+    import ddd
+    from task_creation.plan_laws import _structural
+
+    check = engine_world.check
+    stack_profile = importlib.import_module("stack_profile")
+
+    # ---- K15: the G 2.1 language table. resolved -> canonical; None = warns, never refuses.
+    table = {"Java 21": "java", "java21": "java", "Java/Kotlin": "java", "Kotlin": None,
+             "Node.js 22": "typescript", "NodeJS": "typescript", "TypeScript 5": "typescript",
+             "Python 3.12": "python", "python3": "python", "C#": None, "Go 1.22": None}
+    got = {k: (stack_profile.resolve(k)[1] or None) for k in table}
+    check("K15 the 11-row language table resolves as specified (versions, '.js', '/' lists, "
+          "aliases); kotlin / c# / go resolve to no profile",
+          got == table and all(bool(stack_profile.for_text(k)) == (v is not None)
+                               for k, v in table.items()), str(got))
+
+    # ---- K16/K17: profiles_problems catches a missing key and an uncompilable regex.
+    real = stack_profile._profiles
+    installed = real()
+
+    def mutated(edit):
+        copy = json.loads(json.dumps(installed))
+        edit(copy["python-fastapi"])
+        return lambda: copy
+
+    try:
+        stack_profile._profiles = mutated(lambda p: p.pop("writable_hint", None))
+        missing = stack_profile.profiles_problems()
+        stack_profile._profiles = mutated(lambda p: (p.pop("writable_hint", None),
+                                                     p.setdefault("declared_absent", []).append("writable_hint")))
+        declared = stack_profile.profiles_problems()
+        stack_profile._profiles = mutated(lambda p: p.__setitem__("substrate_pattern", "(["))
+        broken = stack_profile.profiles_problems()
+    finally:
+        stack_profile._profiles = real
+    check("K16 profiles_problems is empty for the installed tree, flags a READ_KEYS key that is "
+          "neither present nor in declared_absent, and accepts it once declared",
+          stack_profile.profiles_problems() == []
+          and any("writable_hint" in m for m in missing) and not declared,
+          f"missing={missing} declared={declared}")
+    check("K17 profiles_problems flags a regex key that does not compile",
+          any("substrate_pattern" in m and "compile" in m for m in broken), str(broken))
+
+    # ---- K18: every config_file_tails entry (and writable suffix) passes the gate.
+    refused = []
+    for name, prof in installed.items():
+        for tail in stack_profile.words(prof, "config_file_tails"):
+            for task in (
+                    {"id": "x", "stage": settings.TDD_STAGE, "path": f"src/{tail}"},
+                    {"id": "x", "stage": settings.TDD_STAGE, "path": f"src/{tail}",
+                     "project": "k18-" + name}):
+                if _structural._writable_channel_errors([task]):
+                    refused.append(f"{name}:{tail}")
+    check("K18 every config_file_tails entry of every profile passes _writable_channel_errors",
+          not refused and bool(_structural._writable_channel_errors(
+              [{"id": "x", "stage": settings.TDD_STAGE, "path": "src/template.mustache"}])),
+          str(refused))
+
+    # ---- K19/K20: seeded strategies for the database-family and the warning.
+    slugs = {"k19j": "Java 21", "k19p": "Python 3.12", "k20c": "Cobol-85"}
+    settings.COMPLETE_DIR.mkdir(parents=True, exist_ok=True)
+    try:
+        for slug, lang in slugs.items():
+            (settings.COMPLETE_DIR / f"execution-strategy-{slug}.json").write_text(
+                json.dumps({"slug": slug, "tech_stack": {"language": lang}}), encoding="utf-8")
+        alembic = "src/alembic/versions/add_users.py"
+        t_py = dict(gtask("T0-901", "AddUsers", 0, project="k19p", path=alembic), layer="root")
+        t_j = dict(gtask("T0-902", "AddUsers", 0, project="k19j", path=alembic), layer="root")
+        t_fly = dict(gtask("T0-903", "AddUsers", 0, project="k19j",
+                           path="src/main/resources/db/migration/x.sql"), layer="root")
+        check("K19 is_database_task reads profile.migration_dir_segments: alembic/versions/*.py "
+              "is a database task for Python and not for Java; Java keeps its migration folder",
+              tasks_mod.is_database_task(t_py) is True and tasks_mod.is_database_task(t_j) is False
+              and tasks_mod.is_database_task(t_fly) is True,
+              f"py={tasks_mod.is_database_task(t_py)} java={tasks_mod.is_database_task(t_j)} "
+              f"flyway={tasks_mod.is_database_task(t_fly)}")
+
+        def validate(slug):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                result = ddd.validate_strategy(slug)
+            return out.getvalue(), result
+
+        out_c, res_c = validate("k20c")
+        out_j, _res_j = validate("k19j")
+        ledger = attempt_ledger.read("strategy-k20c")
+        check("K20 an unresolved declared language emits [warn ] + a `warned` ledger event "
+              "without refusing (STRICT_STACK_RESOLUTION False); a resolved one stays silent",
+              settings.STRICT_STACK_RESOLUTION is False and "[warn ]" in out_c
+              and ledger.get("event") == "warned" and "resolves to no tech-stack" not in str(res_c)
+              and "[warn ]" not in out_j and not attempt_ledger.read("strategy-k19j"),
+              f"out={out_c[:100]!r} ledger={ledger} res={str(res_c)[:80]}")
+    finally:
+        for slug in slugs:
+            (settings.COMPLETE_DIR / f"execution-strategy-{slug}.json").unlink(missing_ok=True)
+            attempt_ledger.clear(f"strategy-{slug}")

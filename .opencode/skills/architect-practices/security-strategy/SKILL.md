@@ -108,3 +108,27 @@ undeclared principal, an in-row credential discharged by no duty, an
 on any surface, a dangling `spec_ref` or `covers` id, a repeated (`capability`, `unit_kind`, `owner_context`)
 duty triple, a malformed capability token, a `unit_kind` outside its enumeration, a declared
 surface with no row, a `principals[].source` or `owner_context` no input declares, an unbacked risk.
+
+# Closed vocabularies (rendered from `references/vocab.json`)
+Unit kinds a duty's `unit_kind` may name (the schema enum, `SECURITY_UNIT_KINDS`):
+<!-- vocab:begin security.unit_kinds:table -->
+| unit_kind |
+| --- |
+| `policy-port` |
+| `policy-adapter` |
+| `ownership-predicate` |
+| `validator` |
+| `redaction` |
+| `audit-event` |
+| `credential-handling` |
+| `key-custody` |
+| `classification-rule` |
+<!-- vocab:end -->
+
+Layer words a duty's `layer` may name:
+<!-- vocab:begin security.layer_words:list -->
+- `interface`
+- `application`
+- `domain`
+- `infrastructure`
+<!-- vocab:end -->

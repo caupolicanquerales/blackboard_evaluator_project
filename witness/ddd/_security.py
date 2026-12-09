@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import settings
+import vocab_loader
 from task_rules import STACK_KEYS, stack_table, stack_terms, strategy_layers
 from ._vocab import (
     RISK_ACCEPTED_PREFIXES,
@@ -118,6 +119,18 @@ def validate_strategy(slug):
     strategy = _read_json(path)
     if strategy is None:
         return f"{path.name} is not readable JSON"
+    language = stack_terms(strategy)[0]
+    if language.strip():
+        import stack_profile
+        if not stack_profile.for_text(language):
+            note = (f"{slug}: declared language {language!r} resolves to no tech-stack "
+                    "profile - every profile-driven plan law is silent for this domain")
+            if settings.STRICT_STACK_RESOLUTION:
+                return note
+            print(f"[warn ] {note}")
+            import attempt_ledger
+            attempt_ledger.write(f"strategy-{slug}", event="warned",
+                                 warning=note, language=language)
     # (0) THE STACK IS NAMED IN A FIELD THE ENGINE READS, not only in prose. Three consumers
     # resolve from it: the planner brief's tech-stack skill paths, the phase-2 mapping-table
     # map, and the language-keyed plan rules. A strategy that describes its stack in
@@ -289,27 +302,8 @@ def _security_capability_tokens():
     the digest carried table_row null, and the seed's core 403 rule was planned as a plain
     port with no mechanism. If the table cannot be parsed the check FAILS OPEN - the skill
     text stays the single source."""
-    if _security_capability_tokens.cache is not None:
-        return _security_capability_tokens.cache
-    try:
-        text = (settings.SKILLS_DIR / "architect-practices"
-                / "security-strategy" / "SKILL.md").read_text(encoding="utf-8")
-    except OSError:
-        _security_capability_tokens.cache = frozenset()
-        return _security_capability_tokens.cache
-    anchor = text.find("Capability tokens: lowercase kebab")
-    tokens = set()
-    if anchor != -1:
-        span = text[anchor:]
-        stop = span.find("\n#")
-        if stop != -1:
-            span = span[:stop]
-        for line in span.splitlines():
-            if line.startswith("|"):
-                for group in re.findall(r"`([^`]+)`", line):
-                    if SECURITY_CAPABILITY_RE.match(group):
-                        tokens.add(group)
-    _security_capability_tokens.cache = frozenset(tokens)
+    if _security_capability_tokens.cache is None:
+        _security_capability_tokens.cache = vocab_loader.tokens("security")
     return _security_capability_tokens.cache
 
 def _security_capability_errors(spec):

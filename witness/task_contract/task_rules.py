@@ -136,15 +136,19 @@ def stack_terms(strategy):
 
 
 def strategy_language(slug):
-    """Lowercase first token of the strategy's planned language ("" with no strategy
-    file or unknown shape - language-keyed rules then skip, legacy-safe)."""
+    """The planned language, canonicalized through stack_profile.resolve ('Node.js 22' ->
+    'typescript', 'python3' -> 'python'); a language no profile names keeps the old
+    lowercase first token ("" with no strategy file or unknown shape - language-keyed
+    rules then skip, legacy-safe)."""
     file = settings.COMPLETE_DIR / f"execution-strategy-{slug}.json"
     try:
         strategy = json.loads(file.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return ""
     language, _fw = stack_terms(strategy)
-    return (language.lower().split() or [""])[0]
+    import stack_profile
+    canonical = stack_profile.resolve(language)[1]
+    return canonical or (language.lower().split() or [""])[0]
 
 
 def strategy_layers(slug):

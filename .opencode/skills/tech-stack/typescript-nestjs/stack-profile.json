@@ -6,6 +6,26 @@
   "javascript",
   "node"
  ],
+ "language_aliases": [
+  "nodejs",
+  "ts",
+  "js"
+ ],
+ "writable_suffixes": [
+  ".json",
+  ".yml",
+  ".yaml"
+ ],
+ "writable_hint": "configuration documents (config.ts/config.js/.json/.yaml/.yml/.env)",
+ "migration_dir_segments": [
+  "migration",
+  "migrations"
+ ],
+ "declared_absent": [
+  "packaged_schema.cwd_relative_location_pattern",
+  "packaged_schema.packaged_location_prefix",
+  "packaged_schema.packaged_location_hint"
+ ],
  "packaged_schema": {
   "script_name_pattern": "^\\d{13,17}-[A-Za-z0-9_-]+\\.ts$",
   "runner_vocabulary_pattern": "typeorm|migrations?\\b"

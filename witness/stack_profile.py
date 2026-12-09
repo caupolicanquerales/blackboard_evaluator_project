@@ -132,22 +132,108 @@ def all_words(key):
 # fallback list', is just the old central default wearing a different hat).
 REQUIRED_KEYS = ("languages", "config_file_tails")
 
+# EVERY key the engine reads from a profile, dotted path -> kind (list | regex | str). A
+# profile must carry each key or list it in `declared_absent`: silence is then a recorded
+# decision, never a forgotten field (the profile twin of the closed-vocabulary rule).
+READ_KEYS = {
+    "config_file_tails": "list",
+    "config_trigger_pattern": "regex",
+    "handler.surface_pattern": "regex",
+    "handler.marker_hint": "str",
+    "packaged_schema.cwd_relative_location_pattern": "regex",
+    "packaged_schema.packaged_location_hint": "str",
+    "packaged_schema.packaged_location_prefix": "str",
+    "packaged_schema.runner_vocabulary_pattern": "regex",
+    "packaged_schema.script_name_pattern": "regex",
+    "publisher_forms": "list",
+    "request_array_types": "list",
+    "request_stream_types": "list",
+    "reserved_name_segments": "list",
+    "self_registration_pattern": "regex",
+    "signal_forms": "list",
+    "substrate_pattern": "regex",
+    "type_name_pattern": "regex",
+    "language_aliases": "list",
+    "writable_suffixes": "list",
+    "writable_hint": "str",
+    "migration_dir_segments": "list",
+}
+
+
+def _key_problem(kind, value):
+    """Why `value` is not a valid `kind` ('' when valid)."""
+    if kind == "list":
+        if not (isinstance(value, list) and value
+                and all(isinstance(x, str) and x.strip() for x in value)):
+            return "must be a non-empty list of non-empty strings"
+    elif not (isinstance(value, str) and value.strip()):
+        return "must be a non-empty string"
+    elif kind == "regex":
+        try:
+            re.compile(value)
+        except re.error as exc:
+            return f"does not compile ({exc})"
+    return ""
+
 
 def profiles_problems():
-    """Declared-profile validation: required keys, duplicate language claims. The suite
-    pins this empty for the installed tree; a new stack skill that forgets its tails
-    fails the day it lands, before any live board can pay for a silent rule."""
+    """Declared-profile validation: required keys, duplicate language claims, and every
+    READ_KEYS entry present-and-valid or listed in `declared_absent`. The suite pins
+    this empty for the installed tree; a new stack skill that forgets a key fails the
+    day it lands, before any live board can pay for a silent rule."""
     problems = []
     seen = {}
     for name, prof in sorted(_profiles().items()):
         for key in REQUIRED_KEYS:
             if not words(prof, key):
                 problems.append(f"{name}: profile declares no {key!r}")
+        declared_absent = words(prof, "declared_absent")
+        for key in declared_absent:
+            if key not in READ_KEYS:
+                problems.append(f"{name}: declared_absent names unknown key {key!r}")
+        for key, kind in READ_KEYS.items():
+            value = section(prof, *key.split("."))
+            if value in (None, "", []):
+                if key not in declared_absent:
+                    problems.append(f"{name}: profile declares no {key!r} "
+                                    f"(add it or list it in declared_absent)")
+                continue
+            if key in declared_absent:
+                problems.append(f"{name}: {key!r} is declared absent but present")
+            why = _key_problem(kind, value)
+            if why:
+                problems.append(f"{name}: {key!r} {why}")
         for lang in [x.strip().lower() for x in words(prof, "languages")]:
             if lang in seen:
                 problems.append(f"{name}: language {lang!r} already claimed by {seen[lang]}")
             seen[lang] = name
     return problems
+
+
+def resolve(language_text):
+    """(profile, canonical language) for a free-text language ('Node.js 22', 'python3',
+    'Java/Kotlin'): case, version suffixes and '/' lists are normalized, '.js' -> 'js',
+    and the first token matching a profile's `languages` or `language_aliases` wins.
+    ({}, '') when nothing matches - the caller decides whether that is a warning."""
+    flat = str(language_text or "").lower().replace(".js", "js")
+    for token in re.split(r"[\s/,;+()]+", flat):
+        base = re.sub(r"[\d.]+$", "", token) or token
+        if not base or base.isdigit():
+            continue
+        for prof in _profiles().values():
+            languages = [str(x).strip().lower() for x in words(prof, "languages")]
+            aliases = [str(x).strip().lower().replace(".js", "js")
+                       for x in words(prof, "language_aliases")]
+            if base in languages:
+                return prof, base
+            if base in aliases or token in aliases:
+                return prof, (languages[0] if languages else "")
+    return {}, ""
+
+
+def for_text(language_text):
+    """The profile a free-text language resolves to ({} when none)."""
+    return resolve(language_text)[0]
 
 
 def text(profile, *path):

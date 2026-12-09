@@ -4,6 +4,20 @@
  "languages": [
   "java"
  ],
+ "language_aliases": [
+  "jvm"
+ ],
+ "writable_suffixes": [
+  ".yml",
+  ".yaml",
+  ".properties"
+ ],
+ "writable_hint": "configuration documents (.yml/.yaml/.properties)",
+ "migration_dir_segments": [
+  "migration",
+  "migrations"
+ ],
+ "declared_absent": [],
  "packaged_schema": {
   "script_name_pattern": "^V\\d+__[^/\\\\]+$",
   "runner_vocabulary_pattern": "flyway|liquibase|schema-locations|script_location|version_locations|sql\\.init",

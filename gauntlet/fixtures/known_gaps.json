@@ -1,18 +1,5 @@
 {
-  "profile_absent": {
-    "python-fastapi": [
-      "handler.surface_pattern",
-      "handler.marker_hint",
-      "packaged_schema.cwd_relative_location_pattern",
-      "packaged_schema.packaged_location_prefix",
-      "packaged_schema.packaged_location_hint"
-    ],
-    "typescript-nestjs": [
-      "packaged_schema.cwd_relative_location_pattern",
-      "packaged_schema.packaged_location_prefix",
-      "packaged_schema.packaged_location_hint"
-    ]
-  },
+  "profile_absent": {},
   "assembly_absent": {
     "typescript-nestjs": [
       "base_config_globs", "config_doc_globs", "coverage_markers", "package_regex",
@@ -23,6 +10,6 @@
       "slice_exempt_regex", "slice_markers", "substitute_value_markers", "test_globs"
     ]
   },
-  "channel_refused_tails": [".env", "config.json"],
+  "channel_refused_tails": [],
   "gh_tool_overgrant": ["agent-container"]
 }

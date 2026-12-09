@@ -4,6 +4,28 @@
  "languages": [
   "python"
  ],
+ "language_aliases": [
+  "py",
+  "python3"
+ ],
+ "writable_suffixes": [
+  ".toml",
+  ".ini",
+  ".cfg"
+ ],
+ "writable_hint": "configuration documents (settings.py/config.py/.env/.toml/.ini/.cfg)",
+ "migration_dir_segments": [
+  "migration",
+  "migrations",
+  "alembic"
+ ],
+ "declared_absent": [
+  "handler.surface_pattern",
+  "handler.marker_hint",
+  "packaged_schema.cwd_relative_location_pattern",
+  "packaged_schema.packaged_location_prefix",
+  "packaged_schema.packaged_location_hint"
+ ],
  "packaged_schema": {
   "script_name_pattern": "^[0-9a-f]{6,}_[A-Za-z0-9_-]+\\.py$",
   "runner_vocabulary_pattern": "alembic|version_locations|script_location"

@@ -1,0 +1,25 @@
+{
+  "capability_tokens": [
+    "prompt-contract", "structured-output-guard", "context-budget-cap", "fallback-model-route",
+    "retrieval-scope-guard", "tool-call-guard", "eval-golden-set", "memory-boundary",
+    "offline-model-port", "token-cost-cap", "agent-handoff", "loop-budget-cap",
+    "human-approval-gate", "incremental-progress-stream"
+  ],
+  "unit_kinds": [
+    "model-port-adapter", "prompt-contract", "output-validator", "context-budget",
+    "fallback-policy", "retrieval-adapter", "tool-guard", "eval-harness", "memory-adapter",
+    "offline-stub", "orchestration-router", "loop-governor", "approval-gate", "stream-delivery"
+  ],
+  "measurement_kinds": [
+    "stub-call-count", "schema-validation", "config-key", "status-code", "payload-size",
+    "deterministic-count"
+  ],
+  "statefulness": ["none", "session", "durable"],
+  "memory_techniques": ["sliding-window", "rolling-summary", "semantic-episodic"],
+  "spec_keys": [
+    "schema_version", "report_type", "slug", "metadata", "assumptions", "model_roles",
+    "capabilities", "invariants", "duties", "risks", "open_questions"
+  ],
+  "carrier": "architect-practices/ai-strategy/SKILL.md",
+  "mapping_table": "tech-stack-architect/spring-ai-architect/SKILL.md"
+}

@@ -95,7 +95,7 @@ def test_drift_pins(engine_world):
     profiles = stack_profile._profiles()
     unlisted, stale = [], []
     for name, prof in profiles.items():
-        listed = GAPS["profile_absent"].get(name, [])
+        listed = GAPS["profile_absent"].get(name, []) + stack_profile.words(prof, "declared_absent")
         for key in ENGINE_PROFILE_KEYS:
             if not _profile_present(prof, key) and key not in listed:
                 unlisted.append(f"{name}.{key}")
@@ -132,3 +132,117 @@ def test_drift_pins(engine_world):
 def _writable_refused(task):
     from task_creation.plan_laws import _structural
     return bool(_structural._writable_channel_errors([task]))
+
+
+def _renderer():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("render_carriers",
+                                                  _REPO / "tools" / "render_carriers.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _legacy_tokens(skill):
+    """The retired prose scrapers, kept ONLY here as the parity oracle until M5."""
+    base = SKILLS / "architect-practices" / f"{skill}-strategy"
+    text = (base / "SKILL.md").read_text(encoding="utf-8")
+    tokens = set()
+    if skill == "performance":
+        match = re.search(r"A budget bounds one thing:(.*?)Each names its token", text, re.S)
+        for group in re.findall(r"\(([^)]*)\)", match.group(1)):
+            tokens.update(p.strip() for p in group.split(",") if p.strip())
+    elif skill == "security":
+        span = text[text.find("Capability tokens: lowercase kebab"):]
+        span = span[:span.find("\n#")] if "\n#" in span else span
+        for line in span.splitlines():
+            if line.startswith("|"):
+                tokens.update(g for g in re.findall(r"`([^`]+)`", line)
+                              if ddd.SECURITY_CAPABILITY_RE.match(g))
+    else:
+        for line in text.splitlines():
+            row = re.match(r"\| `([a-z-]+)` \|", line)
+            if row:
+                tokens.add(row.group(1))
+    return tokens
+
+
+def test_vocab_single_source_pins(engine_world):
+    import ast
+    import subprocess
+    import sys
+    import vocab_loader
+
+    chk = engine_world.check
+    render = _renderer()
+
+    done = subprocess.run([sys.executable, str(_REPO / "tools" / "render_carriers.py"), "--check"],
+                          capture_output=True, text=True)
+    chk("D10 tools/render_carriers.py --check exits 0 (every carrier == vocab.json)",
+        done.returncode == 0, (done.stdout + done.stderr)[-300:])
+
+    parity = {}
+    for skill in ("security", "performance", "ai"):
+        legacy = _legacy_tokens(skill)
+        parity[skill] = sorted(legacy ^ set(vocab_loader.get(skill, "capability_tokens")))
+    chk("D11 vocab.json capability_tokens == the legacy prose-scraper output, per skill",
+        not any(parity.values()), str(parity))
+
+    tree = ast.parse((_REPO / "witness" / "ddd" / "_vocab.py").read_text(encoding="utf-8"))
+    guarded = set(VOCAB_HOMES) | {"AI_STATEFULNESS", "SECURITY_LAYER_WORDS", "SECURITY_SPEC_KEYS",
+                                  "PERFORMANCE_SPEC_KEYS", "AI_SPEC_KEYS", "PHASE2_TABLES"}
+    plumbing = {"security", "performance", "ai", "unit_kinds", "measurement_kinds",
+                "capability_tokens", "statefulness", "memory_techniques", "layer_words",
+                "spec_keys", "mapping_table"}
+    hardcoded, seen = [], set()
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) \
+                and node.targets[0].id in guarded:
+            seen.add(node.targets[0].id)
+            literal = [n.value for n in ast.walk(node.value)
+                       if isinstance(n, ast.Constant) and isinstance(n.value, str)
+                       and n.value not in plumbing and not n.value.endswith("-spec-")]
+            if literal or any(isinstance(n, (ast.Tuple, ast.List, ast.Set))
+                              for n in ast.walk(node.value)):
+                hardcoded.append(node.targets[0].id)
+    chk("D12 ddd/_vocab.py holds zero hardcoded vocabulary literals (all loaded from vocab.json)",
+        not hardcoded and seen == guarded, f"hardcoded={hardcoded} missing={sorted(guarded - seen)}")
+
+    real = render.load_vocab
+
+    def trimmed(skill):
+        data = json.loads(json.dumps(real(skill)))
+        data["capability_tokens"] = data["capability_tokens"][1:]
+        data["unit_kinds"] = data["unit_kinds"][1:]
+        return data
+
+    render.load_vocab = trimmed
+    try:
+        schema_text = render.schema_path("ai").read_text(encoding="utf-8")
+        skill_text = (SKILLS / "architect-practices/ai-strategy/SKILL.md").read_text(encoding="utf-8")
+        agent_text = (_REPO / ".opencode/agents/agent-ai-architect.md").read_text(encoding="utf-8")
+        schema_drift = render.render_schema("ai", schema_text) != schema_text
+        agent_drift = render.render_markdown(agent_text) != agent_text
+        skill_drift = render.render_markdown(skill_text) != skill_text
+    finally:
+        render.load_vocab = real
+    legacy_ai = _legacy_tokens("ai")
+    chk("D13 deleting a token from vocab.json fails the carrier check (schema, agent profile, "
+        "SKILL) and the legacy parity",
+        schema_drift and agent_drift and skill_drift
+        and sorted(legacy_ai ^ set(vocab_loader.get("ai", "capability_tokens")[1:])),
+        f"schema={schema_drift} agent={agent_drift} skill={skill_drift}")
+
+    loud = []
+    for probe in (lambda: vocab_loader.get("ai", "no_such_key"),
+                  lambda: vocab_loader.load("no_such_skill")):
+        try:
+            probe()
+            loud.append("silent")
+        except (KeyError, FileNotFoundError):
+            pass
+    sec_text = (SKILLS / "architect-practices/security-strategy/SKILL.md").read_text(encoding="utf-8")
+    table_missing = [k for k in ddd.SECURITY_UNIT_KINDS if f"| `{k}` |" not in sec_text]
+    chk("D14 vocab_loader fails loud on a missing key/skill and security SKILL.md tables "
+        "every SECURITY_UNIT_KINDS value",
+        not loud and not table_missing, f"loud={loud} table_missing={table_missing}")

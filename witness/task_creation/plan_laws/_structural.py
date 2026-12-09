@@ -67,8 +67,28 @@ def _manifest_order_errors(staged, index):
                 "twin then inherits it through the pair)")
     return errors
 
+def _config_endings(profile):
+    """The file endings a stack's configuration documents may carry: its writable_suffixes
+    plus the ending of every config_file_tails entry ('.env' is a whole-name ending, a
+    dotfile has no pathlib suffix). No resolved profile = the union over every installed
+    stack (a configuration file is one on every ecosystem)."""
+    if profile:
+        suffixes = stack_profile.words(profile, "writable_suffixes")
+        tails = stack_profile.words(profile, "config_file_tails")
+    else:
+        suffixes = stack_profile.all_words("writable_suffixes")
+        tails = stack_profile.all_words("config_file_tails")
+    endings = {s.lower() for s in suffixes}
+    for tail in tails:
+        tail = tail.lower()
+        endings.add(tail if tail.startswith(".") and tail.count(".") == 1
+                    else Path(tail).suffix)
+    return {e for e in endings if e}
+
+
 def _writable_channel_errors(staged):
     errors = []
+    base_allowed = set(test_gate.SOURCE_SUFFIXES) | {".yml", ".yaml", ".properties"}
     for task in staged:
         if int(task.get("stage") or 0) not in (settings.TESTER_STAGE, settings.TDD_STAGE):
             continue
@@ -76,11 +96,15 @@ def _writable_channel_errors(staged):
         if not path:
             continue
         suffix = Path(path).suffix.lower()
-        if suffix in test_gate.SOURCE_SUFFIXES or suffix in (".yml", ".yaml", ".properties"):
+        profile = stack_profile.for_slug(str(task.get("project") or ""))
+        allowed = base_allowed | _config_endings(profile)
+        if any(path.lower().endswith(ending) for ending in allowed):
             continue
+        hint = stack_profile.text(profile, "writable_hint") or \
+            "configuration documents (.yml/.yaml/.properties)"
         errors.append(
             f"{task.get('id')}: its `path` '{path}' ends in {suffix or '(no suffix)'} - the pipeline "
-            "writes LANGUAGE SOURCES and configuration documents (.yml/.yaml/.properties) "
+            f"writes LANGUAGE SOURCES and {hint} "
             "only; no agent of this board authors template or text files. A unit planned "
             "there is a duty without a lawful channel: move the artifact INTO a source type "
             "the weaver lands (an AI prompt contract is a Java type whose five members are "

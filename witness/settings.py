@@ -58,6 +58,11 @@ AST_CONTEXT_DIR = BLACKBOARD / "ast-context"
 # coder sessions a unit may still be billed for. See witness/attempt_ledger.py.
 ATTEMPTS_DIR = BLACKBOARD / "attempts"
 
+# A declared language that resolves to no tech-stack profile silences every profile-driven
+# law. False = warn (stdout + a `warned` ledger event on strategy-<slug>); True = refuse
+# the strategy. Flip only once every stack the operators use ships a profile.
+STRICT_STACK_RESOLUTION = False
+
 DISCOVERY_AGENT = "domain-boundary-discovery-specialist"
 MAPPING_AGENT = "domain-context-mapping-specialist"
 # 2026-11-20 architect split: the monolithic planning agent became two carriers so each

@@ -93,3 +93,8 @@ context-budget, fallback-policy, retrieval-adapter, tool-guard, eval-harness, me
 offline-stub, orchestration-router, loop-governor, approval-gate, stream-delivery). Undecided (a flow the inputs never declared) goes to `open_questions`, which
 stops the run - never invented. Realizations (frameworks, SDKs, vendors, model names) belong
 to the architect's mapping tables; here they are gate refusals.
+
+# Closed vocabularies (rendered from `references/vocab.json`)
+Measurement kinds: <!-- vocab:begin ai.measurement_kinds:pipe -->`stub-call-count | schema-validation | config-key | status-code | payload-size | deterministic-count`<!-- vocab:end -->
+
+Unit kinds: <!-- vocab:begin ai.unit_kinds:pipe -->`model-port-adapter | prompt-contract | output-validator | context-budget | fallback-policy | retrieval-adapter | tool-guard | eval-harness | memory-adapter | offline-stub | orchestration-router | loop-governor | approval-gate | stream-delivery`<!-- vocab:end -->

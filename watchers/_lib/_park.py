@@ -13,7 +13,7 @@ def park(role, key, facts, reason, await_=None):
     _atomic_write(parks_dir() / f"{role}.{key}.json",
                   json.dumps({"parked_at": time.time(), "facts": facts,
                               "await": [str(a) for a in (await_ or ())][:8],
-                              "reason": str(reason)[:600]}, indent=1))
+                              "reason": str(reason)[:1800]}, indent=1))
 
 
 def park_state(role, key, current_facts, current_await=None):

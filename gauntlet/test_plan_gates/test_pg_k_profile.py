@@ -34,6 +34,9 @@ def test_k_stack_profile_kernel(engine_world):
     shutil.rmtree(scratch, ignore_errors=True)
     seeded = []
     try:
+        for d in (settings.COMPLETE_DIR, settings.DOMAIN_DIR, settings.CONTEXT_MAP_DIR,
+                  settings.QUEUE_DIR, settings.ERROR_DIR):
+            d.mkdir(parents=True, exist_ok=True)
         for slug in ("profj", "profc", "profpy"):
             (settings.COMPLETE_DIR / f"execution-strategy-{slug}.json").write_text(
                 json.dumps({"slug": slug,
@@ -239,6 +242,82 @@ def test_k_stack_profile_kernel(engine_world):
               "skill profiles (a re-introduced literal fails the suite the day it appears; "
               "the toolchain-axis tables stacks.py owns by its own contract are exempt)",
               not offenders, offenders[:6])
+        # ---- K11/K12: the verdict RECORDING law (2026-12-09 live): both the per-refusal
+        #      echo and the final park reason filtered for lines STARTING "ERR" - a rule
+        #      whose message phrases differently vanished from the operator's record (the
+        #      park read "...--replan ai-chat-agent - " with the verdict cut). The shape
+        #      of an error line belongs to its rule; the record must carry whatever lines
+        #      stand, and the park must keep them.
+        import plan_flow as _pf
+        from argparse import Namespace as _NS
+        from contextlib import redirect_stdout as _ro
+        from io import StringIO as _SI
+
+        class _ShapelessBackend:
+            """writes a claim-clean draft, so the flow reaches the patched batch emit."""
+            def run_planner(self, args, slug, context, message):
+                path = task_queue.draft_path(slug, context)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                tid = task_queue.next_task_id(2)
+                path.write_text(json.dumps([{
+                    "id": tid, "targetAgent": settings.STAGE_AGENTS[2], "stage": 2,
+                    "dependsOn": [], "path": f"src/main/java/s/{context[:3]}{tid}.java",
+                    "kind": settings.STAGE_KINDS[2][0], "layer": "domain", "feature": None,
+                    "export": f"Shapeless{tid}", "project": slug,
+                    "intent": f"Shapeless{tid} answers through the tabled methods only.",
+                    "ast_hints": {"package": "com.s", "implements": [], "dependencies": [],
+                                   "methods": [{"signature": "go()", "returns": "void"}],
+                                   "meters": [], "routes": [], "config": []}}]),
+                    encoding="utf-8")
+                return True, ""
+
+            def run_planner_repair(self, args, slug, message):
+                return True, ""
+        # K11 runs a real wave for the fixture domain: seed its lawful plan inputs the
+        # same way the PLW wave module does (world board copies, wiped at module end).
+        _src = SEC_REPO / "gauntlet" / "fixtures"
+        for d in (settings.COMPLETE_DIR, settings.DOMAIN_DIR, settings.CONTEXT_MAP_DIR,
+                  settings.QUEUE_DIR):
+            d.mkdir(parents=True, exist_ok=True)
+        for f in _src.glob("*-ai-chat-agent.json"):
+            dst = (settings.COMPLETE_DIR if f.stem.startswith(
+                ("execution-strategy", "security-spec", "performance-spec", "ai-spec"))
+                else settings.DOMAIN_DIR if f.stem.startswith("domain-boundary")
+                else settings.CONTEXT_MAP_DIR)
+            shutil.copy(f, dst / f.name)
+        for q in sorted(_src.glob("T0-*-ai-chat-agent.json")):
+            shutil.copy(q, settings.QUEUE_DIR)
+        _emit_backup = task_queue.emit_draft_batch
+        _shapeless = ("ai-chat-agent: surface 'X query': AZ-99 is enforced by units "
+                      "downstream but the entry unit neither pins it nor depends on it - "
+                      "the guard is on no path (SHAPELESS-MARKER)")
+        task_queue.emit_draft_batch = lambda slug, ctxs: _shapeless
+        try:
+            _buf = _SI()
+            with _ro(_buf):
+                ok_wave, why_wave = _pf._plan_domain_tasks(
+                    _NS(replan=False, parallel=1), _ShapelessBackend(), "ai-chat-agent")
+            echo = _buf.getvalue()
+            check("K11 a refusal whose rule phrases WITHOUT the ERR prefix still reaches "
+                  "BOTH the per-refusal echo and the final verdict text (routing may not "
+                  "know its shape, but the record must carry it)",
+                  "SHAPELESS-MARKER" in str(why_wave) and "SHAPELESS-MARKER" in echo,
+                  f"reason=({str(why_wave)[:120]}) echo_has={('SHAPELESS-MARKER' in echo)}")
+        finally:
+            task_queue.emit_draft_batch = _emit_backup
+        # K12: the park record must retain the verdict tail it was handed.
+        import _lib
+        long_reason = "the batch still refuses after 2 round(s); relaunch - " + \
+                      ("ERR [T2-802]: guard unwired " * 40) + "PARKTAIL-MARKER"
+        _lib.park("kprobe-role", "kprobe-key", {"f": "1"}, long_reason)
+        _pk = _lib.parks_dir() / "kprobe-role.kprobe-key.json"
+        _stored = json.loads(_pk.read_text(encoding="utf-8"))
+        _pk.unlink(missing_ok=True)
+        check("K12 the park record carries the full verdict it was given (the old 600-char "
+              "cap cut the ERR tail the operator had to read; the cap now exceeds the "
+              "flow's own [:5]-line composition, so no verdict line can be lost to it)",
+              "PARKTAIL-MARKER" in _stored.get("reason", ""),
+              f"stored_len={len(_stored.get('reason',''))} tail={'PARKTAIL-MARKER' in _stored.get('reason','')}")
     finally:
         workspace.restore_project_root(root_prev)
         for f in seeded:

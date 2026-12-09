@@ -723,6 +723,13 @@ REPAIR LAWS:
   id, the claim belongs to the unit that OWES it - or the refusal is a reported flow defect.
   A fabricated T2-0NN turns a repairable pointer into a claim-grade refusal and burns the
   round.
+- A CYCLE refusal and a WIRING/GUARD refusal naming the SAME pair are ONE decision, never
+  two edits: if removing the edge that cycles also leaves a guard with no path, moving the
+  pin back re-cycles the pair - the lawful repair moves the ENFORCEMENT instead: transfer
+  the duty token, the predicate and the tabled members that spell it onto the unit that
+  performs the lookup, or onto a shared unit both sides already name, so the guard sits ON
+  the path the drain can schedule. An edge both laws demand in opposite directions is a
+  placement error at the enforcement, not a formatting error at the pin.
 - A CONFIG refusal is one of TWO shapes, and coverage copying is NOT your job: NO-UNIT (the
   board has no configuration-artifact unit) is repaired in the ROOT draft - schedule the ONE
   config unit there; VALUE-CONFLICT (one path, two seeded values) is repaired at the OWNING

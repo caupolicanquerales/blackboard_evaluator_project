@@ -297,7 +297,7 @@ def _plan_domain_tasks(args, backend, slug):
         blame = ", ".join(f"{k} [{len(v)} line(s)]" for k, v in sorted(buckets.items()))
         print(f"[emit  ] {slug}: the batch refused ({routed} routed line(s)); blame: "
               f"{blame or 'no routed lines'}")
-        for line in [l for l in reason.splitlines() if l.startswith("ERR")][:8]:
+        for line in [l for l in reason.splitlines() if l.strip()][:8]:
             print(f"[emit  ]   {line[:240]}")
         progress = False
         for bucket, lines in sorted(buckets.items()):
@@ -346,7 +346,12 @@ def _plan_domain_tasks(args, backend, slug):
             break
         reason = _batch()
     if reason:
-        first = [line for line in reason.splitlines() if line.startswith("ERR")][:5]
+        # the verdict carries ITS LINES whatever shape the refusing rule wrote them in:
+        # filtering for an "ERR " prefix silently dropped verdicts whose rule phrases
+        # differently, and the park recorded "relaunch with --replan - " with nothing
+        # after the dash (2026-12-09 live: the reach law's message form vanished from
+        # the park that quoted it). The pointer format is for ROUTING; the record shows.
+        first = [line for line in reason.splitlines() if line.strip()][:5]
         starved = "; exhausted without progress: " + ", ".join(sorted(stuck)) if stuck else ""
         return False, ("the batch still refuses after "
                        f"{total_rounds} repair round(s){starved}; relaunch with --replan "

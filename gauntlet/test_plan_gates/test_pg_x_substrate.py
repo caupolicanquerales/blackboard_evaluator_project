@@ -1,5 +1,6 @@
 """test_plan_gates/test_pg_x_substrate.py: sections test_x_substrate_gates_a, test_x_substrate_gates_b, test_x_substrate_gates_c, test_x_substrate_gates_d (source order = the chain; the folder is the module)."""
 from ._shared import (
+    SEC_REPO,
     assembly,
     contextlib,
     emit,
@@ -164,23 +165,39 @@ def test_x_substrate_gates_c(engine_world, monkeypatch):
     (_ROOT_proj / "V1__x.sql").write_text("CREATE TABLE t (id INT);")
     _mp1 = workspace.project_root_for = lambda slug: settings.ROOT / "proj"
     monkeypatch.setattr(workspace, 'project_root_for', _mp1)
-    cfg_bad = gtask("T2-952", "AppCfg", 2, project="wh",
+    # the (r) law is profile-driven since 2026-12-09: it judges the PLANNED stack, so the
+    # fixture declares one - a minimal lawful strategy (the observability floor is
+    # unconditional once a strategy exists; the pair step-log/meter keeps it self-consistent).
+    # Without a profile the rule is silent BY DATA, which test_pg_k K1 pins directly.
+    (settings.COMPLETE_DIR / "execution-strategy-wh.json").write_text(json.dumps(
+        {"slug": "wh", "tech_stack": {"language": "Java 21"},
+         "observability": {
+             "correlation_key": "traceId",
+             "step_logs": ["cfg applied"],
+             "audit_trail": "configuration audit record",
+             "metrics": [{"name": "cfg.applied", "tags": ["outcome"],
+                          "counts": "cfg applied"}],
+             "export": "meter registry endpoint"}}), encoding="utf-8")
+    cfg_bad = dict(gtask("T2-952", "AppCfg", 2, project="wh",
                     path="src/main/resources/application.yml",
                     intent="runtime application.yml: spring.flyway.locations filesystem:db/migrations, "
-                           "clean ${DB_URL} placeholders for the datasource")
+                           "clean ${DB_URL} placeholders for the datasource"))
+    cfg_bad["observability"] = {"step_logs": ["cfg applied"]}
     rc_x = emit([cfg_bad])
     check("X6 an emit config unit that pins migration locations CWD-relative into the "
           "project is REFUSED at plan time (jar-portability, enforced where it is "
           "fixable - not at the assembly gate against a frozen test)",
           bool(rc_x) and "CWD-relative" in str(rc_x), str(rc_x)[:200])
-    cfg_good = gtask("T2-953", "AppCfgOk", 2, project="wh",
+    cfg_good = dict(gtask("T2-953", "AppCfgOk", 2, project="wh",
                      path="src/main/resources/application.yml",
                      intent="runtime application.yml: spring.flyway.locations classpath:db/migration, "
                             "the scripts packaged under src/main/resources/db/migration",
                      hints={"package": "com.w", "implements": [], "dependencies": [],
-                            "methods": []})
+                            "methods": []}))
+    cfg_good["observability"] = {"step_logs": ["cfg applied"]}
     rc_x = emit([cfg_good])
     check("X6b the packaged classpath form ACCEPTS", rc_x is None, str(rc_x)[:200])
+    (settings.COMPLETE_DIR / "execution-strategy-wh.json").unlink(missing_ok=True)
     # X6c/X6d (2026-11-24 seed-002 v3): the (h) reader-connection leg went machine at emit -
     # the live draft tabled spring.flyway.locations but no datasource URL path (the URLs lived
     # only in an UNOWNED file the database agent wrote), the F5 fiction class reborn.

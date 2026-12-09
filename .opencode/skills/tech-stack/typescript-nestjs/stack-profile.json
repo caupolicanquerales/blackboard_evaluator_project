@@ -1,0 +1,13 @@
+{
+ "schema_version": "1.0",
+ "skill": "typescript-nestjs",
+ "languages": ["typescript", "javascript", "node"],
+ "packaged_schema": {
+  "script_name_pattern": "^\\d{13,17}-[A-Za-z0-9_-]+\\.ts$",
+  "runner_vocabulary_pattern": "typeorm|migrations?\\b"
+ },
+ "handler": {
+  "surface_pattern": "\\bcontroller\\b|@Controller|\\broute handler\\b|endpoint handler",
+  "marker_hint": "this stack routes only through classes carrying its controller decorator (an unmarked provider boots green and answers 404)"
+ }
+}

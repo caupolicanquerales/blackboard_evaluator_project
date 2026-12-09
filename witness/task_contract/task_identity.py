@@ -254,9 +254,6 @@ def validate_ast_hints(hints):
     return None
 
 
-MIGRATION_SCRIPT_NAME_RE = re.compile(r"^V\d+__[^/\\]+$", re.I)
-
-
 def is_database_task(task, index=None):
     """STAGE-0 DATABASE FAMILY membership (2026-11-24, seed-002 second run; third-run
     revision): keyed on the runner's OWN vocabulary - a `migration`/`migrations` path
@@ -275,8 +272,15 @@ def is_database_task(task, index=None):
     parts = tuple(p.lower() for p in path.split("/") if p)
     if "migration" in parts or "migrations" in parts:
         return True
-    if bool(parts) and MIGRATION_SCRIPT_NAME_RE.match(parts[-1]) is not None:
-        return True
+    # the versioned-script NAME trigger is stack vocabulary: the profile of the task's
+    # planned language declares it (absent profile/key = this trigger does not fire;
+    # the word and structural triggers above carry any stack that names migrations at all)
+    if bool(parts):
+        import stack_profile
+        _name_re = stack_profile.pattern(stack_profile.for_slug(str((task or {}).get("project", ""))),
+                                         "packaged_schema", "script_name_pattern")
+        if _name_re is not None and _name_re.match(parts[-1]):
+            return True
     if int((task or {}).get("stage") or 0) == 0 and str(task.get("kind") or "") == "bootstrap":
         export = str(task.get("export") or "").strip()
         if export not in (settings.SCAFFOLD_EXPORT, settings.BUILD_MANIFEST_EXPORT):

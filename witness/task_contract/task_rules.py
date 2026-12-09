@@ -8,6 +8,7 @@ import json
 import workspace
 import re
 import settings
+import stack_profile
 from task_identity import STATIC_CALL_RE, _instance_members, _returns_publisher, _simple_return_type, exported_product, step_log_entries
 from task_signals import CONFIG_TRIGGER_RE, FAIL_ANSWER_RE, FAIL_OUTCOME_RE, FILE_ARTIFACT_RE, MECHANISM_PROMISE_RE, METER_CLAIM_RE, _mechanism_claimed, _meter_pairs, _path_is_config_artifact, _signature_parameters, _surface_norm, per_record_signal_problems, via_token
 
@@ -36,16 +37,13 @@ INBOUND_RE = re.compile(r"@(?:Post|Get|Put|Request)Mapping|/api/|\broutes?\b.*(?
                         r"POST\b[^\n]*(?:body|endpoint|packet)|inbound (?:http|request)", re.I)
 DEDUP_RE = re.compile(r"idempoten|dedup|client[- ]supplied|client[- ]key|natural key|"
                       r"at[- ]most[- ]once|unique business key", re.I)
-# (r) migrations must TRAVEL WITH THE ARTIFACT: a config unit that spells a runner
-# location CWD-relative (filesystem:/file:) into the project's own tree is refused at
-# EMIT - the packaged jar would boot green over an EMPTY schema from any other
-# directory. classpath: locations (the packaged form) are the demanded shape. Enforced
-# HERE, never at the assembly gate: the config unit's frozen test pins the location
-# string, so a delivered-time second opinion demanding another value is an unsatisfiable
-# pair (2026-11-16: the assembly-side probe livelocked T4 against its own frozen test).
-MIGRATION_SCHEME_RE = re.compile(r"flyway|liquibase|schema-locations|script_location|"
-                                 r"version_locations|sql\.init", re.I)
-CWD_RELATIVE_LOCATION_RE = re.compile(r"(?:filesystem|file)\s*:[:\w./-]*migrations?/?", re.I)
+# (r) PACKAGED-SCHEMA TRAVEL: a stack whose runner ships INSIDE the artifact must be
+# pointed at that packaged location - a CWD-relative one boots green over an empty
+# schema. Enforced at EMIT (the config unit's frozen test pins the location string, so
+# a delivered-time second opinion is an unsatisfiable pair). The law owns the shape;
+# the runner words, the script naming and the packaged prefix come from the ACTIVE
+# STACK'S PROFILE (witness/stack_profile.py) - no stack vocabulary lives here, and a
+# stack without the key is silent by declaration, never Java by default.
 
 # --- Plan rules (s)/(t)/(u): the PART III (2026-11-16 evening) refusal classes.
 # (s) CORRECTION VS RETRY IS AN IDENTITY-AXIS DECISION (G2): rule (q) demands a dedup
@@ -169,9 +167,8 @@ def strategy_layers(slug):
     for entry in (strategy.get("layers") or []):
         if isinstance(entry, str) and entry.strip():
             name = entry.strip()
-            # 2026-12-04: a live strategy wrote 'interface: WebFlux controllers and SSE
-            # endpoints, ...' - sentence entries are how architects naturally annotate a
-            # vocabulary, and every consumer resolves BARE names (tasks.py layer join, the
+            # a sentence entry is how an architect naturally annotates a vocabulary;
+            # every consumer resolves BARE names (tasks.py layer join, the
             # security decision_point join, planner mapping). The accessor normalizes; the
             # producer law states bare names. Rule: a single-token head before ':' IS the
             # name; anything else stays whole. One spelling, decided here, never re-derived.
@@ -223,10 +220,10 @@ def plan_consistency(staged, index):
             #     one-java-file unit).
             for match in FILE_ARTIFACT_RE.finditer(str(task.get("intent", ""))):
                 # normalized EXACTLY like owned_paths above (case and slashes): the join
-                # compares both sides in the same spelling or a lawful uppercase artifact
-                # (Flyway's V-naming, any camelCase java file) is refused while its owner
-                # sits in the index - and every repair round then bills to dodge a phantom
-                # (2026-12-09 live: 'db/migration/V4__...' vs lowercased owned paths).
+                # compares both sides in the same spelling, or a lawful artifact named
+                # in its authored form (versioned scripts, camelCase sources) is refused
+                # while its owner sits in the index - a phantom every repair round then
+                # bills to dodge.
                 token = match.group(0).lstrip("./").lower()
                 if any(token == own or token in p or p.endswith(token) for p in owned_paths):
                     continue
@@ -244,10 +241,9 @@ def plan_consistency(staged, index):
                     "no unit targets a runtime configuration artifact (application.yml, "
                     "config.ts, settings.py per stack): schedule the config unit carrying the "
                     "seed's literal values")
-        # (b2) BOOT-PATH CONNECTION KEYS (rule (h)'s machine leg, 2026-11-24 seed-002 v3):
-        #      a config unit that tables a READER-LOCATION key (a path whose last segment is
-        #      "locations"/"location" - Flyway's locations, Alembic's version_locations, a
-        #      TypeORM migrations glob: the shape is universal, the gate names no vendor)
+        # (b2) BOOT-PATH CONNECTION KEYS (rule (h)'s machine leg): a config unit that
+        #      tables a READER-LOCATION key (a path whose last segment is
+        #      "locations"/"location" - the shape is universal, the gate names no vendor)
         #      enables a runtime reader, but readers migrate what they CONNECT to - if the
         #      same table carries no connection-URL path (last segment "url"), the enabled
         #      reader migrates an auto-detected throwaway store while the app writes
@@ -342,36 +338,40 @@ def plan_consistency(staged, index):
                 "test artifact (every stack keeps tests in a separate file from the unit, "
                 "visible only to the test classpath)")
     # (x) a handler unit that forbids its stack's handler marker can never serve a
-    #     request (2026-11-17 drain: the controller's intent pinned "no scanning-
-    #     registration annotation: it is registered only by the wiring factory" -
-    #     WebFlux's RequestMappingHandlerMapping.isHandler accepts ONLY classes
-    #     annotated @Controller (verified against the framework bytecode), so the
-    #     factory bean was constructed, the context booted green... and every request
-    #     got 404). Refused at emit, gated on the strategy's planned language; the
-    #     concrete marker/mechanism names come from the tech-stack skill.
+    #     request (the 2026-11-17 drain shape: unmarked factory bean, green boot, 404 on
+    #     every route). The law owns the shape (inbound + forbids-marker = unservable);
+    #     which units ARE handlers and which marker the stack routes through come from
+    #     the ACTIVE STACK'S PROFILE - a stack without a handler section is silent by
+    #     declaration. The forbid-phrases below are contract English, not stack vocabulary.
     no_marker_re = re.compile(
         r"no\s+(?:class\s+)?(?:stereotype|scanning[- ]registration|registration "
         r"annotation)|never\s+(?:annotated|self-?regist)|not\s+annotated\s+with|"
         r"registered\s+only\s+by\s+the\s+wiring", re.I)
+    _handler_cache = {}
     for task in staged:
         if task.get("stage") != settings.TDD_STAGE:
             continue
-        if str(task.get("project", "")) and strategy_language(str(task.get("project", ""))) != "java":
-            continue
+        _proj = str(task.get("project", ""))
+        if _proj not in _handler_cache:
+            _hp = stack_profile.for_slug(_proj)
+            _handler_cache[_proj] = (
+                stack_profile.pattern(_hp, "handler", "surface_pattern"),
+                stack_profile.text(_hp, "handler", "marker_hint"))
+        _surface_re, _hint = _handler_cache[_proj]
+        if _surface_re is None:
+            continue  # the planned stack declares no handler-marker concept
         intent = str(task.get("intent", ""))
         surface = intent + " " + str(task.get("export", "")) + " " + str(task.get("path", ""))
-        if not re.search(r"\bcontroller\b|@RequestMapping|@PostMapping|endpoint handler",
-                         surface, re.I):
-            continue  # mapped handlers only: factory-built WebFilter components are legal
+        if not _surface_re.search(surface):
+            continue  # mapped handlers only: factory-built components are legal
         if INBOUND_RE.search(intent) and no_marker_re.search(intent):
             errors.append(
                 f"{task['id']}: an inbound handler unit whose intent FORBIDS the stack's "
-                "handler marker can never serve - WebFlux maps only classes carrying the "
-                "controller annotation (a factory-produced unmarked POJO boots green and "
-                "answers 404 on its own endpoints, 2026-11-17). Name ONE mechanism at plan "
-                "time: the handler carries the stack skill's controller marker (wiring still "
-                "supplies its collaborators), or the route is a functional router bean owned "
-                "by the wiring unit")
+                "handler marker can never serve - " + (_hint or "this stack routes handlers "
+                "only through its declared marker") + ". Name ONE mechanism at plan time: "
+                "the handler carries the stack skill's handler marker (wiring still supplies "
+                "its collaborators), or the route is a functional endpoint owned by the "
+                "wiring unit")
     # (k)/(m)/(n): the machine half of the 2026-11-16 findings - see the vocabulary
     # block above for what each refusal class means and why the per-unit gates
     # structurally cannot see them.
@@ -564,29 +564,31 @@ def plan_consistency(staged, index):
                 "natural identity) in the receiving use-case/store contracts, or declare "
                 "the at-most-once posture in the strategy - otherwise every network "
                 "retry mints a revision the device never sent twice")
-        # (r) migration locations must be the PACKAGED (classpath) form - enforced at
-        #     emit, where the architect can still fix it; see the vocabulary note above.
-        #     The trigger is the migration SCRIPT, not a folder: wherever the tech-stack
-        #     skill placed the runner's files, a `V*__*.sql` under the domain root means
-        #     the domain has a packaged schema whose location a config unit may misquote
-        #     (2026-11-24: the literal `db/migrations` folder test went silently dormant
-        #     once the scripts moved into `src/main/resources/db/migration`).
-        _proj_root = workspace.project_root_for(project)
-        if _proj_root.is_dir() and any(_proj_root.rglob("V*__*.sql")):
-            for u in live:
-                if u.get("stage") != 2 or not _path_is_config_artifact(u.get("path")):
-                    continue
-                cfg_intent = str(u.get("intent", ""))
-                if (MIGRATION_SCHEME_RE.search(cfg_intent)
-                        and CWD_RELATIVE_LOCATION_RE.search(cfg_intent)
-                        and "classpath:" not in cfg_intent):
-                    errors.append(
-                        f"{u['id']}: the runtime configuration pins migration locations "
-                        "CWD-relative (filesystem:/file: into the project tree): the "
-                        "packaged jar boots green over an EMPTY schema from any other "
-                        "directory. Spell the runner location as the PACKAGED form "
-                        "(classpath:<dir>) and have the scripts live under the stack's "
-                        "packaged resources root - the DB handoff names that directory")
+        # (r) profile-driven (see the vocabulary note at the top of the module): the
+        #     trigger is the stack's OWN script naming, the demand its OWN packaged form.
+        _pp = stack_profile.for_slug(project)
+        _script_re = stack_profile.pattern(_pp, "packaged_schema", "script_name_pattern")
+        _runner_re = stack_profile.pattern(_pp, "packaged_schema", "runner_vocabulary_pattern")
+        _cwdrel_re = stack_profile.pattern(_pp, "packaged_schema", "cwd_relative_location_pattern")
+        _packaged = stack_profile.text(_pp, "packaged_schema", "packaged_location_prefix")
+        if _script_re is not None and _runner_re is not None and _cwdrel_re is not None and _packaged:
+            _proj_root = workspace.project_root_for(project)
+            if _proj_root.is_dir() and any(_script_re.match(p.name)
+                                           for p in _proj_root.rglob("*") if p.is_file()):
+                for u in live:
+                    if u.get("stage") != 2 or not _path_is_config_artifact(u.get("path")):
+                        continue
+                    cfg_intent = str(u.get("intent", ""))
+                    if (_runner_re.search(cfg_intent)
+                            and _cwdrel_re.search(cfg_intent)
+                            and _packaged not in cfg_intent):
+                        errors.append(
+                            f"{u['id']}: the runtime configuration pins migration locations "
+                            f"CWD-relative while this stack packages its schema ({_packaged} is "
+                            "the demanded form): " + str(stack_profile.text(
+                                _pp, "packaged_schema", "packaged_location_hint")
+                                or "spell the runner location in the stack's packaged form - "
+                                   "the DB handoff names that directory"))
         # (s) CORRECTION VS RETRY ON A DEDUPED, APPEND-ONLY CHAIN: once rule (q) is
         #     satisfied the plan HAS an identity - the silent failure moved one level
         #     in: if the identity excludes the mutable payload and no discriminator

@@ -1,0 +1,9 @@
+{
+ "schema_version": "1.0",
+ "skill": "python-fastapi",
+ "languages": ["python"],
+ "packaged_schema": {
+  "script_name_pattern": "^[0-9a-f]{6,}_[A-Za-z0-9_-]+\\.py$",
+  "runner_vocabulary_pattern": "alembic|version_locations|script_location"
+ }
+}

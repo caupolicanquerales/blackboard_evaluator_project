@@ -1,0 +1,16 @@
+{
+ "schema_version": "1.0",
+ "skill": "java-springboot3",
+ "languages": ["java"],
+ "packaged_schema": {
+  "script_name_pattern": "^V\\d+__[^/\\\\]+$",
+  "runner_vocabulary_pattern": "flyway|liquibase|schema-locations|script_location|version_locations|sql\\.init",
+  "cwd_relative_location_pattern": "(?:filesystem|file)\\s*:[:\\w./-]*migrations?/?",
+  "packaged_location_prefix": "classpath:",
+  "packaged_location_hint": "the packaged jar boots green over an EMPTY schema from any other directory - spell the runner location in the PACKAGED form and keep the scripts under the stack's packaged resources root"
+ },
+ "handler": {
+  "surface_pattern": "\\bcontroller\\b|@RequestMapping|@PostMapping|endpoint handler",
+  "marker_hint": "this stack maps handlers ONLY through classes carrying its controller stereotype (an unmarked factory bean boots green and answers 404 on its own endpoints)"
+ }
+}

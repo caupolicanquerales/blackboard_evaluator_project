@@ -23,9 +23,9 @@ import prompts  # noqa: E402  (the state of the artifact this session owns)
 # comes from the store, not from prose. This header is the machine-filled
 # working set the profile cannot know - facts, no sentences about law.
 def build_brief(slug):
-    r = settings.COMPLETE_DIR.relative_to(settings.ROOT)
-    d = settings.DOMAIN_DIR.relative_to(settings.ROOT)
-    m = settings.CONTEXT_MAP_DIR.relative_to(settings.ROOT)
+    r = settings.display_path(settings.COMPLETE_DIR)
+    d = settings.display_path(settings.DOMAIN_DIR)
+    m = settings.display_path(settings.CONTEXT_MAP_DIR)
     head = ("DOMAIN: {s}\n"
             "STRATEGY: {r}/execution-strategy-{s}.json\n"
             "SLICE: {d}/domain-boundary-{s}.json\n"

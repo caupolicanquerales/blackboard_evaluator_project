@@ -11,6 +11,7 @@ THE LIVENESS RULE (one function, `lock_verdict`, read by `claim` and by doctor):
 import contextlib
 import json
 import os
+import socket
 import threading
 import time
 import uuid
@@ -74,6 +75,8 @@ def lock_verdict(path, ttl=None):
         since = time.time() - float(beat)
         if since <= HEARTBEAT_GRACE:
             return ("live", f"holder alive (pid {rec[1]}), heartbeat {int(since)}s ago")
+    if data.get("host") == socket.gethostname() and not pid_alive(rec[1]):
+        return ("stale", f"holder pid {rec[1]} is dead on this host: stealable NOW")
     if age <= ttl:
         who = "holder dead" if not pid_alive(rec[1]) else "no live heartbeat"
         return ("dead-wait", f"{who}: stealable in {int(ttl - age)}s")
@@ -136,9 +139,21 @@ def claim(role, key, ttl):
         now = time.time()
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             fh.write(json.dumps({"pid": os.getpid(), "token": token, "at": now,
-                                 "ttl": ttl, "heartbeat": now}))
+                                 "ttl": ttl, "heartbeat": now,
+                                 "host": socket.gethostname()}))
         return lock
     return None
+
+
+def release_dead_claims():
+    """The janitor: remove every lock whose verdict is 'stale' (provably dead on this
+    host, or past its own ttl). Returns the released lock names."""
+    released = []
+    for lock in sorted(Path(locks_dir()).glob("*.lock")):
+        if lock_verdict(lock)[0] == "stale":
+            lock.unlink(missing_ok=True)
+            released.append(lock.name)
+    return released
 
 
 def touch(lock):

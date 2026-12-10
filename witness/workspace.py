@@ -3,7 +3,10 @@
 ``PROJECT_ROOT`` is the generated project folder chosen once per orchestrator run;
 domain projects live under ``<PROJECT_ROOT>/<PROJECTS_SUBDIR>/<slug>``.
 """
+import json
+import os
 import re
+import time
 from pathlib import Path
 
 import settings
@@ -14,6 +17,7 @@ def slugify(value):
 
 
 def resolve_seed(seed_arg):
+    seed_arg = seed_arg or os.environ.get("SWARM_SEED")
     if seed_arg:
         path = Path(seed_arg).expanduser()
         if not path.is_absolute():
@@ -83,7 +87,91 @@ def get_project_root():
     absorbs writes nobody directed there. Following `settings.ROOT` unless an operator pinned
     a root explicitly is the same law `settings.model_for` and `watchers/_lib.board_root()`
     follow: state is read when it is used."""
-    return _PROJECT_ROOT if _PROJECT_ROOT is not None else Path(settings.ROOT)
+    if _PROJECT_ROOT is not None:
+        return _PROJECT_ROOT
+    return board_project_root() or Path(settings.ROOT)
+
+
+def _root_fact():
+    return settings.board_path("project-root.txt")
+
+
+def record_project_root(path):
+    """Make the run's project root a BOARD fact: every watcher process resolves the same
+    tree the strategy pinned, and a board never inherits another run's tree."""
+    fact = _root_fact()
+    fact.parent.mkdir(parents=True, exist_ok=True)
+    fact.write_text(str(Path(path).expanduser().resolve()), encoding="utf-8")
+
+
+def board_project_root():
+    try:
+        text = _root_fact().read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+    return Path(text) if text else None
+
+
+def record_run_seed(path):
+    """The run's seed is a BOARD fact like the project root: gates join slices to it."""
+    fact = settings.board_path("seed.txt")
+    fact.parent.mkdir(parents=True, exist_ok=True)
+    fact.write_text(str(Path(path).resolve()), encoding="utf-8")
+
+
+def run_seed():
+    try:
+        text = settings.board_path("seed.txt").read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+    return Path(text) if text else None
+
+
+STAMP_NAME = ".swarm-run.json"
+
+
+def _board_id():
+    return str(Path(settings.board_path()).resolve())
+
+
+def stamp_project_tree(root):
+    """Name the board that owns a generated project tree (run identity lives WITH the tree,
+    so an operator listing projects/ can tell this run's tree from an orphan)."""
+    root = Path(root)
+    root.mkdir(parents=True, exist_ok=True)
+    (root / STAMP_NAME).write_text(json.dumps(
+        {"board": _board_id(), "stamped_at": time.strftime("%Y-%m-%dT%H:%M:%S")}, indent=2),
+        encoding="utf-8")
+
+
+def foreign_trees():
+    """Top-level trees under projects/ this board does not own: no stamp, or another
+    board's stamp. Names starting with `_` or `.` (the retired archive) are skipped."""
+    base = Path(settings.PROJECTS_DIR)
+    if not base.is_dir():
+        return []
+    mine = _board_id()
+    current = board_project_root()
+    out = []
+    for tree in sorted(base.iterdir()):
+        if not tree.is_dir() or tree.name[:1] in "_." or (current and tree.resolve() == current):
+            continue
+        try:
+            owner = json.loads((tree / STAMP_NAME).read_text(encoding="utf-8")).get("board")
+        except (OSError, ValueError):
+            owner = None
+        if owner != mine:
+            out.append((tree, owner))
+    return out
+
+
+def retire_tree(tree):
+    """Archive (never delete) a foreign tree under projects/_retired/. Returns the new path."""
+    tree = Path(tree)
+    target = Path(settings.PROJECTS_DIR) / "_retired" / f"{tree.name}-{time.strftime('%Y%m%dT%H%M%S')}"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tree.rename(target)
+    return target
 
 
 def project_root_for(project):

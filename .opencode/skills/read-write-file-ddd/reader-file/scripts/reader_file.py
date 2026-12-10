@@ -9,6 +9,7 @@ specialist can consume it without hand-reading the file.
 import argparse
 import importlib.util
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -96,6 +97,9 @@ def main():
     args = parser.parse_args()
 
     path = Path(args.report).expanduser()
+    board = os.environ.get("SWARM_BOARD_DIR")
+    if board and not path.is_absolute() and path.parts[:1] == ("blackboard",):
+        path = Path(board).joinpath(*path.parts[1:])
     raw, reason = read_report(path)
     if reason:
         print(f"[reader-file] {reason}", file=sys.stderr)

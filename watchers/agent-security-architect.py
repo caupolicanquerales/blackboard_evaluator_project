@@ -15,6 +15,7 @@ import _lib  # noqa: E402
 import settings  # noqa: E402
 import ddd  # noqa: E402  (the law tree is on sys.path from _lib's import)
 import plan_obligations  # noqa: E402  (the ONE wake/gate predicate)
+import spec_contracts  # noqa: E402
 import prompts  # noqa: E402  (the state of the artifact this session owns)
 
 
@@ -27,9 +28,9 @@ import prompts  # noqa: E402  (the state of the artifact this session owns)
 # comes from the store, not from prose. This header is the machine-filled
 # working set the profile cannot know - facts, no sentences about law.
 def build_brief(slug):
-    r = settings.COMPLETE_DIR.relative_to(settings.ROOT)
-    d = settings.DOMAIN_DIR.relative_to(settings.ROOT)
-    m = settings.CONTEXT_MAP_DIR.relative_to(settings.ROOT)
+    r = settings.display_path(settings.COMPLETE_DIR)
+    d = settings.display_path(settings.DOMAIN_DIR)
+    m = settings.display_path(settings.CONTEXT_MAP_DIR)
     head = ("DOMAIN: {s}\n"
             "STRATEGY: {r}/execution-strategy-{s}.json\n"
             "SLICE: {d}/domain-boundary-{s}.json\n"
@@ -64,6 +65,12 @@ class Security(_lib.Agent):
 
     def brief(self, key):
         return build_brief(key)
+
+    def blockers(self, key):
+        """Unanswered open questions are an operator decision: a rewrite cannot move the
+        verdict, so the park is held ON the question text instead of burning sessions."""
+        contract = spec_contracts.contract_for_role(self.role)
+        return [str(q) for q in (contract.open_questions(key) if contract else ())]
 
 
 if __name__ == "__main__":

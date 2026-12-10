@@ -42,6 +42,11 @@ DEFAULT_TIMEOUT_SECONDS = 600
 REQUIRED_STR_KEYS = ("targetFile", "export", "method", "body")
 
 
+def _bb(root: Path) -> Path:
+    """The board folder: SWARM_BOARD_DIR (call time) else <root>/blackboard."""
+    return Path(os.environ.get("SWARM_BOARD_DIR") or (Path(root) / "blackboard"))
+
+
 def discover_builders(directory: Path) -> tuple[list[CodeWeaver], list[str]]:
     """Load each builder module in the folder at runtime; each module exposes BUILDER.
 
@@ -105,7 +110,7 @@ class BuilderRegistry:
 
 def load_coder_changes(root: Path, task_id: str) -> tuple[dict | None, str | None]:
     """Read and validate <root>/blackboard/coder-changes/<id>.json from agent-coder."""
-    path = root / "blackboard" / "coder-changes" / f"{task_id}.json"
+    path = _bb(root) / "coder-changes" / f"{task_id}.json"
     if not path.is_file():
         return None, f"coder-changes file not found: {path}"
     try:
@@ -141,7 +146,7 @@ def resolve_target_file(root: Path, changes: dict) -> tuple[Path | None, str | N
 
 def write_weave_result(root: Path, task_id: str, result: dict) -> Path:
     """Persist the weaver run to blackboard/weave-results/<id>.json with executed: true."""
-    out_dir = root / "blackboard" / "weave-results"
+    out_dir = _bb(root) / "weave-results"
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{task_id}.json"
     payload = {
@@ -183,8 +188,8 @@ def _cached_success(root: Path, task_id: str, project_root: Path, changes: dict,
     Valid means: recorded status ok, target file present at the recorded path, and
     the payload has not been rewritten since the weave (coder retry bumps mtime and
     correctly forces a re-weave)."""
-    result_file = root / "blackboard" / "weave-results" / f"{task_id}.json"
-    payload_file = root / "blackboard" / "coder-changes" / f"{task_id}.json"
+    result_file = _bb(root) / "weave-results" / f"{task_id}.json"
+    payload_file = _bb(root) / "coder-changes" / f"{task_id}.json"
     if not result_file.is_file() or not payload_file.is_file():
         return None
     try:
@@ -253,7 +258,7 @@ def dispatch(options: Options) -> dict:
     result["language"] = builder.language
     result["framework"] = framework
 
-    changes_path = (root / "blackboard" / "coder-changes" / f"{task_id}.json").resolve()
+    changes_path = (_bb(root) / "coder-changes" / f"{task_id}.json").resolve()
     previous = _cached_success(root, task_id, project_root, changes, changes_path)
     if previous is not None:
         previous["result_file"] = str(previous.pop("_result_file"))

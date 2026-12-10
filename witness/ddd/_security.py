@@ -500,7 +500,7 @@ def validate_security_spec(slug):
         # str(path) when the board is patched outside the repository root (gauntlet
         # fixtures): relative_to would raise, and a gate that crashes is not a gate.
         try:
-            shown = str(path.relative_to(settings.ROOT))
+            shown = str(settings.display_path(path))
         except ValueError:
             shown = str(path)
         return f"security spec not found: {shown}"

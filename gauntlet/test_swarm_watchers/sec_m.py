@@ -66,12 +66,12 @@ sweep_parks()
 a.ran.clear()
 ticks = [a.run_once(verbose=False) for _ in range(4)]
 attempts = json.loads((BOARD / "swarm-attempts" / "twin.job.json").read_text())
-check("M2 a failing obligation burns exactly max_attempts sessions and parks: "
-      "the ceiling is a file, so it also holds across process restarts - and "
-      "the tick after the park runs NO session at all",
-      attempts["attempts"] == a.max_attempts
+check("M2 a failing obligation parks as soon as the SAME verdict repeats (never past "
+      "max_attempts): the ceiling is a file, so it also holds across process restarts - "
+      "and the tick after the park runs NO session at all",
+      attempts["attempts"] == 2
       and (BOARD / "parked" / "twin.job.json").is_file()
-      and len(a.ran) == a.max_attempts
+      and len(a.ran) == 2
       and ticks[-1] == [("job", "parked")],
       f"attempts={attempts} ran={len(a.ran)} last={ticks[-1]}")
 

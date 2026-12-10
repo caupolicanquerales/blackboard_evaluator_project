@@ -63,7 +63,7 @@ def load_task_contract(root, task_id):
     guard must refuse drift it can prove, never guess bindings it cannot see.
     """
     for folder in ("queue", "complete", "error"):
-        base = os.path.join(root, "blackboard", folder)
+        base = os.path.join(os.environ.get("SWARM_BOARD_DIR") or os.path.join(root, "blackboard"), folder)
         if not os.path.isdir(base):
             continue
         for name in sorted(os.listdir(base)):
@@ -223,7 +223,7 @@ def main():
         print(json.dumps({"written": None, "error": "schema violation", "details": errors}))
         return 1
 
-    folder = os.path.join(args.root, "blackboard", "coder-changes")
+    folder = os.path.join(os.environ.get("SWARM_BOARD_DIR") or os.path.join(args.root, "blackboard"), "coder-changes")
     path = os.path.join(folder, "%s.json" % args.task_id)
 
     if os.path.exists(path) and not args.retry:

@@ -147,7 +147,7 @@ def _measurement_errors(entries, kinds, what):
 
 def _spec_absent(path, phase):
     try:
-        shown = str(path.relative_to(settings.ROOT))
+        shown = str(settings.display_path(path))
     except ValueError:
         shown = str(path)
     return f"{phase} spec not found: {shown}"

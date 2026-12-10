@@ -144,7 +144,7 @@ finally:
 check("OB3 a strategy with unrouted_gaps parks instead of looping: every session that routes "
       "nothing is REFUSED (the gate reads the gap) and the key parks at the ceiling, where it "
       "used to report DONE and be re-billed on the next tick",
-      _ob_outcomes == ["refused"] * (_ob_strategy.max_attempts - 1) + ["parked", "parked"]
+      _ob_outcomes == ["refused"] + ["parked"] * _ob_strategy.max_attempts
       and getattr(_ob_gate, "code", None) == "unrouted-gap", f"{_ob_outcomes} {_ob_gate!r}")
 
 # OB4: a half-emitted batch keeps the planner awake, and finishing the emit silences it.

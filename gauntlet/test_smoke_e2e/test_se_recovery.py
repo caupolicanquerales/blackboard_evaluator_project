@@ -73,8 +73,8 @@ def test_smoke_hard_stop_parks_and_heals(w_smoke):
     results = [ag.run_once(verbose=False) for _ in range(ag.max_attempts + 2)]
     ticks_parked = [i for i, tick in enumerate(results)
                     if tick == [(FIX_SLUG, "parked")]]
-    assert len(calls) == ag.max_attempts, f"sessions must stop AT the ceiling: {calls}"
-    assert ticks_parked == list(range(ag.max_attempts - 1, ag.max_attempts + 2)), \
+    assert len(calls) == 2, f"sessions must stop when the same verdict repeats: {calls}"
+    assert ticks_parked == list(range(1, ag.max_attempts + 2)), \
         f"park from the ceiling tick, silent after: {ticks_parked}"
     park_f = _lib.PARKS / f"{ag.role}.{FIX_SLUG}.json"
     park = json.loads(park_f.read_text(encoding="utf-8"))

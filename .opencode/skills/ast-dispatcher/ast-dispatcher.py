@@ -42,6 +42,11 @@ DEFAULT_TIMEOUT_SECONDS = 600
 RE_METHOD_CALL = re.compile(r"\b([a-z][A-Za-z0-9_]*)\s*\(")
 
 
+def _bb(root: Path) -> Path:
+    """The board folder: SWARM_BOARD_DIR (call time) else <root>/blackboard."""
+    return Path(os.environ.get("SWARM_BOARD_DIR") or (Path(root) / "blackboard"))
+
+
 def discover_builders(directory: Path) -> tuple[list[AstBuilder], list[str]]:
     """Load each builder module in the folder at runtime; each module exposes BUILDER.
 
@@ -230,9 +235,9 @@ def _target_method(red: dict, queue: dict, project_root: Path | None = None,
 
 def _task_files(root: Path) -> list[Path]:
     """Every task record: queue first, then complete and error."""
-    return sorted((root / "blackboard" / "queue").glob("*.json")) \
-        + sorted((root / "blackboard" / "complete").glob("T*.json")) \
-        + sorted((root / "blackboard" / "error").glob("T*.json"))
+    return sorted((_bb(root) / "queue").glob("*.json")) \
+        + sorted((_bb(root) / "complete").glob("T*.json")) \
+        + sorted((_bb(root) / "error").glob("T*.json"))
 
 
 def _producer_of(root: Path, tester_id: str) -> dict:
@@ -254,20 +259,20 @@ def load_task_context(root: Path, task_id: str, project_root: Path | None = None
     The queue file is normally still in blackboard/queue while agent-tester runs, but
     on a resume the tester task is already in blackboard/complete, so both are read.
     """
-    queue = _read_json(root / "blackboard" / "queue" / f"{task_id}.json")
+    queue = _read_json(_bb(root) / "queue" / f"{task_id}.json")
     if not queue:
         # Queue files carry the domain slug ("<id>-<project>.json"), and the dispatch runs
         # while the task is STILL in the queue: the slug-named fallback must cover queue too,
         # or stage-1 tasks resolve to {}, the producer lookup is skipped and no context lands.
-        for folder in (root / "blackboard" / "queue", root / "blackboard" / "complete",
-                       root / "blackboard" / "error"):
+        for folder in (_bb(root) / "queue", _bb(root) / "complete",
+                       _bb(root) / "error"):
             for candidate in sorted(folder.glob(f"{task_id}-*.json")):
                 queue = _read_json(candidate)
                 if queue:
                     break
             if queue:
                 break
-    red = _read_json(root / "blackboard" / "red-phase" / f"{task_id}.json")
+    red = _read_json(_bb(root) / "red-phase" / f"{task_id}.json")
     producer = _producer_of(root, task_id) if queue.get("stage") == 1 else queue
     target_class = (producer.get("export") or producer.get("target_class")
                     or queue.get("export") or queue.get("target_class") or red.get("target_class"))
@@ -281,7 +286,7 @@ def load_task_context(root: Path, task_id: str, project_root: Path | None = None
 
 def write_ast_context(root: Path, task_id: str, result: dict) -> Path:
     """Persist the extractor output to blackboard/ast-context/<id>.json with executed: true."""
-    out_dir = root / "blackboard" / "ast-context"
+    out_dir = _bb(root) / "ast-context"
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{task_id}.json"
     stdout = (result.get("stdout") or "").strip()

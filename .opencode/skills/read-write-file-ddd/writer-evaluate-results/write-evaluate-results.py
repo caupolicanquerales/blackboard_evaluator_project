@@ -81,7 +81,7 @@ def main():
     payload["executed"] = True
     payload["recorded_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
 
-    folder = os.path.join(args.root, "blackboard", "evaluate-results")
+    folder = os.path.join(os.environ.get("SWARM_BOARD_DIR") or os.path.join(args.root, "blackboard"), "evaluate-results")
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, "%s.json" % args.task_id)
 

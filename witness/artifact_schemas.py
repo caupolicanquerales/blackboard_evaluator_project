@@ -46,6 +46,8 @@ PLAN_CONTRACT = {
         "path": {"type": "string"},
         "project": {"type": "string"},
         "intent": {"type": "string"},
+        "build_coordinates": {"type": "array", "items": {"type": "object",
+                                                         "required": ["coordinate"]}},
         "ast_hints": {"type": "object",
                       "required": list(settings.AST_HINT_KEYS),
                       "properties": {

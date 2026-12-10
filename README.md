@@ -1,18 +1,33 @@
 # Blackboard Evaluator Project
 
-> **ARCHITECTURE UPDATE (2026-12-02) — ADR-002, current through the 2026-12-09 consolidation.**
+> **ARCHITECTURE UPDATE (2026-12-02) — ADR-002, current through the 2026-12-10 run-identity round.**
 > The orchestrator is retired.
 > The plan is produced by independent **watchers** in `watchers/` — each role is a
 > separate process that wakes from the blackboard state (`wake()`), runs one
 > headless session whose system prompt is its markdown profile, publishes only
 > through the gated writers (`watchers/board.py` hosts `--lint` / `--emit` and the
-> operator verbs), and lands done/refused/parked as FILE STATE (O_EXCL locks with a
-> pid + heartbeat + TTL liveness rule, attempt ceilings, fact-addressed parks stamped
-> with the law fingerprint). The TDD drain runs as four more watchers over the same
+> operator verbs `unpark / retry / tree-report / migrate-typed / release-dead /
+> retire-foreign`), and lands done/refused/parked as FILE STATE (O_EXCL locks with a
+> pid + HOST + heartbeat + TTL liveness rule — a holder provably dead on this host is
+> stealable NOW, and `release-dead` is the janitor; attempt ceilings that PARK as soon
+> as the SAME verdict repeats, before the ceiling, because a rewrite that cannot move
+> the verdict must not be billed twice; fact-addressed parks stamped with the law
+> fingerprint). The TDD drain runs as four more watchers over the same
 > loop body (`watchers/_stage_agent.py`). The former `orchestrators/` folder is now
 > `witness/`: gates, writers, session plumbing — no scheduler, no driver (the
 > orchestrator is deleted). Control is stigmergy: artifacts on the board, never
 > agent-to-agent calls.
+> There is no stage-ordered drain either: ordering lives ON THE BOARD — every T4
+> record names its upstream units as `dependsOn` edges, and stage-0 records close by
+> PER-FAMILY delivery rules (watchers/agent-container.py), never by an implicit pass
+> order (2026-12-10: a phantom boot task minted from a previous run's leftovers was
+> the proof that disk state cannot stand in for plan state).
+> A run is SELF-IDENTIFYING from its first tick: each watcher echoes and ledger-records
+> `board=… project-root=… backend=…`, the seed and project root are board facts
+> (`blackboard/seed.txt`, `blackboard/project-root.txt`), the generated tree is stamped
+> (`.swarm-run.json` naming its board), gates refuse a slice whose cited description
+> differs from the run's seed, and `board.py retire-foreign` archives project trees no
+> board owns. One fact, one home — including WHERE THE RUN ITSELF LIVES.
 > Each watcher file is **named after the agent it launches**:
 > `watchers/<agent-id>.py` ↔ `.github/agents/<agent-id>.agent.md` (the session's
 > system prompt) — one agent, one profile, one watcher. The profiles are not
@@ -46,7 +61,7 @@ Contents:
 
 - [What the project does](#what-the-project-does)
 - [How the swarm is designed](#how-the-swarm-is-designed) — the eight principles, the blackboard, the golden rule, where the money goes, one home per fact
-- [How it works](#how-it-works) — watchers, wake order, stages, agents
+- [How it works](#how-it-works) — the two parts: the TASK FACTORY (seed to queue) and the TDD MACHINE (agents, tools, skills)
 - [Core mechanisms](#core-mechanisms) — planning, resilience (R1–R6), verdict contract (O1–O5), red phase, weaving, test gate, assembly, attempts, cost, observability
 - [Gauntlet](#gauntlet-engine-and-swarm-regression-suites) — pre-flight for the engine and the swarm control layer
 - [Repository layout](#repository-layout) · [Prerequisites](#prerequisites) · [Quick start](#quick-start) · [Options](#common-options)
@@ -115,11 +130,13 @@ Five layers, each with exactly one reason to change:
  └──────────────────────────────┬───────────────────────────────────────────────┘
                                 │ gates every write; answers wake() predicates
  ┌─ BOARD (blackboard/) ────────▼───────────────────────────────────────────────┐
- │ domain/ · context-map/ · complete/ (strategy + specs + done records) ·        │  ← the ONLY
+ │ seed.txt · project-root.txt (run identity, stamped at first contact) ·        │  ← the ONLY
+ │ domain/ · context-map/ · complete/ (strategy + specs + done records) ·        │
  │ queue/ · red-phase/ · coder-changes/ · weave-results/ · attempts/ ·           │    shared memory;
- │ snapshots/ · locks/ · parked/ · swarm-attempts/ · ledger/swarm.jsonl ·        │    every handoff
- │ archive/ (retask/replan) + scratch channel (BLACKBOARD_TMP_BASE: drafts,      │    is schema+gate
- │ digests, slices) — files, never messages                                      │
+ │ snapshots/ · locks/ (pid+HOST+heartbeat+ttl) · parked/ · swarm-attempts/ ·    │    every handoff
+ │ ledger/swarm.jsonl · archive/ (retask/replan) + scratch channel               │    is schema+gate
+ │ (BLACKBOARD_TMP_BASE: drafts, digests, slices) — files, never messages;       │
+ │ the generated tree answers "whose are you?" via .swarm-run.json               │
  └──────────────────────────────▲───────────────────────────────────────────────┘
                     claim/gate  │  publish         wake() reads board facts
  ┌─ KERNEL (watchers/_lib/) ────▼───────────────────────────────────────────────┐
@@ -158,32 +175,49 @@ nothing else may write their artifacts (grants live in the profiles, and
 | agent-performance-architect | same shape; the floor never waives | `complete/performance-spec-<slug>.json` | closed measurement enum, duty closure |
 | agent-ai-architect | the slice carries `ai_directive{required, quote}` re-found in the seed | `complete/ai-spec-<slug>.json` | closed 14-token vocabulary, offline-port invariant |
 | agent-planner-architect | PLAN READY (strategy, scaffold, storage delivered, every registered spec closed, nothing stage-1+ queued yet) | one draft per bounded context | the engine claims, repairs (bounded, routed), emits ONE batch |
-| agent-container | a scaffold record exists, its build marker missing on disk | the generated project root | marker on disk = done (the drain's own resume rule) |
+| agent-container | an OPEN stage-0 record this board owes, delivered per family: the scaffold first, then the build-manifest (PHASE 1.5's record); refuses to claim while docker is unreachable (no billed loss) | the generated project root (pom, wrapper, migration dirs) + the stamped `.swarm-run.json` | `delivered()`: scaffold = marker not older than the record; manifest = the TYPED `build_coordinates` all join the build file; stage-0 closes via `close_delivered()` (watcher mode has no drain to do it) |
 
 One domain, end to end — who moves when, with the money visible:
 
 ```text
- seed/*.md ─discovery─▶ slice ─mapping─▶ context-map ─strategy─▶ strategy + T0
-    ($1)                  ($1)              ($1)                   (scaffold task minted)
-                                   │
-        ┌──────────────────────────┼──────────────────────────┐
-        ▼                          ▼                          ▼
-   security spec              performance spec            ai spec        ($1 each;
-   (waived only by a         (never waived)          (only if directed)  ai: only if
-    VERBATIM quote)                                                        the seed says so)
-        └──────────────────────────┼──────────────────────────┘
+ THE RUN'S OWN FACTS (stamped at first contact, joined by every later gate)
+   discovery's brief  ─▶  blackboard/seed.txt           (the ONE description this board is about)
+   strategy's brief   ─▶  blackboard/project-root.txt   (the ONE tree every watcher resolves)
+                      └▶  projects/<seed>/  .swarm-run.json  (the tree names its board back)
+
+ seed/003.md ─discovery─▶ slice ─mapping─▶ context-map ─strategy─▶ strategy + T0 minted
+    ($1, cites seed.txt)    ($1)              ($1)                 ($1)  + project-root fact
+
+                                   ├──────────────────┬──────────────────┬─────────────────┐
+                                   ▼                  ▼                  ▼                 ▼
+                             security spec      performance spec     ai spec         ENGINE PHASE 1.5
+                             ($1; waived only    (never waived;       (only if a      build-manifest record:
+                             by a VERBATIM       deterministic        VERBATIM        TYPED build_coordinates,
+                             quote)              measurements)        ai_directive)   adjudicated at mint,
+                             ($1 each)                                ($1)            never prose-scraped
+                                   └──────────────────┴────────┬─────────┘────────────────┘
+                                                              ▼
+                                   agent-database-architect ($1): migration records,
+                                     self-emitted — the file-exists family closes them
+                                                              ▼
+                     PLANNER WAVE  ($1 per bounded context: ROOT pass first, siblings
+                       CONCURRENT, pinned to each other by {type, context} anchors;
+                       the ENGINE then: claim ids · synthesize T3 · mirror T1 · lint ·
+                       cycle-check the DERIVED graph · repair ONLY guilty buckets ·
+                       ONE batch emit — all at $0)
                                    ▼
-                     PLANNER WAVE  ($1 per bounded context, parallel drafts;
-                       the ENGINE then: claim ids · lint · repair ONLY guilty
-                       buckets · ONE batch emit — all at $0)
-                                   ▼
-                     queue/ T0–T3 + complete/ receipts ⇒ the DRAIN WATCHERS
-                       (agent-tester/coder/evaluator/assembly): tester → red → coder PAYLOAD → weaver →
-                       green wave → evaluator refactor → assembly boot gate;
-                       every verdict re-run by the engine, receipts on disk.
+              queue/ T0-T3 + complete/ receipts ⇒ the DRAIN WATCHERS
+                 agent-tester → RED (engine re-runs the test)
+               agent-coder  → PAYLOAD → weaver → GREEN WAVE (one build per tree state)
+            agent-evaluator → REFACTOR (the same frozen test re-greened)
+             agent-assembly → BOOT GATE: T4 is minted ONLY for a domain THIS board
+                 planned (a tree on disk is not a plan), carries every upstream unit
+                 as dependsOn — there is no structural "last stage", only board edges
+              every verdict re-run by the engine; receipts on disk.
  Kill it at any millisecond: the board is the memory, the drafts are the work,
  the law fingerprints decide what re-rolls (R2/R5) — a relaunch continues, it
- does not repeat.
+ does not repeat; a RELAUNCH ON A DIFFERENT BOARD never inherits this run's trees
+ (`board.py retire-foreign` names what does not belong).
 ```
 
 ### The life of one claim — the watcher loop, in one picture
@@ -197,6 +231,10 @@ agent id passed as class attributes):
 ```text
   every tick (interval, finite --ticks budget)
     │
+    ├─ identity          the process announces itself once: `board=… project-root=…
+    │                    backend=…` on stdout AND in the ledger's launch line — a run
+    │                    is never invisible to the operator watching the default view
+    │                    (2026-12-10: an isolated board looked like a dead swarm).
     ├─ wake()            the role's OWN predicate over board facts (gates re-run,
     │                    never cached claims). For plan roles it IS
     │                    witness/plan_obligations.obligation(role, key): the same
@@ -210,13 +248,14 @@ agent id passed as class attributes):
     │                    planner wave and the drain: the holder beats a HEARTBEAT
     │                    every 30s, so a live pid with a fresh beat is NEVER
     │                    stolen, however old the lock (a long session is not a
-    │                    dead one); a dead or silent holder is stealable after
-    │                    its OWN ttl via a takeover marker that serializes
-    │                    stealers (the ADR-002 staleness rule: ttl is the
-    │                    machine-agnostic liveness bound — the board may be
-    │                    shared by processes on different hosts, so "pid absent
-    │                    HERE" proves nothing THERE). Alive rival ⇒ "waiting
-    │                    state, printed once per reason".
+    │                    dead one); a holder recorded dead ON THIS HOST is
+    │                    stealable NOW (the lock carries its host); any other
+    │                    dead-or-silent holder is stealable after its OWN ttl —
+    │                    the ADR-002 staleness bound for boards shared across
+    │                    hosts ("pid absent HERE proves nothing THERE").
+    │                    Takeover markers serialize stealers; `board.py
+    │                    release-dead` is the janitor for provably-dead claims.
+    │                    Alive rival ⇒ "waiting state, printed once per reason".
     ├─ session           ONE headless CLI call through witness/backends/launch.py
     │                    — the ONE launcher every billed session in the system
     │                    shares (watcher, planner wave, drain): argv from the
@@ -231,15 +270,21 @@ agent id passed as class attributes):
     ├─ done              attempts reset, ledger `done`. The artifact is the
     │                    record: wake() now answers false — idempotence by gate.
     ├─ refused           attempts bump recorded on the board; ≤ max_attempts ⇒
-    │                    retry next tick with fresh eyes (facts moved? new brief).
-    └─ parked            ceiling hit: park stores facts + verdicts + the FULL
-                         reason + the LAW fingerprint it was judged under
-                         (witness/law_fingerprint.py); the role stops billing
+    │                    retry next tick with fresh eyes (facts moved? new brief) —
+    │                    BUT the identical verdict repeating parks NOW, not later:
+    │                    a rewrite that cannot move the gate must not be billed
+    │                    twice (2026-12-10: two container attempts reasoned
+    │                    correctly from a contradictory record; the second
+    │                    refusal parked the role and saved the third session).
+    └─ parked            ceiling hit OR verdict repeat: park stores facts + verdicts
+                         + the FULL reason + the LAW fingerprint it was judged
+                         under (witness/law_fingerprint.py); the role stops billing
                          itself until a real change — a moved law (gate fixed,
                          profile edited: releases ONCE, release counter on the
                          record), or an operator verb — moves it.
   ledger/swarm.jsonl gets one line per claim/launch/done/refused/parked/unparked —
   the supervisor's ghost: `--status` and doctor.py replay it, never re-derive it.
+```
 
 ### Principle 1 — the board decides, the model drafts
 
@@ -519,7 +564,11 @@ so a killed run resumes on the same rung it was on:
                   sweep total is capped. Every standing line reaches the RECORD
                   whatever shape the rule wrote it in (an ERR-prefix filter once
                   dropped a whole verdict from a park note).
- 5. PARK          attempt ceiling hit: the role sleeps WITH its input facts,
+ 5. PARK          attempt ceiling hit OR the SAME refusal repeating (2026-12-10:
+                  `_records.repeated_refusal` — a rewrite cannot move a verdict the
+                  first rewrite already met, so the role parks on the repeat, not on
+                  the ceiling; every session after a known-impossible verdict is pure
+                  waste): the role sleeps WITH its input facts,
                   its awaited verdicts, its reason and the LAW fingerprint it
                   was judged under; the park opens when the bytes move OR the
                   law fingerprint moved (release ONCE, counted on the record),
@@ -530,8 +579,8 @@ so a killed run resumes on the same rung it was on:
                   gate is fixed: the ladder opens the parks the new law makes
                   obsolete without mass-releasing parks judged under the
                   unchanged one.
- 6. OPERATOR      two named rungs, both engine verbs, both archive-never-delete:
-                  `--retask <slug>` archives ONLY the stage 1-3 records: strategy,
+ 6. OPERATOR      named rungs, all engine verbs, all archive-never-delete.
+                  PLAN rungs — `--retask <slug>` archives ONLY the stage 1-3 records: strategy,
                   specs, stage-0 AND the drafts survive, so the claim gate
                   re-adjudicates the kept bytes under the CURRENT law — the rung
                   for "the gate was fixed after the batch emitted" (2026-12-09:
@@ -539,6 +588,10 @@ so a killed run resumes on the same rung it was on:
                   final repair cost ONE session because the drafts were kept).
                   `--replan <slug>` archives the whole plan with its drafts: the
                   rung for foundation moves (strategy or spec must change itself).
+                  HYGIENE rungs — `board.py unpark/retry` (a park or quarantine the
+                  operator has out-decided), `board.py release-dead` (provably-dead
+                  claims; live holders are never touched), `board.py retire-foreign`
+                  (projects/ trees stamped by ANOTHER board — archived, never deleted).
                   Hand-editing a queue record or a draft is the forbidden rung:
                   agents author plans; operators retire them through verbs whose
                   effects the gauntlet can re-check.
@@ -581,7 +634,9 @@ the plan; move the ENFORCEMENT, never the edge that re-cycles it).
    ├── _lib/          the swarm KERNEL, one namespace split by concern (board,
    │                  facts, locks, records, park, backend, agent) — knows no
    │                  role, no order, no stack
-   ├── board.py       the ONLY writer CLI a session may run (--lint / --emit)
+   ├── board.py       the ONLY writer CLI a session may run (--lint / --emit);
+   │                  operator verbs: unpark / retry / tree-report / migrate-typed /
+   │                  release-dead (dead-claim janitor) / retire-foreign (orphan trees)
    ├── doctor.py      read-only X-ray: drives each watcher's OWN wake/gate/status
    │                  at zero cost, so it can never disagree with a watcher
    └── <role>.py × 9  wake()/facts()/brief()/gate()/route()/blockers() per
@@ -598,11 +653,15 @@ the plan; move the ENFORCEMENT, never the edge that re-cycles it).
    ├── test_skill_scripts/   carriers ·  test_swarm_watchers/  control plane
    │                         (M/K/W/G sections) ·  test_plan_gates/,
    │                         test_tdd_attribution/, test_ledger_and_waves/,
-   │                         test_agent_contracts/, test_smoke_e2e/
+   │                         test_agent_contracts/, test_smoke_e2e/,
+   │                         test_board_carriers.py (BC: board↔carrier seam)
    └── run_gauntlet.py       hashes the LIVE board around every suite — a test
                              that mutates it fails the run; scratch is isolated
                              per world (BLACKBOARD_TMP_BASE, SWARM_BOARD_DIR),
-                             and the runner prints its own case count — prose
+                             loads every test_* module by DISCOVERY (a suite no
+                             runner loads is prose — the lesson of a green run
+                             that silently skipped its own new pin), and the
+                             runner prints its own case count — prose
                              never quotes one
 ```
 
@@ -632,7 +691,7 @@ billed sessions or silent wrong decisions on a live board.
 | Toolchain facts (markers, commands, wrappers, scoped-test shapes) | `witness/stacks.py` | verification, test_gate, closure, assembly | the five private copies that drifted before the merge — a refusal now names the registry row to fix |
 | The identity of the LAW | `witness/law_fingerprint.py` (SHA-256 over gate modules + stack profiles + vocab.json) | parks AND draft sidecars (`LAW_VERSION`) | a prose tune releasing parks / re-billing compliant drafts; a hand-bumped version nobody remembers to bump — the fingerprint bumps itself the day a gate edits (LF3–LF7) |
 | "What this role owes on this key" | `witness/plan_obligations.obligation()` — returns `None` or the SAME `Reason` a refusal prints | every plan watcher: `wake(k)` and `gate(k)` are both this call | wake-gate disagreement (a session that routed gaps reported DONE and re-billed itself next tick; a half-emitted batch counted as planned and stayed silent) (OB1–OB6) |
-| Where the board lives | `witness/board_paths.py`; `set_board` WRITES `SWARM_BOARD_DIR` instead of keeping a private override | `settings.*_DIR`, `_lib`, locks, `status.py`, `doctor.py`, and every CHILD session (the env is inherited) | paths frozen at import — the class that once landed a test park on the LIVE board (BR1–BR4) |
+| Where the board lives | `witness/board_paths.py`; `set_board` WRITES `SWARM_BOARD_DIR` instead of keeping a private override | `settings.*_DIR`, `_lib`, locks, `status.py`, `doctor.py`, and every CHILD session (the env is inherited; the skill writers/readers/dispatchers read it at call time and map a leading `blackboard/` path onto it, `--root` writers prefer it over `<root>/blackboard`) | paths frozen at import — the class that once landed a test park on the LIVE board (BR1–BR4) |
 | The swarm plane's state (parks, locks, attempts, ledger) | `witness/board_view.py` | `status.py` AND `doctor.py` render from it | two read-only tools printing two truths about one board |
 | Starting a billed session | `witness/backends/launch.py` — profile preflight, argv, ONE budget source, ONE kill ceiling | the watcher kernel and the drain/planner waves, on both backends | two entries arming two different ceilings for one role (12 through the watcher vs 24 through the drain, live 2026-12-03) (LA1–LA4) |
 | Claim liveness | `witness/locks.py` — pid + 30s HEARTBEAT + TTL + takeover marker | the watcher kernel, the planner wave, the drain | stealing a live long session (pid absent HERE proved nothing THERE), and two liveness rules disagreeing |
@@ -640,6 +699,9 @@ billed sessions or silent wrong decisions on a live board.
 | Unit facts the gates judge | TYPED fields (`ast_hints.files/test_rows/security/installs`, `pairs`, `kind: integration`, strategy `ingress`/`correlation.mechanism`), dual-read by `witness/task_contract/typed_fields.py` | the plan laws; `[legacy-prose]` counts what still answers from English; `board.py migrate-typed <slug>` upgrades gen-1 drafts at $0 | prose-scraping decisions — the O1 verdict contract extended UP the pipeline into the plan tier; `STRICT_TYPED_FIELDS` makes the typed spelling the only claim on new boards (TY1–TY13) |
 | Agent profiles | `.opencode/agents/*.md` — the ONLY authored copy | `tools/render_agents.py` generates the `.github/agents/*.agent.md` mirrors, every `Budget <=N` line from `settings.AGENT_CALL_BUDGETS`, and the stack-skill allow-list from the INSTALLED profiles | hand-mirrored drift between the trees, stale numbers in prose (the container's 14-vs-10 was caught this way), a profile knowing a stack that isn't installed (AG1–AG5) |
 | The drain stage loop | `watchers/_stage_agent.py` — one body; the four stage watchers pass a stage number and an agent id as CLASS ATTRIBUTES | `agent-tester/coder/evaluator/assembly.py` | a second copy of the claim/gate/ledger dance per stage file (DW1–DW6) |
+| WHERE THE RUN LIVES — its seed | `blackboard/seed.txt` (written by the discovery brief from the ONE resolver `workspace.resolve_seed`: `--seed` > `SWARM_SEED` > first file) | `ddd._wrong_seed` refuses a slice citing another description; strategy/planner roots and every launch ledger line | a lawful-but-wrong-seed board invisible to every gate (five banking slices passed the whole gate family before a human noticed, live 2026-12-10), and two resolvers disagreeing on what `SWARM_SEED` means |
+| WHERE THE RUN LIVES — its project tree | `blackboard/project-root.txt` + the tree's own `.swarm-run.json` stamp (written by the strategy brief; read back by `workspace.board_project_root`) | every `project_root_for` join in container/planner/assembly/doctor, `board.py retire-foreign` | the per-process root that let one watcher mint a stage-4 task from a PREVIOUS run's tree and three gates "prove" its leftovers were deliveries (live 2026-12-10) |
+| WHAT A STAGE-0 RECORD OWES | per-family delivery rules in `watchers/agent-container.delivered()`: scaffold = marker not older than its record; build-manifest = the record's TYPED `build_coordinates` field, joined coordinate-by-coordinate; self-emitted = the declared file exists | `close_delivered()` (watcher mode has no drain to close T0), planner blockers, `_manifest_rows` filtering the stack table against the PLANNED duties and recording the adjudication | the mtime law that could never pass records whose producer wrote the file first; a manifest record whose PROSE said "add only if a bearer duty is planned" while its GATE demanded the coordinate unconditionally — correct agents parked on an unsatisfiable duty (BC1–BC2, TY1–TY13 carry the typed-fields law) |
 
 The same sweep ran through the COMMENTS: incident-story narratives in law bodies were
 replaced by the RULE the incident produced (the story lives in git, the law lives in
@@ -661,6 +723,12 @@ against the suites, so even the README's claims are board-adjacent bytes.
   No LLM plans in a loop, no intake daemon hands out work, no pipeline file declares
   the order: each obligation lives in its watcher's own predicate over the board, and the
   intelligence is hired per claim, bounded, and file-mediated.
+- **Not a stage-ordered pipeline.** The retired orchestrator drained stages ascending;
+  watchers do not. What replaces that implicit order is board state: `dependsOn` edges
+  (every T4 names every upstream unit of its domain), per-family delivery rules that
+  close stage-0 records, and assembly minting only for a domain THIS board has planned.
+  A queued record nobody owns is now a defect the doctor shows, not a race the scheduler
+  used to hide.
 - **Not prompt engineering with retries.** Every refusal is an `ERR [id.field]`
   pointer demanding an EDIT of the named object — regenerate is the expensive
   fallback, edit is the designed path.
@@ -679,82 +747,205 @@ before its implementation is the only voice a unit gets, and the party judged by
 test can never edit it. Between them, no agent claim is ever a completion criterion:
 every stage transition is a deterministic artifact produced or re-verified by tools.
 
-**The diagram below is the data-flow the board encodes — not a script anyone runs.**
+**The board encodes a data-flow — nobody runs it as a script.**
 Each box is an independent watcher in `watchers/`, named after the agent it launches;
 it wakes when its own `wake()` predicate over the board is true, and nothing else.
 There is no arrow from one agent to another and no central caller: discovery leaves a
 slice in `blackboard/domain/`, and *that file* is what makes mapping's predicate true
-on its next poll. The plan boxes (discovery → mapping → strategy → specs →
-decomposition → emit) and the TDD drain below (tester → coder → evaluator → assembly)
-all run as watchers (ADR-002); `witness/orchestration/` and the drain entry scripts are gone.
+on its next poll. Everything left of the wall is the **task factory** (part one),
+everything right of it is the **TDD machine** (part two):
 
 ```text
-Business description (seed/*.md)
-              |
-              v
-  ==========  DDD: decide WHAT to build, as contracts checkable by machines  ==========
-              |
-   Domain boundary discovery      subdomains, invariants, ubiquitous language;
-              |                   uncertainty becomes an explicit Assumption or
-              v                   an operator decision - never a silent invention
-        Context mapping           relationships, boundary protection, cross-domain flows
-              |
-              v
-   Execution strategy per domain  layers, ports/adapters, persistence, and an
-              |                   UNCONDITIONAL observability floor (audit, step
-              v                   logs, correlation, metrics, export)
-  Database planning + stage 0 tasks
-              |
-              v
-  Security planning (one spec)        principals, the authorization matrix,
-              |                       data classification, trust boundaries and
-              v                       the duties - as capability tokens only
-  Performance planning (one spec)   workload per declared surface, budgets with
-              |                     DETERMINISTIC measurements (the enum has no
-              v                     wall-clock kind), worst-case invariants
-  AI planning (only on a VERBATIM   roles + memory tier/technique, the closed
-              |                     14-token vocabulary, offline-model-port
-              v                     invariant; transport names refused)
-  Application task decomposition  ONE session per bounded context: the ROOT pass
-              |                   drafts first (singletons, root gate), sibling
-              |                   contexts draft CONCURRENTLY and pin each other
-              |                   by {type, context} anchors the engine binds to
-              |                   renumbered ids before the batch; per unit a
-              |                   stage-1 TEST + stage-2 CODE + stage-3 REFACTOR
-              v                   triple, all pinned to the SAME ast_hints table
-   Plan validation + emit gates   rules (a)-(z) + spec-claim/writable-channel gates:
-              |                   that freeze at write time die HERE, at zero
-              v                   billed sessions - never after a test is frozen
-              |
-  ==========  TDD: prove WHAT IS TRUE, without ever asking the agent  ==========
-              v
-   +--------------------------- per unit, dependency-ordered --------------------+
-   |  RED      tester writes the failing test at its OWN path (rule (w)); the    |
-   |           engine re-runs it and revalidates the record (or derives it       |
-   |           for free) - a PASSING pre-implementation test is refused          |
-   |    v    AST      context extracted from the REAL source tree                |
-   |    v    GREEN    coder emits a PAYLOAD (never edits source); the WEAVER     |
-   |           splices it; the wave gate runs the frozen test - ONE build per    |
-   |           tree state, verdicts memoized by fingerprint. Loop-backs: a       |
-   |           tool-reject bounces the payload FREE (no attempt consumed); a     |
-   |           red verdict is charged to the OWNING unit, never a bystander      |
-   |    v    REFACTOR evaluator cleans the unit; the SAME frozen test anchors it |
-   +--------------------------------------+--------------------------------------+
-                                          v
-    Stage-4 assembly gate        boot over the real context; structural probes
-              |                  refuse the vacuous green; a broken delivered
-              v                  contract REOPENS its owner (not the victim it broke)
-    Terminal suite gate          the WHOLE delivered suite re-run at every exit
-              |                  on a quiet board - yesterday's green is not evidence
-              v
-  Generated projects under projects/<slug>/ (PROJECTS_SUBDIR)
+                        B L A C K B O A R D   (the only shared memory)
+
+  seed/003.md ─┐                                                        ┌─▶ projects/<run>/
+               │   P A R T   O N E   ·   T H E   T A S K   F A C T O R Y│      (stamped, owned)
+               ▼                                                        │
+   ┌──────────┐   ┌──────────┐   ┌─────────────┐   ┌──────────────────┐ │
+   │ discovery│──▶│ mapping  │──▶│  strategy   │──▶│  the spec wave   │ │
+   │  slices  │   │   map    │   │ + T0 mint + │   │ security · perf  │ │
+   └──────────┘   └──────────┘   │ root facts  │   │ · ai · database  │ │
+                                 └─────────────┘   │ + ENGINE mint:   │ │
+        ┌──────────────────────────────────────────│ T0 manifest      │ │
+        │        ($0 arithmetic, gates, stamps)    └──────────────────┘ │
+        ▼                                                               │
+   ┌─────────────────────────┐    claim · lint · wire · emit            │
+   │      planner wave       │──────────────────────────────┐          │
+   │  ROOT pass, then ONE    │   rules (a)-(z) at $0;       ▼          │
+   │  session PER CONTEXT,   │   bounded routed repair;     queue/ ────┘
+   │  concurrent drafts      │   ONE batch              T0…T4 + receipts
+   └─────────────────────────┘
+                                   │  the wall: only FILES cross it  │
+                                   ▼                                 ▼
+                        P A R T   T W O   ·   T H E   T D D   M A C H I N E
+   ┌───────────────────────  per unit, ordered by BOARD edges  ───────────────────────┐
+   │  T1 tester ─▶ RED (re-run by engine) ─▶ AST extract ─▶ T2 coder ─▶ PAYLOAD       │
+   │      ▲                                   ─▶ WEAVER splice ─▶ GREEN WAVE (1 build │
+   │      └── charge to the OWNING unit ◀── per tree state, memoized verdicts)        │
+   │                    └─▶ T3 evaluator ─▶ REFACTOR (same frozen test re-greened)    │
+   └──────────────────────────────────────┬───────────────────────────────────────────┘
+                                          ▼
+     T4 assembly  — boot gate over the real context; structural probes refuse the
+                                          ▼  vacuous green (minted ONLY for a domain
+     terminal suite gate — the WHOLE delivered suite re-run at every exit; a broken
+                                            delivered contract REOPENS its owner ──▶ T2
 ```
+
+### Part one — the task factory: how every task is generated
+
+This is the seed-to-queue path in full: **who writes each artifact, who mints each
+task, and which deterministic gate answers for it.** Nine plan watchers, one wall of
+emit gates, and arithmetic that is never billed: the engine — not any session —
+claims ids, synthesizes stage-3 records, mirrors stage-1 tables, wires pins,
+cycle-checks the derived graph and emits the batch, all at $0.
+
+```text
+  THE RUN'S OWN FACTS (each stamped once, joined by every later gate)
+    blackboard/seed.txt          ← discovery's brief, via the ONE resolver
+    blackboard/project-root.txt  ← strategy's brief  (--seed > SWARM_SEED > first file)
+    projects/<run>/.swarm-run.json  (the tree names its board back)
+
+  seed/003_description.md
+    │  wake: a seed exists, domain/ holds no lawful slice, no slice cites ANOTHER seed
+    ▼
+  [1] domain-boundary-discovery-specialist  ─▶ blackboard/domain/domain-boundary-<slug>.json
+    │      per subdomain: bounded contexts, invariants, ubiquitous language,
+    │      assumptions (never silent invention), security_directive / ai_directive
+    │      quotes VERBATIM from the pinned seed                gate: ddd.validate_slice_report
+    ▼                                                          + _wrong_seed (run identity)
+  [2] domain-context-mapping-specialist     ─▶ blackboard/context-map/context-map-<slug>.json
+    │      relationships, boundary protection, cross-boundary flows, open decisions
+    │                                                            gate: ddd.validate_context_maps
+    ▼
+  [3] agent-strategy-architect  (PHASE 1 — alone)
+    │      ─▶ complete/execution-strategy-<slug>.json: bounded contexts, layers,
+    │         ports/adapters, tech_stack pin, persistence, surfaces table (the join
+    │         key every spec row must copy), UNCONDITIONAL observability floor
+    │      ─▶ MINTS + emits the ONE T0 scaffold record (draft via board.py --lint/--emit)
+    │      ─▶ records project-root.txt and stamps the tree              gate: ddd.validate_strategy
+    ▼
+  [4] ENGINE PHASE 1.5 — no session, no prose:
+    │      queues the ONE build-manifest record from the stack table's
+    │      Build-coordinates rows FILTERED against the planned duty set —
+    │      the record carries the TYPED adjudication (build_coordinates[]),
+    │      not the table's conditional prose
+    ▼
+  [5] the spec wave (independent watchers, all wake on "strategy lawful"):
+    ├─ agent-database-architect    ─▶ stage-0 storage records (migrations: self-emitted;
+    │    the record is the delivery promise; the container's close rule is file-exists)
+    ├─ agent-security-architect    ─▶ complete/security-spec-<slug>.json
+    │    one authorization row per declared surface, capability tokens ONLY (leak gate
+    │    refuses realization names), duties + data classification + risk register
+    ├─ agent-performance-architect ─▶ complete/performance-spec-<slug>.json
+    │    workload keyed VERBATIM to surfaces, budgets with CLOSED deterministic
+    │    measurement kinds (no wall clock), invariants, duties
+    └─ agent-ai-architect          ─▶ complete/ai-spec-<slug>.json  (ONLY when the slice
+         carries ai_directive{required,quote} re-found VERBATIM in seed.txt's file;
+         closed 14-token vocabulary, memory-tier triggers, offline-model-port invariant)
+  [6] agent-planner-architect  (PHASE 2 — one session PER BOUNDED CONTEXT, a wave):
+    │      ROOT pass first  ("Root & Infrastructure": the ONE config unit, the scaffold's
+    │      build-manifest pairing, the root admission gate — every context pins it through
+    │      the engine-built symbol table);
+    │      sibling contexts draft CONCURRENTLY, each reading ONLY its own strategy slice
+    │      + digest slice (duties pre-joined to rule rows AND matched architect-table rows)
+    │      + the symbol table of already-drafted contexts; per unit a T1/T2/(T3) contract
+    │      pinned to ONE ast_hints table; the draft may omit what the engine derives (R4)
+    │      drafts land on the SCRATCH channel (BLACKBOARD_TMP_BASE/tasks), not the board
+    ▼
+  [7] ENGINE — claim → wire → batch → repair → emit (all $0):
+         id claim & collision renumbering · T3 synthesis · T1 table mirroring · anchor
+         binding · import-closure audit · DERIVED-GRAPH CYCLE check · rules (a)–(z) over
+         EVERY draft at once (duty closure, shared literals z1–z7, writable channel,
+         spec-claim joins, manifest reachability) · refusals routed as ERR [id.field]
+         to the OWNING bucket, bounded repair sessions only for guilty files
+           │  batch accepted
+           ▼
+  blackboard/queue/  T0-scaffold · T0-storage · T0-manifest · T1/T2/T3 triples
+  blackboard/complete/  strategy + specs + receipts        … the wall: FILES only …
+```
+
+Task families and their closers (watcher mode has NO structural stage order — only
+these board edges and facts):
+
+| family | minted by | carries | closed by — the PER-FAMILY delivery rule |
+|---|---|---|---|
+| T0 scaffold | strategy session (`--emit`) | export `project_scaffold`, build-marker path | `agent-container` session; `delivered()`: marker exists AND not older than its record |
+| T0 build-manifest | **the ENGINE**, PHASE 1.5 | typed `build_coordinates[]` (the adjudication, not the prose) | container session edits the build file; `delivered()`: EVERY coordinate joins the file |
+| T0 storage (migrations) | database session (`--emit`) | declared script paths | self-emitted; `delivered()`: the declared file exists — the record IS the promise |
+| T1 test / T2 code / T3 refactor | planner wave → engine claim+batch | one `ast_hints` table shared by the twins | the TDD machine (part two), verdict by verdict, receipts on disk |
+| T4 assembly | `assembly.ensure_tasks()` — ONLY for a domain with this board's stage-1..3 records on it | `dependsOn` = every upstream unit of its domain | the engine's boot gate + structural probes; a green from the agent is never evidence |
+
+### Part two — the TDD machine: agents, tools and skills
+
+Once `queue/` holds stage-ready records (all `dependsOn` complete), four more watchers
+— the same `_lib` loop, the shared body `watchers/_stage_agent.py` — run each unit
+through red → green → refactor, and a fifth boots the application. **The judged never
+grades itself: every transition is a tool artifact the engine re-verifies.** This is
+the complete inventory of what integrates a unit's journey:
+
+```text
+  stage watcher (claim ONE ready record)          WHAT THE ENGINE RUNS, not the agent
+  ────────────────────────────────────────        ──────────────────────────────────────
+  T1  agent-tester                                red re-verification      derive-red recovery
+      writes the failing test at its OWN path     wave/terminal re-runs    attempt ledger
+      ──▶ tester-framework/<lang>-<fw> skill      import-closure audit     gate-cache fingerprints
+          + read-write-file-ddd writers
+  T2  agent-coder                                 payload weave            green WAVE gate
+      emits a PAYLOAD (JSON), never edits source  one build per tree state  blame by typed fields
+          + coder-framework/<lang> skills
+  T3  agent-evaluator                             before/after re-green    engine_diff
+      refactors under the SAME frozen test        global verify            reopen-the-OWNER routing
+          + same framework skills, refactor law
+  T4  agent-assembly                              boot gate = the scaffold's own smoke test
+      closes runtime wiring in production only    + the stack profile's assembly rows (probes)
+          + assembly-framework/<lang>-<fw>        terminal suite re-run at every exit
+```
+
+| component | what it is | used by |
+|---|---|---|
+| **watchers** `agent-tester/coder/evaluator/assembly.py` | the four drain processes; wake = a stage-ready queue record, one task per claim, park at quarantine | — |
+| `witness/tdd_engine/` | the loop per unit: `execute_with_tdd`, batching, deferrals, WOVEN-CLEAN quarantine, reopen routing | every stage claim |
+| `witness/test_gate/` | import repair, external-type index, wave verdicts, `bean_demands` attribution, memoized verdicts | stage 2–3 gates |
+| `witness/attempt_ledger.py` | the per-contract lifetime budget (grants, informed retries, honest accounting) | stage 2 retries |
+| `witness/assembly.py` | stage-4 task mint (board-owned domains only), boot gate + structural probes from the stack's `assembly` rows | stage 4 |
+| `.opencode/skills/tester-framework/run-test-tool.py` | the ONE test runner: executes, parses, classifies (`passed / compile_error / assertion_failure / not_run`), stamps `verdict_version` (O1) | tester red; every engine re-run |
+| `read-write-file-ddd/writer-red-phase/` · `writer-coder-changes/` · `writer-evaluate-results/` | the ONLY lawful writers for `red-phase/`, `coder-changes/`, `evaluate-results/` (`executed:true` contracts; `SWARM_BOARD_DIR`-aware) | tester, coder, evaluator sessions |
+| `ast-dispatcher/` + `ast_tools/` | AST context of the REAL tree per unit (`blackboard/ast-context/`), Java/Go/Python/TS builders | after red, before green |
+| `code-weaver-dispatcher/` + `ast_weaver_tools/` | splices coder payloads into the pinned surface (create-if-missing, idempotent members, weave-baseline) | stage 2 |
+| `watchers/board.py` | the sessions' ONLY writer CLI (`--lint/--emit`); operator verbs `unpark/retry/tree-report/migrate-typed/release-dead/retire-foreign` | every session, every operator |
+| `tech-stack/<lang><ver>/` | the stack's words: `stack-profile.json` (plan-law vocabulary + assembly rows) + mechanism tiers (`spring-security`, `spring-performance`, `spring-ai`) | architect mapping (plan side), coder/tester composition |
+| `coder-framework/java-{standard-best-practices,springboot}` | the green-phase DSL and idioms | coder payloads |
+| `assembly-framework/<lang>-<fw>/` | per-stack failure-reading map, ordered fix menu, editable roots | stage 4 sessions |
+| `mcp-server-alternatives/` | the Docker MCP scaffolding generators (Spring Boot, FastAPI, NestJS) | agent-container |
+
+The loop per unit, end to end:
+
+```text
+  T1 claim ─▶ tester session writes test + red record ─▶ ENGINE re-runs it
+  │         (a PASSING pre-implementation test is refused; a LOST record is
+  │          re-derived deterministically — arithmetic is never billed)
+  ├─▶ AST dispatcher extracts the real-tree context for the pinned surface
+  ├─▶ T2 claim ─▶ coder session emits PAYLOAD ─▶ WEAVER splices ─▶ weave-result
+  │          (tool-reject bounces FREE — no attempt consumed)
+  ├─▶ GREEN WAVE once every payload of the domain is woven: ONE build per tree
+  │          state, verdicts memoized by fingerprint; red is charged to the OWNING
+  │          unit — foreign blame follows typed blamed_files, never prose;
+  │          unsatisfied bean demands DEFER while their owner's payload is pending,
+  │          and CHARGE once the class is materialized (no bystander dies for a peer)
+  ├─▶ 3 failed attempts ─▶ error/ quarantine; dependents quarantined; rollback may
+  │          not hole the delivered tree (dangling consumers are NAMED, owners REOPENED)
+  ├─▶ T3 claim ─▶ evaluator refactors under the SAME frozen test (re-green both sides)
+  │          ─▶ engine_diff records what the session actually changed
+  └─▶ quiet board ─▶ T4 boot gate + structural probes ─▶ terminal suite verdict
+                     ─▶ [tree] <slug>: GREEN | RED | NEVER-BOOTED  (the last word)
+```
+
 
 ### Processing stages
 
 | Stage | Agent / Tool | Responsibility |
 | --- | --- | --- |
-| 0 | `agent-container` | Generate the domain project scaffold and database artifacts. |
+| 0 | `agent-container` | Deliver the stage-0 records THIS board owes, sequenced: the project scaffold first (build marker not older than its record), then the engine-minted build-manifest (every typed `build_coordinates[]` entry joins the build file); stage-0 closes via the per-family `delivered()` rule — watcher mode has no drain to do it. |
 | 1 | `agent-tester` | Write tests for implementation-ready units (up to four per batch session), run the red-phase check, and record the result. |
 | - | `ast-dispatcher` | Extract AST context for the target class/method into `blackboard/ast-context/<id>.json`. |
 | 2 | `agent-coder` | Emit the payload (pure method body + creation metadata) for the unit described by the task, guided by the test, AST context, and `ast_hints` table; up to four units per batch session. |
@@ -767,8 +958,8 @@ Before the drain, these planning watchers produce the DDD and architecture artif
 - `domain-boundary-discovery-specialist` writes one domain boundary file per subdomain.
 - `domain-context-mapping-specialist` writes the corresponding context maps.
 - `agent-strategy-architect` (phase 1) writes execution strategies — including each domain's `surfaces` table of inbound surfaces, the join key the security phase is measured against, the persistence strategy and the unconditional `observability` floor — and emits the one scaffold task; it never reads the decomposition contract.
-- `agent-planner-architect` (phase 2) decomposes the work into tasks, **one session per bounded context**: it reads TWO Python-sliced inputs - the context's strategy slice (phase 1 filtered to its context) and its digest slice (every duty arrives COMPLETE: surface/test_duty/measurement joined onto it, matched mapping-table cells attached; no rules map, no spec prose) - plus the symbol table of the drafted contexts, loads the DAG **QUICKREF** by default (the full SKILL.md only when an `ERR` pointer cites a shape the map lacks), writes one draft file and lints it (`--lint`); the engine claims ids, emits the batch and routes refusals to bounded repair passes. Every unit carries its `ast_hints` contract table, and mapping a capability token onto a real mechanism is this phase's job — from the digest's rows, never from recall. The domain ships ONE scaffold and ONE build-manifest task, and since the 2026-11-25 restructure the manifest is not scheduled by ANY session: the ENGINE queues it at plan start (PHASE 1.5) from the stack table's *Build coordinates* rows filtered against the planned capability set (`plan_build_manifest`), the ONE config unit and the ONE root admission gate belong to a dedicated **ROOT pass** (the reserved pseudo-context `Root & Infrastructure`, drafted before the bounded contexts, whose ids every context pins through the symbol table), and the old `missing_coordinates`/`config_paths` gap channels are DELETED — arithmetic and singletons are never billed to a session. In a board draft the session may also omit the engine-derivable half of every unit: stage-3 records are synthesized and stage-1 tables mirrored at claim (R4). Because a module's test compile pulls the whole module's classpath in every stack (Maven, Gradle, npm, pip alike), every stage-1/2 task must reach that manifest transitively through `dependsOn` - a purely structural machine gate (`_manifest_order_errors`), fired at lint AND at emit, with zero framework vocabulary in the check.
-- `agent-database-architect` selects storage technologies and queues database tasks.
+- `agent-planner-architect` (phase 2) decomposes the work into tasks, **one session per bounded context**: it reads TWO Python-sliced inputs - the context's strategy slice (phase 1 filtered to its context) and its digest slice (every duty arrives COMPLETE: surface/test_duty/measurement joined onto it, matched mapping-table cells attached; no rules map, no spec prose) - plus the symbol table of the drafted contexts, loads the DAG **QUICKREF** by default (the full SKILL.md only when an `ERR` pointer cites a shape the map lacks), writes one draft file and lints it (`--lint`); the engine claims ids, emits the batch and routes refusals to bounded repair passes. Every unit carries its `ast_hints` contract table, and mapping a capability token onto a real mechanism is this phase's job — from the digest's rows, never from recall. The domain ships ONE scaffold and ONE build-manifest task, and since the 2026-11-25 restructure the manifest is not scheduled by ANY session: the ENGINE queues it at plan start (PHASE 1.5) from the stack table's *Build coordinates* rows filtered against the planned duty set (`plan_build_manifest`) — and the record carries the ADJUDICATION as a typed `build_coordinates[]` field, never the table's conditional prose: the gate that closes it joins the typed list, and the agent sees *what* to add and *why*, not a rule to re-litigate (2026-12-10: a record whose prose said "add only if a bearer duty is planned" while its scraped gate demanded the coordinate unconditionally parked a correct agent on an unsatisfiable duty), the ONE config unit and the ONE root admission gate belong to a dedicated **ROOT pass** (the reserved pseudo-context `Root & Infrastructure`, drafted before the bounded contexts, whose ids every context pins through the symbol table), and the old `missing_coordinates`/`config_paths` gap channels are DELETED — arithmetic and singletons are never billed to a session. In a board draft the session may also omit the engine-derivable half of every unit: stage-3 records are synthesized and stage-1 tables mirrored at claim (R4). Because a module's test compile pulls the whole module's classpath in every stack (Maven, Gradle, npm, pip alike), every stage-1/2 task must reach that manifest transitively through `dependsOn` - a purely structural machine gate (`_manifest_order_errors`), fired at lint AND at emit, with zero framework vocabulary in the check.
+- `agent-database-architect` selects storage technologies and queues database tasks — records it emits AFTER writing the scripts, closed by the file-exists family rule (the record is the session's own delivery promise).
 - `agent-security-architect` designs the access-control and data-protection posture per domain and writes `blackboard/complete/security-spec-<slug>.json` — requirements and capability tokens only, one authorization row per surface phase 1 declared; it queues nothing.
 - `agent-performance-architect` sizes the load side per domain and writes `blackboard/complete/performance-spec-<slug>.json` — workload keyed verbatim to `surfaces[].name` (or a reasoned exemption), budgets carrying a `measurement` from the closed deterministic enum, worst-case invariants, duties; no product, library or key name may appear in it. Unconditional, like security.
 - `agent-ai-architect` plans AI capability per domain — and runs ONLY on the engine-verified `ai_directive` quote. It writes `blackboard/complete/ai-spec-<slug>.json`: model roles with statefulness + memory technique, capabilities from the closed 14-token vocabulary keyed verbatim to surfaces/flows, deterministic measurements, the mandatory offline-port invariant, duties. The gate enforces what the artifact can prove (termination, scoping, durable triggers); the prompt-contract home is a SOURCE TYPE, never a template file. It queues nothing and names no framework, vendor or transport.
@@ -1049,7 +1240,9 @@ No scoped gate ever boots the application: unit tests construct collaborators wi
 service, a port without an adapter, a driver without configuration) passes every
 unit gate and still fails to start. The scaffold's own smoke test is the only
 contract that proves the whole application wiring resolves, so the pipeline queues
-**one stage-4 task per domain** (`assembly.py`, drained structurally last):
+**one stage-4 task per domain** (`assembly.py`) — and in watcher mode there is no
+"last stage": the T4 record carries **every upstream unit of its domain as `dependsOn`
+edges**, and it is minted only for a domain THIS board has planned (see below):
 `agent-assembly` detects the stack, loads the matching skill from
 `.opencode/skills/assembly-framework/<language>-<framework>/` (Spring Boot, NestJS,
 FastAPI — each owns its failure-reading map, ordered fix menu, and editable roots),
@@ -1071,7 +1264,7 @@ PART II):
 
 - **Hollow-boot guard**: the composition root must see the main sources (its package an ancestor-or-self of every main package, or an explicit scan-coverage declaration), AND every context-discovering test (`@SpringBootTest`/slice-style annotation) must sit package-under the entry point. The upwards package search that locates the configuration IGNORES scan directives, so the test half is deliberately NON-WAIVABLE: the only repair is moving the composition root to the shared ancestor (a marker-only "fix" once booted the smoke test green while two slice units stayed unweavable-red forever — live at 13:45).
 - **The gate is stage 4's ONLY contract**: a session's recorded `path` is never a completion criterion, because the mandated composition-root repair legitimately MOVES that file (`_missing_artifact_problem` exempts stage 4).
-- **Late scheduling**: `ensure_tasks()` re-runs EVERY watch pass and once after a single-pass drain — on a fresh run the `projects/` folder only exists mid-drain, and a launch-time-only scheduler silently ended whole drains having never booted the application (13:33 live shape).
+- **Board-owned scheduling**: `ensure_tasks()` re-runs EVERY watch pass — on a fresh run the `projects/` folder only exists mid-drain (a launch-time-only scheduler silently ended whole drains having never booted the application, 13:33 live shape) — but it mints a T4 ONLY for a domain whose stage-1..3 records are ON THIS BOARD: **a tree on disk is not a plan** (2026-12-10 live: a phantom boot task minted from a previous run's leftovers billed three sessions against bytes this board never produced).
 - **Terminal tree verdict**: every terminal exit (`[exhausted]`, stuck-fatal, blocked) re-runs the boot gate over the DELIVERED bytes and prints `[tree   ] <slug>: GREEN|RED`; a domain with no completed boot reports `RED - NEVER BOOTED` instead of silence. Cached earlier verdicts and stale `target/` output can no longer be reported as the final state.
 - **Config-surface probes**: the delivered-time machine halves of plan rules (v) and the substitute discipline — a structured config document spelled as flat dotted keys is RE-SERIALIZED (shape moves, values never), and a base document carrying the embedded substitute is refused — UNLESS a delivered test asserts that exact base value: a test-witnessed default is a planned, disclosed posture, and ordering the assembler to rewrite it would command it to break a frozen contract (2026-11-17: exactly that happened live; the terminal suite gate caught the red, charged the OWNER, and the owner restored the value at zero billed sessions — the (r) livelock doctrine, now applied to VALUES and pinned X5d/X5e).
 
@@ -1091,7 +1284,7 @@ The tester agent keeps deciding *which* test command proves the unit red (it nee
 
 ### Session cost budgets and compression
 
-Every assistant turn re-sends the whole transcript, so a session's cost is driven by its number of tool calls. Every prompt therefore states an explicit budget (discovery, mapping and container 10 calls, tester 8, coder 6, evaluator and assembly 12, `agent-strategy-architect` 14 and `agent-planner-architect` 22 per bounded-context session — both re-measured on 2026-11-26 against live sessions, after the brief collapsed every input into ONE pre-concatenated file (strategy slice + digest slice + symbol table + quickref + the resolved stack skills, read fully once) and capped the lint loop at THREE runs; the planner's mapping tables are still loaded only when its digest slice lists `unmapped_duties` — the matched rows ride the slice itself — and bounded-context sessions now run as a capped concurrent wave (`settings.PLAN_PARALLEL`), because a session's wall clock is dominated by the model DECODING its 40–85KB draft, not by its tool calls), database 12 (14 was needed only to hunt skill folders; the profile now gives exact paths), security 8, performance 8, AI 8; a coder batch shares a budget that scales with its unit count, 4 + 3 per extra unit, and a tester batch 3 + 4 per extra unit), and on the Copilot backend a session streaming past twice its budget (plus a slack of 4 calls) is killed mid-run rather than left to burn tokens. Budgets cap one session; the *number* of sessions a unit may bill is capped by the attempt ledger (see [Scheduling and failure handling](#scheduling-and-failure-handling)) and by lifetime weave-reject bounce caps.
+Every assistant turn re-sends the whole transcript, so a session's cost is driven by its number of tool calls. Every prompt therefore states an explicit budget (discovery and mapping 10 calls, container 14 — recalibrated 2026-12-04 when the generator catalog retired Boot 3.x and every compliant scaffold grew the repin/relocate steps — tester 8, coder 6, evaluator and assembly 12, `agent-strategy-architect` 16 and `agent-planner-architect` 22 per bounded-context session — strategy and database re-sized on 2026-12-10 after seed-003 cold runs died at 29 calls against the old 14, both re-measured against live sessions, after the brief collapsed every input into ONE pre-concatenated file (strategy slice + digest slice + symbol table + quickref + the resolved stack skills, read fully once) and capped the lint loop at THREE runs; the planner's mapping tables are still loaded only when its digest slice lists `unmapped_duties` — the matched rows ride the slice itself — and bounded-context sessions now run as a capped concurrent wave (`settings.PLAN_PARALLEL`), because a session's wall clock is dominated by the model DECODING its 40–85KB draft, not by its tool calls), database 16 (the profile gives exact paths; the number covers the lint-fix-emit loop, not a folder hunt), security 8, performance 8, AI 8; a coder batch shares a budget that scales with its unit count, 4 + 3 per extra unit, and a tester batch 3 + 4 per extra unit), and on the Copilot backend a session streaming past twice its budget (plus a slack of 4 calls) is killed mid-run rather than left to burn tokens — the kill line is deliberately ABOVE the budget, because a kill that lands on the call writing the artifact produced round 4's partial-file refusals. Budgets cap one session; the *number* of sessions a unit may bill is capped by the attempt ledger (see [Scheduling and failure handling](#scheduling-and-failure-handling)) and by lifetime weave-reject bounce caps.
 
 Because prompt size multiplies across every turn of every session, every profile and skill is written telegraphically and delegated by tier (planning facts in architect tables, bodies and test DSL in the coder/tester tier), and the docs whose size is a live risk carry **gauntlet-pinned caps** — the ones raised this cycle (architect mapping tables, AI rulebook) were raised only by new grounded rows or gate-enforced vocabulary, each with the growth recorded in the check's own name. Compression regressions — a doc teaching an invented payload key, or an approximate enum where the writer demands the canonical one — are pinned mechanically by the gauntlet's K-section (doc-vs-schema checks), and every writer rejection prints an `--emit-template` hint showing the true contract.
 
@@ -1124,10 +1317,11 @@ python3 gauntlet/run_gauntlet.py --shuffle  # + module-order independence proof
 |---|---|---|
 | `gauntlet/test_skill_scripts/` | writer payload schema; run-test-tool normalization; multi-document YAML write gate; the sanctioned scaffold tooling (`repin-parent` surefire guardrail), the skill-law content pins (tester substitute-credentials/aggregate-decode laws, packaged migration directory, composition-root placement check, WebFlux handler-marker law) and the security pins (reference schema keys equal to `ddd.SECURITY_SPEC_KEYS`, no engine mechanics or restated schema inside the rulebook, IDOR / duty-closure / token-form laws, profile-body equality, one-skill allow-list and one-file write scope) and the architect-consumption pins (the split's phase isolation: the strategy profile carries no decomposition law and the planner profile no strategy law; digest ingestion; rule (y); the 26-letter restatement ban — the refusal classes live in the skill and the ERR-pointer linter, not in the resident profiles), and the Spring mechanism table (every capability token mapped, unrealizable tokens marked as NO mechanism, EVERY framework-backed row naming the identifier the intent must spell - a bare paraphrase fails the case - Boot property keys verified against the configuration metadata on disk, grant present in the architect profile, and the TIER SPLIT enforced: no execution DSL in the planning file, the idioms present in the coder/tester-tier `tech-stack/spring-security` the framework skills point at, and the skill-name-collision law), and the (z)-family carrier pins (SE/PF: vocabulary PARITY across engine, skill, schema, architect table and profile — one hand-maintained list in five places is the R1 disease wearing a vocabulary hat; every cited Boot property key and framework class verified against the configuration metadata and the jars ON DISK, absent jars skip rather than pass; the writer-scope, cap and tier-split laws of the performance and AI tables; the memory-tier and delivery bodies pinned at both tiers; the writable-channel and stub-precedence laws; since ADR-002 the one-law-one-home pins: every closed-set/teaching phrase must live in skill+profile+watcher-header exactly where its gate enforces it (PF14/Q20b), no reading carrier may instruct the silent --validate-only command (PF15/Q17), and the briefs are pinned from the profiles that ARE the system prompts) | **compiler output text lives only here** — this tool owns syntax (183 cases) |
 | `gauntlet/test_ledger_and_waves/` | the ATTEMPT boundary: wave gate sharing (decisive verdicts cost one build per state), the attempt ledger with granted informed attempts and zero-session closeouts, auto-grant selection with its storm guards | structured fields only — no compiler strings |
-| `gauntlet/test_tdd_attribution/` | the DRAIN boundary: attribution on structured fields (own-type demands, nested-vs-top-level, hole subtraction), charge precedence (the frozen test's own implementer answers first), tester batch + collaborator truth in the message, import repair reading CODE not prose, quarantine rollback that must not hole MAIN sources, the hollow-boot composition-root guard, the assembly schedule (incl. request-path evidence, base-document substitution discipline WITH the test-witnessed exemption, config native-format re-serialization), the double-defect path guards + zombie records, the step-log claim coverage, the terminal-suite gate + reopen attribution, and the orchestrator robustness laws — no-bill-after-a-no-op-repair and the BEHAVIORAL two-level SIGTERM adoption probe (the old source greps of agent_runners/plan_flow retired against their observable proofs); since 2026-12-09 also the DRAIN-WATCHER bodies (DW1–DW6: stage-ready claim, one task through the engine, park at quarantine, ledger continuity) and the assembly CONTRACT ROWS as skill data (AS1–AS4), plus DOC1 — this README's pins block must cite only checks that exist | structured fields only — no compiler strings |
+| `gauntlet/test_tdd_attribution/` | the DRAIN boundary: attribution on structured fields (own-type demands, nested-vs-top-level, hole subtraction), charge precedence (the frozen test's own implementer answers first), tester batch + collaborator truth in the message, import repair reading CODE not prose, quarantine rollback that must not hole MAIN sources, the hollow-boot composition-root guard, the assembly schedule (incl. request-path evidence, base-document substitution discipline WITH the test-witnessed exemption, config native-format re-serialization), the double-defect path guards + zombie records, the step-log claim coverage, the terminal-suite gate + reopen attribution, and the SESSION-ROBUSTNESS laws (the orchestrator-era guarantees re-proven behaviorally) — no-bill-after-a-no-op-repair and the BEHAVIORAL two-level SIGTERM adoption probe (the old source greps of agent_runners/plan_flow retired against their observable proofs); since 2026-12-09 also the DRAIN-WATCHER bodies (DW1–DW6: stage-ready claim, one task through the engine, park at quarantine, ledger continuity) and the assembly CONTRACT ROWS as skill data (AS1–AS4), plus DOC1 — this README's pins block must cite only checks that exist | structured fields only — no compiler strings |
 | `gauntlet/test_plan_gates/` | the PLANNING boundary: plan-validity refusals (reserved package segments, phase-order claim skip, consumer closure of published streams, signal-returns-need-semantics, registration XOR, real-substrate adapter pairing, request-path integration slice, ingress idempotency duty, correction value axis, promised-mechanism duty, floor pairing, stage-1 test-artifact path separation, handler-marker registration impossibility), the security spec gate (language-separation leak scan, deny-by-default, IDOR, disclosure, duty closure, token and unit_kind enumerations), scaffold identity by export marker, security duty-claim coverage (id + capability pair) with its three phase-order skips, the phase-1 surface table and the spec↔strategy join, the (y1)/(y2)/(y3) placement refusals, the risk register, the always-secure default with its one verbatim-quote waiver, `--replan` archiving, the rule-(z) joins with their near-miss and false-positive guards (incl. the self-tests proving a check can fail), the performance-spec and AI-spec gates (deterministic measurement enums, the wall-clock refusal, verbatim surface keying, closed vocabularies, topology termination / approval-ceremony / memory-tier / semantic-scoping laws, the transport-free law, the spec_ref discharge rule), the planning-duty claim channel with its replan-domain remedy, and the phase-2 duty digest join; since 2026-12-09 also the wave-BRIEF composition laws (PLW: the planner/repair messages the flow actually renders must carry runnable commands — one interpreter token, the BOARD_CLI single home), the file-artifact join both ways (G17b: owned-in-authored-case accepted / unowned refused), the derived-graph cycle check and the prose-meter claim join (K5/K6), the STACK-PROFILE tier itself (K1–K3, K7–K9: same bytes refuse under a profiled stack and stay SILENT under an unprofiled one — proven by deleting profile KEYS, not code; K4 the static no-stack-words sweep with its one declared expiring exemption; K8 profile registration validation; K11–K12 verdict recording: refusals reach the echo and the park whatever shape they were written in), and `--retask` archival (Z16) | structured fields only — no compiler strings |
 | `gauntlet/test_agent_contracts/` | the REGISTRY layer (2026-12-03 redesign): settings' own profile-header preflight; every profile's stated budget == `settings.call_budget` (one number, stated and enforced — the container's stale 14-vs-10 is exactly what this caught); every `.opencode` write grant == the registered ROLE_WRITES contract (an UNREGISTERED agent is red by design); both-tree mirror byte-identity; rendered prompts (zero unresolved `{placeholders}`, no identity prose, the security slip carries no emitter verb); the **SpecContract suite** parameterized over `witness/spec_contracts.py` (absent/sections-by-name/closed vocabulary/realization leak/duty closure refusals, the open-question stop with wake/gate agreement, facts over the full join, `--replan` archival — a fourth spec agent registers a contract + fixture and needs ZERO new test logic); and the driver stdout contract (refusals name the watcher, open questions are FATAL, waivers print — the behavioral successors of the retired `_phases_src` greps); and the **no-implicit-contract** law `K14`: every key `ddd.STRATEGY_CONTRACT_KEYS` refuses on is named in that artifact's PRODUCER profile, in both mirrors — with ownership DERIVED from the profiles (`producer_for` distinguishes an amendment grant from authorship, an unowned path routes to nobody, and every route is a watcher script that exists); since 2026-12-09 the SINGLE-LAUNCHER suite (LA1–LA4: the watcher and the drain waves arrive at the same argv, the same budget, the model read back from what WILL run) and the DERIVATION pins (D10–D14: `render_carriers --check` exits 0, `ddd/_vocab.py` holds zero hardcoded vocabulary literals, and deleting one token from `vocab.json` provably reddens schema + profile + carrier checks together; AG1–AG5: `render_agents --check` — the github mirror, the budget lines and the stack-skill allow-list are GENERATED, and drift is a suite failure) | registry data + rendered output — never source text |
 | `gauntlet/test_swarm_watchers/` | the ADR-002 control layer: wake predicates of all NINE plan watchers against a HERMETIC fixture copy of a lawful plan board (silence when met, firing when not, slug fan-out, the directive flip, and upstream-readiness = EXISTENCE+validity so no downstream wakes before strategy exists); O_EXCL claim races across live threads; the heartbeat liveness rule of the claim (live pid + fresh beat ⇒ never stolen, silent holder ⇒ TTL takeover via the serialization marker); attempt ceiling → park → fact-move → heal/unpark, INCLUDING the await clause (a park records the blocking verdicts and stays shut while one still stands even when other bytes move — strictly stricter, never looser) and the LAW-fingerprint release (a moved fingerprint unparks exactly ONCE per park, an unchanged one releases nothing); the ONE-obligation law (OB: `wake(k)` and `gate(k)` are the same `plan_obligations.obligation` call, and the Reason text is the refusal text and the park note); the ONE board root (BR: every path resolves through `board_paths` at call time, `set_board` moves the env var a child inherits); the board seam itself (`_lib` paths resolve at access time, `set_board`/`snapshot_board`/`restore_board` are the only redirect, and no patch may leave a shadow attribute behind); a self-check that the suite's own working set is closed (board, scratch channel and generated-project root all inside its temp dir, so no wake assertion can be answered by another module's tree); intake-free idempotence (content-addressed dedup); janitor-style dead-claim release; the writer CLI verbs (lint/emit/unpark/retry/tree-report/migrate-typed); and the CARRIER LAWS: watcher-file==agent-id 1:1, per-file backend declaration + both-tree resolution with missing-profile refusal, the data-slip rule (headers carry zero identity/law/scope/budget prose), one-law-one-home (the law phrases live in exactly one of skill/profile), and the self-tests proving every refusal assertion can fail | filesystem + subprocess mechanics + rendered contracts only |
+| `gauntlet/test_board_carriers.py` | the BOARD↔CARRIER seam (2026-12-10): with `SWARM_BOARD_DIR` pointing OUTSIDE the repo and a cwd that has no `blackboard/` folder, every path the carriers teach (`blackboard/...` literals in profiles and writer defaults) resolves onto THE BOARD — `writer_file` taught literals, and the `--root` writers, land their records where the gates read them; the round that parked the mapping role for honoring its own profile proved the class, and BC1/BC2 are its mutation-proof pin | subprocesses against the real scripts — no imports of the law tree needed |
 | `ast_weaver_tools/.../JavaASTWeaver*Test.java` | weaver grammar (generics, supertypes, static reconcile, idempotency) | Java — it *is* the Java tool |
 
 Two rules keep the swarm honest. **No merge without a case:** a fix that ships
@@ -1193,6 +1387,7 @@ across every carrier (SE1–SE11, PF1–PF15) are pinned the same way.
 - M2/M3 control plane: LF3-LF7 (law fingerprints), OB1-OB6 (one obligation), BR1-BR4 (one board root), LA1-LA4 (one launcher).
 - M4 typed fields and generated mirrors: AG1-AG5 (`tools/render_agents.py`), TY1-TY13, QR1 (QUICKREF reachability).
 - M5 assembly rows and drain watchers: AS1-AS4, DW1-DW6, DOC1 (this block).
+- Run identity (2026-12-10): BC1-BC2 (carrier tools land on the env board; `gauntlet/test_board_carriers.py`).
 <!-- pins:end -->
 
 `settings.STRICT_TYPED_FIELDS` and `settings.STRICT_STACK_RESOLUTION` are **True**: typed fields
@@ -1220,7 +1415,8 @@ stack skills between `# stack-skills:begin/end` from the installed `tech-stack/*
 │   │   │                          #   _records.py = flock ledger + atomic attempt files; _facts.py = digests;
 │   │   │                          #   _backend.py = the github|opencode indication; _agent.py = the base loop
 │   ├── board.py                   #   the ONE CLI: --lint / --emit for carriers; unpark / retry /
-│   │                              #   tree-report / migrate-typed as operator verbs (still no driving flags)
+│   │                              #   tree-report / migrate-typed / release-dead / retire-foreign
+│   │                              #   as operator verbs (still no driving flags)
 │   ├── doctor.py                  #   read-only X-RAY of the swarm: drives each watcher's OWN wake/gate/
 │   │                              #     status at zero cost (it cannot disagree with a live watcher)
 │   ├── domain-boundary-discovery-specialist.py   # wakes: seed present, board's domain/ not lawful
@@ -1358,12 +1554,17 @@ stack skills between `# stack-skills:begin/end` from the installed `tech-stack/*
 ├── ast_tools/                     # AST extractor executables (e.g. ast_extrator_java)
 ├── ast_weaver_tools/              # Code-weaver executables (e.g. ast_weaver_java)
 ├── blackboard/
+│   ├── seed.txt · project-root.txt  # THE RUN'S OWN FACTS: the pinned description (discovery's
+│   │                              #   brief writes it) and the project root (strategy's); the
+│   │                              #   discovery gate refuses slices citing another description
 │   ├── domain/                    # Discovered domain boundaries (optional security_directive waiver / ai_directive trigger)
 │   ├── context-map/               # DDD context maps
 │   ├── queue/                     # Tasks waiting to run
 │   ├── complete/                  # Completed tasks, execution strategies, security/performance/AI specs
 │   ├── error/                     # Invalid or failed tasks with error details
-│   ├── locks/                     # swarm: <watcher>.<key>.lock - the O_EXCL claim (stale = released)
+│   ├── locks/                     # swarm: <watcher>.<key>.lock - O_EXCL claim; pid+HOST+heartbeat:
+│   │                              #   dead on THIS host = stealable NOW, else TTL-bound; the
+│   │                              #   `board.py release-dead` janitor sweeps provable corpses
 │   ├── parked/                    # swarm: hop-ceiling stops, carrying the input facts AND the blocking
 │   │                              #   verdicts they wait on — a verdict still standing cannot re-bill
 │   ├── swarm-attempts/            # swarm: per (watcher,key) attempt counters (survive restarts)
@@ -1469,14 +1670,18 @@ python3 gauntlet/run_gauntlet.py
 The plan is produced by independent watchers, each named after the agent it runs. There is
 no launcher and no scheduler: start whichever watchers the plan needs and let each one's
 wake predicate decide whether it has work — **the board decides the order**. Give the run
-its own board with `SWARM_BOARD_DIR` (so a rerun never inherits another run's parks), and
-pin the business description with `SWARM_SEED`:
+its own board with `SWARM_BOARD_DIR` (so a rerun never inherits another run's parks — the
+carrier writers/readers/dispatchers honor it too, and every watcher's first line echoes
+`board=… project-root=… backend=…` so an isolated run is never invisible), and pin the
+business description with `SWARM_SEED` (the ONE resolver every seed-reading watcher now
+shares; `--seed` stays the per-call override, and the run stamps its answer into
+`blackboard/seed.txt`, which the discovery gate joins every slice against):
 
 ```bash
 mkdir -p /tmp/run1
 
 # one watcher, watch mode, in its own session: an interrupted command cannot kill it
-SWARM_BOARD_DIR=/tmp/run1 SWARM_BACKEND=github SWARM_MODEL=claude-haiku-5.5 \
+SWARM_BOARD_DIR=/tmp/run1 SWARM_BACKEND=github SWARM_SUPERVISOR_MODEL=claude-haiku-5.5 \
   setsid nohup python3 -u watchers/agent-strategy-architect.py --backend github \
   --watch --interval 20 > /tmp/run1-strategy.log 2>&1 < /dev/null &
 
@@ -1558,7 +1763,7 @@ The plan **watchers** share one CLI (each in `watchers/`):
 | `--ticks N` | With `--watch`, stop after N sweeps (tests/cron). |
 | `--status` | Print the resolved backend, the exact profile file, live locks, parked keys and the current `wake()` result. |
 | `--backend github\|opencode` | Which profile tree starts the agent: `github`→`.github/agents/<id>.agent.md`, `opencode`→`.opencode/agents/<id>.md`. Default: `SWARM_BACKEND` env, else the watcher's declared backend. |
-| `--seed FILE` | Run fact for seed-reading watchers (discovery); the tree-wide default is `SWARM_SEED`. |
+| `--seed FILE` | Per-call pin for the seed, through the ONE resolver (`workspace.resolve_seed`); the tree-wide default is `SWARM_SEED`, the last fallback is the first `seed/*_description.md`. |
 
 ### Environment
 
@@ -1570,7 +1775,7 @@ run and a live run without a reload.
 | --- | --- |
 | `SWARM_BOARD_DIR` | The board a watcher reads and writes — its `queue/`, `complete/`, `domain/`, `context-map/`, `locks/`, `parked/`, `swarm-attempts/` and `ledger/`; every `settings.*_DIR` resolves through it (`witness/board_paths.py`), so the engine, the watchers, `status.py` and `doctor.py` agree on one board. Default `<repo>/blackboard`. Give every run its own directory: a **park is board state**, so a rerun that inherits another run's `parked/` records starts out silent on keys the previous run abandoned. |
 | `SWARM_BACKEND` | `github` \| `opencode` when `--backend` is absent; each watcher also declares its own default. The backend decides which profile tree resolves the agent id. |
-| `SWARM_SEED` | The business description for seed-reading watchers (`--seed` overrides per call). |
+| `SWARM_SEED` | The business description for seed-reading watchers (`--seed` overrides per call); discovery stamps the resolved path as `blackboard/seed.txt`, and `ddd` refuses any slice citing a different description (the wrong-seed board class, live 2026-12-10). |
 | `SWARM_SUPERVISOR_MODEL` | `--model` for the plan side: discovery, mapping, strategy, planner, database, security, performance, AI. Unset means **no `--model` flag** — and then the CLI picks its own default: on 2026-12-03 one plan wave billed 1,707,649 input tokens because nobody chose. |
 | `SWARM_MODEL` | `--model` for every other role (tester, coder, evaluator, assembly, container). |
 | `BLACKBOARD_TMP_BASE` | Root of the **scratch channel**: `plan_drafts` (`<base>/tasks/`), phase-2 digests and slices, planner context files, symbol tables. Default `/tmp`. It is not the board: drafts are the plan's transient working files, and the board is the only durable record — so an isolated world that redirects this never leaves its drafts behind for the next run to mistake for its own. |
@@ -1587,6 +1792,8 @@ python3 watchers/board.py unpark <role> <key> --note "..."   # delete a park, re
 python3 watchers/board.py retry [ids...]                     # restore quarantined tasks to the queue
 python3 watchers/board.py tree-report                        # the delivered-tree verdict
 python3 watchers/board.py migrate-typed <slug> --dry-run|--apply  # gen-1 prose drafts -> gen-2 typed fields, $0
+python3 watchers/board.py release-dead                       # janitor: release provably-dead claims (live holders never touched)
+python3 watchers/board.py retire-foreign [--apply names...]  # list/archive projects/ trees stamped by ANOTHER board (never deletes)
 ```
 
 The stage watchers take the common watcher options (`--once`, `--watch`, `--interval`, `--backend`); the engine options below are the `tdd_engine.drain_queue` arguments they pass per task:
@@ -1674,22 +1881,34 @@ true (a re-plan heals; a retry storm cannot, and — 2026-12-03 — neither can 
 unrelated edit to a file whose defect is still standing: each strategy rewrite used
 to re-bill a wave that could not possibly succeed). Order is emergent: no
 watcher can wake before its upstream artifact exists and passes the same gates the
-old phase ladder called, and dead claims self-release by TTL because the hop was
-already spent at claim. A stop always says who can end it: every refusal names the
+old phase ladder called, and a dead claim cannot wedge a key: a holder recorded dead
+**on this host** is stealable NOW, a cross-host one after its own TTL, and `board.py
+release-dead` sweeps provable corpses (the hop was already spent at claim either way).
+A stop always says who can end it: every refusal names the
 watcher to run, and when a refusal names a board artifact the engine adds the
 producer it derives from the profiles (`witness/agent_profiles.producer_for`), so
 "waiting on watchers/<role>.py" survives in the ledger instead of living only in
 transcript prose. **In the drain tier** the stage watchers drive the queue, one claimed task each:
 
-At the start of a pass, the drain engine loads and validates the queue, builds an in-memory dependency graph, and places ready tasks in a priority heap. Tasks are ordered by:
+A stage watcher wakes on a queued record of ITS stage whose `dependsOn` are all
+complete (and whose domain is not being held by the container's live lock); its session
+is ONE `tdd_engine` run scoped to that key. Inside an engine pass, ready work is placed
+in a priority heap ordered by:
 
 ```text
 (stage, project, path)
 ```
 
-This preserves stage order while keeping work from the same domain together. Completing a task updates dependent tasks immediately, without rescanning the queue.
+This keeps work from the same domain together and stage order *within* what the engine
+executes — but across the swarm there is no structural order at all: a stage-4 record is
+claimable only because it names every upstream unit in `dependsOn`, and a stage-0 record
+closes only by its per-family delivery rule. A claim whose engine pass leaves the record
+queued (peers pending) returns with NOTHING billed beyond that pass; completing a task
+updates dependent records immediately, without rescanning.
 
-With `--parallel N`, independent domains drain concurrently while at most one task per project is in flight, so two builds never share a `target/` directory. Work that is blocked by not-yet-finished siblings — a woven task whose domain is still being woven, a unit whose bean demand belongs to a pending peer, or an evaluator artifact pending while peer units remain queued — is deferred to a later pass instead of being marked failed.
+With several stage watchers alive, independent domains proceed concurrently by
+construction (one claim per process); within one engine pass `parallel` still holds at
+most one task per project in flight, so two builds never share a `target/` directory. Work that is blocked by not-yet-finished siblings — a woven task whose domain is still being woven, a unit whose bean demand belongs to a pending peer, or an evaluator artifact pending while peer units remain queued — is deferred to a later pass instead of being marked failed.
 
 Invalid tasks and failed executions are moved to `blackboard/error/` with an `error` field explaining the reason. Dependents of failed work are quarantined when they can no longer be resolved. Successful tasks move to `blackboard/complete/` using the same filename. After fixing the environment or the scaffold, relaunch with `--retry` to restore quarantined tasks to the queue. Re-emitting a task id SUPERSEDES its stale quarantine record — one id, one record across the board, because producers that resolve types through `error/` would otherwise defer live work behind a zombie.
 

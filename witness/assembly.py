@@ -527,6 +527,10 @@ def ensure_tasks(report=print):
         if any(t.get("project") == slug and t.get("stage") == settings.ASSEMBLY_STAGE
                for t in index.values()):
             continue  # already queued or completed: ids are never re-emitted
+        upstream = sorted(t["id"] for t in index.values() if t.get("project") == slug
+                          and int(t.get("stage") or 0) in range(1, settings.ASSEMBLY_STAGE))
+        if not upstream:
+            continue  # nothing planned on THIS board for the domain: a tree on disk is not a plan
         contract = detect(service)
         if contract is None:
             known = next((m for m in _ECOSYSTEM_MARKERS if (service / m).exists()), None)
@@ -539,10 +543,9 @@ def ensure_tasks(report=print):
             "id": task_queue.next_task_id(settings.ASSEMBLY_STAGE),
             "targetAgent": settings.STAGE_AGENTS[settings.ASSEMBLY_STAGE],
             "stage": settings.ASSEMBLY_STAGE,
-            # No dependsOn: the engine drains stages in ascending order, so stage 4
-            # structurally runs after every stage-3 task of the pass. Empty deps also
-            # survive the quarantining of a failed T3, which would dangle a dependency.
-            "dependsOn": [],
+            # Watcher mode has no drain ordering: stage-readiness gates only on
+            # dependsOn, so stage 4 names every upstream unit of its domain.
+            "dependsOn": upstream,
             "path": str(contract["entry"].relative_to(service)).replace("\\", "/"),
             "kind": settings.STAGE_KINDS[settings.ASSEMBLY_STAGE][0],
             "layer": "root",

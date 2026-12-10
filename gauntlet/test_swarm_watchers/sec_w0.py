@@ -11,7 +11,10 @@ try:
     _c_blocked = agents["container"].wake()
     _ver.docker_access = lambda *a, **k: (True, "gauntlet: generator image reachable")
     (_root / "pom.xml").parent.mkdir(parents=True, exist_ok=True)
-    (_root / "pom.xml").write_text("<project/>\n", encoding="utf-8")
+    _coords = [c for _t in _tq.load_index().values()
+               if str(_t.get("export", "")) == settings.BUILD_MANIFEST_EXPORT
+               for c in __import__("sys").modules[agents["container"].__module__]._manifest_coordinates(_t)]
+    (_root / "pom.xml").write_text("<project/>\n" + "\n".join(_coords), encoding="utf-8")
     _c_done = agents["container"].wake()
     _p_before = agents["planner"].wake()
     for _tid, _task in sorted(_tq.load_index().items()):

@@ -81,10 +81,26 @@ def attempts_mark_inflight(role, key):
 
 
 def attempts_reset(role, key):
+    for suffix in (".json", ".last-refusal.txt"):
+        try:
+            (attempts_dir() / f"{role}.{key}{suffix}").unlink()
+        except FileNotFoundError:
+            pass
+
+
+def repeated_refusal(role, key, reason):
+    """True when the previous refusal of this key carried the SAME verdict text: a session
+    that fails identically twice has diagnosed a blocker a third session cannot move."""
+    path = attempts_dir() / f"{role}.{key}.last-refusal.txt"
     try:
-        (attempts_dir() / f"{role}.{key}.json").unlink()
-    except FileNotFoundError:
+        previous = path.read_text(encoding="utf-8")
+    except OSError:
+        previous = None
+    try:
+        path.write_text(reason, encoding="utf-8")
+    except OSError:
         pass
+    return previous == reason
 
 def ledger(event, role=None, key=None, **fields):
     """One JSON line per transition. The append is serialized under a LOCK_EX

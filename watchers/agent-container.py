@@ -21,6 +21,7 @@ own `docker_gate` states that rule already - refusing here is the same law on th
 never a silent skip (the reason prints).
 """
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -67,6 +68,85 @@ def artifact_of(task):
                                str(task.get("path", "")).strip("/"))
 
 
+def record_file(tid):
+    """The queue file of a still-open record, or None once it has been completed."""
+    return next(iter(sorted(Path(settings.QUEUE_DIR).glob(f"{tid}-*.json"))), None)
+
+
+def _manifest_coordinates(task):
+    """The coordinates a build-manifest record promises: its TYPED `build_coordinates`
+    field, adjudicated by the engine at mint. Never scraped from the intent prose."""
+    typed = task.get("build_coordinates")
+    return [str(row.get("coordinate", "")).strip() for row in typed
+            if isinstance(row, dict) and str(row.get("coordinate", "")).strip()] \
+        if isinstance(typed, list) else []
+
+
+def _names(coordinate, text):
+    """A coordinate is present when spelled whole, or when every `:`-separated part is
+    (a build file may carry the group and the artifact on separate tags)."""
+    return coordinate in text or all(part and part in text for part in coordinate.split(":"))
+
+
+def delivered(tid, task):
+    """Delivery is proven PER FAMILY, never by one timestamp law:
+    - scaffold: the marker exists and is not older than its record (a different process
+      writes it after the record - an older marker is a previous run's tree);
+    - build-manifest: the build file names EVERY promised coordinate (a classpath change,
+      never an existence or mtime test: the file pre-exists from the scaffold);
+    - every other stage-0 record (self-emitted by a session that wrote the file first):
+      the declared file exists - the record is the session's own delivery promise."""
+    path = artifact_of(task)
+    if not path.is_file():
+        return False
+    export = str(task.get("export", "")).strip()
+    if export == settings.BUILD_MANIFEST_EXPORT:
+        wanted = _manifest_coordinates(task)
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        return bool(wanted) and all(_names(c, text) for c in wanted)
+    if export == settings.SCAFFOLD_EXPORT:
+        rec = record_file(tid)
+        return rec is None or path.stat().st_mtime >= rec.stat().st_mtime
+    return True
+
+
+def manifest_record(slug, index=None):
+    board = task_queue.load_index() if index is None else index
+    for tid in sorted(board):
+        task = board[tid]
+        if (str(task.get("project", "")) == slug and int(task.get("stage") or 0) == 0
+                and str(task.get("export", "")).strip() == settings.BUILD_MANIFEST_EXPORT):
+            return tid, task
+    return None, None
+
+
+def open_record(slug):
+    """The stage-0 record this agent owes for the domain NOW: the scaffold first, then the
+    build manifest once the scaffold is delivered; (None, None) when nothing is owed."""
+    tid, task = scaffold_record(slug)
+    if task is None:
+        return None, None
+    if not delivered(tid, task):
+        return tid, task
+    mtid, mtask = manifest_record(slug)
+    if mtask is not None and not delivered(mtid, mtask):
+        return mtid, mtask
+    return None, None
+
+
+def close_delivered():
+    """Stage 0 has no drain in watcher mode: move every open stage-0 record whose own
+    delivery proof holds to complete/, so dependents become stage-ready."""
+    closed = []
+    for tid, task in sorted(task_queue.load_index().items()):
+        rec = record_file(tid)
+        if rec is None or int(task.get("stage") or 0) != 0 or not delivered(tid, task):
+            continue
+        rec.replace(Path(settings.COMPLETE_DIR) / rec.name)
+        closed.append(tid)
+    return closed
+
+
 class Container(_lib.Agent):
     role = 'agent-container'
     target_agent = settings.STAGE_AGENTS[0]
@@ -88,17 +168,24 @@ class Container(_lib.Agent):
     def _pending(self):
         need = []
         for slug in self._slugs():
-            _tid, task = scaffold_record(slug)
-            if task is None or artifact_of(task).is_file():
-                continue     # no record (phase 1 owes it) or already scaffolded (resume guard)
-            need.append(slug)
+            tid, task = open_record(slug)
+            if task is not None:
+                need.append(slug)    # nothing owed = no record yet, or every duty delivered
         return need
 
+    def finish(self, key, ok, reason):
+        for tid in close_delivered():
+            print(f"[{self.role}] {tid} complete")
+
     def wake(self):
+        close_delivered()
         pending = self._pending()
         if not pending:
             return []
-        ok, reason = verification.docker_access()
+        # only the scaffold needs the generator image; a manifest patch is plain file work
+        needs_docker = [k for k in pending if str(open_record(k)[1].get("export", "")).strip()
+                        == settings.SCAFFOLD_EXPORT]
+        ok, reason = verification.docker_access() if needs_docker else (True, "")
         if not ok:
             # loud, and NOTHING claimed: an unreachable generator is an environment
             # condition that heals on its own, so it must not spend an attempt or a park.
@@ -119,28 +206,34 @@ class Container(_lib.Agent):
         # the obligation joins the board record to the filesystem, so the park's facts carry
         # BOTH: a human who scaffolds by hand, or a renumbered record, moves this hash and
         # heals the park (hashing the strategy alone would leave it shut over a fixed board)
-        _tid, task = scaffold_record(key)
+        tid, task = open_record(key)
         cur = _lib.facts_of((ddd.strategy_path(key), ddd.domain_path(key)))
         cur[f"scaffold:{key}"] = _lib.sha256_text(json.dumps(
-            {"record": task or {}, "artifact": artifact_of(task).is_file() if task else False},
+            {"record": task or {}, "artifact": delivered(tid, task) if task else False},
             sort_keys=True))
         return cur
 
     def brief(self, key):
-        _tid, task = scaffold_record(key)
+        tid, task = open_record(key)
         if task is None:
-            raise RuntimeError(f"{key}: no stage-0 scaffold record on the board")
+            raise RuntimeError(f"{key}: no stage-0 record owed on the board")
+        self._given = getattr(self, "_given", {})
+        self._given[key] = tid       # the gate judges the record THIS session was handed
         return prompts.build_task_message(task)
 
     def gate(self, key):
-        tid, task = scaffold_record(key)
+        tid = getattr(self, "_given", {}).get(key)
+        task = task_queue.load_index().get(tid) if tid else None
         if task is None:
-            return (f"{key}: the scaffold record vanished from the board - nothing was "
-                    f"built and nothing to build (phase 1 must mint T0)")
-        path = artifact_of(task)
-        if not path.is_file():
-            return (f"{tid}: {path.relative_to(workspace.get_project_root())} still missing - "
-                    f"the scaffold session reported success without delivering the build marker")
+            tid, task = open_record(key)
+            if task is None:
+                return None          # nothing owed: every stage-0 duty is delivered
+        if not delivered(tid, task):
+            what = ("the promised build coordinates are not all in the build file"
+                    if str(task.get("export", "")).strip() == settings.BUILD_MANIFEST_EXPORT
+                    else "the declared artifact is still missing or older than its record")
+            return (f"{tid}: {what} ({artifact_of(task)}) - the session reported success "
+                    f"without delivering it")
         return None
 
 

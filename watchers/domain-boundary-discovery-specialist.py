@@ -12,6 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _lib  # noqa: E402
 import settings  # noqa: E402
+import workspace  # noqa: E402
 import ddd  # noqa: E402  (the law tree is on sys.path from _lib's import)
 
 
@@ -37,7 +38,7 @@ def build_brief(description_path=None, seed=None):
             "WRITE FOLDER: {dd}/\n"
             "===== BEGIN BUSINESS DESCRIPTION =====\n{c}\n"
             "===== END BUSINESS DESCRIPTION =====\n").format(
-        p=path, dd=str(settings.DOMAIN_DIR.relative_to(settings.ROOT)), c=content)
+        p=path, dd=str(settings.display_path(settings.DOMAIN_DIR)), c=content)
 
 
 class Discovery(_lib.Agent):
@@ -50,11 +51,9 @@ class Discovery(_lib.Agent):
                                  # (SWARM_BACKEND=opencode or --backend switches
                                  # the tree; the file is preflighted before billing)
     def _seeds(self):
-        if self.seed:                      # --seed FILE: the run chose the description
-            p = Path(self.seed)
-            p = p if p.is_absolute() else _lib.ROOT / p
-            return [p] if p.is_file() else []
-        return sorted(Path(settings.SEED_DIR).glob("*_description.md"))
+        # the ONE resolver: --seed, then SWARM_SEED, then the first description on disk
+        p = workspace.resolve_seed(self.seed)
+        return [p] if p is not None and p.is_file() else []
 
     def wake(self):
         seeds = self._seeds()
@@ -66,7 +65,9 @@ class Discovery(_lib.Agent):
         return {str(p): _lib.sha256(p) for p in self._seeds()}
 
     def brief(self, key):
-        return build_brief(self._seeds()[0])
+        seed = self._seeds()[0]
+        workspace.record_run_seed(seed)
+        return build_brief(seed)
 
     def gate(self, key):
         return ddd.validate_domain_files()

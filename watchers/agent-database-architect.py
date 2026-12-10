@@ -30,7 +30,7 @@ import workspace  # noqa: E402
 # comes from the store, not from prose. This header is the machine-filled
 # working set the profile cannot know - facts, no sentences about law.
 def build_brief(slug, runner=None):
-    r = settings.COMPLETE_DIR.relative_to(settings.ROOT)
+    r = settings.display_path(settings.COMPLETE_DIR)
     root = workspace.project_root_for(slug)
     queued = sorted(task_queue.database_task_ids(slug))
     on_disk = sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.is_file()) \
@@ -52,10 +52,14 @@ def build_brief(slug, runner=None):
     _sc_line = (_scaffold if _scaffold != settings.SCAFFOLD_NONE else
                 "none yet (T0-000 is the sentinel: phase 1 has not minted the scaffold - "
                 "pin nothing, and let the batch resolve the edge)")
+    stage0 = [f"{t.get('id')} [{t.get('export')}] -> {t.get('path')}"
+              for t in sorted(task_queue.load_index().values(), key=lambda t: str(t.get("id")))
+              if str(t.get("project", "")) == slug and int(t.get("stage") or 0) == 0]
     head = ("DOMAIN: {s}\n"
             "PROJECT ROOT: {pr}\n"
             "STRATEGY: {r}/execution-strategy-{s}.json\n"
             "SCAFFOLD TASK ON THE BOARD: {sc}\n"
+            "STAGE-0 RECORDS ON THE BOARD NOW (queue + complete): {st0}\n"
             "NEXT FREE T0 ID: {nid}\n"
             "TASKS ALREADY QUEUED: {queued}\n"
             "FILES ALREADY UNDER THE PROJECT ROOT: {disk}\n"
@@ -70,6 +74,7 @@ def build_brief(slug, runner=None):
         disk=", ".join(on_disk[:8]) + (f" (+{len(on_disk) - 8} more)" if len(on_disk) > 8 else "")
         if on_disk else "none",
         draft=draft if draft.is_file() else "none",
+        st0="; ".join(stage0) or "none",
         sc=_sc_line, nid=task_queue.next_task_id(0))
     return head + ("SKILL TIERS (engine-resolved - read these paths, never glob "
                      "or list a skills folder):\n" + prompts.skill_tier_map() + "\n")

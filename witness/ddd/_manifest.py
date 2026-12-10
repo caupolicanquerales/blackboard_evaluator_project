@@ -31,6 +31,7 @@ def _manifest_rows(slug):
     except (OSError, json.JSONDecodeError) as exc:
         return None, [f"digest {path.name} unreadable: {exc}"]
     planned = {str(d.get("capability", "")).strip().lower() for d in digest.get("duties") or []}
+    scope_re = re.compile(r"\b(compile|test|runtime|provided|import|annotationProcessor)\b", re.I)
     rows = []
     for phase in sorted((digest.get("build_coordinates") or {})):
         entry = digest["build_coordinates"][phase] or {}
@@ -45,7 +46,12 @@ def _manifest_rows(slug):
             tokens = {t for t in CAPABILITY_TOKEN_RE.findall(" ".join(str(c) for c in cells[1:]))}
             if tokens and planned and not (tokens & planned):
                 continue  # condition not planned - schedule nothing for it
-            rows.append((coordinate, scope))
+            met = sorted(tokens & planned)
+            found = scope_re.search(scope)
+            # the ADJUDICATION, not the rule: a row that reaches here is owed
+            rows.append((coordinate, found.group(1).lower() if found else "",
+                         ("condition met: " + ", ".join(met) + " planned") if met
+                         else "unconditional row"))
     return rows, []
 
 def build_manifest_state(slug):
@@ -102,7 +108,8 @@ def plan_build_manifest(slug):
     while f"T0-{number:03d}" in used:
         number += 1
     tid = f"T0-{number:03d}"
-    spelled = "; ".join(f"{c} ({s})" if s else c for c, s in rows)
+    spelled = "; ".join(f"{c} ({s})" if s else c for c, s, _b in rows)
+    typed = [{"coordinate": c, "scope": s, "because": b} for c, s, b in rows]
     if not scaffold.get("path"):
         return None, [], [f"{slug}: the scaffold task carries no build-marker path - the "
                           "manifest patches that file, so its name must be on the record "
@@ -111,10 +118,13 @@ def plan_build_manifest(slug):
             "path": scaffold.get("path"), "kind": settings.STAGE_KINDS[0][0],
             "layer": "root", "feature": None, "export": settings.BUILD_MANIFEST_EXPORT,
             "project": slug,
-            "intent": ("Add the planned stack's generator-native dependency coordinates to "
-                       "the scaffold build file, versions and spelling owned by the build "
-                       f"definition: {spelled}. Engine-queued from the stack table's Build "
-                       "coordinates (PHASE 1.5) - never a second manifest.")}
+            "build_coordinates": typed,
+            "intent": ("Add EVERY coordinate listed in `build_coordinates` to the scaffold "
+                       "build file, versions and spelling owned by the build definition. The "
+                       "engine already adjudicated each row's condition against the planned "
+                       "duties (see each `because`): all are owed, none is optional. "
+                       f"Coordinates: {spelled}. Engine-queued (PHASE 1.5) - never a second "
+                       "manifest.")}
     destination = settings.QUEUE_DIR / f"{tid}-{slug}.json"
     if destination.is_file():
         return None, [], [f"{slug}: {destination.name} already exists - the manifest "

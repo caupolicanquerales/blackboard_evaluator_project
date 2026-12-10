@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import attempt_ledger
 import board_paths
 import board_view
+import workspace
 import settings
 
 
@@ -67,7 +68,7 @@ def show():
                               _records(settings.COMPLETE_DIR),
                               _records(settings.ERROR_DIR))
     print(f"board at {time.strftime('%Y-%m-%d %H:%M:%S')}  root={settings.ROOT}  "
-          f"board={board_paths.board_root()}")
+          f"board={board_paths.board_root()}  project-root={workspace.get_project_root()}")
     print(f"  queue {len(queue)}   complete {len(complete)}   quarantined {len(error)}")
     by_stage = {}
     for _, task in queue:

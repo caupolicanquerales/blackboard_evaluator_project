@@ -26,8 +26,8 @@ import plan_obligations  # noqa: E402  (the ONE wake/gate predicate)
 def build_brief():
     return ("READ FOLDER: {dd}/\n"
             "WRITE FOLDER: {mm}/\n").format(
-        dd=str(settings.DOMAIN_DIR.relative_to(settings.ROOT)),
-        mm=str(settings.CONTEXT_MAP_DIR.relative_to(settings.ROOT)))
+        dd=str(settings.display_path(settings.DOMAIN_DIR)),
+        mm=str(settings.display_path(settings.CONTEXT_MAP_DIR)))
 
 
 class Mapping(_lib.Agent):

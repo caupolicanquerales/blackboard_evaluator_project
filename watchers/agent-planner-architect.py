@@ -43,9 +43,9 @@ import task_queue  # noqa: E402
 # what the ledger/status surface shows and what a repair pass would need: facts, never a
 # sentence about law.
 def build_brief(slug):
-    r = settings.COMPLETE_DIR.relative_to(settings.ROOT)
-    d = settings.DOMAIN_DIR.relative_to(settings.ROOT)
-    m = settings.CONTEXT_MAP_DIR.relative_to(settings.ROOT)
+    r = settings.display_path(settings.COMPLETE_DIR)
+    d = settings.display_path(settings.DOMAIN_DIR)
+    m = settings.display_path(settings.CONTEXT_MAP_DIR)
     specs = ", ".join(f"{c.name}:{'waived' if _waived(c, slug) else str(c.path(slug).name)}"
                       for c in spec_contracts.iter_contracts()
                       if not (c.trigger and not c.trigger(slug)))

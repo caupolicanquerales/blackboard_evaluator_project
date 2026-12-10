@@ -63,7 +63,7 @@ def build_brief(project_root, runner=None):
         unbootable=", ".join(unbootable) or "none",
         remaining=remaining,
         dd=str(Path(ddd.tmp_base()) / "tasks"),
-        sdir=str(settings.COMPLETE_DIR.relative_to(settings.ROOT)),
+        sdir=str(settings.display_path(settings.COMPLETE_DIR)),
         pr=str(project_root), agent=settings.STAGE_AGENTS[0],
         cli=runner or settings.BOARD_CLI,
         sub=settings.PROJECTS_SUBDIR)
@@ -119,6 +119,8 @@ class Strategy(_lib.Agent):
         description = workspace.resolve_seed(None)
         root = workspace.set_project_root(
             workspace.resolve_output_path(None, description))
+        workspace.record_project_root(root)
+        workspace.stamp_project_tree(root)
         return build_brief(root, self.RUNNER)
 
     def blockers(self, key):

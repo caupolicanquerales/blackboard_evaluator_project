@@ -25,6 +25,17 @@ EXIT_IO = 3
 SCHEMA_VERSION = "1.0"
 DEFAULT_OUTPUT_DIR = "blackboard"
 
+
+def board_path(value):
+    """Resolve a path the carriers teach. A relative path whose first part is `blackboard`
+    names THE BOARD: with SWARM_BOARD_DIR set (read at call time) it lands there, else it
+    stays cwd-relative. Anything else is untouched."""
+    path = Path(value).expanduser()
+    board = os.environ.get("SWARM_BOARD_DIR")
+    if board and not path.is_absolute() and path.parts[:1] == ("blackboard",):
+        return Path(board).joinpath(*path.parts[1:])
+    return path
+
 REPORT_TYPE_DISCOVERY = "domain-boundary-draft"
 REPORT_TYPE_FINAL = "domain-boundary-analysis"
 REPORT_TYPE_SLICE = "domain-slice"
@@ -670,7 +681,7 @@ def validate_domain_slice(report):
 
 def load_context_names(source_report):
     """Collect bounded context names from every per-domain slice in source_report."""
-    directory = Path(source_report).expanduser()
+    directory = board_path(source_report)
     if not directory.is_absolute():
         directory = Path.cwd() / directory
     if not directory.is_dir():
@@ -773,18 +784,20 @@ def resolve_report_type(payload, requested_kind):
 
 def resolve_target(report_type, output_dir, target):
     if target:
-        path = Path(target).expanduser()
+        path = board_path(target)
+        if not path.is_absolute():
+            path = Path.cwd() / path
         if path.suffix != ".json":
             return None, f"target report must use the .json extension (got {path.name!r})"
         return path, None
     if report_type == REPORT_TYPE_SLICE:
         return None, "--target is required for domain-slice reports (blackboard/domain/domain-boundary-<slug>.json)"
-    return Path(output_dir).expanduser() / REPORT_FILENAMES[report_type], None
+    return board_path(output_dir) / REPORT_FILENAMES[report_type], None
 
 
 def check_source_report(report):
     source_report = report["metadata"]["source_report"]
-    candidate = Path(source_report).expanduser()
+    candidate = board_path(source_report)
     if not candidate.is_absolute():
         candidate = Path.cwd() / candidate
     if not candidate.is_file():

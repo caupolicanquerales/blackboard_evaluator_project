@@ -46,6 +46,16 @@ def board_path(*parts):
     return Path(globals().get("BLACKBOARD") or board_paths.board_root()).joinpath(*parts)
 
 
+def display_path(path):
+    """A path for messages and prompts: repo-relative when inside ROOT, else absolute (a
+    board moved by SWARM_BOARD_DIR lives outside the repo; relative_to would raise)."""
+    path = Path(path)
+    try:
+        return path.relative_to(globals()["ROOT"])
+    except ValueError:
+        return path
+
+
 def set_board(path=None):
     """Redirect the whole board (env-backed, see board_paths) and release every pinned
     board attribute, so nothing keeps pointing at the previous board. Returns the previous
@@ -175,7 +185,7 @@ AGENT_CALL_BUDGETS = {
     STAGE_AGENTS[2]: 6,
     STAGE_AGENTS[3]: 12,
     STAGE_AGENTS[4]: 12,
-    ARCHITECT_STRATEGY_AGENT: 14,  # phase 1: read 2 reports, write 1 strategy, emit 1 scaffold
+    ARCHITECT_STRATEGY_AGENT: 16,  # phase 1: read 2 reports, write 1 strategy, emit 1 scaffold
                                    # (2026-11-26 measured: three sessions took 14-15 calls even
                                    # when the strategy already existed - the report reads plus
                                    # the skill loads of a resuming run are not cheaper)
@@ -195,7 +205,7 @@ AGENT_CALL_BUDGETS = {
                                    # calls, draft complete, 7 ERRs of a single shape left).
                                    # 22 + cap 44 leaves an honest loop room without arming a
                                    # runaway: the [budget] line still logs every overshoot.
-    DATABASE_AGENT: 14,    # 2026-12-04: measured twice at 25/24 - the draft channel resumed
+    DATABASE_AGENT: 16,    # 2026-12-10 (seed 003: killed at 29 vs cap 28 while holding unwritten work); 2026-12-04: measured twice at 25/24 - the draft channel resumed
                            # to done, but a compliant fix-pass loop (lint ERRs -> edit
                            # passes -> emit) is the same shape the planner-22 note records.
                            # One unit over cap on two consecutive waves is calibration, not
@@ -316,7 +326,9 @@ REQUIRED_KEYS = (
 # stages (see validate): package, implements, dependencies pinned to producer task ids,
 # and the boundary methods with their exact parameter/return spellings. Testers write
 # assertions ONLY against this table; boards recorded before it existed remain readable.
-OPTIONAL_KEYS = ("ast_hints", "observability", "root_gate", "pairs")
+OPTIONAL_KEYS = ("ast_hints", "observability", "root_gate", "pairs",
+                 # build-manifest only: the ENGINE-adjudicated coordinates [{coordinate, scope, because}]
+                 "build_coordinates")
 AST_HINT_KEYS = ("package", "implements", "dependencies", "methods")
 # THE SHARED-LITERAL VOCABULARY (rule (z), 2026-11-19 - R1/R2 roots): meter names and
 # request-path routes are literals used by >= 2 units (owner, consumers, the frozen test

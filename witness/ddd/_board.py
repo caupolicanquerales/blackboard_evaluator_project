@@ -69,6 +69,23 @@ def validate_strategy_coverage():
                 "strategy phase for: " + ", ".join(missing) + ")")
     return None
 
+def _wrong_seed(path, payload):
+    """A slice that cites a description other than the run's recorded seed is a wrong-seed
+    board: lawful in every other gate, wrong for the run."""
+    import workspace
+    seed = workspace.run_seed()
+    cited = str(((payload.get("metadata") or {}) if isinstance(payload.get("metadata"), dict)
+                 else {}).get("source_description", "")).strip()
+    if seed is None or not cited.endswith(".md"):
+        return None
+    cited_path = Path(cited)
+    cited_path = cited_path if cited_path.is_absolute() else settings.ROOT / cited_path
+    if cited_path.resolve() == seed.resolve() or cited_path.name == seed.name:
+        return None
+    return (f"{path.name} cites {cited} but this run's seed is {seed}: re-run discovery "
+            "with the right --seed (or SWARM_SEED), or archive the board")
+
+
 def validate_domain_files():
     """Gate for the per-domain discovery files in blackboard/domain/.
 
@@ -76,10 +93,10 @@ def validate_domain_files():
     Otherwise returns the reason string.
     """
     if not settings.DOMAIN_DIR.is_dir():
-        return f"discovery did not create {settings.DOMAIN_DIR.relative_to(settings.ROOT)}/"
+        return f"discovery did not create {settings.display_path(settings.DOMAIN_DIR)}/"
     files = sorted(settings.DOMAIN_DIR.glob(DOMAIN_GLOB))
     if not files:
-        return f"no domain-boundary-*.json files in {settings.DOMAIN_DIR.relative_to(settings.ROOT)}/"
+        return f"no domain-boundary-*.json files in {settings.display_path(settings.DOMAIN_DIR)}/"
     for path in files:
         try:
             payload = json.loads(path.read_text(encoding="utf-8"))
@@ -87,6 +104,9 @@ def validate_domain_files():
             return f"{path.name} is not valid JSON: {exc}"
         if not isinstance(payload, dict):
             return f"{path.name} must be a JSON object"
+        reason = _wrong_seed(path, payload)
+        if reason:
+            return reason
     return validate_security_directives()
 
 def validate_context_maps():
@@ -103,7 +123,8 @@ def validate_context_maps():
         map_file = context_map_path(slug)
         reason = validate_report(map_file, "any")
         if reason:
-            return f"{map_file.relative_to(settings.ROOT)}: {reason}"
+            shown = str(settings.display_path(map_file))
+            return reason if shown in reason or str(map_file) in reason else f"{shown}: {reason}"
     return None
 
 # _SIB is wired by the package __init__ AFTER every submodule exists: module

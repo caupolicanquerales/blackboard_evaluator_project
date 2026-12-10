@@ -27,6 +27,9 @@ def test_t_assembly_schedule(engine_world):
         "  public static void main(String[] a) {}\n}\n")
     _orig_root = workspace.get_project_root
     workspace.get_project_root = lambda: sched
+    upstream = settings.QUEUE_DIR / "T3-790-demo2.json"
+    upstream.write_text(json.dumps(dict(task(tid="T3-790", export="Svc", deps=(), stage=3,
+                                             project="demo2"))))
     try:
         lines_asm = []
         assembly.ensure_tasks(report=lines_asm.append)
@@ -38,6 +41,10 @@ def test_t_assembly_schedule(engine_world):
         check("T2 re-scheduling stays idempotent (no duplicate boot tasks)",
               len([f for f in settings.QUEUE_DIR.glob("T4-*.json")
                    if f.stem.endswith("-demo2")]) == 1)
+        asm = json.loads((settings.QUEUE_DIR / queued4[0]).read_text())
+        check("T1b the boot task depends on every upstream unit of its domain (no drain orders "
+              "stages in watcher mode)", asm["dependsOn"] == ["T3-790"], str(asm["dependsOn"]))
+        upstream.unlink()
         (settings.QUEUE_DIR / queued4[0]).unlink()  # leave no assembly task on this board
     finally:
         workspace.get_project_root = _orig_root

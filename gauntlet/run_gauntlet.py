@@ -58,6 +58,15 @@ PYTEST_MODULES = ["test_agent_contracts", "test_smoke_e2e"]
 
 DEEP_MODULES = ["test_plan_gates", "test_tdd_attribution", "test_ledger_and_waves"]
 
+# Discovery, not lists: a test module or suite folder under gauntlet/ that no list above names
+# still runs (default layer) unless excluded BY NAME - a pin no runner loads is prose.
+EXCLUDED = set()
+_listed = set(PYTEST_MODULES) | set(DEEP_MODULES) | {s.parent.name for s in SUITES}
+PYTEST_MODULES += sorted(
+    p.stem if p.is_file() else p.name for p in HERE.glob("test_*")
+    if (p.is_file() and p.suffix == ".py" or p.is_dir() and (p / "__init__.py").is_file())
+    and (p.stem if p.is_file() else p.name) not in _listed | EXCLUDED)
+
 def pytest_command(deep=False):
     mods = PYTEST_MODULES + (DEEP_MODULES if deep else [])
     if importlib.util.find_spec("pytest") is not None:

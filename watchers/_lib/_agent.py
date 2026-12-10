@@ -11,7 +11,8 @@ from ._locks import _lock_record, claim, heartbeat, release
 from ._park import park, park_state
 import launch  # noqa: E402  (backends/ is on the path once ._board has run)
 from launch import CopilotArgs as _CopilotArgs  # noqa: E402
-from ._records import (attempts_bump, attempts_mark_inflight, attempts_reset, ledger, log)
+from ._records import (attempts_bump, attempts_mark_inflight, attempts_reset, ledger, log,
+                       repeated_refusal)
 
 MAX_CRASHES = 3
 
@@ -98,7 +99,12 @@ class Agent:
     def run_once(self, verbose=True):
         self.prepare()
         outcomes = []
-        for key in self.wake():
+        try:
+            keys = self.wake()
+        except Exception as exc:     # a wake bug must not kill the watch loop
+            print(f"[{self.role}] wake-error: {exc}")
+            return outcomes
+        for key in keys:
             cur = self.facts(key)
             if park_state(self.role, key, cur, [str(a) for a in (self.blockers(key) or ())]) == "parked":
                 outcomes.append((key, "parked"))
@@ -192,7 +198,10 @@ class Agent:
             # missing key in a different role's artifact).
             if await_ and not any(a[:40] in reason for a in await_):
                 reason = f"{reason} [blocked until: {await_[0][:220]}]"
-            if attempt >= self.max_attempts:
+            if attempt >= self.max_attempts or (
+                    repeated_refusal(self.role, key, reason) and attempt >= 2):
+                if not await_:
+                    await_ = [reason[:220]]
                 park(self.role, key, facts_after, reason, await_, self.max_attempts)
                 release(lock)
                 ledger("parked", role=self.role, key=key, attempt=attempt, note=reason)
@@ -299,6 +308,27 @@ class Agent:
                 return ticks
             time.sleep(interval)
 
+    def announce(self):
+        """Run identity at the launch surface: echoed, ledgered, and left where an
+        operator's default view of blackboard/ will find it."""
+        import board_paths
+        import workspace
+        board, root = board_paths.board_root(), workspace.get_project_root()
+        print(f"[{self.role}] board={board}  project-root={root}  backend={self.resolved_backend()}")
+        ensure_dirs()
+        ledger("launch", role=self.role, board=str(board), project_root=str(root))
+        default = ROOT / "blackboard"
+        if Path(board).resolve() != default.resolve() and default.is_dir():
+            try:
+                (default / "ACTIVE-BOARD.txt").write_text(
+                    f"the live board for this run is {board}\n", encoding="utf-8")
+            except OSError:
+                pass
+        foreign = workspace.foreign_trees()
+        if foreign:
+            print(f"[{self.role}] {len(foreign)} projects/ tree(s) not owned by this board "
+                  "(see: watchers/board.py retire-foreign)")
+
     def main(self, argv=None):
         import argparse
         pr = argparse.ArgumentParser(prog=f"watchers/{self.role}",
@@ -325,7 +355,9 @@ class Agent:
             print(self.status_line())
             return 1 if any(parks_dir().glob(f"{self.role}.*.json")) else 0
         if args.watch:
+            self.announce()
             self.watch(interval=args.interval, max_ticks=args.ticks)
             return 0
+        self.announce()
         outcomes = self.run_once()
         return 1 if any(o[1] == "parked" for o in outcomes) else 0

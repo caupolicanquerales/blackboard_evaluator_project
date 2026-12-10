@@ -37,6 +37,16 @@ sys.dont_write_bytecode = True
 DEFAULT_STRATEGY = "blackboard/complete/execution-strategy.json"
 DEFAULT_TASKS_DIR = "blackboard/queue"
 
+
+def board_path(value):
+    """A relative path whose first part is `blackboard` names THE BOARD: with SWARM_BOARD_DIR
+    set (read at call time) it lands there; anything else is untouched."""
+    path = Path(value).expanduser()
+    board = os.environ.get("SWARM_BOARD_DIR")
+    if board and not path.is_absolute() and path.parts[:1] == ("blackboard",):
+        return Path(board).joinpath(*path.parts[1:])
+    return path
+
 TASK_ID_PATTERN = re.compile(r"^T\d-\d{3}$")  # blackboard ids: T<stage>-<3 digits>
 TASK_KINDS = frozenset({"record", "class", "interface", "enum"})
 TASK_LAYERS = frozenset(
@@ -299,7 +309,7 @@ def cmd_strategy(args):
     if reason:
         print(f"[writer-architect] invalid strategy: {reason}", file=sys.stderr)
         return EXIT_INVALID
-    reason, code = atomic_write(Path(args.output), payload, args.force)
+    reason, code = atomic_write(board_path(args.output), payload, args.force)
     if reason:
         print(f"[writer-architect] {reason}", file=sys.stderr)
         return code
@@ -325,7 +335,7 @@ def cmd_tasks(args):
             return code
         tasks.append((source, payload))
 
-    output_dir = Path(args.output_dir)
+    output_dir = board_path(args.output_dir)
     reason = validate_task_batch(tasks, existing_task_ids(output_dir))
     if reason:
         print(f"[writer-architect] invalid task batch: {reason}", file=sys.stderr)

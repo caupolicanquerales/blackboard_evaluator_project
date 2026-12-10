@@ -23,7 +23,8 @@ def main(argv=None):
     p = argparse.ArgumentParser(prog="board", description="blackboard writer CLI (law only)",
                                 epilog="also: board.py unpark <role> <key> --note \"...\" ; "
                                        "board.py migrate-typed <slug> --dry-run|--apply ; "
-                                       "board.py retry [ids...] ; board.py tree-report")
+                                       "board.py retry [ids...] ; board.py tree-report ; board.py release-dead ; "
+                                       "board.py retire-foreign [--apply names...]")
     p.add_argument("--lint", metavar="FILE")
     p.add_argument("--emit", nargs="+", metavar="FILE")
     argv = sys.argv[1:] if argv is None else list(argv)
@@ -66,6 +67,31 @@ def main(argv=None):
                       + ", ".join(sorted(added)))
         print(f"{'APPLIED' if ma.apply else 'DRY-RUN'}: {total} record(s) gain typed fields"
               + (" (pre-images archived)" if ma.apply and total else ""))
+        return 0
+    if argv[:1] == ["release-dead"]:
+        import locks
+        released = locks.release_dead_claims()
+        for name in released:
+            print(f"RELEASED {name}")
+        print(f"{len(released)} dead claim(s) released (live holders are never touched)")
+        return 0
+    if argv[:1] == ["retire-foreign"]:
+        import workspace
+        r = argparse.ArgumentParser(prog="board retire-foreign",
+                                    description="list (default) or archive projects/ trees this "
+                                                "board does not own (never deletes)")
+        r.add_argument("names", nargs="*", help="tree names to archive under projects/_retired/")
+        r.add_argument("--apply", action="store_true")
+        ra = r.parse_args(argv[1:])
+        foreign = workspace.foreign_trees()
+        for tree, owner in foreign:
+            print(f"FOREIGN {tree}  owner={owner or 'unstamped'}")
+        if ra.apply:
+            for tree, _owner in foreign:
+                if tree.name in ra.names:
+                    print(f"RETIRED {tree} -> {workspace.retire_tree(tree)}")
+        elif not foreign:
+            print("no foreign trees")
         return 0
     args = p.parse_args(argv)
     if args.lint:

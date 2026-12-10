@@ -9,5 +9,27 @@
   "feature": null,
   "export": "build-manifest",
   "project": "ai-chat-agent",
-  "intent": "Add the planned stack's generator-native dependency coordinates to the scaffold build file, versions and spelling owned by the build definition: org.springframework.boot:spring-boot-starter-security (compile); org.springframework.boot:spring-boot-starter-oauth2-resource-server (compile, ONLY when a bearer-JWT duty row (bearer-jwt-proof, or a scope-check reached by a bearer principal) is planned - an httpBasic/certificate-only plan does NOT schedule it (starter-security covers both; an inert resource-server starter is dead weight the container merges blindly)); org.springframework.boot:spring-boot-starter-validation (compile, with boundary-validation); org.springframework.security:spring-security-test (test An unlisted test coordinate kills the first red compile: schedule the manifest duty before any tester runs.). Engine-queued from the stack table's Build coordinates (PHASE 1.5) - never a second manifest."
+  "intent": "Add EVERY coordinate listed in `build_coordinates` to the scaffold build file, versions and spelling owned by the build definition. The engine already adjudicated each row's condition against the planned duties (see each `because`): all are owed, none is optional. Coordinates: org.springframework.boot:spring-boot-starter-security (compile); org.springframework.boot:spring-boot-starter-oauth2-resource-server (compile); org.springframework.boot:spring-boot-starter-validation (compile); org.springframework.security:spring-security-test (test). Engine-queued (PHASE 1.5) - never a second manifest.",
+  "build_coordinates": [
+    {
+      "coordinate": "org.springframework.boot:spring-boot-starter-security",
+      "scope": "compile",
+      "because": "unconditional row"
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-starter-oauth2-resource-server",
+      "scope": "compile",
+      "because": "condition met: bearer-jwt-proof planned"
+    },
+    {
+      "coordinate": "org.springframework.boot:spring-boot-starter-validation",
+      "scope": "compile",
+      "because": "condition met: boundary-validation planned"
+    },
+    {
+      "coordinate": "org.springframework.security:spring-security-test",
+      "scope": "test",
+      "because": "unconditional row"
+    }
+  ]
 }

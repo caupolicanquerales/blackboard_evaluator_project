@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 import attempt_ledger
 import assembly
+import lifecycle
 import dispatchers
 import refactor_audit
 import settings
@@ -18,10 +19,6 @@ import tasks
 import telemetry
 import verification
 import workspace
-from ._vocab import (
-    BATCH_MAX,
-    BATCH_MIN_PEERS,
-)
 PKG = sys.modules[__package__]  # patched names resolve through the package attribute (gauntlet patch identity)
 _SIB = {
     '_blocked_by_peers': '_attribution',
@@ -41,17 +38,29 @@ _SIB = {
     '_tester_close_out': '_grants',
     'quarantine_dependents': '_grants',
     'DeferredTask': '_pending',
+    'ExhaustedTask': '_pending',
     'FatalPipeline': '_pending',
-    '_payloadless_peers': '_pending',
     '_sibling_payloads_pending': '_pending',
-    '_testless_peers': '_pending',
     '_unresolvable_missing': '_pending',
     '_surface_rollback_hole': '_terminal',
 }
 
 
+def _undo_refactor(task, eval_state):
+    """Restore the production sources the evaluator session changed (the tree it started from
+    is the last proven green); the unit is then judged on the failure, not on poisoned code."""
+    import red_guard
+    before = eval_state.get("sources")
+    if before is not None:
+        red_guard.restore_sources(task, before)
+        print(f"[revert] {task['id']}: refactor undone - sources restored to the pre-session tree")
+
+
 def drain_queue(args, invoke_for_task):
-    """Drain the queue once using an in-memory dependency graph and ready heap.
+    """Drain the claimed stage's queue once (stages 0, 1, 3 and 4; stage 2 is event-driven).
+
+    A stage watcher passes `args.stage` and `args.only`: ONE claimed unit is attempted, with
+    one session billed under its own lock. Nothing here scans or repairs other units.
 
     The queue and completion folders are scanned once per pass. Tasks that become
     ready after a completion are pushed onto a heap ordered by (stage, project, path),
@@ -70,47 +79,6 @@ def drain_queue(args, invoke_for_task):
     dispatchers.invalidate_payload_cache()
     if not kept:
         return 0, []
-
-    for _, task in kept:
-        _ensure_task_parent(task)
-
-    gaps = dispatchers.scan_red_phase_gaps()
-    if gaps:
-        # Stale foreign-gap records (a session killed before close-out): try the same
-        # deterministic import repair per affected project, then RE-RECORD the red verdicts
-        # UNCONDITIONALLY - the disk file is the truth, and the repair returning "nothing
-        # changed" does NOT mean the record is current: 2026-11-18 live, a close-out-time
-        # reroute left the file clean while the recorded verdict still named the old package,
-        # the gated re-record was skipped for exactly that reason, and every relaunch died
-        # on a gap no file contains. Re-record is zero-session: it reruns the red build.
-        # A pending stage-0 build-manifest duty DEFERS the fatal: heap order runs stage 0
-        # first, the classpath then re-checks per task at close-out.
-        index = task_queue.load_index(include_error=True)
-        for project in list(gaps):
-            test_gate.canonicalize_tree(workspace.project_root_for(project))
-            for record_path in settings.RED_PHASE_DIR.glob("*.json"):
-                try:
-                    tid = str(json.loads(record_path.read_text(encoding="utf-8")).get("task_id")
-                              or record_path.stem)
-                except (OSError, json.JSONDecodeError):
-                    continue
-                stale = index.get(tid) or {}
-                if stale.get("project") == project:
-                    dispatchers.rerecord_red_phase(stale)
-        gaps = dispatchers.scan_red_phase_gaps()
-        deferred = [project for project in gaps if _manifest_duty_pending(project)]
-        for project in deferred:
-            print(f"[defer ] red-phase classpath gap deferred for {project}: a queued stage-0 "
-                  "build-manifest duty owns the build file and runs BEFORE any stage-1 work; "
-                  "the same check re-runs at each task's close-out")
-        gaps = {project: pkgs for project, pkgs in gaps.items() if project not in deferred}
-    if gaps:
-        detail = "; ".join(f"{project}: {', '.join(pkgs)}"
-                           for project, pkgs in sorted(gaps.items()))
-        raise FatalPipeline(
-            f"recorded red tests import packages no task produces and the scaffold "
-            f"classpath lacks: {detail}. Fix the build file (stage 2 may not edit it), "
-            "then relaunch; the check re-runs on every drain.")
 
     by_id = {task["id"]: task for _, task in kept}
     files = {task["id"]: file for file, task in kept}
@@ -149,12 +117,10 @@ def drain_queue(args, invoke_for_task):
         return True
 
     def closures_for(task):
+        eval_state = {}
+
         def invoke(feedback):
             _ensure_task_parent(task)
-            payload = settings.CODER_CHANGES_DIR / f"{task['id']}.json"
-            if (task["stage"] == settings.TDD_STAGE and feedback is None and payload.is_file()):
-                print(f"[skip-agent] {task['id']} coder payload already recorded; going straight to verify")
-                return True, ""
             if (task["stage"] == 0 and feedback is None
                     and workspace.task_path(task["project"], task["path"]).is_file()
                     and not _build_manifest_duty(task)):
@@ -172,54 +138,11 @@ def drain_queue(args, invoke_for_task):
                     print(f"[skip-agent] {task['id']} test and valid red record on disk; "
                           "contract dispatched without a new session")
                     return True, ""
-            if (task["stage"] == settings.TESTER_STAGE and feedback is None
-                    and not workspace.task_path(task["project"], task["path"]).is_file()):
-                batch = getattr(invoke_for_task, "batch", None)
-                siblings = _testless_peers(task) if batch else []
-                if len(siblings) >= BATCH_MIN_PEERS:
-                    picked = siblings[:BATCH_MAX]
-                    print(f"[batch ] {task['id']} batching tester tasks for {len(picked)} tasks of {task['project']}")
-                    try:
-                        ok_batch, reason_batch = batch(picked)
-                    except Exception as exc:  # noqa: BLE001
-                        ok_batch, reason_batch = False, str(exc)
-                    my_test = workspace.task_path(task["project"], task["path"])
-                    if my_test.is_file():
-                        ok_close, reason_close = _tester_close_out(task)
-                        if ok_close:
-                            print(f"[batch ] {task['id']} test written and red validated by "
-                                  "the batch session; contract dispatched")
-                            return True, ""
-                        # A thin batch red (passed, unrun, malformed) must NOT quarantine the
-                        # unit: fall through to a dedicated session that re-derives it properly.
-                        print(f"[batch ] {task['id']} batch test red invalid ({reason_close[:90]}); "
-                              "falling back to per-task")
-                    else:
-                        print(f"[batch ] {task['id']} batch wrote no test"
-                              f"{'' if ok_batch else ' (' + reason_batch[:120] + ')'}; falling back to per-task")
-            if task["stage"] == settings.TDD_STAGE:
-                # A coder session without the unit's AST contract is a guessing session:
-                # the payloads get weaved happily and die at the green wave, one coder
-                # retry session (~150K tokens) per unit. Refuse the session instead.
-                problem = dispatchers.ast_context_problem(task)
-                if problem:
-                    return False, f"ast-context gate: {problem}"
-            if task["stage"] == settings.TDD_STAGE and feedback is None and not payload.is_file():
-                batch = getattr(invoke_for_task, "batch", None)
-                siblings = _payloadless_peers(task) if batch else []
-                if len(siblings) >= BATCH_MIN_PEERS:
-                    picked = siblings[:BATCH_MAX]
-                    print(f"[batch ] {task['id']} batching coder payloads for {len(picked)} tasks of {task['project']}")
-                    try:
-                        ok_batch, reason_batch = batch(picked)
-                    except Exception as exc:  # noqa: BLE001
-                        ok_batch, reason_batch = False, str(exc)
-                    if payload.is_file():
-                        print(f"[batch ] {task['id']} payload written by the batch session; "
-                              f"skipping the duplicate single-task session")
-                        return True, ""
-                    print(f"[batch ] {task['id']} batch wrote no payload"
-                          f"{'' if ok_batch else ' (' + reason_batch[:120] + ')'}; falling back to per-task")
+            # Every path below may BILL a session: the lifecycle cap is checked once, here,
+            # and each billed session is recorded below (the ledger's single writer).
+            blocked = lifecycle.session_block(task["id"])
+            if blocked:
+                raise ExhaustedTask(blocked)
             if task["stage"] == settings.EVALUATOR_STAGE:
                 # Session-shape storm (15:30): thirteen evaluators were BILLED to
                 # re-verify a module that could not compile because a peer T2's class
@@ -239,7 +162,12 @@ def drain_queue(args, invoke_for_task):
                             "live sibling units - evaluator session not billed")
             pre_edit_snapshot = (refactor_audit.snapshot_sources(task)
                                  if task["stage"] == settings.EVALUATOR_STAGE else None)
+            tester_before = None
+            if task["stage"] == settings.TESTER_STAGE:
+                import red_guard
+                tester_before = red_guard.snapshot(task)
             started = time.time()
+            lifecycle.record_session(task["id"])
             ok, reason = invoke_for_task(task, feedback)
             problem = _missing_artifact_problem(task, ok)
             if not problem and ok and _build_manifest_duty(task):
@@ -256,7 +184,7 @@ def drain_queue(args, invoke_for_task):
             if problem:
                 return False, problem
             if ok and task["stage"] == settings.TESTER_STAGE:
-                return _tester_close_out(task)
+                return _tester_close_out(task, tester_before)
             if ok and task["stage"] == settings.EVALUATOR_STAGE:
                 problem = dispatchers.evaluate_result_problem(task)
                 if problem:
@@ -264,47 +192,11 @@ def drain_queue(args, invoke_for_task):
                         raise DeferredTask(f"evaluate artifact pending ({problem}) while peers remain queued")
                     return False, problem
                 refactor_audit.attach_engine_diff(task, pre_edit_snapshot)
+                refactor_audit.attach_engine_verdict(task, None, eval_state.get("reverted") or ())
             return ok, reason
 
         def verify():
             project_root = workspace.project_root_for(task["project"])
-            if task["stage"] == settings.TDD_STAGE:
-                problem = dispatchers.run_code_weaver_dispatcher(task)
-                if problem:
-                    return False, problem
-                waiting = _sibling_payloads_pending(task)
-                if waiting:
-                    raise DeferredTask(f"{len(waiting)} sibling payload(s) still pending "
-                                       f"({', '.join(waiting[:3])}); gate deferred until the "
-                                       "domain is fully woven")
-                problem, result = test_gate.green_test_result(task)
-                if result is not None and result.get("status") == "not_run":
-                    raise FatalPipeline(
-                        f"{task['id']} test gate could not EXECUTE ({str(result.get('reason'))[:160]}). "
-                        "An environment/tooling fault is nobody's unit defect: the drain aborts "
-                        "instead of charging coder attempts.")
-                if problem:
-                    holes = _unresolvable_missing(result, task)
-                    if holes:
-                        raise FatalPipeline(
-                            f"{task['id']} cannot compile against {len(holes)} symbol(s) no "
-                            f"queued task exports and no source declares: {', '.join(holes[:8])}. "
-                            "This is a scheduling hole, not a code defect; deferring would "
-                            "livelock the domain. Close it with: "
-                            "python3 witness/closure.py --project-root <root> --emit")
-                    if _reopen_contract_regression(result, task):
-                        raise DeferredTask(str(problem) +
-                                           " [contract-regression owner reopened to queue]")
-                    mock_owner = _mock_impossible_owner(result, task)
-                    if mock_owner and task_queue.reopen_completed(mock_owner):
-                        raise DeferredTask(
-                            str(problem) +
-                            f" [mockability gap: {mock_owner} closed a type this unit's "
-                            "frozen test stubs - its producer owns the fix, not this unit]")
-                    if _blocked_by_peers(result, task):
-                        raise DeferredTask(problem)
-                    return False, problem
-                return True, ""      # the green gate supersedes the build gate
             if task["stage"] == settings.EVALUATOR_STAGE:
                 ok_build, reason_build = verification.verify_project(
                     project_root, args.verify, args.verify_timeout)
@@ -315,7 +207,25 @@ def drain_queue(args, invoke_for_task):
                         raise DeferredTask(
                             f"module build misses {', '.join(sorted(foreign)[:3])}: owned by "
                             "live sibling units - evaluator deferred, not charged")
-                return ok_build, reason_build
+                if not ok_build:
+                    _undo_refactor(task, eval_state)
+                    return False, f"{reason_build} [refactor reverted]"
+                # The compile gate proves nothing about behavior: the engine re-runs the
+                # unit's FROZEN test on the refactored tree itself and trusts no self-report.
+                import red_guard
+                tid = red_guard.tester_id_of(task)
+                if tid:
+                    problem, result = test_gate.green_test_result({**task, "dependsOn": [tid]})
+                    if result is not None and result.get("status") == "not_run":
+                        raise FatalPipeline(
+                            f"{task['id']} refactor gate could not EXECUTE the test "
+                            f"({str(result.get('reason'))[:160]}): environment fault, not a unit defect")
+                    if problem:
+                        _undo_refactor(task, eval_state)
+                        return False, f"refactor broke the frozen test: {problem} [refactor reverted]"
+                    refactor_audit.attach_engine_verdict(
+                        task, result or {"status": "passed"}, eval_state.get("reverted") or ())
+                return True, ""
             if task["stage"] == settings.ASSEMBLY_STAGE:
                 # The gate IS the verification: the container boots or it does not.
                 # No agent artifact is trusted - the engine runs the smoke test itself.
@@ -353,9 +263,6 @@ def drain_queue(args, invoke_for_task):
             push_eligible(task_id, stage, ready)
             return
         else:
-            proven_harmless = (stage == settings.TDD_STAGE and _payload_proven_harmless(task))
-            if proven_harmless:
-                detail = detail + " [WOVEN-CLEAN: payload compiles and the suite completes with it in the tree - left woven for peers; only this unit's own tests are red]"
             task_queue.send_to_error(file, detail, task)
             print(f"[fail] {task['id']}: {detail}")
             if stage == 0 and task.get("kind") == "bootstrap" and not task.get("dependsOn"):
@@ -370,29 +277,6 @@ def drain_queue(args, invoke_for_task):
                     f"{str(detail)[:300]} - the domain cannot build while its root is broken; "
                     f"its {len(dependents.get(task_id, []))} dependent(s) stayed in the queue. "
                     "Fix the container stage (MCP image/skill/environment) and relaunch with --retry.")
-            if stage == settings.TDD_STAGE and not proven_harmless \
-                    and not str(detail).startswith("dependsOn"):
-                if dispatchers.revert_weave(task, discard_payload=True):
-                    notice = _surface_rollback_hole(task)
-                    if notice:
-                        print(f"[hole  ] {task['id']}:{notice}")
-                        _note_on_quarantine(task["id"], notice)
-                else:
-                    _warn_unrevertable_poison(task)
-            elif stage == settings.TDD_STAGE and str(detail).startswith("dependsOn"):
-                # A DEPENDENCY-CASCADE quarantine reverting its payload is rollback
-                # suicide (2026-11-18 live: T2-037 was restored, its blocker re-quarantined
-                # under a sibling race, the cascade reason reached this handler, the revert
-                # undid SliceTestSupport - and the now-uncompilable test tree poisoned every
-                # sibling's WOVEN-CLEAN probe, so each kept unit's payload got rolled back
-                # in turn). A scheduling stall proves NOTHING about these bytes: the woven
-                # payload and the record stay intact; WOVEN-UNVERIFIED already routes the
-                # suspicion, and --retry restores the unit to adjudicate for real.
-                print(f"[keep ] {task['id']}: dependency-cascade quarantine - payload woven, "
-                      "record kept: not adjudicated, not proven poison")
-            elif proven_harmless:
-                print(f"[keep ] {task['id']}: payload stays woven - reverting would hole every "
-                      "file that imports this unit's types (the T2-003 domain freeze)")
             remaining.discard(task_id)
             quarantine_dependents(task_id, by_id, files, dependents, remaining)
         processed["count"] += 1
@@ -432,6 +316,13 @@ def drain_queue(args, invoke_for_task):
     only_task = getattr(args, "only", None)
     for stage in sorted(by_stage):
         if only_stage is not None and stage != only_stage:
+            continue
+        if stage == settings.TDD_STAGE:
+            # The green phase is event-driven (tdd_stage2): agent-coder, tool-code-weaver and
+            # tool-green-gate each own one step. No process walks stage 2 any more.
+            if only_stage == stage:
+                raise FatalPipeline("stage 2 is not drained: it is driven by the agent-coder, "
+                                    "tool-code-weaver and tool-green-gate watchers")
             continue
         ready = []
         for task_id in by_stage[stage]:

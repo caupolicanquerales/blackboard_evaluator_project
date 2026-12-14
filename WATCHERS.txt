@@ -60,6 +60,28 @@ python3 watchers/agent-performance-architect.py --watch --backend github
 python3 watchers/agent-ai-architect.py --watch --backend github
 python3 watchers/agent-planner-architect.py --watch --backend github
 python3 watchers/agent-container.py --watch --backend github
+--------------------------------------------------------------------------------
+2b) THE TDD PHASE - SEVEN MORE WATCHERS (start them once the plan tier has queued T0..T4 records)
+--------------------------------------------------------------------------------
+Four are LLM roles (they honor --backend and the model variables); three are deterministic TOOL watchers
+(no model, no profile, no --backend effect). Every one supports --once, --watch and --status:
+python3 watchers/agent-tester.py     --watch --backend github   # stage 1: the test + the sealed red record
+python3 watchers/ast-extractor.py    --watch                    # tool: ast-context/<T1>.json from a sealed red
+python3 watchers/agent-coder.py      --watch --backend github   # stage 2: writes coder-changes/<T2>.json only
+python3 watchers/code-weaver.py      --watch                    # tool: weaves the payload -> weave-results/<T2>.json
+python3 watchers/green-gate.py       --watch                    # tool: frozen test -> green-verdicts/<T2>.json, completes/charges
+python3 watchers/agent-evaluator.py  --watch --backend github   # stage 3: refactor, re-greened by the engine
+python3 watchers/agent-assembly.py   --watch --backend github   # stage 4: boots the application
+All seven in the background, logs under /tmp/opencode/watcher-logs:
+for w in agent-tester ast-extractor agent-coder code-weaver green-gate agent-evaluator agent-assembly; do \
+    nohup python3 watchers/$w.py --watch > /tmp/opencode/watcher-logs/$w.log 2>&1 & \
+    echo "started $w (pid $!)"; done
+Status (read-only, bills nothing): `python3 watchers/<name>.py --status` prints what it launches
+(`github:<agent>` or `tool:<name> (deterministic, no LLM session)`), live locks, parks and its wake list.
+`python3 watchers/doctor.py` drives every watcher's own wake()/status for the whole swarm at once.
+Tool-watcher facts: the SWARM_WEAVER_CLASSPATH / SWARM_WEAVER_SEMANTIC_MODE (fail|warn, default warn)
+variables switch on the weaver's javac semantic gate; an exhausted task needs `board.py retry --override-budget`.
+
 MODELS: there is no flag, so in each terminal either export first
 (SWARM_SUPERVISOR_MODEL / SWARM_MODEL, section 3) or prefix the single line:
 SWARM_SUPERVISOR_MODEL=provider/planning-model python3 watchers/agent-strategy-architect.py --watch --backend github
@@ -148,13 +170,26 @@ NOTES
   keep only the chosen description in seed/).
 - watchers/_lib.py is pure mechanics (no CLI) and watchers/board.py is the
   writer CLI (--lint / --emit) the sessions call - neither is a watcher to run.
-- The TDD drain is four more watchers: agent-tester (stage 1), agent-coder (2),
-  agent-evaluator (3) and agent-assembly (4). Each wakes on a queued record of its
-  stage whose dependsOn are complete, runs ONE task through tdd_engine and parks at
-  the first quarantine (the engine's attempt ledger owns the retries). They run
-  only while SWARM_DRAIN_MODE is "watchers" (the default and only mode); the
-  drain_github/drain_opencode scripts and witness/orchestration/ no longer exist.
-  Operator verbs: watchers/board.py retry [ids] and watchers/board.py tree-report.
+- The TDD phase is seven more watchers (launch each like the others: python3 watchers/<name>.py --watch):
+    agent-tester  (stage 1)   LLM: writes the test; the engine re-runs it and seals the red record
+    ast-extractor (tool)      NO LLM: wakes on a sealed red record, writes ast-context/<T1>.json
+                              (+ inputs_sha); max 2 attempts; typed ast-context/<T1>.error.json
+    agent-coder   (stage 2)   LLM: wakes on a CURRENT ast-context and writes coder-changes/<T2>.json -
+                              nothing else; a weaver bounce or a red verdict is its feedback
+    code-weaver   (tool)      NO LLM: wakes on a payload sha with no weave-results/<T2>.json; weaves it
+                              under stage-project.<project>; typed outcome applied|no_op|payload_invalid|
+                              rejected_charged|blocked; one attempt per (payload, tree)
+    green-gate    (tool)      NO LLM: runs the frozen test on a woven payload, writes
+                              green-verdicts/<T2>.json, moves the unit to complete/ or charges the
+                              attempt ledger (its ONLY writers); deferrals and environment faults charge nobody
+    agent-evaluator (stage 3) and agent-assembly (stage 4) drain ONE claimed unit through tdd_engine as before.
+  Stage 2 is no longer drained by any process (tdd_engine refuses it); no watcher calls another and no
+  unit is billed under another unit's lock (cross-unit batching is gone). The tool watchers run no model:
+  `--status` shows `tool:<name>`, and every run is a `tool-run` line in ledger/swarm.jsonl.
+  Operator verbs: watchers/board.py retry [ids] [--override-budget] and watchers/board.py
+  tree-report. A task that hit a hard lifecycle cap (blackboard/lifecycle/<id>.json:
+  8 sessions, 2 reopens, 2 restores) sits in error/ as `exhausted`; only --override-budget
+  restores it (and grants it one fresh budget).
 - Ledger of every claim/done/refused/park: blackboard/ledger/swarm.jsonl.
 - A graded run is reproducible by recording THREE values: the backend plus the
   two model names (SWARM_SUPERVISOR_MODEL, SWARM_MODEL). The profiles stay

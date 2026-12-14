@@ -58,7 +58,10 @@ def test_dw2_wake_is_the_stage_ready_record(engine_world, monkeypatch, tmp_path)
     assert tester.wake() == ["T1-902"] and coder.wake() == []
     assert "stage 1" in tester.obligation("T1-902") and tester.obligation("T1-903") is None
     (settings.QUEUE_DIR / "T1-902-dwp.json").replace(settings.COMPLETE_DIR / "T1-902-dwp.json")
-    assert tester.wake() == [] and coder.wake() == ["T2-902"]
+    import tdd_stage2
+    assert tester.wake() == [] and coder.wake() == [], "the coder also needs the extractor's current contract"
+    monkeypatch.setattr(tdd_stage2, "ast_context_valid", lambda *a, **k: True)
+    assert coder.wake() == ["T2-902"]
     assert tester.facts("T2-902")["contract"] != "absent" or True
     _clear()
 
@@ -87,6 +90,8 @@ def test_dw3_stage_1_to_4_events_land_in_swarm_jsonl(engine_world, monkeypatch, 
     _board(monkeypatch, tmp_path)
     seen = _run_with_backend(monkeypatch, "done")
     for stage, (role, cls) in STAGE_ROLES.items():
+        if stage == 2:
+            continue                      # event-driven: pinned in test_lw_stage2_watchers
         agent = _agent(role, cls)
         agent.backend = "github"
         tid = f"T{stage}-90{stage}"
@@ -97,6 +102,8 @@ def test_dw3_stage_1_to_4_events_land_in_swarm_jsonl(engine_world, monkeypatch, 
         assert (args.stage, args.only, args.limit) == (stage, tid, 1)
     lines = [json.loads(ln) for ln in (_lib.LEDGER / "swarm.jsonl").read_text().splitlines()]
     for stage, (role, _cls) in STAGE_ROLES.items():
+        if stage == 2:
+            continue
         kinds = {e["event"] for e in lines if e["role"] == role}
         assert {"claim", "launch", "done"} <= kinds, (role, kinds)
     _clear()
@@ -106,9 +113,9 @@ def test_dw4_a_quarantine_is_a_refusal_the_ceiling_parks(engine_world, monkeypat
     import _lib
     _board(monkeypatch, tmp_path)
     _run_with_backend(monkeypatch, "fail")
-    agent = _agent(*STAGE_ROLES[2])
-    _put("T2-905", 2)
-    assert agent.run_once(verbose=False) == [("T2-905", "parked")]   # max_attempts=1: the engine owns retries
+    agent = _agent(*STAGE_ROLES[1])
+    _put("T1-905", 1)
+    assert agent.run_once(verbose=False) == [("T1-905", "parked")]   # max_attempts=1: the engine owns retries
     events = [json.loads(ln)["event"] for ln in (_lib.LEDGER / "swarm.jsonl").read_text().splitlines()]
     assert "parked" in events
     assert "quarantined" in " ".join(json.loads(ln).get("note") or ""
@@ -124,10 +131,8 @@ def test_dw5_drain_queue_walks_only_the_claimed_stage_and_task(engine_world, mon
     kept = [(settings.QUEUE_DIR / f"{r['id']}-dwp.json", r) for r in recs]
     # the board reads are pinned so the filter is the only variable (order-independent)
     monkeypatch.setattr(task_queue, "load_valid_tasks", lambda: (list(kept), set()))
-    monkeypatch.setattr(dispatchers, "scan_red_phase_gaps", lambda: {})
     ran = []
     drain = tdd_engine._drain
-    monkeypatch.setattr(drain, "_ensure_task_parent", lambda task: None)
     monkeypatch.setattr(drain, "execute_with_tdd",
                         lambda task, invoke, verify: (ran.append(task["id"]) or True, ""))
     args = Namespace(stage=1, only="T1-907", limit=0, parallel=1, verify="none", verify_scope="task",
@@ -136,8 +141,13 @@ def test_dw5_drain_queue_walks_only_the_claimed_stage_and_task(engine_world, mon
     assert ran == ["T1-907"], ran
     ran.clear()
     args.only = None                     # a stage watcher with no claimed key walks its whole stage
-    tdd_engine.drain_queue(Namespace(**{**vars(args), "stage": 2}), lambda task, feedback: (True, ""))
-    assert ran == [], ran                # T2-906's dependency (T1-906) is not complete: untouched
+    try:
+        tdd_engine.drain_queue(Namespace(**{**vars(args), "stage": 2}), lambda task, feedback: (True, ""))
+    except tdd_engine.FatalPipeline as refused:
+        assert "event-driven" in str(refused) or "not drained" in str(refused)
+    else:
+        raise AssertionError("no process may drain stage 2 any more")
+    assert ran == [], ran                # the green phase belongs to its own watchers
     _clear()
 
 

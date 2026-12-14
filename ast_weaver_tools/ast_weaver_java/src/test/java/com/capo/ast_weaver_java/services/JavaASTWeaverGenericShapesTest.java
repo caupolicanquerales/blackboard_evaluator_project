@@ -1,6 +1,7 @@
 package com.capo.ast_weaver_java.services;
 
 import com.capo.ast_weaver_java.records.CoderChangesPayload;
+import com.capo.ast_weaver_java.services.weave.WeaveException;
 import java.io.StringWriter;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -266,35 +267,31 @@ class JavaASTWeaverGenericShapesTest {
     }
 
     @Test
-    void weave_exceptionKindIntoUnrelatedExistingFile_createsExtendingSubclass() throws IOException {
+    void weave_exceptionKindIntoUnrelatedExistingFile_isRejected() throws IOException {
+        // A second PUBLIC top-level type in another type's file is illegal Java (javac:
+        // "class is public, should be declared in a file named"): refused up front.
         Path file = givenSource("com.x.Other", "package com.x;\n\npublic class Other {\n    public void keep() { }\n}\n");
+        String before = Files.readString(file);
 
-        JavaASTWeaver.weave(file, payload("com.x.FlowFailedException", "ctor", "ctor(String m)", "void",
-            "exception", List.of("public FlowFailedException(String m) { super(m); }"), ""));
-
-        String result = Files.readString(file);
-        assertThat(result).contains("class FlowFailedException extends RuntimeException")
-            .contains("keep()");
-        // the file now holds two top-level types; javac checks the public-name/file-name rule,
-        // so compile the pair the way a build would: extract the new type into its own file
-        Path extra = typedTarget("com.x.FlowFailedException");
-        Files.writeString(extra, result.replace("public class Other {", "class Other {"));
-        assertCompiles(extra);
+        assertThatThrownBy(() -> JavaASTWeaver.weave(file, payload("com.x.FlowFailedException", "ctor", "ctor(String m)", "void",
+            "exception", List.of("public FlowFailedException(String m) { super(m); }"), "")))
+            .isInstanceOf(WeaveException.class)
+            .hasMessageContaining("must live in 'FlowFailedException.java'");
+        assertThat(Files.readString(file)).isEqualTo(before);
     }
 
     @Test
-    void weave_enumKindIntoUnrelatedExistingFile_createsEnumShell() throws IOException {
+    void weave_enumKindIntoUnrelatedExistingFile_isRejected() throws IOException {
+        // A second PUBLIC top-level type in another type's file is illegal Java (javac:
+        // "class is public, should be declared in a file named"): refused up front.
         Path file = givenSource("com.x.Wrapper", "package com.x;\n\npublic class Wrapper {\n    public void keep() { }\n}\n");
+        String before = Files.readString(file);
 
-        JavaASTWeaver.weave(file, payload("com.x.Direction", "name", "name()", "String", "enum",
-            List.of("NORTH", "SOUTH"), ""));
-
-        String result = Files.readString(file);
-        assertThat(result).contains("public enum Direction").contains("NORTH").contains("SOUTH");
-
-        Path extra = typedTarget("com.x.Direction");
-        Files.writeString(extra, result.replace("public class Wrapper {", "class Wrapper {"));
-        assertCompiles(extra);
+        assertThatThrownBy(() -> JavaASTWeaver.weave(file, payload("com.x.Direction", "name", "name()", "String", "enum",
+            List.of("NORTH", "SOUTH"), "")))
+            .isInstanceOf(WeaveException.class)
+            .hasMessageContaining("must live in 'Direction.java'");
+        assertThat(Files.readString(file)).isEqualTo(before);
     }
 
     @Test
@@ -474,9 +471,9 @@ class JavaASTWeaverGenericShapesTest {
     private static CoderChangesPayload superPayload(String export, String method, String signature,
             String returns, String kind, List<String> members, String body,
             String extendsType, List<String> implementsTypes) {
-        return new CoderChangesPayload("T-1", "proj", "ignored.java", export, method, "java",
-            "spring-boot", signature, returns, kind, members, List.of(), body, List.of(),
-            List.of(), List.of(), true, extendsType, implementsTypes);
+        return new CoderChangesPayload("T-1", "ignored.java", export, method, "java",
+            signature, returns, kind, members, List.of(), body,
+            List.of(), List.of(), extendsType, implementsTypes, null);
     }
 
     private Path typedTarget(String export) throws IOException {
@@ -492,16 +489,17 @@ class JavaASTWeaverGenericShapesTest {
 
     private static CoderChangesPayload payload(String export, String method, String signature, String returns,
             String kind, List<String> members, String body, String... imports) {
-        return new CoderChangesPayload("T-1", "proj", "ignored.java", export, method, "java",
-            "spring-boot", signature, returns, kind, members, List.of(imports), body, List.of(), true);
+        return new CoderChangesPayload("T-1", "ignored.java", export, method, "java",
+            signature, returns, kind, members, List.of(imports), body,
+            List.of(), List.of(), "", List.of(), null);
     }
 
     private static CoderChangesPayload annotatedPayload(String export, String method, String signature,
             String returns, String kind, List<String> members, String body,
             List<String> annotations, List<String> methodAnnotations) {
-        return new CoderChangesPayload("T-1", "proj", "ignored.java", export, method, "java",
-            "spring-boot", signature, returns, kind, members, List.of(), body, List.of(),
-            annotations, methodAnnotations, true);
+        return new CoderChangesPayload("T-1", "ignored.java", export, method, "java",
+            signature, returns, kind, members, List.of(), body,
+            annotations, methodAnnotations, "", List.of(), null);
     }
 
     /** The real compiler, not the parse-only gate: full javac run so semantics are proven too. */

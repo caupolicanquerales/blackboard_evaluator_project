@@ -523,10 +523,14 @@ def ensure_tasks(report=print):
         if (root / settings.PROJECTS_SUBDIR).is_dir() else []
     for service in services:
         slug = service.name
-        index = task_queue.load_index()
+        # error/ counts: a QUARANTINED stage-4 task still owns the domain's assembly. Reading
+        # only queue+complete re-emitted a fresh T4 on the next tick (reusing the quarantined
+        # id), which re-ran the boot gate forever and kept the queue non-empty, so the terminal
+        # suite gate never fired. Recovery is `board.py retry`, never a respawn.
+        index = task_queue.load_index(include_error=True)
         if any(t.get("project") == slug and t.get("stage") == settings.ASSEMBLY_STAGE
                for t in index.values()):
-            continue  # already queued or completed: ids are never re-emitted
+            continue  # already queued, completed or quarantined: ids are never re-emitted
         upstream = sorted(t["id"] for t in index.values() if t.get("project") == slug
                           and int(t.get("stage") or 0) in range(1, settings.ASSEMBLY_STAGE))
         if not upstream:

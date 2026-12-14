@@ -29,7 +29,7 @@ def test_smoke_failure_loop_routes_and_recovers(w_smoke):
             return (False, "cannot find symbol open(String) in Box")
         return (True, "")
 
-    unit = gauntlet_lib.task("T2-011", "com.x.Box", deps=("T1-011",), project="smokez")
+    unit = gauntlet_lib.task("T4-011", "com.x.Box", deps=("T1-011",), stage=4, project="smokez")
     ok, reason = w.tdd_engine.execute_with_tdd(unit, invoke, verify)
     assert ok, reason
     assert len(seen) == 2
@@ -108,7 +108,7 @@ def test_smoke_hard_stop_parks_and_heals(w_smoke):
     def verify_never():
         return (False, "missing symbol Ghost")
 
-    unit = gauntlet_lib.task("T2-012", "com.x.G", deps=("T1-012",), project="smokez")
+    unit = gauntlet_lib.task("T4-012", "com.x.G", deps=("T1-012",), stage=4, project="smokez")
     ok, reason = w.tdd_engine.execute_with_tdd(unit, invoke, verify_never)
     assert not ok and f"after {w.settings.MAX_TDD_RETRIES} attempts" in reason, reason
     assert len(inv) <= w.settings.MAX_TDD_RETRIES + 1, "TDD must be bounded by the ledger"

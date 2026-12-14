@@ -581,7 +581,11 @@ def parse_counts(output):
         run = sum(int(r) for r, _f, _e, _s, _c in per_class)
         failures = sum(int(f) for _r, f, _e, _s, _c in per_class)
         errors = sum(int(e) for _r, _f, e, _s, _c in per_class)
-        return {"run": run, "failures": failures, "errors": errors}
+        skipped = sum(int(sk) for _r, _f, _e, sk, _c in per_class)
+        out = {"run": run, "failures": failures, "errors": errors}
+        if skipped:
+            out["skipped"] = skipped
+        return out
     m = RE_COUNTS.search(output)
     if m:
         return {"run": int(m.group(1)), "failures": int(m.group(2)), "errors": int(m.group(3))}
@@ -616,6 +620,9 @@ def parse_classes(output):
     for m in RE_MVN_CLASS.finditer(output):
         run, fails, errors, _skipped, fqcn = m.groups()
         if int(run) <= 0:
+            continue
+        # a class whose tests were all skipped proved nothing: it is never "passed"
+        if int(fails) == 0 and int(errors) == 0 and int(_skipped) >= int(run):
             continue
         classes[fqcn] = "passed" if int(fails) == 0 and int(errors) == 0 else "failed"
     for m in RE_PYTEST_RES.finditer(output):
@@ -717,6 +724,8 @@ def classify(exit_code, compile_hit, missing, failures, counts, output):
         return "assertion_failure"
     if exit_code != 0:
         return "error"
+    if counts.get("skipped") and counts["skipped"] >= int(counts.get("run") or 0):
+        return "not_run"             # every test skipped: no behavior was exercised
     if counts.get("run") or RE_PASS_EVIDENCE.search(output):
         return "passed"
     return "not_run"

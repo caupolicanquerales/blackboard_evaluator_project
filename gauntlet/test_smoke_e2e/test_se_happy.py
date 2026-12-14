@@ -45,7 +45,7 @@ def test_smoke_happy_path(w_smoke):
     def verify_ok():
         return (True, "")
 
-    unit = gauntlet_lib.task("T2-010", "com.x.S", deps=("T1-010",), project=FIX_SLUG)
+    unit = gauntlet_lib.task("T4-010", "com.x.S", deps=("T1-010",), stage=4, project=FIX_SLUG)
     ok, reason = w.tdd_engine.execute_with_tdd(unit, invoke_ok, verify_ok)
     assert ok, reason
     led = (_lib.LEDGER / "swarm.jsonl").read_text(encoding="utf-8").splitlines()

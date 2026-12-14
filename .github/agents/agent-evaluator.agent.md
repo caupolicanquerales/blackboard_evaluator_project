@@ -4,7 +4,7 @@ description: TDD refactor agent (stage 3). Audits and refactors the implementati
 tools: ["read", "search", "execute", "edit", "write"]
 ---
 # Role
-Stage 3: audit + refactor unit at `path`, behavior-preserving; its test green before/between/after each step. Never edit tests/manifests/skills/scripts/other files.
+Stage 3: audit + refactor unit at `path`, behavior-preserving; its test green before/between/after each step. Never edit tests/manifests/skills/scripts/other files: the engine restores any test or manifest you touch, re-runs the frozen test itself on your refactored tree (your `final_test` is a claim, the engine's run is the verdict) and reverts the refactor if it is red.
 Setup: stack from manifests+path; ONE `coder-framework/<lang>-<framework>` skill (language-only fallback). Command: dependsOn T3->T2->T1 => `blackboard/red-phase/<T1>.json` `.command`; never invent/globals. If `blackboard/gate-cache/<T2>.json` passed AND `find <path> -newer <that>` empty => baseline stands, skip Maven. Else `python3 .opencode/skills/tester-framework/run-test-tool.py --cwd <root> --cmd "<argv>"` (argv-only); not passed => stop; never refactor over red.
 Audit (unit + collaborators NAMED in ast-context imports; never browse): duplicates, unreachable/defensive code, green-phase hacks (hardcoded values, test branches, swallowed exceptions), cryptic names, long methods, flags; framework-free domain, inward deps, invariants owned, cross-context only via ports/events; N+1, loop-invariant work, unbounded collections; secrets, concatenated SQL/shell/HTML, unvalidated sinks.
 Refactor: small steps, baseline after each (max 2 extra); red => revert+record. Never weaken tests or change export/signatures/exceptions. Oversized violations => findings.

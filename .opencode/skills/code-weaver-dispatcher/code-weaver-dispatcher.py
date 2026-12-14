@@ -160,21 +160,25 @@ def write_weave_result(root: Path, task_id: str, result: dict) -> Path:
         "stdout": (result.get("stdout") or "").strip(),
         "stderr": (result.get("stderr") or "").strip(),
         "reason": result.get("reason", ""),
+        "fault": result.get("fault"),
+        "weave": result.get("weave"),
         "executed": True,
     }
     path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return path
 
 
-def run(argv: list, cwd: Path, timeout: int) -> dict:
+def run(argv: list, cwd: Path, timeout: int, ok_codes: tuple = (0,)) -> dict:
     try:
         proc = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, timeout=timeout)
     except OSError as exc:
-        return {"status": "error", "exit_code": None, "stdout": "", "stderr": str(exc)}
+        return {"status": "error", "exit_code": None, "stdout": "", "stderr": str(exc),
+                "fault": "tool_missing"}
     except subprocess.TimeoutExpired:
-        return {"status": "error", "exit_code": None, "stdout": "", "stderr": "timeout"}
+        return {"status": "error", "exit_code": None, "stdout": "", "stderr": "timeout",
+                "fault": "tool_timeout"}
     return {
-        "status": "ok" if proc.returncode == 0 else "error",
+        "status": "ok" if proc.returncode in ok_codes else "error",
         "exit_code": proc.returncode,
         "stdout": proc.stdout,
         "stderr": proc.stderr,
@@ -252,6 +256,7 @@ def dispatch(options: Options) -> dict:
     builder, framework = registry.select(project_root, language, options.framework)
     if builder is None:
         result["status"] = "unsupported"
+        result["fault"] = "no_builder"
         result["reason"] = (f"no builder matched language '{language}'; registered: {registry.names()}"
                             if language else f"no builder matched; registered: {registry.names()}")
         return result
@@ -268,6 +273,7 @@ def dispatch(options: Options) -> dict:
         argv = builder.build(project_root, changes, changes_path, options.tool_root)
     except Exception as exc:  # noqa: BLE001
         result["status"] = "error"
+        result["fault"] = "builder_crash"
         result["reason"] = f"{builder.language} builder crashed: {exc}"
         return result
     if argv is None:
@@ -278,12 +284,16 @@ def dispatch(options: Options) -> dict:
         except Exception:  # noqa: BLE001
             detail = ""
         result["status"] = "unsupported"
+        result["fault"] = "tool_missing"
         result["reason"] = (f"{builder.language} weaver produced no command: "
                             f"{detail or 'no weaver inputs could be resolved'}")
         return result
 
     result["command"] = argv
-    result.update(run(argv, project_root, options.timeout))
+    result.update(run(argv, project_root, options.timeout, builder.ok_exit_codes))
+    # A weaver that speaks a typed outcome (the Java jar's JSON WeaveResult) is read by its
+    # fields, never by its prose; builders without one leave `weave` empty.
+    result["weave"] = builder.interpret(result.get("stdout") or "", result.get("exit_code"))
     result["result_file"] = str(write_weave_result(root, task_id, result))
     return result
 

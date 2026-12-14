@@ -2,102 +2,51 @@
 
 The extractor location comes from the --tool-root option. Nothing is hardcoded here.
 """
+import json
 import os
-import re
+import subprocess
 from pathlib import Path
 
 from base import AstBuilder, build_tool_project
 
 
-MAX_FACTS = 20
-MAX_USAGE_LINES = 40
+CONTRACT_TIMEOUT_SECONDS = 60
 
 
-def _split_top_level(args_text: str) -> list[str]:
-    """Split a call's argument list at top-level commas (nested parens/braces kept)."""
-    parts, depth, current = [], 0, []
-    for ch in args_text:
-        if ch in "(<[{":
-            depth += 1
-        elif ch in ")>]}":
-            depth -= 1
-        if ch == "," and depth == 0:
-            parts.append("".join(current).strip())
-            current = []
-        else:
-            current.append(ch)
-    if "".join(current).strip():
-        parts.append("".join(current).strip())
-    return parts
+def _contract_jar() -> Path | None:
+    """The extractor jar used for greenfield contracts: $AST_TOOL_ROOT (project .env), no build."""
+    root = os.environ.get("AST_TOOL_ROOT", "").strip()
+    return resolve_executable_jar(Path(root)) if root else None
 
 
-def _args_after(text: str, open_index: int) -> str:
-    """Raw argument text inside the balanced parentheses opening at `open_index`."""
-    depth = 0
-    for i in range(open_index, len(text)):
-        ch = text[i]
-        if ch == "(":
-            depth += 1
-        elif ch == ")":
-            depth -= 1
-            if depth == 0:
-                return text[open_index + 1:i]
-    return text[open_index + 1:]
+def extract_java_contract(test_file: Path, simple_type: str) -> dict | None:
+    """The API a brand-new Java unit must implement, read from its own test AS AST.
 
-
-def extract_java_contract(test_text: str, simple_type: str) -> dict | None:
-    """The API a brand-new Java unit must implement, read mechanically from its own test.
-
-    The production class cannot exist yet (that is the red phase), and the extractor JAR
-    describes only classes already on disk: the executable specification is the test.
-    Every construction, invocation and stub of the unit's type is collected so the coder
-    writes exactly the API the tests demand instead of guessing signatures from bare names.
+    The production class cannot exist yet (that is the red phase), so the executable
+    specification is the test. The extractor jar parses it (`--test-file`/`--target-type`):
+    constructions, static and instance calls, stubbed returns and verified interactions of the
+    unit's type, so the coder writes the API the tests demand instead of guessing. A mention in a
+    comment or a string literal is not a call - no text pattern is involved. None when the jar is
+    unavailable or the test pins nothing of the type.
     """
-    if not simple_type or not test_text.strip():
+    jar = _contract_jar()
+    if jar is None or not simple_type:
         return None
-    constructors: list[list[str]] = []
-    static_calls: list[dict] = []
-    calls: list[dict] = []
-    verified: list[str] = []
-    for match in re.finditer(rf"\bnew\s+{simple_type}\s*\(", test_text):
-        args = [a[:80] for a in _split_top_level(_args_after(test_text, match.end() - 1))][:8]
-        if args not in constructors:
-            constructors.append(args)
-    for match in re.finditer(rf"\b{simple_type}\s*\.\s*([a-z]\w*)\s*\(", test_text):
-        entry = {"method": match.group(1),
-                 "args": [a[:80] for a in _split_top_level(_args_after(test_text, match.end() - 1))][:8]}
-        if entry not in static_calls:
-            static_calls.append(entry)
-    variables = set(re.findall(rf"\b{simple_type}\s+([a-z]\w*)\b", test_text))
-    for var in sorted(variables):
-        for match in re.finditer(rf"\b{var}\s*\.\s*([a-z]\w*)\s*\(", test_text):
-            entry = {"receiver": var, "method": match.group(1),
-                     "args": [a[:80] for a in _split_top_level(_args_after(test_text, match.end() - 1))][:8]}
-            line_start = test_text.rfind("\n", 0, match.start()) + 1
-            line = test_text[line_start:test_text.find("\n", match.start())]
-            lhs = re.search(rf"([A-Z][\w<>,\s.]*?)\s+\w+\s*=\s*{var}\.{match.group(1)}\(", line)
-            if lhs:
-                entry["returns"] = " ".join(lhs.group(1).split())
-            stub = re.search(rf"{var}\.{match.group(1)}\([^;]*?\)\)?\s*\.thenReturn\((.+?)\)\s*[;,]", line)
-            if stub:
-                entry["stubbed_to"] = stub.group(1).strip()[:80]
-            if entry not in calls:
-                calls.append(entry)
-        for match in re.finditer(rf"\bverify(?:NoMoreInteractions|Never)?\s*\([^)]*{var}[^)]*\)\s*(?:\.\w+\([^)]*\))?\s*\.\s*([a-z]\w*)\s*\(", test_text):
-            if match.group(1) not in verified:
-                verified.append(match.group(1))
-    usage_lines = []
-    for raw in test_text.splitlines():
-        line = raw.strip()
-        if not line or line.startswith(("import ", "package ", "//")):
-            continue
-        if simple_type in line or any(re.search(rf"\b{v}\b", line) for v in variables):
-            usage_lines.append(line[:160])
-    contract = {"type": simple_type, "constructors": constructors[:MAX_FACTS],
-                "static_calls": static_calls[:MAX_FACTS], "calls": calls[:MAX_FACTS],
-                "verified": verified[:MAX_FACTS], "usage_lines": usage_lines[:MAX_USAGE_LINES]}
-    if not (constructors or static_calls or calls or verified or usage_lines):
+    try:
+        done = subprocess.run(["java", "-jar", str(jar), "--test-file", str(test_file),
+                               "--target-type", simple_type],
+                              capture_output=True, text=True, timeout=CONTRACT_TIMEOUT_SECONDS)
+    except (OSError, subprocess.TimeoutExpired):
         return None
+    if done.returncode != 0:
+        return None
+    try:
+        contract = json.loads(done.stdout)
+    except ValueError:
+        return None
+    if not isinstance(contract, dict):
+        return None
+    contract.pop("status", None)
     return contract
 
 
@@ -159,11 +108,10 @@ class JavaBuilder(AstBuilder):
         test_file = project_root / relative
         if not test_file.is_file():
             return None
-        try:
-            text = test_file.read_text(encoding="utf-8", errors="ignore")
-        except OSError:
-            return None
-        return extract_java_contract(text, str(target).split(".")[-1])
+        simple = str(target).split(".")[-1]
+        # JVM AST first; without the jar (or a pinned type) the language-neutral usage-line
+        # contract of the base class still pins what the test literally shows.
+        return extract_java_contract(test_file, simple) or super().test_contract(project_root, ctx)
 
     def detect(self, root: Path) -> str | None:
         pom = root / "pom.xml"

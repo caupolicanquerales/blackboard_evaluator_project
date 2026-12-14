@@ -148,8 +148,10 @@ def launch(agent, message, backend, timeout, profile=None, copilot_args=None,
         else:
             import copilot_backend
             started = time.time()
+            import session_policy
             ok, reason, calls = copilot_backend.run_agent(command, timeout, cwd,
-                                                          hard_calls=ceiling)
+                                                          hard_calls=ceiling,
+                                                          policy=session_policy.for_agent(agent, units))
             calls = copilot_backend.measured_calls(started, message, calls)
             if budget is not None and calls > budget:
                 print(f"[budget] {agent}: {calls} tool calls against a budget of {budget} "

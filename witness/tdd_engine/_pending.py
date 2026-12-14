@@ -177,46 +177,14 @@ def _sibling_payloads_pending(task):
             pending.append(pid)
     return pending
 
-def _testless_peers(task):
-    """This task plus same-domain stage-1 tasks whose test file is not on disk yet.
-    Writing distinct test files cannot race (the shared target/ risk is the RUN, and
-    each unit still runs its own red probe); the batch message carries each unit's
-    collaborator table, so testers share the cold start - skills, manifest, baseline -
-    that a per-unit session pays twenty times over."""
-    root = workspace.project_root_for(task["project"])
-    same = []
-    for f in sorted(settings.QUEUE_DIR.glob(f"T1-*-{task['project']}.json")):
-        try:
-            peer = json.loads(f.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            continue
-        if not isinstance(peer, dict) or peer.get("id") == task["id"]:
-            continue
-        path = str(peer.get("path", ""))
-        if path and not workspace.task_path(task["project"], path).is_file():
-            same.append(peer)
-    return [task] + sorted(same, key=lambda p: str(p.get("path")))
-
-def _payloadless_peers(task):
-    """This task plus same-domain stage-2 tasks still lacking a coder payload."""
-    mine = dispatchers.payloadless_t2_ids(task.get("project", ""))
-    same = []
-    for peer_id in sorted(mine):
-        if peer_id == task["id"]:
-            continue
-        for f in settings.QUEUE_DIR.glob(f"{peer_id}-*.json"):
-            try:
-                peer = json.loads(f.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError):
-                continue
-            if isinstance(peer, dict) and peer.get("project") == task.get("project"):
-                same.append(peer)
-    ordered = [task] + sorted((p for p in same if p.get("id") != task["id"]),
-                              key=lambda p: str(p.get("path")))
-    return ordered
-
 class DeferredTask(Exception):
     """Stage-2 verification blocked by not-yet-implemented peer tasks; retry next pass."""
+
+class ExhaustedTask(Exception):
+    """A hard lifecycle cap (sessions, reopens, grants, tool reruns) was hit: the unit stops
+    NOW, with no further attempt, and is quarantined as `exhausted` (only an explicit
+    operator budget override can restore it)."""
+
 
 class FatalPipeline(Exception):
     """A deterministic check found a failure no agent can fix; abort before spending more tokens.

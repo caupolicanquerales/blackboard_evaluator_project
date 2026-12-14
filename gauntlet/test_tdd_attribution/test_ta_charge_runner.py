@@ -1,4 +1,5 @@
 """test_tdd_attribution/test_ta_charge_runner.py: sections test_b_charge_precedence, test_f_runner_output, test_h_tester_batch (source order = the chain; the folder is the module)."""
+from pathlib import Path as _Path
 from ._shared import (
     builtins,
     contextlib,
@@ -73,18 +74,9 @@ def test_h_tester_batch(engine_world):
              for i, ch in enumerate("ABCD")]
     for p_ in peers:
         (settings.QUEUE_DIR / f"{p_['id']}-p.json").write_text(json.dumps(p_))
-    sib = tdd_engine._testless_peers(peers[0])
-    check("H1 testless peers gathered, self first",
-          sib[0]["id"] == "T1-800" and {"T1-801", "T1-802", "T1-803"} <= {s["id"] for s in sib},
-          str([s["id"] for s in sib]))
-    done_test = ROOT / "proj" / "src" / "test" / "java" / "b"
-    done_test.mkdir(parents=True, exist_ok=True)
-    (done_test / "BTest.java").write_text("// exists now\n")
-    sib2 = tdd_engine._testless_peers(peers[0])
-    check("H2 units with a test on disk leave the batch",
-          "T1-801" not in {s["id"] for s in sib2} and {"T1-802", "T1-803"} <= {s["id"] for s in sib2},
-          str([s["id"] for s in sib2]))
-    (done_test / "BTest.java").unlink()
+    check("H1 cross-unit batching is retired: every unit is claimed, tracked and billed alone",
+          not hasattr(tdd_engine, "_testless_peers") and not hasattr(tdd_engine, "_payloadless_peers")
+          and not hasattr(tdd_engine, "BATCH_MIN_PEERS"))
     pinning = {"package": "com.demo.shared", "implements": [],
                "dependencies": [{"type": "Widget", "task_id": "T2-800"}], "methods": []}
     widget = {"id": "T2-800", "targetAgent": settings.STAGE_AGENTS[2], "stage": 2,
@@ -146,3 +138,162 @@ def test_h_tester_batch(engine_world):
           test_gate.command_from_test_path("src/test/java/x/ATest.java", proj) == "./mvnw -Dtest=ATest test"
           and test_gate.command_from_test_path("src/a_test.py", proj).startswith("python3 -m pytest")
           and test_gate.command_from_test_path("src/a.rb", proj) is None)
+
+
+def test_i_red_guard(engine_world, tmp_path=None):
+    """Red-phase guard: scope, vacuity lint, red quality, skipped-only verdicts (TDD audit S1-1..3)."""
+    import importlib.util, red_guard, tempfile
+    W = engine_world
+    check = W.check
+    proj = W.ROOT / "proj"
+    tdir = proj / "src" / "test" / "java" / "g"
+    tdir.mkdir(parents=True, exist_ok=True)
+    mdir = proj / "src" / "main" / "java" / "g"
+    mdir.mkdir(parents=True, exist_ok=True)
+    (proj / "pom.xml").write_text("<project/>")
+    t1 = task(tid="T1-900", export="GTest", deps=[], stage=1, path="src/test/java/g/GTest.java")
+    t1["project"] = "proj"
+    before = red_guard.snapshot(t1)
+    (tdir / "GTest.java").write_text("class GTest { @Test void a_b_c() { assertEquals(1, g.run()); } }")
+    (mdir / "G.java").write_text("class G {}")
+    reason = red_guard.enforce_scope(t1, before)
+    check("I1 production edit by the tester is reverted and refused",
+          bool(reason) and not (mdir / "G.java").exists() and (tdir / "GTest.java").exists(), str(reason))
+    for body, ok in (("@Disabled @Test void a_b_c() { assertEquals(1, g.run()); }", False),
+                     ("@Test void a_b_c() { assertTrue(true); }", False),
+                     ("@Test void a_b_c() { g.run(); }", False),
+                     ("@Test void a_b_c() { assertEquals(1, g.run()); }", True)):
+        (tdir / "GTest.java").write_text("class GTest { " + body + " }")
+        check(f"I2 lint {'accepts' if ok else 'rejects'}: {body[:30]}",
+              (red_guard.lint_test(t1) is None) == ok)
+    check("I3 non-red verdicts are refused",
+          bool(red_guard.validate_red(t1, {"status": "not_run"}))
+          and bool(red_guard.validate_red(t1, {"status": "error"}))
+          and red_guard.validate_red(t1, {"status": "assertion_failure", "counts": {"run": 1}}) is None)
+    spec = importlib.util.spec_from_file_location("rtt", settings.RUN_TEST_TOOL)
+    rtt = importlib.util.module_from_spec(spec); spec.loader.exec_module(rtt)
+    out = "Tests run: 2, Failures: 0, Errors: 0, Skipped: 2, Time elapsed: 0.1 s - in g.GTest\n"
+    check("I4 an all-skipped class is never green",
+          rtt.parse_classes(out) == {} and rtt.parse_counts(out).get("skipped") == 2)
+
+
+def test_j_coder_guard(engine_world):
+    """Coder guard: judged cannot edit the judge, empty bodies refused, self-staged input accepted."""
+    import red_guard, importlib.util
+    W = engine_world
+    check = W.check
+    proj = W.ROOT / "proj"
+    tdir = proj / "src" / "test" / "java" / "j"
+    mdir = proj / "src" / "main" / "java" / "j"
+    tdir.mkdir(parents=True, exist_ok=True)
+    mdir.mkdir(parents=True, exist_ok=True)
+    t1 = task(tid="T1-950", export="JTest", deps=[], stage=1, path="src/test/java/j/JTest.java")
+    t1["project"] = "proj"
+    t2 = task(tid="T2-950", export="J", deps=("T1-950",))
+    t2["project"] = "proj"
+    test_file = tdir / "JTest.java"
+    test_file.write_text("class JTest { @Test void a_b_c() { assertEquals(1, new J().run()); } }")
+    (settings.RED_PHASE_DIR / "T1-950.json").write_text(json.dumps(
+        {"task_id": "T1-950", "executed": True, "status": "compile_error"}))
+    check("J1 red seal stores hash + frozen copy", red_guard.stamp_record(t1)
+          and json.loads((settings.RED_PHASE_DIR / "T1-950.json").read_text())["test_sha256"])
+    before = red_guard.snapshot(t2)
+    test_file.write_text("class JTest { @Test void a_b_c() { assertTrue(true); } }")
+    (mdir / "J.java").write_text("class J { int run() { return 1; } }")
+    reason = red_guard.enforce_scope(t2, before, strict=True)
+    check("J2 coder session edits (test AND production) are reverted",
+          bool(reason) and "assertEquals" in test_file.read_text() and not (mdir / "J.java").exists(), str(reason))
+    test_file.write_text("tampered")
+    note = red_guard.restore_frozen_test(t2)
+    check("J3 a tampered frozen test is restored before the gate",
+          bool(note) and "assertEquals" in test_file.read_text(), str(note))
+    writer = _Path(__file__).resolve().parents[2] / ".opencode/skills/read-write-file-ddd/writer-coder-changes/write-coder-changes.py"
+    spec = importlib.util.spec_from_file_location("wcc", writer)
+    wcc = importlib.util.module_from_spec(spec); spec.loader.exec_module(wcc)
+    base = {"id": "T2-950", "project": "proj", "targetFile": "src/main/java/j/J.java", "export": "J",
+            "method": "run", "language": "java", "framework": "spring", "skill": "s", "signature": "int run()",
+            "returns": "int", "imports": [], "missing": []}
+    check("J4 empty body without members is refused",
+          bool(wcc.validate({**base, "body": ""}, "T2-950")))
+    check("J5 empty body + members that never declare the method is refused",
+          bool(wcc.validate({**base, "body": " ", "members": ["private int x;"]}, "T2-950")))
+    check("J6 empty body + members declaring the method is accepted",
+          not wcc.validate({**base, "body": "", "members": ["public int run() { return 1; }"]}, "T2-950"))
+
+
+def test_k_refactor_guard(engine_world):
+    """Evaluator guard: tests/manifests restored, broken refactor undone, engine verdict overrides the claim."""
+    import red_guard, refactor_audit
+    W = engine_world
+    check = W.check
+    proj = W.ROOT / "proj"
+    tdir = proj / "src" / "test" / "java" / "k"
+    mdir = proj / "src" / "main" / "java" / "k"
+    tdir.mkdir(parents=True, exist_ok=True)
+    mdir.mkdir(parents=True, exist_ok=True)
+    (proj / "pom.xml").write_text("<project/>")
+    (W.ROOT / "blackboard" / "queue" / "T1-960-proj.json").write_text(json.dumps(
+        task(tid="T1-960", export="KTest", deps=[], stage=1, path="src/test/java/k/KTest.java")))
+    (W.ROOT / "blackboard" / "queue" / "T2-960-proj.json").write_text(json.dumps(
+        task(tid="T2-960", export="K", deps=("T1-960",))))
+    t3 = task(tid="T3-960", export="K", deps=("T2-960",), stage=3)
+    t3["project"] = "proj"
+    check("K1 stage 3 resolves its T1 through T2", red_guard.tester_id_of(t3) == "T1-960")
+    src = mdir / "K.java"
+    src.write_text("class K { int a() { return 1; } }")
+    (tdir / "KTest.java").write_text("class KTest { @Test void a_b_c() { assertEquals(1, new K().a()); } }")
+    before = red_guard.snapshot(t3)
+    sources = refactor_audit.snapshot_sources(t3)
+    src.write_text("class K { int a() { return 2; } }")
+    (tdir / "KTest.java").write_text("class KTest { @Test void a_b_c() { assertEquals(2, new K().a()); } }")
+    (proj / "pom.xml").write_text("<project>changed</project>")
+    reverted = red_guard.refactor_scope(t3, before)
+    check("K2 the evaluator's test and manifest edits are restored, source edits kept",
+          len(reverted) == 2 and "assertEquals(1" in (tdir / "KTest.java").read_text()
+          and (proj / "pom.xml").read_text() == "<project/>" and "return 2" in src.read_text(), str(reverted))
+    red_guard.restore_sources(t3, sources)
+    check("K3 a refactor that broke the unit is undone from the pre-session sources",
+          "return 1" in src.read_text())
+    settings.EVALUATE_RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    (settings.EVALUATE_RESULTS_DIR / "T3-960.json").write_text(json.dumps(
+        {"executed": True, "final_test": {"status": "passed"}}))
+    refactor_audit.attach_engine_verdict(t3, {"status": "assertion_failure", "counts": {"run": 1}}, reverted)
+    art = json.loads((settings.EVALUATE_RESULTS_DIR / "T3-960.json").read_text())
+    check("K4 the engine's verdict overrides the self-report",
+          art["final_test"]["status"] == "assertion_failure" and art["final_test"]["engine_verified"]
+          and art["agent_final_test"]["status"] == "passed" and art["engine_reverted_files"])
+
+
+def test_l_session_policy(engine_world):
+    """Runtime session policy: allowlist + per-command caps enforced on the tool-call stream."""
+    import session_policy as sp
+    check = W = engine_world.check
+    tester, coder, evaluator = settings.STAGE_AGENTS[1], settings.STAGE_AGENTS[2], settings.STAGE_AGENTS[3]
+
+    def bash(cmd):
+        return {"type": "tool.execution_start", "data": {"toolName": "bash", "arguments": {"command": cmd}}}
+
+    def edit(path):
+        return {"type": "tool.execution_start", "data": {"toolName": "edit", "arguments": {"path": path}}}
+
+    p = sp.for_agent(tester)
+    run = "python3 /r/.opencode/skills/tester-framework/run-test-tool.py --cwd /p --cmd './mvnw -Dtest=A test'"
+    wr = "python3 /r/.opencode/skills/read-write-file-ddd/writer-red-phase/write-red-phase.py --root /r --task-id T1-1"
+    check("L1 the sanctioned red pipeline passes", p.observe(bash(f"{run} | {wr}")) is None)
+    check("L2 a direct build is refused", bool(sp.for_agent(tester).observe(bash("./mvnw test"))))
+    check("L3 git / chained foreign command refused",
+          bool(sp.for_agent(tester).observe(bash("ls && git status"))))
+    check("L4 'max 2 runs' is enforced (third run-test-tool call refused)",
+          p.observe(bash(run)) is None and bool(p.observe(bash(run))))
+    check("L5 batch sessions scale the cap by units", sp.for_agent(tester, 4).observe(bash(run)) is None)
+    check("L6 tester may not write production, may write tests",
+          bool(sp.for_agent(tester).observe(edit("/p/src/main/java/a/A.java")))
+          and sp.for_agent(tester).observe(edit("/p/src/test/java/a/ATest.java")) is None)
+    check("L7 coder writes only coder-changes; evaluator never tests",
+          bool(sp.for_agent(coder).observe(edit("/p/src/main/java/a/A.java")))
+          and sp.for_agent(coder).observe(edit("/r/blackboard/coder-changes/_in/T2-1.json")) is None
+          and bool(sp.for_agent(evaluator).observe(edit("/p/src/test/java/a/ATest.java")))
+          and sp.for_agent(evaluator).observe(edit("/p/src/main/java/a/A.java")) is None)
+    check("L8 grep with generics is not mistaken for a redirect",
+          sp.for_agent(coder).observe(bash('grep -n "Map<String, X>" /p/src/test/A.java | head')) is None)
+    check("L9 other roles are untouched", sp.for_agent("agent-container") is None)

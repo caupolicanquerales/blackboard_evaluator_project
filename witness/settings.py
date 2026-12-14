@@ -169,6 +169,20 @@ def model_for(agent):
 # accepted by the CLI but NOT enforced, so they are deliberately absent here.
 CLI_DENY_SHELL_COMMANDS = ("git",)
 
+# Per-agent shell bans, mirrored as --deny-tool on the backend that otherwise allows all tools.
+# The tester observes red through run-test-tool only (python3): builds, installs, network,
+# destructive or privileged commands are never its business - the engine re-runs the test itself.
+_CODER_BANS = ("mvn", "mvnw", "gradle", "gradlew", "npm", "npx", "pnpm", "yarn", "pip", "pip3", "cargo", "go",
+               "dotnet", "make", "docker", "curl", "wget", "ssh", "scp", "sudo", "rm", "mv", "cp", "chmod",
+               "chown", "sed", "awk", "perl", "node", "bash", "sh", "tee", "dd", "python", "pytest")
+AGENT_DENY_SHELL = {
+    "agent-coder": _CODER_BANS,
+    "agent-evaluator": _CODER_BANS,
+    "agent-tester": ("mvn", "mvnw", "gradle", "gradlew", "npm", "npx", "pnpm", "yarn", "pip", "pip3",
+                     "cargo", "go", "dotnet", "make", "docker", "curl", "wget", "ssh", "scp", "sudo",
+                     "rm", "mv", "cp", "chmod", "chown", "sed", "awk", "perl", "node", "bash", "sh"),
+}
+
 
 # Tool calls per agent session. Every turn re-sends the whole transcript, so a session's cost is
 # its number of calls: these caps are stated in the prompt and checked again when the session ends.
@@ -415,6 +429,15 @@ STUCK_PASSES_FATAL = 4
 # that only repeat an already-shown failure stay quarantined: the replay closes them
 # at zero sessions, and nothing here re-arms a retry storm (§13.1 cap holds).
 MAX_INFORMED_GRANTS = 3
+# Cross-stage, cross-contract hard caps (`lifecycle.py`, blackboard/lifecycle/<id>.json). The
+# per-stage budgets above reset when a unit goes green or its contract moves; these never do,
+# so no cycle of reopens, restores or tool reruns can bill forever. Hitting any of them is the
+# terminal `exhausted` state: the task sits in error/ and only an explicit operator budget
+# override (`board.py retry --override-budget`) can leave it.
+MAX_SESSIONS_PER_TASK = 8       # billed agent sessions, all stages, all contracts
+MAX_REOPENS = 2                 # times a COMPLETED unit may be handed back to the queue
+MAX_TOOL_RERUNS = 1             # reruns of a tool on the SAME input hash after it failed
+MAX_RESTORES = 2                # operator `board.py retry` restores of a charged quarantine
 # Weaver TOOL rejections bounce back to the coder free of charge, capped so a
 # tool-vs-agent disagreement cannot spin unbounded sessions.
 MAX_WEAVE_REJECT_BOUNCES = 2
@@ -422,8 +445,16 @@ TDD_STAGE = 2
 TESTER_STAGE = 1
 EVALUATOR_STAGE = 3
 ASSEMBLY_STAGE = 4
-AST_DISPATCH_TIMEOUT = 1800
-WEAVER_DISPATCH_TIMEOUT = 1800
+# Both tools are sub-second JVM runs: a hung one must not hold the task lock and the per-project
+# `stage-project` lock for an hour. The dispatcher is also told this budget (minus a margin) and
+# the whole process group is killed on expiry, so no orphan JVM survives.
+# Optional semantic gate of the code-weaver (javac attribution of the woven file against this
+# classpath, nothing emitted). Off by default: a TDD wave weaves units whose siblings do not exist
+# yet, so `warn` is the mode for a live wave and `fail` the mode for a delivery check.
+WEAVER_CLASSPATH = os.environ.get("SWARM_WEAVER_CLASSPATH", "")
+WEAVER_SEMANTIC_MODE = os.environ.get("SWARM_WEAVER_SEMANTIC_MODE", "warn")
+AST_DISPATCH_TIMEOUT = 120
+WEAVER_DISPATCH_TIMEOUT = 120
 TEST_GATE_TIMEOUT = 600
 # Whole-module wave build: one shared suite run adjudicates every unit's green gate.
 WAVE_GATE_TIMEOUT = 1200

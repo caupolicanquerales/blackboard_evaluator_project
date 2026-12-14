@@ -19,6 +19,7 @@ import ddd
 import launch
 import prompts
 import session_audit
+import session_policy
 import settings
 import task_queue
 import tdd_engine
@@ -110,6 +111,7 @@ def profile_deny_rules(agent_id, profile_file=None):
     # The shared scope law's single command ban - declared in prose today, never run `git`:
     # promoted to data so the backend that ignores profile grants still enforces it.
     rules += [f"shell({c}:*)" for c in getattr(settings, "CLI_DENY_SHELL_COMMANDS", ())]
+    rules += [f"shell({c}:*)" for c in getattr(settings, "AGENT_DENY_SHELL", {}).get(agent_id, ())]
     # NOT included: path-scoped rules like `glob(.opencode/skills)`. The CLI
     # ACCEPTS that syntax (rc=0) and then does not enforce it - probed live 2026-12-03
     # (`GLOB=allowed`). A rule that only looks enforced is worse than none: the argv
@@ -152,11 +154,11 @@ def build_copilot_command(args, profile, message, add_project_root=True, agent=N
     return command
 
 
-def run_agent(command, timeout, cwd, hard_calls=None):
+def run_agent(command, timeout, cwd, hard_calls=None, policy=None):
     """Run one headless session; returns (ok, reason, tool_calls)."""
     with telemetry.span("blackboard.agent", {"agent": _agent_name(command), "timeout": timeout,
                                              "hard_budget_calls": hard_calls}) as current:
-        ok, reason, calls = _run_agent(command, timeout, cwd, hard_calls)
+        ok, reason, calls = _run_agent(command, timeout, cwd, hard_calls, policy)
         if current is not None:
             try:
                 current.set_attribute("agent.tool_calls", calls)
@@ -233,7 +235,7 @@ def _handle_copilot_event(line, result):
             print(f"    [tokens] {usage}")
 
 
-def _run_agent(command, timeout, cwd, hard_calls=None):
+def _run_agent(command, timeout, cwd, hard_calls=None, policy=None):
     """Run one headless session. Returns (ok, reason, tool_calls).
 
     When `hard_calls` is set and the session streams that many tool-call events, the process
@@ -278,6 +280,12 @@ def _run_agent(command, timeout, cwd, hard_calls=None):
     try:
         for line in process.stdout:
             _handle_copilot_event(line, result)
+            violation = session_policy.check_line(policy, line)
+            if violation and not budget_killed["flag"]:
+                budget_killed["flag"] = True
+                budget_killed["policy"] = violation
+                agent_runners.kill_child(process)
+                break
             if (hard_calls and not budget_killed["flag"] and not result.get("seen")
                     and result.get("calls", 0) > hard_calls):
                 budget_killed["flag"] = True
@@ -292,6 +300,8 @@ def _run_agent(command, timeout, cwd, hard_calls=None):
         print(f"    [calls] {result['calls']} tool call(s) in this session")
     if timed_out["flag"]:
         return False, f"agent timed out after {timeout}s", result.get("calls", 0)
+    if budget_killed.get("policy"):
+        return False, f"agent killed by the session policy: {budget_killed['policy']}", result.get("calls", 0)
     if budget_killed["flag"]:
         return False, (f"agent killed at the hard tool budget: {result.get('calls', 0)} calls, "
                        f"cap {hard_calls} (each further turn re-sends the whole transcript)"), result.get("calls", 0)
@@ -320,9 +330,15 @@ def measured_calls(start_ts, message, streamed_calls):
     return session_audit.latest_calls_since(start_ts, prompt_marker(message)) or 0
 
 
+def backend_of(args):
+    """The RESOLVED backend of this pass (`--backend` / SWARM_BACKEND / the watcher's own
+    declaration, stamped on the args by the caller); "github" only when nothing was resolved."""
+    return getattr(args, "backend", None) or "github"
+
+
 def invoke_agent(task, args, feedback=None):
     message = prompts.build_task_message(task, feedback)
-    return launch.launch(task["targetAgent"], message, "github", args.timeout, copilot_args=args)
+    return launch.launch(task["targetAgent"], message, backend_of(args), args.timeout, copilot_args=args)
 
 
 
@@ -332,7 +348,7 @@ def run_planner(args, slug, context, message):
     """Phase 2 of the split architect: ONE bounded context per session; the pipeline
     owns the brief because it owns the drafting state (slices, symbols, ids)."""
     return launch.launch(
-        settings.ARCHITECT_PLANNER_AGENT, message, "github", args.timeout, copilot_args=args,
+        settings.ARCHITECT_PLANNER_AGENT, message, backend_of(args), args.timeout, copilot_args=args,
         post_check=lambda: task_queue.draft_reason(slug, context),
         span_name="blackboard.planner",
         span_attributes={"slug": slug, "context": str(context)},
@@ -343,25 +359,18 @@ def run_planner(args, slug, context, message):
 def run_planner_repair(args, slug, message):
     """Bounded remedy after an engine-side refusal; re-validation is the engine's."""
     return launch.launch(
-        settings.ARCHITECT_PLANNER_AGENT, message, "github", args.timeout, copilot_args=args,
+        settings.ARCHITECT_PLANNER_AGENT, message, backend_of(args), args.timeout, copilot_args=args,
         span_name="blackboard.planner_repair",
         span_attributes={"slug": slug}, cmd_note=f"planner-repair {slug}",
     )
 
 
-def invoke_agent_batch(tasks, args, feedback=None):
-    message = prompts.build_batch_message(tasks, feedback)
-    return launch.launch(tasks[0]["targetAgent"], message, "github",
-                         settings.batch_timeout(args.timeout, len(tasks)), copilot_args=args,
-                         cmd_note=f"batch x{len(tasks)}", units=len(tasks))
+def invoke_for(args):
+    """The one-task session seam: `invoke(task, feedback) -> (ok, reason)`. One unit per session."""
+    def invoke_for_task(task, feedback):
+        return invoke_agent(task, args, feedback)
+    return invoke_for_task
 
 
 def run_pass(args):
-    def invoke_for_task(task, feedback):
-        return invoke_agent(task, args, feedback)
-
-    def invoke_batch(tasks):
-        return invoke_agent_batch(tasks, args)
-
-    invoke_for_task.batch = invoke_batch
-    return tdd_engine.drain_queue(args, invoke_for_task)
+    return tdd_engine.drain_queue(args, invoke_for(args))

@@ -78,7 +78,8 @@ def _module_isolation():
     _saved_settings = {k: getattr(_s, k) for k in _settings_keys}
     for sub in ("queue", "complete", "error", "snapshots", "drafts", "review",
                 "review-drafts", "parked", "attempts", "swarm-attempts", "gate-cache",
-                "ledger", "red-phase", "coder-changes", "weave-results", "ast-context"):
+                "ledger", "red-phase", "coder-changes", "weave-results", "ast-context",
+                "lifecycle", "reopen", "green-verdicts"):
         d = _s.BLACKBOARD / sub
         if d.is_dir():
             shutil.rmtree(d, ignore_errors=True)
@@ -92,7 +93,8 @@ def _module_isolation():
             setattr(_s, k, v)
         for sub in ("queue", "complete", "error", "snapshots", "drafts", "review",
                     "review-drafts", "parked", "attempts", "swarm-attempts", "gate-cache",
-                    "ledger", "red-phase", "coder-changes", "weave-results", "ast-context"):
+                    "ledger", "red-phase", "coder-changes", "weave-results", "ast-context",
+                "lifecycle", "reopen", "green-verdicts"):
             d = _s.BLACKBOARD / sub
             shutil.rmtree(d, ignore_errors=True)
 

@@ -5,8 +5,10 @@ and the drafting "world" (queue + claimed drafts) every law joins against."""
 import json
 import re
 import shutil
+import time
 from pathlib import Path
 import settings
+import lifecycle
 import ddd
 import tasks
 import telemetry
@@ -78,9 +80,11 @@ def complete_task_ids():
 
 
 def next_task_id(stage):
-    """Next free id for a stage, from queue and complete (ids are never reused)."""
+    """Next free id for a stage (ids are never reused): queue, complete AND error/ - a
+    quarantined task still owns its id, or a re-emitted task would collide with (and
+    overwrite) its quarantine record."""
     numbers = []
-    for task_id in load_index():
+    for task_id in load_index(include_error=True):
         match = settings.ID_PATTERN.match(task_id)
         if match and int(match.group(1)) == stage:
             numbers.append(int(match.group(2)))
@@ -198,8 +202,59 @@ def stage_task_summary(stage):
     return "\n".join(lines) or "- none"
 
 
+def request_reopen(task_id, requester="", reason=""):
+    """File a reopen REQUEST for a completed unit; the owner's stage watcher consumes it.
+
+    Nothing moves here: a gate that finds a completed unit at fault asks, it does not reach
+    into another role's state. Each request takes one of the owner's MAX_REOPENS in the
+    lifecycle ledger (a cycle of units breaking each other therefore ends); once the budget
+    is spent the request is REFUSED and the caller must charge itself instead.
+    Returns "filed", "pending" (an open request already exists), "refused" or "absent"
+    (the task is not completed).
+    """
+    if next(iter(settings.COMPLETE_DIR.glob(f"{task_id}-*.json")), None) is None:
+        return "absent"
+    request = settings.REOPEN_DIR / f"{task_id}.json"
+    if request.is_file():
+        return "pending"
+    if not lifecycle.try_reopen(task_id):
+        print(f"[reopen] {task_id}: reopen budget spent (MAX_REOPENS) - request from "
+              f"{requester or 'a gate'} refused; the requester answers for its own failure")
+        return "refused"
+    settings.REOPEN_DIR.mkdir(parents=True, exist_ok=True)
+    request.write_text(json.dumps({"owner": task_id, "requester": requester, "reason": str(reason)[:400],
+                                   "requested_at": int(time.time())}, indent=2) + "\n",
+                       encoding="utf-8")
+    print(f"[reopen] {task_id}: request filed by {requester or 'a gate'}; its stage watcher re-adjudicates")
+    return "filed"
+
+
+def apply_reopen_requests(stage=None):
+    """The OWNER side: consume the open requests of this stage's completed units.
+
+    Called by the stage watcher at the start of every tick. Returns the reopened ids. A
+    request whose owner is no longer completed (already requeued, or quarantined) is stale
+    and dropped.
+    """
+    reopened = []
+    if not settings.REOPEN_DIR.is_dir():
+        return reopened
+    for request in sorted(settings.REOPEN_DIR.glob("*.json")):
+        owner = request.stem
+        match = settings.ID_PATTERN.match(owner)
+        if match is None or (stage is not None and int(match.group(1)) != stage):
+            continue
+        if reopen_completed(owner):
+            reopened.append(owner)
+        request.unlink(missing_ok=True)
+    return reopened
+
+
 def reopen_completed(task_id):
     """Put a COMPLETED task back into the queue (same record bytes, same file name).
+
+    The primitive the owner's watcher applies for a consumed request (`apply_reopen_requests`);
+    gates ask through `request_reopen` and never call this.
 
     Used by contract-regression detection: when a later weave moves a binding a
     completed file consumes, the compile error lands in that completed unit's own
@@ -225,6 +280,7 @@ def reopen_completed(task_id):
         if task_id in (dep.get("dependsOn") or []):
             mirror.replace(settings.QUEUE_DIR / mirror.name)
     (settings.GATE_CACHE_DIR / f"{task_id}.json").unlink(missing_ok=True)
+    (settings.GREEN_VERDICTS_DIR / f"{task_id}.json").unlink(missing_ok=True)   # the stale green verdict
     print(f"[reopen] {task_id}: completed file no longer compiles under the moved contract "
           f"- unit '{project}' back in the queue for re-adjudication")
     return True
@@ -238,6 +294,8 @@ def send_to_error(file, reason, task):
             task = {"raw": file.read_text(encoding="utf-8", errors="replace")}
     payload = dict(task) if isinstance(task, dict) else {"raw": str(task)}
     payload["error"] = reason
+    if str(reason).startswith(lifecycle.EXHAUSTED_PREFIX):
+        payload["exhausted"] = True
     with telemetry.span("blackboard.error", {"file": file.name, "reason": reason,
                                              **telemetry.task_attributes(payload)}) as current:
         telemetry.mark_error(current, reason)
@@ -247,8 +305,13 @@ def send_to_error(file, reason, task):
         file.unlink(missing_ok=True)
 
 
-def retry_error_tasks(patterns=()):
+def retry_error_tasks(patterns=(), override_budget=False):
     """Move quarantined task files from blackboard/error back into the queue.
+
+    A restore is metered by the lifecycle ledger: an EXHAUSTED task, or one already restored
+    MAX_RESTORES times, is refused unless `override_budget` is the operator's explicit grant of
+    a fresh budget (recorded in the ledger). Cascade quarantines ("dependsOn ...") were never
+    charged and are exempt.
 
     Returns the restored ids. A file is restored when it still carries a valid
     task id; without patterns every error file moves, with patterns only the ids
@@ -272,6 +335,16 @@ def retry_error_tasks(patterns=()):
             file.unlink()
             print(f"[skip ] {task['id']}: already in queue or complete")
             continue
+        cascade = str(task.get("error") or "").startswith("dependsOn")
+        if not cascade:
+            refusal = lifecycle.restore_block(task["id"], override_budget)
+            if refusal:
+                print(f"[refuse] {refusal}")
+                continue
+            if override_budget:
+                lifecycle.apply_override(task["id"])
+            lifecycle.record_restore(task["id"])
+        task.pop("exhausted", None)
         task.pop("error", None)
         destination = settings.QUEUE_DIR / tasks.task_file_name(task)
         destination.write_text(json.dumps(task, indent=2) + "\n", encoding="utf-8")

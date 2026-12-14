@@ -1,4 +1,4 @@
-"""tdd_engine._grants: _log_wait, wait_snapshot, autogrant_progressing, _source_is_proven_poison, quarantine_dependents ..."""
+"""tdd_engine._grants: _log_wait, wait_snapshot, _source_is_proven_poison, quarantine_dependents ..."""
 import sys
 from importlib import import_module as _im
 import heapq
@@ -49,86 +49,6 @@ def wait_snapshot():
     """Last deferral reason per task: what the operator needs to see when a drain
     stops making progress (consumed by the pipeline's stuck-pass breaker)."""
     return {task_id: reason for task_id, (reason, _ts) in _WAIT_LOGGED.items()}
-
-def autogrant_progressing():
-    """Auto-restore quarantined units that the drain can now productively re-attempt.
-
-    Two qualifying shapes, and nothing else:
-    - GRENTEES: charged stage-2 units whose last recorded failure was never shown to
-      a coder session (ledger signature != fed): one informed attempt moves them.
-      Units repeating an already-shown failure stay quarantined - their replay closes
-      at zero sessions by design (§13.1), so restoring them would burn passes, not
-      defects. Grants per contract are capped (MAX_INFORMED_GRANTS); green clears.
-    - COLLATERALS: cascade quarantines ("dependsOn X not resolvable", never charged).
-      Once every blocker is complete, queued, or itself being granted in this batch,
-      the chain unwinds to a fixed point in ONE call; the skip-agent path re-verifies
-      them without billing.
-
-    Returns the restored ids.
-    """
-    try:
-        kept, complete_ids = task_queue.load_valid_tasks()
-    except task_queue.ScaffoldUnresolved:
-        return []
-    available = set(complete_ids) | {task["id"] for _, task in kept}
-
-    grantees, cascades = [], []
-    for file in sorted(settings.ERROR_DIR.glob("*.json")):
-        try:
-            task = json.loads(file.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            continue
-        task_id = task.get("id")
-        if not isinstance(task_id, str) or not task_id:
-            continue
-        # Cascade-shaped quarantines are governed by their DEPENDENCIES, never by the
-        # budget rule: a unit that has never attempted (consumed 0) is budgeted but
-        # immobile - restoring it while its blocker still lies in error/ just ping-pongs
-        # it through the same fatal cycle (observed live: T2-041 restored twice with zero
-        # possible progress).
-        if str(task.get("error") or "").startswith("dependsOn"):
-            cascades.append((task_id, task))
-            continue
-        ledger = attempt_ledger.read(task_id)
-        if isinstance(ledger, dict) and ledger.get("signature"):
-            # Unspent regular budget always qualifies: the same-signature break ended
-            # the loop early (often because attribution fired at a peer's not-yet-landed
-            # file), and leaving a charged-but-budgeted unit quarantined dead-locks the
-            # domain behind a tooling artifact. Beyond budget: a unit qualifies while
-            # its grants are under the cap AND either its last failure has never been
-            # shown to a coder session, or the WORLD MOVED since its verdict (its gate
-            # memo no longer matches the tree - a peer fix may have unblocked it, and
-            # the free replay will tell). Storm guard intact: a shown failure on an
-            # unchanged world stays quarantined (its replay closes at zero sessions).
-            has_budget = int(ledger.get("consumed") or 0) < settings.MAX_TDD_RETRIES
-            grants_used = int(ledger.get("grants") or 0)
-            if has_budget:
-                grantees.append(task_id)
-            elif grants_used < settings.MAX_INFORMED_GRANTS:
-                unshown = ledger.get("fed") != ledger.get("signature")
-                moved = test_gate.verdict_tree_stale(task)
-                if unshown or moved:
-                    grantees.append(task_id)
-            continue
-        continue  # never-charged, never-shown, non-cascade quarantine: operator's problem
-
-    restored = list(grantees)
-    unlocking = set(grantees)
-    pending = cascades
-    while True:  # fixed point: a restored blocker frees its dependents in this batch
-        still_waiting, progressed_now = [], False
-        for task_id, task in pending:
-            deps = task.get("dependsOn") or []
-            if deps and all(str(dep) in available or str(dep) in unlocking for dep in deps):
-                restored.append(task_id)
-                unlocking.add(task_id)
-                progressed_now = True
-            else:
-                still_waiting.append((task_id, task))
-        pending = still_waiting
-        if not progressed_now:
-            break
-    return task_queue.retry_error_tasks(restored) if restored else []
 
 def _source_is_proven_poison(source):
     """Did SOURCE's quarantine evidence prove CODE BROKEN IN THE TREE?
@@ -233,18 +153,27 @@ def _manifest_duty_pending(project):
             return True
     return False
 
-def _tester_close_out(task):
-    """Deterministic stage-1 close-out: validate red, guard classpath holes, dispatch the AST.
+def _tester_close_out(task, before=None):
+    """Deterministic stage-1 close-out: validate red, seal the record, guard classpath holes.
 
     Shared by the after-session path and the resume-skip, so a tester killed mid-session
     (valid red record on disk, no [done], no contract) is finished WITHOUT re-billing a
     full agent session.
     """
+    import red_guard
+    scope = red_guard.enforce_scope(task, before)
+    if scope:
+        return False, scope
+    lint = red_guard.lint_test(task)
+    if lint:
+        return False, lint
+    # The red is the ENGINE's own observation: the test is always re-run here and the
+    # record rewritten through the official writer - an agent-written record (forged,
+    # stale, or run against another command) is never evidence.
+    derived = dispatchers.derive_red_phase(task)
     problem = dispatchers.red_phase_problem(task)
-    if problem and dispatchers.derive_red_phase(task):
-        # Test on disk + unusable/missing red record is DERIVABLE: run it, pipe the
-        # official writer, revalidate - before charging a session for a build result.
-        problem = dispatchers.red_phase_problem(task)
+    if derived and not problem:
+        red_guard.stamp_record(task)
     if problem:
         return False, problem
     gap = dispatchers.red_phase_dependency_gap(task)
@@ -266,7 +195,8 @@ def _tester_close_out(task):
             "build file, export = its base name, intent = the generator-native ids plus any "
             "catalog-absent artifact required test-scoped) through the orchestrator's --emit "
             "and relaunch; the drain runs stage 0 before the remaining stage-1 work.")
-    dispatchers.run_ast_dispatcher(task)
+    # The AST contract is NOT produced here: `tool-ast-extractor` wakes on the sealed red record and
+    # agent-coder wakes on `tdd_stage2.ast_context_valid(T1)`. Closing out the tester ends at the seal.
     return True, ""
 
 # _SIB is wired by the package __init__ AFTER every submodule exists: module

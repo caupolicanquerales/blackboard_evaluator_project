@@ -51,97 +51,71 @@ def test_c_wave_gate_sharing(engine_world):
 
 
 def test_d_attempt_ledger_grants(engine_world):
+    """The attempt ledger, now `tdd_stage2.charge_failure` / `informed_state` (the green gate is its
+    only writer): contract-scoped budget, failure-signature short circuit, informed grants."""
     W = engine_world
     ROOT = W.ROOT
     check = W.check
-    # --- D. attempt ledger + granted informed attempts -----------------------------
+    import tdd_stage2
     settings.MAX_TDD_RETRIES = 3
     SAME = ("test gate: status=compile_error; exit_code=1; blame: a.java:[2,5] cannot find symbol "
             "symbol: method compute(String) location: class com.x.Chan")
-    payload = ROOT / "blackboard" / "coder-changes" / "T2-900.json"
-    def drive(verdicts, payload_present=False, reset=True):
-        state = {"sessions": [], "queue": list(verdicts)}
-
-        def invoke(feedback):
-            if payload_present and feedback is None:
-                return True, ""
-            state["sessions"].append(feedback)
-            payload.write_text('{"id": "T2-900"}')
-            return True, ""
-
-        def verify():
-            return state["queue"].pop(0) if state["queue"] else (False, "script exhausted")
-        if reset:
-            attempt_ledger.clear("T2-900")
-            payload.unlink(missing_ok=True)
-        ok, reason = tdd_engine.execute_with_tdd(LEDGER_TASK, invoke, verify)
-        if not ok and not payload_present:
-            payload.unlink(missing_ok=True)
-        return len(state["sessions"]), ok, reason, state["sessions"], attempt_ledger.read("T2-900")
-    n1, ok1, r1, f1, led1 = drive([(False, SAME), (False, SAME), (False, SAME)])
-    check("D1 in-run identical repeats stop at 2 sessions", n1 == 2 and "signature identical" in r1)
-    # exhausted ledger WITH payload on disk (the run18 trap): the granted attempt must
-    # replay for free and then bill exactly ONE informed session - never burn on blind skip.
-    sig_same = tdd_engine._failure_signature(SAME)
-    LEDGER_CONTRACT = attempt_ledger.contract_hash(LEDGER_TASK)
-    attempt_ledger.write("T2-900", contract=LEDGER_CONTRACT, consumed=3,
-                         signature=sig_same, fed="some-older-shown-failure")
-    payload.write_text('{"id": "T2-900"}')
-    n2, ok2, r2, f2, led2 = drive([(False, SAME), (False, SAME)], payload_present=True, reset=False)
-    check("D2 granted attempt: free replay then ONE informed session", n2 == 1 and f2 and f2[0] is not None, str(f2))
-    check("D3 the shown failure is marked fed", led2.get("fed") == sig_same)
-    payload.write_text('{"id": "T2-900"}')
-    n3, ok3, r3, f3, led3 = drive([(False, SAME)], payload_present=True, reset=False)
+    attempt_ledger.clear("T2-900")
+    verdict1, _ = tdd_stage2.charge_failure(LEDGER_TASK, SAME)
+    verdict2, text2 = tdd_stage2.charge_failure(LEDGER_TASK, SAME)
+    check("D1 in-run identical repeats stop at the 2nd failure (no third paid session)",
+          verdict1 == "retry" and verdict2 == "quarantine" and "signature identical" in text2, text2)
+    # exhausted ledger on an unchanged contract: the granted attempt is ONE informed session
+    sig_same = tdd_stage2.failure_signature(SAME)
+    contract = attempt_ledger.contract_hash(LEDGER_TASK)
+    attempt_ledger.write("T2-900", contract=contract, consumed=3, signature=sig_same,
+                         fed="some-older-shown-failure", reason=SAME, grants=0)
+    action, feedback = tdd_stage2.informed_state(LEDGER_TASK)
+    led2 = attempt_ledger.read("T2-900")
+    check("D2 granted attempt: ONE informed session carrying the last failure",
+          action == "session" and feedback == SAME and led2["consumed"] == 2, str(led2))
+    tdd_stage2.mark_fed(LEDGER_TASK)
+    check("D3 the shown failure is marked fed", attempt_ledger.read("T2-900").get("fed") == sig_same)
+    # the world did not move since the verdict (fresh memo): a SHOWN failure closes with ZERO sessions
+    attempt_ledger.write("T2-900", consumed=3)
+    fp = json.dumps({"memo_version": 5, "payload": 0, "tree": test_gate._tree_fingerprint(ROOT / "proj")},
+                    sort_keys=True)
+    (settings.GATE_CACHE_DIR / "T2-900.json").write_text(
+        json.dumps({"fingerprint": fp, "reason": "x", "result": None}))
+    action4, text4 = tdd_stage2.informed_state(LEDGER_TASK)
     check("D4 repeat of a SHOWN failure on an unchanged world closes with ZERO sessions",
-          n3 == 0 and "already informed" in r3)
-    check("D6 grants count PAID sessions only: D2 billed one, D4's zero-close spent none",
-          int(led3.get("grants") or 0) == 1, str(led3.get("grants")))
-    attempt_ledger.clear("T2-900")
-    n5, ok5, r5, f5, led5 = drive([(True, "")])
-    check("D5 green clears the ledger", led5 == {} and n5 == 1)
+          action4 == "quarantine" and "already informed" in text4, str(text4))
+    check("D6 grants count PAID sessions only: D2 granted one, D4's zero-close spent none",
+          int(attempt_ledger.read("T2-900").get("grants") or 0) == 1)
+    (settings.QUEUE_DIR / "T2-900-p.json").write_text(json.dumps(LEDGER_TASK))
+    tdd_stage2.complete_unit(LEDGER_TASK)
+    check("D5 green clears the ledger and moves the unit to complete/",
+          attempt_ledger.read("T2-900") == {} and (settings.COMPLETE_DIR / "T2-900-p.json").is_file())
+    (settings.COMPLETE_DIR / "T2-900-p.json").unlink()
+    (settings.GATE_CACHE_DIR / "T2-900.json").unlink(missing_ok=True)
 
 
-def test_e_auto_grant(engine_world):
+def test_e_grants_cap_is_enforced_where_every_restore_passes(engine_world):
+    """`autogrant_progressing` (the retired watch-loop grant model) is gone: the cap on informed
+    grants lives in `tdd_stage2.informed_state`, the one place every restore passes through."""
     W = engine_world
-    ROOT = W.ROOT
     check = W.check
-    # --- E. auto-grant selection ---------------------------------------------------
+    import lifecycle
+    import tdd_stage2
+    check("E0 the orphaned auto-grant selector is retired", not hasattr(tdd_engine, "autogrant_progressing"))
     attempt_ledger.clear("T2-900")
-    err = ROOT / "blackboard" / "error"
-    for f in list(err.glob("*.json")) + list((ROOT / "blackboard" / "queue").glob("T2-9*.json")):
-        f.unlink(missing_ok=True)
-    base_ledger = attempt_ledger.contract_hash(LEDGER_TASK)
-    # budgeted quarantine
-    attempt_ledger.write("T2-910", contract=base_ledger, consumed=1, signature="sigA", fed="sigZ")
-    (err / "T2-910-p.json").write_text(json.dumps(task(tid="T2-910", export="A910")))
-    # exhausted, failure shown, world unmoved (fresh memo)
-    attempt_ledger.write("T2-911", contract=base_ledger, consumed=3, signature="sigB", fed="sigB")
-    (err / "T2-911-p.json").write_text(json.dumps(task(tid="T2-911", export="A911")))
-    fp = json.dumps({"memo_version": 5, "payload": 0,
-                     "tree": test_gate._tree_fingerprint(ROOT / "proj")}, sort_keys=True)
-    (settings.GATE_CACHE_DIR / "T2-911.json").write_text(json.dumps({"fingerprint": fp, "reason": "x", "result": None}))
-    # exhausted, shown, world MOVED (no memo)
-    attempt_ledger.write("T2-912", contract=base_ledger, consumed=3, signature="sigC", fed="sigC")
-    (err / "T2-912-p.json").write_text(json.dumps(task(tid="T2-912", export="A912")))
-    # grants at cap, unshown
-    attempt_ledger.write("T2-913", contract=base_ledger, consumed=3, signature="sigD", fed="sigE",
-                         grants=settings.MAX_INFORMED_GRANTS)
-    (err / "T2-913-p.json").write_text(json.dumps(task(tid="T2-913", export="A913")))
-    # cascade whose blocker is being granted in this batch
-    (err / "T2-914-p.json").write_text(json.dumps(
-        task(tid="T2-914", export="A914", deps=["T2-910"], error="dependsOn T2-910 not resolvable")))
-    # cascade whose blocker is still quarantined
-    (err / "T2-915-p.json").write_text(json.dumps(
-        task(tid="T2-915", export="A915", deps=["T2-913"], error="dependsOn T2-913 not resolvable")))
-    # cascade-shaped quarantine WITH an unspent-budget ledger: must be governed by the
-    # dependency, never by the budget rule (the live T2-041 ping-pong bug)
-    attempt_ledger.write("T2-915", contract=base_ledger, consumed=0, signature="sigF")
-    tdd_engine.task_queue.load_valid_tasks = lambda: ([], set())
-    restored = tdd_engine.autogrant_progressing()
-    check("E1 budgeted unit restored", "T2-910" in restored)
-    check("E2 shown+exhausted on UNMOVED world stays quarantined", "T2-911" not in restored)
-    check("E3 shown+exhausted on MOVED world restored (replay will tell)", "T2-912" in restored)
-    check("E4 grants cap holds even for unshown failures", "T2-913" not in restored)
-    check("E5 cascade unwinds in the same batch", "T2-914" in restored)
-    check("E6 cascade behind a staying quarantine stays", "T2-915" not in restored)
-    check("E7 cascade shape outranks the budget rule (no ping-pong)", "T2-915" not in restored)
+    contract = attempt_ledger.contract_hash(LEDGER_TASK)
+    attempt_ledger.write("T2-900", contract=contract, consumed=3, signature="sigD", fed="sigE",
+                         reason="boom", grants=settings.MAX_INFORMED_GRANTS)
+    action, text = tdd_stage2.informed_state(LEDGER_TASK)
+    check("E1 grants at the cap: no session, terminal exhausted",
+          action == "quarantine" and text.startswith("exhausted:") and lifecycle.is_exhausted("T2-900"), text)
+    attempt_ledger.write("T2-900", contract=contract, consumed=3, signature="sigD", fed="sigE",
+                         reason="boom", grants=settings.MAX_INFORMED_GRANTS - 1)
+    lifecycle.apply_override("T2-900")
+    grants_before = lifecycle.read("T2-900")["grants"]
+    action2, feedback2 = tdd_stage2.informed_state(LEDGER_TASK)
+    check("E2 below the cap one informed attempt is still granted (and counted in the lifecycle)",
+          action2 == "session" and feedback2 == "boom"
+          and lifecycle.read("T2-900")["grants"] == grants_before + 1)
+    attempt_ledger.clear("T2-900")

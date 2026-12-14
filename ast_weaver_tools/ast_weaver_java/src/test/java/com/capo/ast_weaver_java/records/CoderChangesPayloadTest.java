@@ -15,7 +15,7 @@ class CoderChangesPayloadTest {
         CoderChangesPayload payload = payloadWith(null, "return null;");
 
         assertThat(payload.imports()).isEmpty();
-        assertThat(payload.missing()).isEmpty();
+        assertThat(payload.members()).isEmpty();
     }
 
     @Test
@@ -38,7 +38,7 @@ class CoderChangesPayloadTest {
     }
 
     private static CoderChangesPayload payloadWith(List<String> imports, String body) {
-        return new CoderChangesPayload("T-1", "proj", "src/Main.java", "Main", "run", "java",
-            "spring-boot", "run()", "void", "class", null, imports, body, imports, true);
+        return new CoderChangesPayload("T-1", "src/Main.java", "Main", "run", "java",
+            "run()", "void", "class", null, imports, body, null, null, null, null, null);
     }
 }

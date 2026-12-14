@@ -237,8 +237,11 @@ def test_a_attribution_e(engine_world):
                   "blamed_files": ["OldThing.java"],
                   "problem_kinds": [{"file": "OldThing.java", "line": 9, "kind": "other"}]}
     live_661 = task(tid="T2-661", export="Consumer61")
-    check("A25 completed-owner compile blame reopens it to queue (stall breaker)",
-          tdd_engine._reopen_contract_regression(REGRESSION, live_661) is True
+    _a25_filed = tdd_engine._reopen_contract_regression(REGRESSION, live_661) is True
+    _a25_request = (ROOT / "blackboard" / "reopen" / "T2-660.json").is_file()
+    tdd_engine.task_queue.apply_reopen_requests(2)     # the OWNER's watcher consumes the request
+    check("A25 completed-owner compile blame files a reopen request its owner consumes (stall breaker)",
+          _a25_filed and _a25_request
           and (ROOT / "blackboard" / "queue" / "T2-660-p.json").is_file()
           and not (ROOT / "blackboard" / "complete" / "T2-660-p.json").is_file())
     check("A26 same state reopens nothing once the owner is live (no churn)",

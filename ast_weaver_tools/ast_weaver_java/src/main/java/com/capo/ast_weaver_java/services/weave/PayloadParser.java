@@ -1,20 +1,26 @@
 package com.capo.ast_weaver_java.services.weave;
 
+import com.github.javaparser.JavaParser;
+import com.github.javaparser.ParseProblemException;
+import com.github.javaparser.ParseResult;
 import com.github.javaparser.ParserConfiguration;
-import com.github.javaparser.StaticJavaParser;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.Modifier;
 import com.github.javaparser.ast.body.BodyDeclaration;
+import com.github.javaparser.ast.ImportDeclaration;
+import com.github.javaparser.ast.body.CallableDeclaration;
+import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
 import com.github.javaparser.ast.body.ConstructorDeclaration;
 import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.body.Parameter;
 import com.github.javaparser.ast.body.TypeDeclaration;
 import com.github.javaparser.ast.expr.AnnotationExpr;
+import com.github.javaparser.ast.expr.Name;
 import com.github.javaparser.ast.nodeTypes.NodeWithModifiers;
 import com.github.javaparser.ast.stmt.BlockStmt;
+import com.github.javaparser.ast.type.ClassOrInterfaceType;
+import com.github.javaparser.ast.type.Type;
 
-import java.io.IOException;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -37,23 +43,35 @@ import java.util.function.Supplier;
  */
 public final class PayloadParser {
 
-    static {
-        StaticJavaParser.getParserConfiguration()
-            .setLanguageLevel(ParserConfiguration.LanguageLevel.BLEEDING_EDGE);
+    private final JavaParser parser;
+
+    PayloadParser(JavaParser parser) {
+        this.parser = parser;
     }
 
-    private PayloadParser() {
+    /** A parser with the weaver's language level and no shared state, for static helpers. */
+    static PayloadParser standalone() {
+        return new PayloadParser(new JavaParser(
+            new ParserConfiguration().setLanguageLevel(ParserConfiguration.LanguageLevel.BLEEDING_EDGE)));
+    }
+
+    /** Mirrors the facade's behavior: a failed or empty parse becomes a ParseProblemException. */
+    private static <T> T unwrap(ParseResult<T> result) {
+        if (result.isSuccessful() && result.getResult().isPresent()) {
+            return result.getResult().get();
+        }
+        throw new ParseProblemException(result.getProblems());
     }
 
     // --- whole-source entry points ---
 
-    public static CompilationUnit compilationUnit(Path file) throws IOException {
-        return StaticJavaParser.parse(file);
+    public CompilationUnit compilationUnit(String source) {
+        return unwrap(parser.parse(source));
     }
 
     // --- the member ladder ---
 
-    public static List<BodyDeclaration<?>> members(List<String> rawMembers, String ladderKind,
+    public List<BodyDeclaration<?>> members(List<String> rawMembers, String ladderKind,
             String holderType) {
         List<BodyDeclaration<?>> out = new ArrayList<>();
         for (String member : rawMembers) {
@@ -64,7 +82,7 @@ public final class PayloadParser {
         return out;
     }
 
-    public static List<BodyDeclaration<?>> member(String text, String ladderKind, String holderType) {
+    public List<BodyDeclaration<?>> member(String text, String ladderKind, String holderType) {
         List<BodyDeclaration<?>> parsed = memberLadder(text, ladderKind, holderType);
         rejectDeadConstructor(parsed, ladderKind, holderType);
         return parsed;
@@ -81,7 +99,8 @@ public final class PayloadParser {
      */
     static void rejectDeadConstructor(List<BodyDeclaration<?>> parsed, String ladderKind,
             String holderType) {
-        if (holderType == null || holderType.isBlank() || "interface".equals(ladderKind)) {
+        if (holderType == null || holderType.isBlank() || "interface".equals(ladderKind)
+                || "annotation".equals(ladderKind)) {
             return;
         }
         for (BodyDeclaration<?> member : parsed) {
@@ -98,22 +117,31 @@ public final class PayloadParser {
         }
     }
 
-    private static List<BodyDeclaration<?>> memberLadder(String text, String ladderKind,
+    private List<BodyDeclaration<?>> memberLadder(String text, String ladderKind,
             String holderType) {
         String holder = holderType == null || holderType.isBlank() ? "WeaverProbe" : holderType;
         List<String> errors = new ArrayList<>();
 
+        if ("annotation".equals(ladderKind)) {
+            // `String value() default "x";` only parses as an annotation member, and a
+            // re-woven file holds exactly that node type - so try it first.
+            List<BodyDeclaration<?>> members = attempt(errors, "annotation body",
+                () -> probeMembers("@interface " + holder + " {\n" + text + "\n}", holder));
+            if (members != null && !members.isEmpty()) {
+                return members;
+            }
+        }
         List<BodyDeclaration<?>> parsed = attempt(errors, "member",
-            () -> List.of(StaticJavaParser.parseBodyDeclaration(text)));
+            () -> List.of(bodyDeclaration(text)));
         if (parsed != null) {
-            if (!"interface".equals(ladderKind)) {
+            if (!"interface".equals(ladderKind) && !"annotation".equals(ladderKind)) {
                 defaultPublicVisibility(parsed);   // interface members stay implicitly public
             }
             return parsed;
         }
         if (mayNeedTerminator(text)) {
             parsed = attempt(errors, "member with ';' appended",
-                () -> List.of(StaticJavaParser.parseBodyDeclaration(text + ";")));
+                () -> List.of(bodyDeclaration(text + ";")));
             if (parsed != null) {
                 return parsed;
             }
@@ -159,7 +187,7 @@ public final class PayloadParser {
                 continue;
             }
             NodeWithModifiers raw = (NodeWithModifiers) member;
-            boolean hasVisibility = ((java.util.List<Modifier>) raw.getModifiers()).stream()
+            boolean hasVisibility = ((List<Modifier>) raw.getModifiers()).stream()
                 .map(Modifier::getKeyword)
                 .anyMatch(k -> k == Modifier.Keyword.PUBLIC
                     || k == Modifier.Keyword.PROTECTED || k == Modifier.Keyword.PRIVATE);
@@ -169,25 +197,92 @@ public final class PayloadParser {
         }
     }
 
-    public static Parameter parameter(String declaration) {
-        return StaticJavaParser.parseParameter(declaration);
-    }
-
-    public static MethodDeclaration methodDeclaration(String declaration) {
-        return StaticJavaParser.parseMethodDeclaration(declaration);
-    }
-
-    public static TypeDeclaration<?> typeDeclaration(String declaration) {
-        return StaticJavaParser.parseTypeDeclaration(declaration);
-    }
-
-    public static AnnotationExpr annotation(String text) {
-        return StaticJavaParser.parseAnnotation("@" + text);
-    }
-
-    public static BlockStmt body(String text) {
+    /**
+     * A constructor body: unlike a method body it may open with {@code super(...)} or
+     * {@code this(...)}, which only the constructor grammar accepts - so the text is read
+     * as the body of a probe constructor.
+     */
+    public BlockStmt constructorBody(String text) {
         try {
-            return StaticJavaParser.parseBlock("{\n" + text + "\n}");
+            BodyDeclaration<?> probe = bodyDeclaration("__WeaverProbe() {\n" + text + "\n}");
+            if (probe instanceof ConstructorDeclaration constructor) {
+                return constructor.getBody().clone();
+            }
+            throw new IllegalArgumentException("body closes the probe constructor early");
+        } catch (RuntimeException ex) {
+            throw new IllegalArgumentException("Coder payload body does not parse as a constructor body: "
+                + ParseErrors.firstLineOf(ex.getMessage()), ex);
+        }
+    }
+
+    public Name name(String text) {
+        return unwrap(parser.parseName(text));
+    }
+
+    public ClassOrInterfaceType classType(String text) {
+        return unwrap(parser.parseClassOrInterfaceType(text));
+    }
+
+    public ImportDeclaration importDeclaration(String text) {
+        return unwrap(parser.parseImport(text));
+    }
+
+    /** The parameter clauses of a type-parameter list given as {@code <K, V extends Comparable<V>>}. */
+    public List<String> typeParameters(String bracketed) {
+        TypeDeclaration<?> probe = typeDeclaration("class __WeaverProbe" + bracketed + " {}");
+        return ((ClassOrInterfaceDeclaration) probe).getTypeParameters().stream()
+            .map(Object::toString).toList();
+    }
+
+    /**
+     * A signature read as a callable by the real grammar: a full declaration parses as a
+     * method (return type, modifiers, type parameters, throws), the bare contract spelling
+     * ({@code from(Foo f)}, {@code static from(Foo f)}) parses as a constructor-shaped
+     * callable that still carries its modifiers, type parameters, parameters and throws.
+     */
+    public Optional<CallableDeclaration<?>> signatureCallable(String signature) {
+        if (signature == null || signature.isBlank()) {
+            return Optional.empty();
+        }
+        String text = signature.trim();
+        if (text.endsWith(";")) {
+            text = text.substring(0, text.length() - 1).trim();
+        }
+        // Lenient on purpose: the bare spelling `static from(Foo f)` is grammatically a
+        // constructor with a `static` modifier, which JavaParser's validator flags while
+        // still producing the node. Only a missing node means "not a callable".
+        return parser.parseBodyDeclaration(text + " {}").getResult()
+            .filter(CallableDeclaration.class::isInstance)
+            .map(parsed -> (CallableDeclaration<?>) parsed);
+    }
+
+    public BodyDeclaration<?> bodyDeclaration(String text) {
+        return unwrap(parser.parseBodyDeclaration(text));
+    }
+
+    public Type type(String text) {
+        return unwrap(parser.parseType(text));
+    }
+
+    public Parameter parameter(String declaration) {
+        return unwrap(parser.parseParameter(declaration));
+    }
+
+    public MethodDeclaration methodDeclaration(String declaration) {
+        return unwrap(parser.parseMethodDeclaration(declaration));
+    }
+
+    public TypeDeclaration<?> typeDeclaration(String declaration) {
+        return unwrap(parser.parseTypeDeclaration(declaration));
+    }
+
+    public AnnotationExpr annotation(String text) {
+        return unwrap(parser.parseAnnotation("@" + text));
+    }
+
+    public BlockStmt body(String text) {
+        try {
+            return unwrap(parser.parseBlock("{\n" + text + "\n}"));
         } catch (RuntimeException ex) {
             throw new IllegalArgumentException("Coder payload body does not parse as a method body: "
                 + ParseErrors.firstLineOf(ex.getMessage()), ex);
@@ -204,13 +299,19 @@ public final class PayloadParser {
     }
 
     /**
-     * The payload's signature parameters, through the grammar first (one wrapper
-     * declaration does the whole split, annotations and generics included), with the
-     * legacy splitter kept only as a fallback for type-only parameter lists.
+     * The payload's signature parameters, read by the grammar: first as a callable
+     * declaration (annotations, generics, throws and varargs all handled by the parser),
+     * then through a wrapper declaration, and only for type-only lists
+     * ({@code calculateTax(String)}) through a splitter that respects generics,
+     * parentheses and literals.
      */
-    public static Optional<List<Parameter>> signatureParameters(String signature) {
+    public Optional<List<Parameter>> signatureParameters(String signature) {
         if (signature == null || signature.isBlank()) {
             return Optional.empty();
+        }
+        Optional<CallableDeclaration<?>> callable = signatureCallable(signature);
+        if (callable.isPresent()) {
+            return Optional.of(new ArrayList<>(callable.get().getParameters()));
         }
         String parameters = rawParameters(signature);
         if (parameters.isEmpty()) {
@@ -220,20 +321,36 @@ public final class PayloadParser {
             MethodDeclaration probe = methodDeclaration("public void __weaverProbe__(" + parameters + ");");
             return Optional.of(new ArrayList<>(probe.getParameters()));
         } catch (RuntimeException grammar) {
-            // fall through: the legacy path knows `calculateTax(String)` style lists
+            // fall through: type-only lists such as `calculateTax(String)`
         }
         List<Parameter> parsed = new ArrayList<>();
-        for (String declaration : splitTopLevelParameters(parameters)) {
+        for (String declaration : typeOnlyParameters(parameters)) {
             parsed.add(toParameter(declaration, signature));
         }
         return Optional.of(parsed);
     }
 
+    /**
+     * Splits a type-only parameter list. Reference types go through the grammar as the
+     * type arguments of a probe type (the parser decides where each one ends); lists
+     * mentioning primitives fall back to a scanner that tracks generic depth only outside
+     * parentheses and literals, so {@code >>}, {@code ->} and comparisons inside
+     * annotation arguments never unbalance it.
+     */
+    private List<String> typeOnlyParameters(String parameters) {
+        try {
+            return classType("__WeaverProbe<" + parameters + ">").getTypeArguments().orElseThrow()
+                .stream().map(Type::asString).toList();
+        } catch (RuntimeException primitiveOrOther) {
+            return TypeListScanner.split(parameters);
+        }
+    }
+
     // --- ladder internals ---
 
-    private static List<BodyDeclaration<?>> probeMembers(String source, String holder) {
+    private List<BodyDeclaration<?>> probeMembers(String source, String holder) {
         List<BodyDeclaration<?>> found = new ArrayList<>();
-        StaticJavaParser.parse(source).findAll(TypeDeclaration.class).stream()
+        unwrap(parser.parse(source)).findAll(TypeDeclaration.class).stream()
             .filter(type -> type.getNameAsString().equals(holder))
             .findFirst()
             .ifPresent(type -> found.addAll(TypeDeclarations.all(type)));
@@ -259,27 +376,7 @@ public final class PayloadParser {
             && !text.endsWith(")") && !text.endsWith(",");
     }
 
-    /** Fallback split for parameter lists the grammar wrapper rejects. */
-    private static List<String> splitTopLevelParameters(String parameters) {
-        List<String> parts = new ArrayList<>();
-        int depth = 0;
-        int start = 0;
-        for (int i = 0; i < parameters.length(); i++) {
-            char c = parameters.charAt(i);
-            if (c == '(' || c == '<' || c == '[') {
-                depth++;
-            } else if (c == ')' || c == '>' || c == ']') {
-                depth--;
-            } else if (c == ',' && depth == 0) {
-                parts.add(parameters.substring(start, i).trim());
-                start = i + 1;
-            }
-        }
-        parts.add(parameters.substring(start).trim());
-        return parts;
-    }
-
-    private static Parameter toParameter(String declaration, String signature) {
+    private Parameter toParameter(String declaration, String signature) {
         try {
             return parameter(declaration);
         } catch (RuntimeException typeOnly) {

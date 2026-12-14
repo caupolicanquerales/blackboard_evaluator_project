@@ -65,6 +65,7 @@ def test_v13_terminal_suite(engine_world):
     with contextlib.redirect_stdout(_buf):
         _ts_reopen = tdd_engine.terminal_suite_gate()
     _ts_out = _buf.getvalue()
+    tdd_engine.task_queue.apply_reopen_requests()       # each owner's stage watcher consumes its request
     with contextlib.redirect_stdout(io.StringIO()):
         _ts_again = tdd_engine.terminal_suite_gate()
     check("V13 a red delivered-suite class whose owner is COMPLETED reopens the owner "

@@ -144,6 +144,18 @@ class JavaASTWeaverTest {
     }
 
     @Test
+    void weave_blankBodyOnClass_isRefusedInsteadOfSilentlySucceeding() throws IOException {
+        Path file = givenSource(TAX_CALCULATOR);
+
+        assertThatThrownBy(() -> JavaASTWeaver.weave(file,
+            payload("TaxCalculator", "calculateTax", "calculateTax(double rate, double net)", "double",
+                null, List.of(), "  ")))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("payload body is empty");
+        assertThat(Files.readString(file)).isEqualTo(TAX_CALCULATOR);
+    }
+
+    @Test
     void weave_invalidBody_throwsAndLeavesFileUnchanged() throws IOException {
         Path file = givenSource(TAX_CALCULATOR);
 
@@ -216,7 +228,7 @@ class JavaASTWeaverTest {
 
     @Test
     void weave_recordCompactConstructor_becomesPublic() throws IOException {
-        Path file = tempDir.resolve("Source.java");
+        Path file = tempDir.resolve("Sensor.java");
         JavaASTWeaver.weave(file, payload("Sensor", "Sensor", "Sensor(int value)", "void", "record",
             List.of("int value", "Sensor { if (value < 0) throw new IllegalArgumentException(); }"), ""));
 
@@ -234,7 +246,7 @@ class JavaASTWeaverTest {
         // METHOD splice (declaresConstructor only recognized ClassOrInterfaceDeclaration):
         // the tool synthesized `public void Sensor(int value) {...}` - legal Java for a
         // method that NEVER runs, so six production records shipped silently dead guards.
-        Path file = tempDir.resolve("Source.java");
+        Path file = tempDir.resolve("Sensor.java");
         JavaASTWeaver.weave(file, payload("Sensor", "Sensor", "Sensor(int value)", "void", "record",
             List.of("int value"), "if (value < 0) { throw new IllegalArgumentException(\"value\"); }"));
 
@@ -253,7 +265,7 @@ class JavaASTWeaverTest {
         // ASSIGNS components (this.x = ...) need the canonical explicit constructor -
         // wrapping them compact produced 'cannot assign a value to final variable'
         // and burned the unit's whole attempt budget on the tool's own mistake.
-        Path file = tempDir.resolve("Source.java");
+        Path file = tempDir.resolve("Packet.java");
         JavaASTWeaver.weave(file, payload("Packet", "Packet", "Packet(String id)", "void", "record",
             List.of("String id"), "this.id = java.util.Objects.requireNonNull(id, \"id\");"));
 
@@ -270,7 +282,7 @@ class JavaASTWeaverTest {
             throws IOException {
         // The members[] route must reject the dead shape too - attempt-free, with a
         // message that teaches the compact spelling.
-        Path file = tempDir.resolve("Source.java");
+        Path file = tempDir.resolve("Sensor.java");
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> JavaASTWeaver.weave(file,
             payload("Sensor", "value", "int value()", "int", "record",
                 List.of("int value", "public void Sensor(int value) { if (value < 0) {} }"), "")))
@@ -330,8 +342,9 @@ class JavaASTWeaverTest {
 
     private static CoderChangesPayload payload(String export, String method, String signature, String returns,
             String kind, List<String> members, String body, String... imports) {
-        return new CoderChangesPayload("T-1", "proj", "ignored.java", export, method, "java",
-            "spring-boot", signature, returns, kind, members, List.of(imports), body, List.of(), true);
+        return new CoderChangesPayload("T-1", "ignored.java", export, method, "java",
+            signature, returns, kind, members, List.of(imports), body,
+            List.of(), List.of(), "", List.of(), null);
     }
 
     @Test
@@ -400,9 +413,9 @@ class JavaASTWeaverTest {
     private static CoderChangesPayload annotatedPayload(String export, String method, String signature,
             String returns, String kind, List<String> members, String body,
             List<String> annotations, List<String> methodAnnotations) {
-        return new CoderChangesPayload("T-1", "proj", "ignored.java", export, method, "java",
-            "spring-boot", signature, returns, kind, members, List.of(), body, List.of(),
-            annotations, methodAnnotations, true);
+        return new CoderChangesPayload("T-1", "ignored.java", export, method, "java",
+            signature, returns, kind, members, List.of(), body,
+            annotations, methodAnnotations, "", List.of(), null);
     }
 
     private static long countOf(String text, String token) {

@@ -3,6 +3,7 @@ package com.capo.ast_weaver_java.services.weave;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.Modifier;
 import com.github.javaparser.ast.NodeList;
+import com.github.javaparser.ast.body.AnnotationDeclaration;
 import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
 import com.github.javaparser.ast.body.EnumDeclaration;
 import com.github.javaparser.ast.body.RecordDeclaration;
@@ -18,6 +19,11 @@ import java.util.List;
 public final class TypeSkeletons {
 
     private TypeSkeletons() {
+    }
+
+    /** A compilation unit with only its package, for the type path to be built into. */
+    public static CompilationUnit emptyUnit(String pkg) {
+        return pkg.isBlank() ? new CompilationUnit() : new CompilationUnit(pkg);
     }
 
     public static CompilationUnit create(String kind, String type, List<String> typeParameters, String pkg) {
@@ -36,6 +42,7 @@ public final class TypeSkeletons {
                 yield created;
             }
             // enums cannot be generic (JLS 8.9); a record's parameters ride its header text.
+            case "annotation" -> new AnnotationDeclaration(publicModifier, type);
             case "enum" -> new EnumDeclaration(publicModifier, type);
             case "record" -> new RecordDeclaration(publicModifier, type);
             default -> {

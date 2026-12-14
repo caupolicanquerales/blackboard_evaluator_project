@@ -17,9 +17,10 @@ public final class AnnotationWeaver {
     private AnnotationWeaver() {
     }
 
-    public static void applyAll(Node target, List<String> annotations) {
+    public static boolean applyAll(Node target, List<String> annotations, PayloadParser parser) {
+        boolean changed = false;
         if (!(target instanceof NodeWithAnnotations<?> holder)) {
-            return;
+            return false;
         }
         for (String raw : annotations) {
             if (raw == null || raw.isBlank()) {
@@ -31,7 +32,7 @@ public final class AnnotationWeaver {
             }
             AnnotationExpr parsed;
             try {
-                parsed = PayloadParser.annotation(text);
+                parsed = parser.annotation(text);
             } catch (RuntimeException ex) {
                 throw new IllegalArgumentException("Payload annotation does not parse: " + raw
                     + " (" + ParseErrors.firstLineOf(ex.getMessage()) + ")", ex);
@@ -41,7 +42,9 @@ public final class AnnotationWeaver {
                 .anyMatch(annotation -> annotation.getName().getIdentifier().equals(name));
             if (!present) {
                 holder.addAnnotation(parsed);
+                changed = true;
             }
         }
+        return changed;
     }
 }

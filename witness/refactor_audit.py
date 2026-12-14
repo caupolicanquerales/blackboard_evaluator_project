@@ -63,3 +63,27 @@ def attach_engine_diff(task, before):
         artifact.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     except (OSError, json.JSONDecodeError):
         return
+
+
+def attach_engine_verdict(task, verdict, reverted=(), note=None):
+    """Overwrite the agent's self-reported green with the ENGINE's own re-run.
+
+    `final_test` is what the evaluator claimed; the gate re-ran the unit's frozen test on
+    the refactored tree, so the artifact keeps the engine's verdict (and names every
+    test/manifest file the session touched and the engine restored)."""
+    artifact = settings.EVALUATE_RESULTS_DIR / f"{task['id']}.json"
+    try:
+        data = json.loads(artifact.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            return
+        if verdict:
+            data["agent_final_test"] = data.get("final_test")
+            data["final_test"] = {"status": verdict.get("status"), "counts": verdict.get("counts") or {},
+                                  "engine_verified": True}
+        if reverted:
+            data["engine_reverted_files"] = list(reverted)
+        if note:
+            data["engine_note"] = note
+        artifact.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    except (OSError, json.JSONDecodeError):
+        return

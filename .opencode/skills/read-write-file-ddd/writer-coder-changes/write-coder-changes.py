@@ -21,17 +21,18 @@ import argparse
 import datetime
 import json
 import os
+import re
 import sys
 
 REQUIRED_STR = ("id", "project", "targetFile", "export", "method",
                 "language", "framework", "skill", "signature", "returns", "body")
-KINDS = ("class", "interface", "enum", "record", "exception")
+KINDS = ("class", "interface", "enum", "record", "exception", "annotation")
 REQUIRED_LIST = ("imports", "missing")
 # The complete payload schema. Keys OUTSIDE it are refused, never ignored: a silently
 # dropped field turns a tool-contract gap into endless "agent capability" failures
 # (a coder once shipped the right fix twice and the weave dropped it twice).
 OPTIONAL_KEYS = ("kind", "members", "annotations", "methodAnnotations",
-                 "extends", "implements", "stage", "executed", "recorded_at")
+                 "extends", "implements", "permits", "stage", "executed", "recorded_at")
 ALLOWED_KEYS = frozenset(REQUIRED_STR) | frozenset(REQUIRED_LIST) | frozenset(OPTIONAL_KEYS)
 
 
@@ -176,6 +177,10 @@ def validate(payload, task_id):
     if impl is not None:
         if not isinstance(impl, list) or not all(isinstance(s, str) and s.strip() for s in impl):
             errors.append("implements must be an array of supertype names")
+    permits = payload.get("permits")
+    if permits is not None:
+        if not isinstance(permits, list) or not all(isinstance(s, str) and s.strip() for s in permits):
+            errors.append("permits must be an array of permitted subtype names (makes the type sealed)")
 
     kind = payload.get("kind")
     if kind is not None and kind not in KINDS:
@@ -193,8 +198,16 @@ def validate(payload, task_id):
         errors.append("payload id '%s' does not match --task-id '%s'" % (payload.get("id"), task_id))
 
     body = payload.get("body")
-    if isinstance(body, str) and not body.strip() and not payload.get("members"):
-        errors.append("body must not be empty unless members define the type")
+    if isinstance(body, str) and not body.strip():
+        # An empty body splices NOTHING: only a type-defining payload (members declare the
+        # type, interface/enum/record/exception) may legitimately carry one.
+        if not payload.get("members"):
+            errors.append("body must not be empty unless members define the type")
+        elif kind in (None, "class") and not any(
+                re.search(r"\b%s\s*\(" % re.escape(str(payload.get("method") or "")), m)
+                for m in payload["members"] if isinstance(m, str)):
+            errors.append("body is empty and no member declares '%s': the method body would not be "
+                          "written - put the implementation in `body`" % payload.get("method"))
 
     return errors
 
@@ -226,7 +239,10 @@ def main():
     folder = os.path.join(os.environ.get("SWARM_BOARD_DIR") or os.path.join(args.root, "blackboard"), "coder-changes")
     path = os.path.join(folder, "%s.json" % args.task_id)
 
-    if os.path.exists(path) and not args.retry:
+    # Staging the input INSIDE coder-changes (even as <id>.json itself) is lawful: the input
+    # is read before anything is written, so a self-input is never a "file exists" refusal.
+    self_input = bool(args.input) and os.path.realpath(args.input) == os.path.realpath(path)
+    if os.path.exists(path) and not args.retry and not self_input:
         print(json.dumps({"written": None, "error": "file exists, use --retry to overwrite", "path": path}))
         return 2
 

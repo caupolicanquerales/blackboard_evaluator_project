@@ -25,13 +25,6 @@ def build_command(agent, message, auto_approve):
     return command
 
 
-def invoke_agent_batch(tasks, auto_approve, timeout, feedback=None):
-    message = prompts.build_batch_message(tasks, feedback)
-    return launch.launch(tasks[0]["targetAgent"], message, "opencode", timeout,
-                         auto_approve=auto_approve, budget=None,
-                         cmd_note=f"(batch x{len(tasks)})")
-
-
 def invoke_agent(task, auto_approve, timeout, feedback=None):
     message = prompts.build_task_message(task, feedback)
     return launch.launch(task["targetAgent"], message, "opencode", timeout,
@@ -64,13 +57,12 @@ def run_planner_repair(args, slug, message):
     )
 
 
-def run_pass(args):
+def invoke_for(args):
+    """The one-task session seam: `invoke(task, feedback) -> (ok, reason)`. One unit per session."""
     def invoke_for_task(task, feedback):
         return invoke_agent(task, not args.no_auto, args.timeout, feedback)
+    return invoke_for_task
 
-    def invoke_batch(tasks):
-        return invoke_agent_batch(tasks, not args.no_auto,
-                                  settings.batch_timeout(args.timeout, len(tasks)))
 
-    invoke_for_task.batch = invoke_batch
-    return tdd_engine.drain_queue(args, invoke_for_task)
+def run_pass(args):
+    return tdd_engine.drain_queue(args, invoke_for(args))

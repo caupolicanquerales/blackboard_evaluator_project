@@ -26,13 +26,13 @@ public final class MemberWeaver {
     }
 
     public static boolean merge(TypeDeclaration<?> owner, List<BodyDeclaration<?>> fragments,
-            boolean freshRecordShell) {
+            boolean freshRecordShell, PayloadParser parser) {
         boolean changed = false;
         for (BodyDeclaration<?> node : fragments) {
             if (owner instanceof RecordDeclaration record && node instanceof FieldDeclaration field
                     && isComponentShape(field)) {
                 if (freshRecordShell && !isStatic(field)) {
-                    record.addParameter(componentOf(field));
+                    record.addParameter(componentOf(field, parser));
                     changed = true;
                 }
                 continue;
@@ -71,7 +71,7 @@ public final class MemberWeaver {
                 .findFirst();
         }
         return TypeDeclarations.all(owner).stream()
-            .filter(existing -> key.equals(MemberIdentity.keyOf(existing)))
+            .filter(existing -> MemberIdentity.sameMember(existing, node))
             .findFirst();
     }
 
@@ -85,12 +85,12 @@ public final class MemberWeaver {
         return field.hasModifier(Modifier.Keyword.STATIC);
     }
 
-    private static Parameter componentOf(FieldDeclaration field) {
+    private static Parameter componentOf(FieldDeclaration field, PayloadParser parser) {
         String prefix = field.getAnnotations().isEmpty() ? ""
             : field.getAnnotations().stream().map(Object::toString)
                 .reduce((a, b) -> a + " " + b).orElse("") + " ";
         String declaration = prefix + field.getCommonType().asString() + " "
             + field.getVariables().get(0).getNameAsString();
-        return PayloadParser.parameter(declaration);
+        return parser.parameter(declaration);
     }
 }

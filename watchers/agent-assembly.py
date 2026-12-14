@@ -29,6 +29,7 @@ class Assembly(StageAgent):
                                  # (SWARM_BACKEND=opencode or --backend switches the tree)
 
     def before_wake(self):
+        super().before_wake()
         # the stage-4 task exists only once the scaffold's smoke test does: schedule it each
         # tick (directory reads only, no session), exactly as the old drain loop did per pass
         assembly.ensure_tasks(report=lambda *_a, **_k: None)

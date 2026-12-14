@@ -183,7 +183,7 @@ def terminal_suite_gate():
                     mine.append((tid, f"mock-closed:{tname}"))
         acted = False
         for owner, _key in sorted(set(mine)):
-            if task_queue.reopen_completed(owner):
+            if task_queue.request_reopen(owner, "terminal-suite", f"delivered suite red: {_key}") == "filed":
                 reopened.append(owner)
                 acted = True
         # Ownerless integration reds belong to STAGE 4: assembly is the only unit whose
@@ -195,7 +195,8 @@ def terminal_suite_gate():
                 if (str(rec.get("project", "")) == slug
                         and int(rec.get("stage") or 0) == 4
                         and (slug, fp) not in _TERMINAL_T4_ATTRIBUTED
-                        and task_queue.reopen_completed(tid)):
+                        and task_queue.request_reopen(
+                            tid, "terminal-suite", "ownerless integration red") == "filed"):
                     _TERMINAL_T4_ATTRIBUTED.add((slug, fp))
                     reopened.append(tid)
                     acted = True
@@ -206,7 +207,7 @@ def terminal_suite_gate():
             lines = [f"[suite ] {slug}: delivered suite is RED - "
                      f"{len(reds)} class(es) failed after the last wave"]
             for owner, key in sorted(set(mine)):
-                lines.append(f"[suite ] {slug}: reopened {owner} (owner of {key})")
+                lines.append(f"[suite ] {slug}: reopen requested for {owner} (owner of {key})")
             for note in sorted(set(deferred)):
                 lines.append(f"[suite ] {slug}: {note} - the quarantine already owns it")
             for key in sorted(set(ownerless)):
@@ -270,7 +271,8 @@ def _surface_rollback_hole(task):
     reopened, orphaned = [], []
     for rel in dangling:
         owner = owners.get(rel.split("/")[-1])
-        if owner and owner != task["id"] and task_queue.reopen_completed(owner):
+        if owner and owner != task["id"] and task_queue.request_reopen(
+                owner, task["id"], "rolled-back artifact still imported") in ("filed", "pending"):
             reopened.append(f"{rel} -> {owner} reopened")
         else:
             orphaned.append(rel)

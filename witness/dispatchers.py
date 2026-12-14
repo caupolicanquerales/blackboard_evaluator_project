@@ -6,8 +6,10 @@ JSON contract; none of them import agent logic or touch source files directly.
 import json
 import subprocess
 import sys
+from pathlib import Path
 
 import agent_runners
+import lifecycle
 import settings
 import task_queue
 import telemetry
@@ -40,7 +42,8 @@ def red_phase_problem(task):
     status = data.get("status")
     if status == "passed":
         return f"red-phase passed before implementation, not a valid red: {path.name}"
-    return None
+    import red_guard
+    return red_guard.validate_red(task, data)
 
 
 def record_missing_packages(record):
@@ -230,55 +233,56 @@ def derive_red_phase(task):
     return written.returncode == 0
 
 
-def scan_red_phase_gaps():
-    """Foreign missing packages across every recorded red: {project: [packages]}.
-
-    Checked again at every drain: a stale record from before a build-file rewrite is ignored,
-    so fixing the scaffold is enough for the run to continue.
-    """
-    gaps = {}
-    index = task_queue.load_index(include_error=True)
-    for path in sorted(settings.RED_PHASE_DIR.glob("*.json")):
-        try:
-            record = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            continue
-        if not isinstance(record, dict):
-            continue
-        task = index.get(str(record.get("task_id") or path.stem)) or {}
-        project = str(task.get("project", ""))
-        for pkg in foreign_missing_packages(record, project, path, index):
-            gaps.setdefault(project or "unknown", [])
-            if pkg not in gaps[project or "unknown"]:
-                gaps[project or "unknown"].append(pkg)
-    return gaps
+INFRA_FAULTS = ("tool_missing", "tool_timeout", "no_builder", "builder_crash", "dispatcher_unrunnable")
+WEAVE_REJECT = "weave-reject:"      # the weaver refused the PAYLOAD: a free coder bounce
+TOOL_BLOCKER = "tool-blocker:"      # the environment/target blocks the weave: nobody's unit defect
+_TIMEOUT_NOTE = "timeout after"
 
 
-def _dispatch(command, timeout, span_name, task_id, failure_reason):
+def _tool_budget(timeout):
+    """The budget handed to the dispatcher itself: strictly inside the engine's kill timeout."""
+    return max(10, int(timeout) - 20)
+
+
+def _dispatch(command, timeout, span_name, task_id, failure_reason, env=None):
     """Shared subprocess call for the skill dispatchers.
 
     Returns (returncode, stdout, telemetry_reason_or_None). ``failure_reason``
-    turns a non-zero exit into the reason recorded on the span.
+    turns a non-zero exit into the reason recorded on the span. On expiry the WHOLE process
+    group is killed (the dispatcher's JVM child included) and the stdout slot carries
+    "timeout after Ns" with a None return code.
     """
+    import os
+    import signal
     with telemetry.span(span_name, {"task": task_id}) as current:
         try:
-            result = subprocess.run(
-                command,
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-                text=True,
-                timeout=timeout,
-                cwd=str(settings.ROOT),
-            )
-        except (OSError, subprocess.TimeoutExpired) as exc:
+            proc = subprocess.Popen(
+                command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                text=True, cwd=str(settings.ROOT), start_new_session=True, env=env)
+        except OSError as exc:
             telemetry.mark_error(current, str(exc))
             return None, str(exc), str(exc)
-        if result.returncode != 0:
-            reason = failure_reason(result.returncode, result.stdout)
+        try:
+            output, _ = proc.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except OSError:
+                proc.kill()
+            proc.communicate()
+            note = f"{_TIMEOUT_NOTE} {timeout}s"
+            telemetry.mark_error(current, note)
+            return None, note, note
+        if proc.returncode != 0:
+            reason = failure_reason(proc.returncode, output)
             telemetry.mark_error(current, reason)
-            return result.returncode, result.stdout, reason
-        return result.returncode, result.stdout, None
+            return proc.returncode, output, reason
+        return proc.returncode, output, None
+
+
+def _unrunnable_fault(note):
+    """Typed fault of a dispatcher that could not run: a timeout, else a missing interpreter/file."""
+    return "tool_timeout" if str(note).startswith(_TIMEOUT_NOTE) else "dispatcher_unrunnable"
 
 
 def ast_context_problem(task):
@@ -293,6 +297,11 @@ def ast_context_problem(task):
                       if str(dep).startswith("T1-")), None)
     if not tester_id:
         return "stage-2 task has no stage-1 dependency: nothing defines its test contract"
+    return ast_file_problem(tester_id)
+
+
+def ast_file_problem(tester_id):
+    """Reason when blackboard/ast-context/<T1>.json is missing or holds no contract, else None."""
     path = settings.AST_CONTEXT_DIR / f"{tester_id}.json"
     if not path.is_file():
         return f"ast-context missing: blackboard/ast-context/{tester_id}.json " \
@@ -326,7 +335,40 @@ def evaluate_result_problem(task):
     return None
 
 
+LAST_AST_DISPATCH = {}   # task id -> (status, reason) of the last dispatch, for the close-out decision
+LAST_AST_FAULT = {}      # task id -> typed fault of the last dispatch (INFRA_FAULTS) or None
+
+
+def _input_hash(*paths):
+    """Identity of a tool's INPUT bytes (absent files hash as such): the key of its rerun cap."""
+    import hashlib
+    digest = hashlib.sha256()
+    for path in paths:
+        try:
+            digest.update(Path(path).read_bytes())
+        except OSError:
+            digest.update(b"<absent>")
+    return digest.hexdigest()[:16]
+
+
 def run_ast_dispatcher(task):
+    """The metered AST dispatch: a deterministic tool that already failed on these exact
+    bytes is not run again beyond MAX_TOOL_RERUNS (lifecycle ledger); a success never counts."""
+    key = _input_hash(workspace.task_path(task["project"], task.get("path", "")),
+                      settings.RED_PHASE_DIR / f"{task['id']}.json")
+    blocked = lifecycle.tool_block(task["id"], "ast", key)
+    if blocked:
+        LAST_AST_DISPATCH[task["id"]] = ("error", f"tool-rerun cap: {blocked}")
+        print(f"[ast ] {task['id']} not run: {blocked}")
+        return False
+    LAST_AST_FAULT.pop(task["id"], None)
+    ok = _run_ast_dispatcher(task)
+    infra = LAST_AST_FAULT.get(task["id"]) in INFRA_FAULTS
+    lifecycle.tool_record(task["id"], "ast", key, None if infra else ok)
+    return ok
+
+
+def _run_ast_dispatcher(task):
     """Run the AST dispatcher once agent-tester finishes, then mark agent-coder as ready.
 
     The dispatcher reads <root>/blackboard and writes blackboard/ast-context/<id>.json.
@@ -337,13 +379,16 @@ def run_ast_dispatcher(task):
     command = [sys.executable, str(settings.AST_DISPATCHER),
                "--root", str(settings.ROOT),
                "--project-root", str(workspace.project_root_for(task["project"])),
-               "--task-id", task["id"]]
+               "--task-id", task["id"],
+               "--timeout", str(_tool_budget(settings.AST_DISPATCH_TIMEOUT))]
     print(f"[ast ] {task['id']} running ast-dispatcher")
     code, stdout, reason = _dispatch(
         command, settings.AST_DISPATCH_TIMEOUT, "blackboard.ast_dispatcher", task["id"],
         lambda exit_code, text: f"dispatcher exit {exit_code}",
     )
     if code is None:
+        LAST_AST_FAULT[task["id"]] = _unrunnable_fault(stdout)
+        LAST_AST_DISPATCH[task["id"]] = ("error", f"dispatcher could not run: {stdout}")
         print(f"[ast ] {task['id']} dispatcher could not run: {stdout}")
         return False
     status = ""
@@ -352,10 +397,12 @@ def run_ast_dispatcher(task):
         payload = json.loads(stdout)
         status = str(payload.get("status") or "")
         detail = str(payload.get("reason") or "")
-    except (TypeError, json.JSONDecodeError):
+        LAST_AST_FAULT[task["id"]] = payload.get("fault") or None
+    except (TypeError, AttributeError, json.JSONDecodeError):
         pass
+    LAST_AST_DISPATCH[task["id"]] = (status, detail or str(stdout)[-300:])
     if status == "unsupported":
-        print(f"[ast ] {task['id']} no context yet (coder proceeds from red-phase): {detail[:200]}")
+        print(f"[ast ] {task['id']} no context produced: {detail[:200]}")
         return True
     if status == "test_contract":
         print(f"[ast ] {task['id']} greenfield contract extracted from the test "
@@ -369,14 +416,15 @@ def run_ast_dispatcher(task):
     return True
 
 
-# Reasons the WEAVER TOOL produced from the payload itself. The unit's code never ran;
+# LEGACY fallback for weavers with no typed outcome (non-Java builders): reasons the WEAVER TOOL
+# produced from the payload itself. The unit's code never ran;
 # burning a TDD attempt on a tool rejection wastes a session and a full module build, so
 # the reason is prefixed and execute_with_tdd bounces it back without counting the attempt.
 # "not parseable" (yaml builder) and "cannot derive" (java type-name extraction from a
 # malformed export) are the same class: the TOOL refused the payload shape, the unit's
 # code never compiled at all - live 2026-11-12: "export: final CorrelationContext" was
 # charged as three unit failures while it was a re-emit-field fix.
-_PAYLOAD_REJECT_MARKERS = ("does not parse", "no builder matched", "payload", "unsupported",
+_LEGACY_REJECT_MARKERS = ("does not parse", "no builder matched", "payload", "unsupported",
                            "not parseable", "cannot derive")
 
 
@@ -529,6 +577,20 @@ def revert_weave(task, discard_payload=True):
 
 
 def run_code_weaver_dispatcher(task):
+    """The metered weave: the same payload bytes are not re-woven after the weaver failed on
+    them more than MAX_TOOL_RERUNS times (lifecycle ledger). Returns None or a reason."""
+    key = _input_hash(settings.CODER_CHANGES_DIR / f"{task['id']}.json")
+    blocked = lifecycle.tool_block(task["id"], "weaver", key)
+    if blocked:
+        return f"tool-rerun cap: {blocked}"
+    reason = _run_code_weaver_dispatcher(task)
+    # a blocker is the environment's verdict, not the payload's: it never counts against the bytes
+    lifecycle.tool_record(task["id"], "weaver", key,
+                          None if str(reason or "").startswith(TOOL_BLOCKER) else reason is None)
+    return reason
+
+
+def _run_code_weaver_dispatcher(task):
     """Splice the agent-coder payload into the source tree via the code-weaver dispatcher.
 
     The dispatcher reads blackboard/coder-changes/<id>.json, selects the weaver
@@ -549,22 +611,67 @@ def run_code_weaver_dispatcher(task):
         "--root", str(settings.ROOT),
         "--project-root", str(project_root),
         "--task-id", task["id"],
+        "--timeout", str(_tool_budget(settings.WEAVER_DISPATCH_TIMEOUT)),
     ]
     print(f"[weave] {task['id']} running code-weaver-dispatcher")
+    env = None
+    if settings.WEAVER_CLASSPATH:
+        import os
+        env = {**os.environ, "WEAVER_CLASSPATH": settings.WEAVER_CLASSPATH,
+               "WEAVER_SEMANTIC_MODE": settings.WEAVER_SEMANTIC_MODE}
     code, stdout, reason = _dispatch(
         command, settings.WEAVER_DISPATCH_TIMEOUT, "blackboard.code_weaver_dispatcher", task["id"],
-        lambda exit_code, text: _weaver_failure_reason(text),
+        lambda exit_code, text: _weaver_failure_reason(text), env=env,
     )
     if code is None:
-        return f"code-weaver dispatcher could not run: {reason}"
+        return (f"{TOOL_BLOCKER} code-weaver dispatcher could not run "
+                f"({_unrunnable_fault(stdout)}): {reason}")
     if code != 0:
         print(f"[weave] {task['id']} failed (exit {code})")
-        if any(marker in (reason or "").lower() for marker in _PAYLOAD_REJECT_MARKERS):
-            return "weave-reject: " + reason
-        return reason
+        return _route_weave_failure(stdout, reason)
     invalidate_payload_cache()
     print(f"[weave] {task['id']} changes applied; result saved to blackboard/weave-results/{task['id']}.json")
     return None
+
+
+def _route_weave_failure(output_text, fallback_reason):
+    """Decide WHO answers for a failed weave, from the dispatcher's typed fields.
+
+    The weaver speaks `{errorCode, category, diagnostics}` (the Java jar's WeaveResult, parsed by
+    its builder into `weave`), and the dispatcher marks environment faults in `fault`:
+
+    * PAYLOAD_INVALID, or GATE_FAILED about the rendered source -> `weave-reject:` (a free bounce
+      back to the coder, capped by MAX_WEAVE_REJECT_BOUNCES);
+    * GATE_FAILED semantic (the optional classpath gate) -> a plain failure: charged like any
+      coder attempt;
+    * TARGET_UNPARSEABLE, IO_ERROR, USAGE_ERROR, INTERNAL_ERROR, GATE_FAILED environment (no JDK
+      compiler), or a dispatcher `fault` (tool missing / timeout / no builder) -> `tool-blocker:`,
+      an infrastructure blocker nobody's unit caused: the drain parks, no coder attempt is charged.
+
+    Only a weaver that emits no typed outcome (the non-Java builders) falls back to the legacy
+    prose markers.
+    """
+    try:
+        summary = json.loads(output_text)
+    except (TypeError, json.JSONDecodeError):
+        summary = None
+    if isinstance(summary, dict):
+        fault = summary.get("fault")
+        if fault in INFRA_FAULTS:
+            return f"{TOOL_BLOCKER} weaver unavailable ({fault}): {summary.get('reason') or summary.get('stderr') or ''}".strip()[:500]
+        weave = summary.get("weave")
+        if isinstance(weave, dict) and weave.get("errorCode"):
+            code, category = str(weave["errorCode"]), weave.get("category")
+            detail = "; ".join(str(d) for d in (weave.get("diagnostics") or []))[:400]
+            if code == "PAYLOAD_INVALID" or (code == "GATE_FAILED" and category == "payload"):
+                return f"{WEAVE_REJECT} code-weaver {code}: {detail}"
+            if code == "GATE_FAILED" and category == "semantic":
+                return f"code-weaver semantic gate rejected the woven file: {detail}"
+            return f"{TOOL_BLOCKER} code-weaver {code} ({category}): {detail}"
+    reason = _weaver_failure_reason(output_text) or fallback_reason or ""
+    if any(marker in reason.lower() for marker in _LEGACY_REJECT_MARKERS):
+        return WEAVE_REJECT + " " + reason
+    return reason
 
 
 def _weaver_failure_reason(output_text):

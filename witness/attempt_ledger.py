@@ -67,7 +67,19 @@ def contract_hash(task):
     if tester_id:
         for folder in (settings.RED_PHASE_DIR, settings.AST_CONTEXT_DIR):
             try:
-                digest.update((folder / f"{tester_id}.json").read_bytes())
+                raw = (folder / f"{tester_id}.json").read_bytes()
             except OSError:
                 digest.update(b"absent")
+                continue
+            if folder == settings.AST_CONTEXT_DIR:
+                # Only the contract the TEST pins is part of the unit's identity. The extractor
+                # also records the production member (it moves with every weave) and bookkeeping
+                # (inputs_sha): hashing those would hand the unit a fresh budget per weave.
+                try:
+                    data = json.loads(raw)
+                    raw = json.dumps({"status": data.get("status"), "test_contract": data.get("test_contract")},
+                                     sort_keys=True).encode()
+                except (ValueError, AttributeError):
+                    pass
+            digest.update(raw)
     return digest.hexdigest()[:16]

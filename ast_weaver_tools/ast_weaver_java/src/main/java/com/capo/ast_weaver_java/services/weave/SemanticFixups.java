@@ -51,6 +51,9 @@ public final class SemanticFixups {
     }
 
     private static void applyAccess(NodeWithModifiers<?> node, AccessSpecifier access) {
+        if (node.getAccessSpecifier() == access) {
+            return;
+        }
         node.removeModifier(Modifier.Keyword.PUBLIC, Modifier.Keyword.PRIVATE, Modifier.Keyword.PROTECTED);
         switch (access) {
             case PUBLIC -> node.addModifier(Modifier.Keyword.PUBLIC);

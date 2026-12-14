@@ -96,6 +96,13 @@ class CodeWeaver(ABC):
     """Strategy: how to detect a language project and build its code-weaver command."""
 
     language: str = ""
+    # Exit codes that mean "weave succeeded" (a weaver may report an idempotent no-op separately).
+    ok_exit_codes: tuple = (0,)
+
+    def interpret(self, stdout: str, exit_code: int | None) -> dict | None:
+        """The weaver's typed outcome {status, errorCode, category, diagnostics, warnings, changed}
+        parsed from its stdout, or None when this weaver does not emit one."""
+        return None
 
     @abstractmethod
     def detect(self, root: Path) -> str | None:

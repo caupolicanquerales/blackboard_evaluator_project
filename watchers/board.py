@@ -23,7 +23,7 @@ def main(argv=None):
     p = argparse.ArgumentParser(prog="board", description="blackboard writer CLI (law only)",
                                 epilog="also: board.py unpark <role> <key> --note \"...\" ; "
                                        "board.py migrate-typed <slug> --dry-run|--apply ; "
-                                       "board.py retry [ids...] ; board.py tree-report ; board.py release-dead ; "
+                                       "board.py retry [ids...] [--override-budget] ; board.py tree-report ; board.py release-dead ; "
                                        "board.py retire-foreign [--apply names...]")
     p.add_argument("--lint", metavar="FILE")
     p.add_argument("--emit", nargs="+", metavar="FILE")
@@ -41,7 +41,9 @@ def main(argv=None):
         print(f"no park for {ua.role}.{ua.key}")
         return 1
     if argv[:1] == ["retry"]:
-        restored = task_queue.retry_error_tasks(argv[1:])
+        override = "--override-budget" in argv[1:]
+        restored = task_queue.retry_error_tasks(
+            [a for a in argv[1:] if a != "--override-budget"], override_budget=override)
         print(f"RESTORED {len(restored)} quarantined task(s) to the queue")
         return 0
     if argv[:1] == ["tree-report"]:

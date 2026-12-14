@@ -208,6 +208,9 @@ def run(modules, shuffle=False, verbose=True, keyword=None):
                 errors.append(f"{name}::{display}: {type(exc).__name__}: {exc}")
                 if verbose:
                     print(f" FAIL {name}::{display}: {exc}")
+                    if os.environ.get("MINI_TB"):
+                        import traceback
+                        traceback.print_exc()
             finally:
                 for gen in finalizers:
                     try:

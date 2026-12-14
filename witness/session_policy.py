@@ -1,0 +1,116 @@
+"""Runtime session policy: the command allowlist and per-command caps the profiles only SAY.
+
+`--allow-all-tools` makes every profile rule advisory on the Copilot backend, and the
+total-call kill ceiling cannot tell a scoped test run from a forbidden build. This module
+reads the session's own tool-call stream (`tool.execution_start`: toolName + arguments) and
+decides, per call, whether the stage agent may do it. A violation kills the session at once
+(the engine's scope guards then undo whatever the call managed to change). Stdlib only;
+language-neutral - the tables name the engine's own tools, not toolchains.
+"""
+import json
+import re
+
+import settings
+
+SHELL_TOOLS = ("bash", "shell", "powershell")
+WRITE_TOOLS = ("create", "edit", "write", "str_replace", "apply_patch", "str_replace_editor")
+
+_READ_ONLY = r"(ls|cat|find|grep|head|tail|wc|sort|uniq|pwd|echo|test|stat)"
+_TOOL_PY = r"python3?\s+\S*{script}\S*"
+
+# regexes a shell SEGMENT must fully match, per agent
+_SHELL_ALLOW = {
+    settings.STAGE_AGENTS[1]: [rf"{_READ_ONLY}(\s.*)?", _TOOL_PY.format(script="run-test-tool.py") + r"(\s.*)?",
+                               _TOOL_PY.format(script="write-red-phase.py") + r"(\s.*)?"],
+    settings.STAGE_AGENTS[2]: [rf"{_READ_ONLY}(\s.*)?", _TOOL_PY.format(script="write-coder-changes.py") + r"(\s.*)?"],
+    settings.STAGE_AGENTS[3]: [rf"{_READ_ONLY}(\s.*)?", _TOOL_PY.format(script="run-test-tool.py") + r"(\s.*)?",
+                               _TOOL_PY.format(script="write-evaluate-results.py") + r"(\s.*)?"],
+}
+
+# (pattern, max calls PER UNIT of the session) - the profiles' "max 2 runs" made enforceable
+_CAPS = {
+    settings.STAGE_AGENTS[1]: [("run-test-tool.py", 2), ("write-red-phase.py", 2)],
+    settings.STAGE_AGENTS[2]: [("write-coder-changes.py", 3)],
+    settings.STAGE_AGENTS[3]: [("run-test-tool.py", 3), ("write-evaluate-results.py", 2)],
+}
+
+_SPLIT = re.compile(r"\|\||&&|;|\||\n")
+_FORBIDDEN_SYNTAX = re.compile(r"\$\(|`|<\(|\s>>?\s*[~/.\w]")
+
+
+def _segments(command):
+    cleaned = command.replace("2>&1", " ").replace("2>/dev/null", " ").replace(">/dev/null", " ")
+    return [s.strip() for s in _SPLIT.split(cleaned) if s.strip()]
+
+
+def _write_allowed(agent, path):
+    p = str(path or "").replace("\\", "/")
+    if p.startswith("/tmp/"):
+        return True
+    import red_guard
+    if agent == settings.STAGE_AGENTS[1]:
+        return red_guard.is_test_path(p)
+    if agent == settings.STAGE_AGENTS[2]:
+        return "/blackboard/coder-changes/" in p or p.startswith("blackboard/coder-changes/")
+    if agent == settings.STAGE_AGENTS[3]:
+        import test_gate
+        if "/blackboard/evaluate-results/" in p or p.startswith("blackboard/evaluate-results/"):
+            return True
+        suffix = "." + p.rsplit(".", 1)[-1] if "." in p.rsplit("/", 1)[-1] else ""
+        return suffix in test_gate.SOURCE_SUFFIXES and not red_guard.is_test_path(p)
+    return True
+
+
+class SessionPolicy:
+    """Stateful per-session checker; `observe(event)` returns a violation reason or None."""
+
+    def __init__(self, agent, units=1):
+        self.agent = agent
+        self.units = max(1, int(units or 1))
+        self.used = {}
+
+    def observe(self, event):
+        if not isinstance(event, dict) or not str(event.get("type", "")).startswith("tool.execution_start"):
+            return None
+        data = event.get("data") or {}
+        tool = str(data.get("toolName") or "").lower()
+        args = data.get("arguments") or {}
+        if tool in SHELL_TOOLS:
+            return self._shell(str(args.get("command") or ""))
+        if tool in WRITE_TOOLS:
+            path = args.get("path") or args.get("file_path") or ""
+            if path and not _write_allowed(self.agent, path):
+                return f"{self.agent} may not write {path}"
+        return None
+
+    def _shell(self, command):
+        allow = _SHELL_ALLOW.get(self.agent)
+        if allow is None:
+            return None
+        if _FORBIDDEN_SYNTAX.search(command.replace("2>&1", " ")):
+            return f"shell redirection/substitution is not allowed: {command[:120]}"
+        for segment in _segments(command):
+            if not any(re.fullmatch(rx, segment) for rx in allow):
+                return f"command outside the {self.agent} allowlist: {segment[:120]}"
+        for pattern, per_unit in _CAPS.get(self.agent, ()):
+            if pattern in command:
+                self.used[pattern] = self.used.get(pattern, 0) + 1
+                if self.used[pattern] > per_unit * self.units:
+                    return (f"{pattern} called {self.used[pattern]}x, cap is {per_unit} per unit "
+                            f"({per_unit * self.units} this session)")
+        return None
+
+
+def for_agent(agent, units=1):
+    """A SessionPolicy for the stage agents, None for every other role (their profiles stand)."""
+    return SessionPolicy(agent, units) if agent in _SHELL_ALLOW else None
+
+
+def check_line(policy, line):
+    """Reason for one raw stream line, or None."""
+    if policy is None:
+        return None
+    try:
+        return policy.observe(json.loads(line))
+    except (ValueError, TypeError):
+        return None

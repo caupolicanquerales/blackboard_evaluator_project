@@ -26,22 +26,20 @@ import workspace
 from . import _vocab  # noqa: F401
 from ._pending import (
     DeferredTask,
+    ExhaustedTask,
     FatalPipeline,
     _package_demand_map,
-    _payloadless_peers,
     _pending_symbols_of,
     _queued_main_file_owners,
     _resolvable_types,
     _sibling_payloads_pending,
-    _testless_peers,
     _unresolvable_missing,
 )
 from ._execute import (
-    _failure_signature,
     _missing_artifact_problem,
     _reopen_contract_regression,
+    _reopen_contract_regression_owners,
     _t3_foreign_symbols,
-    _tdd_attempt_state,
     execute_with_tdd,
 )
 from ._terminal import (
@@ -76,15 +74,12 @@ from ._grants import (
     _manifest_duty_pending,
     _source_is_proven_poison,
     _tester_close_out,
-    autogrant_progressing,
     quarantine_dependents,
     wait_snapshot,
 )
 from ._drain import (
     drain_queue,
 )
-BATCH_MIN_PEERS = _vocab.BATCH_MIN_PEERS
-BATCH_MAX = _vocab.BATCH_MAX
 _TERMINAL_SUITE_SEEN = _vocab._TERMINAL_SUITE_SEEN
 _TERMINAL_T4_ATTRIBUTED = _vocab._TERMINAL_T4_ATTRIBUTED
 _WAIT_LOGGED = _vocab._WAIT_LOGGED

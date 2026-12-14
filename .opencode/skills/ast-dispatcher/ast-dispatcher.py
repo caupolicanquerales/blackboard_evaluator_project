@@ -284,7 +284,7 @@ def load_task_context(root: Path, task_id: str, project_root: Path | None = None
     }
 
 
-def write_ast_context(root: Path, task_id: str, result: dict) -> Path:
+def write_ast_context(root: Path, task_id: str, result: dict, test_contract: dict | None = None) -> Path:
     """Persist the extractor output to blackboard/ast-context/<id>.json with executed: true."""
     out_dir = _bb(root) / "ast-context"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -299,6 +299,7 @@ def write_ast_context(root: Path, task_id: str, result: dict) -> Path:
         "status": result.get("status"),
         "exit_code": result.get("exit_code"),
         "context": extracted,
+        "test_contract": test_contract,
         "stderr": result.get("stderr", ""),
         "executed": True,
     }
@@ -310,9 +311,11 @@ def run(argv: list, cwd: Path, timeout: int) -> dict:
     try:
         proc = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, timeout=timeout)
     except OSError as exc:
-        return {"status": "error", "exit_code": None, "stdout": "", "stderr": str(exc)}
+        return {"status": "error", "exit_code": None, "stdout": "", "stderr": str(exc),
+                "fault": "tool_missing"}
     except subprocess.TimeoutExpired:
-        return {"status": "error", "exit_code": None, "stdout": "", "stderr": "timeout"}
+        return {"status": "error", "exit_code": None, "stdout": "", "stderr": "timeout",
+                "fault": "tool_timeout"}
     return {
         "status": "ok" if proc.returncode == 0 else "error",
         "exit_code": proc.returncode,
@@ -346,9 +349,10 @@ def _apply_contract(result: dict, root: Path, task_id: str, ctx: dict, builder, 
     synth = {"status": "test_contract", "exit_code": 0,
              "stdout": json.dumps(contract, ensure_ascii=False), "stderr": ""}
     result["status"] = "test_contract"
+    result.pop("fault", None)          # the contract exists: a tool fault no longer blocks anyone
     result["reason"] = reason
     result["context"] = contract
-    result["context_file"] = str(write_ast_context(root, task_id, synth))
+    result["context_file"] = str(write_ast_context(root, task_id, synth, contract))
     return True
 
 
@@ -362,6 +366,7 @@ def dispatch(options: Options) -> dict:
     builder, framework = registry.select(project_root, options.language, options.framework)
     if builder is None:
         result["status"] = "unsupported"
+        result["fault"] = "no_builder"
         result["reason"] = f"no builder matched; registered: {registry.names()}"
         return result
     result["language"] = builder.language
@@ -372,6 +377,7 @@ def dispatch(options: Options) -> dict:
         argv = builder.build(project_root, ctx, options.tool_root)
     except Exception as exc:  # noqa: BLE001
         result["status"] = "error"
+        result["fault"] = "builder_crash"
         result["reason"] = f"{builder.language} builder crashed: {exc}"
         return result
     if argv is None:
@@ -386,6 +392,7 @@ def dispatch(options: Options) -> dict:
             return result
         result["status"] = "unsupported"
         result["context"] = None
+        result["fault"] = "tool_missing"
         result["reason"] = (f"{builder.language} builder produced no command: "
                             f"{detail or 'no extractor inputs could be resolved'}")
         return result
@@ -397,7 +404,13 @@ def dispatch(options: Options) -> dict:
             "extractor could not read the production source; contract extracted from the unit's own test "
             f"({ctx.get('test_path')}) instead"):
         return result
-    result["context_file"] = str(write_ast_context(root, task_id, result))
+    # The extractor reads the PRODUCTION side; the test's own demands (constructors, calls,
+    # stubs) are always attached next to it, never dropped when the class already exists.
+    try:
+        contract = builder.test_contract(project_root, ctx)
+    except Exception:  # noqa: BLE001
+        contract = None
+    result["context_file"] = str(write_ast_context(root, task_id, result, contract))
     return result
 
 

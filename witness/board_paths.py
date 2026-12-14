@@ -32,6 +32,9 @@ BOARD_SUBDIRS = {
     "SNAPSHOTS_DIR": "snapshots",
     "REVIEW_DIR": "review",
     "WEAVE_BASELINE_DIR": "weave-baseline",
+    "LIFECYCLE_DIR": "lifecycle",
+    "REOPEN_DIR": "reopen",
+    "GREEN_VERDICTS_DIR": "green-verdicts",
 }
 
 

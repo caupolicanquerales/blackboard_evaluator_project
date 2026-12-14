@@ -60,6 +60,7 @@ def test_q_quarantine_rollback(engine_world):
           == ["src/main/java/x/WiredHolder.java"],
           str(tdd_engine._dangling_main_consumers(rolled)))
     notice_q = tdd_engine._surface_rollback_hole(rolled)
+    tdd_engine.task_queue.apply_reopen_requests(2)     # the owner's watcher consumes the request
     check("A28 the rollback REOPENS the completed consumer's owner (hole becomes adjudicated)",
           "T2-770" in notice_q and (ROOT / "blackboard" / "queue" / "T2-770-p.json").is_file(),
           notice_q)

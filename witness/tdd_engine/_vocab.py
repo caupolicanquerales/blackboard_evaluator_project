@@ -18,9 +18,7 @@ import telemetry
 import verification
 import workspace
 
-BATCH_MIN_PEERS = 4
 
-BATCH_MAX = 4
 
 _TERMINAL_SUITE_SEEN = set()
 

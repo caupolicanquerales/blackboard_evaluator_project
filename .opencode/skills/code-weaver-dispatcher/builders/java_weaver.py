@@ -4,6 +4,7 @@ The JAR location comes from the --tool-root option. Nothing is hardcoded here.
 The JAR consumes the coder-changes payload itself (--changes-json), so this
 builder only validates the file reference and resolves the executable.
 """
+import json
 import os
 from pathlib import Path
 
@@ -57,6 +58,8 @@ def ensure_executable_jar(tool_root: Path) -> Path | None:
 
 class JavaWeaver(CodeWeaver):
     language = "java"
+    # 0 = applied, 2 = idempotent no-op; 3-6 are typed failures (stdout carries a JSON WeaveResult).
+    ok_exit_codes = (0, 2)
 
     def detect(self, root: Path) -> str | None:
         pom = root / "pom.xml"
@@ -75,11 +78,35 @@ class JavaWeaver(CodeWeaver):
         jar = ensure_executable_jar(tool_root)
         if jar is None:
             return None
-        return [
+        argv = [
             "java", "-jar", str(jar),
             "--root", str(root),
             "--changes-json", str(changes_path),
         ]
+        # Optional semantic gate: javac attribution of the woven file against this classpath.
+        # `warn` reports findings without refusing (siblings may not exist yet), `fail` refuses.
+        classpath = os.environ.get("WEAVER_CLASSPATH", "").strip()
+        if classpath:
+            argv += ["--classpath", classpath]
+            mode = os.environ.get("WEAVER_SEMANTIC_MODE", "").strip()
+            if mode in ("fail", "warn"):
+                argv += ["--semantic-mode", mode]
+        return argv
+
+    def interpret(self, stdout: str, exit_code: int | None) -> dict | None:
+        """Parse the jar's single-line JSON WeaveResult (last JSON object line of stdout)."""
+        for line in reversed((stdout or "").strip().splitlines()):
+            line = line.strip()
+            if not (line.startswith("{") and line.endswith("}")):
+                continue
+            try:
+                data = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(data, dict) and "status" in data:
+                return {key: data.get(key) for key in
+                        ("status", "errorCode", "category", "diagnostics", "warnings", "changed")}
+        return None
 
     def missing_command_reason(self, root: Path, changes: dict, changes_path: Path,
                                tool_root: Path | None) -> str:

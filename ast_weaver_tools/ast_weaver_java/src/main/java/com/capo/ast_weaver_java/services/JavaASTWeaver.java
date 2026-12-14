@@ -6,15 +6,18 @@ import com.capo.ast_weaver_java.services.weave.ImportWeaver;
 import com.capo.ast_weaver_java.services.weave.MemberWeaver;
 import com.capo.ast_weaver_java.services.weave.MethodWeaver;
 import com.capo.ast_weaver_java.services.weave.PayloadNames;
-import com.capo.ast_weaver_java.services.weave.PayloadParser;
+import com.capo.ast_weaver_java.services.weave.PayloadValidator;
+import com.capo.ast_weaver_java.services.weave.ErrorCode;
 import com.capo.ast_weaver_java.services.weave.SemanticFixups;
 import com.capo.ast_weaver_java.services.weave.SourceFiles;
 import com.capo.ast_weaver_java.services.weave.SuperTypeWeaver;
 import com.capo.ast_weaver_java.services.weave.TypeDeclarations;
 import com.capo.ast_weaver_java.services.weave.TypeSkeletons;
+import com.capo.ast_weaver_java.services.weave.WeaveContext;
+import com.capo.ast_weaver_java.services.weave.WeaveException;
+import com.capo.ast_weaver_java.services.weave.WeaveOptions;
+import com.capo.ast_weaver_java.services.weave.WeaveResult;
 import com.github.javaparser.ast.CompilationUnit;
-import com.github.javaparser.ast.body.ConstructorDeclaration;
-import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.body.RecordDeclaration;
 import com.github.javaparser.ast.body.TypeDeclaration;
 
@@ -30,13 +33,14 @@ import java.util.Objects;
  * no file mechanics live here - the pipeline only decides the ORDER of the stages:
  *
  * <pre>
+ * PayloadValidator-> fail-fast cross-field rules     (before any I/O)
  * PayloadNames      -> kind, type, package            (where and as what)
  * TypeSkeletons /   -> AST shell or load + preserve   (the canvas)
  * SourceFiles
  * ImportWeaver      -> payload.imports()
  * TypeDeclarations  -> the owner type inside the file
  * SuperTypeWeaver   -> payload extends/implements clauses (adapters IS-A their port)
- * PayloadParser     -> every member text via the context ladder
+ * PayloadParser     -> every member text via the context ladder (per-weave WeaveContext)
  * MemberWeaver      -> merge by AST identity (replace twins, never duplicate)
  * AnnotationWeaver  -> type annotations
  * MethodWeaver      -> target method + body, or interface signature
@@ -58,64 +62,88 @@ public final class JavaASTWeaver {
     private JavaASTWeaver() {
     }
 
-    public static void weave(Path targetPath, CoderChangesPayload payload) throws IOException {
+    public static WeaveResult weave(Path targetPath, CoderChangesPayload payload) throws IOException {
+        return weave(targetPath, payload, WeaveOptions.NONE);
+    }
+
+    public static WeaveResult weave(Path targetPath, CoderChangesPayload payload, WeaveOptions options)
+            throws IOException {
         Objects.requireNonNull(targetPath, "targetPath is required");
         Objects.requireNonNull(payload, "payload is required");
+        Objects.requireNonNull(options, "options is required");
+        WeaveResult[] outcome = new WeaveResult[1];
+        SourceFiles.withLock(targetPath, () -> outcome[0] = weaveLocked(targetPath, payload, options));
+        return outcome[0];
+    }
+
+    private static WeaveResult weaveLocked(Path targetPath, CoderChangesPayload payload, WeaveOptions options)
+            throws IOException {
+        PayloadValidator.validate(payload, targetPath);
+        WeaveContext ctx = WeaveContext.create(options);
 
         String kind = PayloadNames.normalizeKind(payload.kind());
+        requireSomethingToSplice(payload, kind);
+        List<String> typePath = PayloadNames.typePath(payload.export());
         String simpleTypeName = PayloadNames.simpleTypeName(payload.export());
         List<String> typeParameters = PayloadNames.typeParameters(payload.export());
         boolean newFile = !Files.isRegularFile(targetPath);
 
         CompilationUnit cu = newFile
-            ? TypeSkeletons.create(kind, simpleTypeName, typeParameters,
-                PayloadNames.packageOf(payload.export(), targetPath))
-            : SourceFiles.loadExisting(targetPath);
+            ? TypeSkeletons.emptyUnit(PayloadNames.packageOf(payload.export(), targetPath))
+            : SourceFiles.loadExisting(ctx, targetPath);
+        requireFileMatchesType(cu, typePath.get(0), targetPath, newFile);
 
-        ImportWeaver.apply(cu, payload.imports());
-        TypeDeclaration<?> owner = newFile
-            ? cu.getTypes().get(0)
-            : TypeDeclarations.findOrCreate(cu, simpleTypeName, kind, typeParameters);
+        ctx.record("imports", ImportWeaver.apply(cu, payload.imports(), ctx.parser()));
+        TypeDeclaration<?> owner = TypeDeclarations.findOrCreate(cu, typePath, kind, typeParameters, newFile);
+        ctx.record("supertypes", SuperTypeWeaver.apply(owner, payload.extendsType(),
+            payload.implementsTypes(), payload.permitsTypes(), ctx.parser()));
+        ctx.record("members", MemberWeaver.merge(owner,
+            ctx.parser().members(payload.members(), TypeDeclarations.kindOf(owner), simpleTypeName),
+            newFile && owner instanceof RecordDeclaration, ctx.parser()));
+        ctx.record("annotations", AnnotationWeaver.applyAll(owner, payload.annotations(), ctx.parser()));
+        ctx.record("method", changes(owner, () -> MethodWeaver.splice(ctx, owner, payload, kind)));
+        ctx.record("semantic-fixups", changes(owner, () -> SemanticFixups.enforceConstructorAccess(owner)));
 
-        if (owner != null) {
-            SuperTypeWeaver.apply(owner, payload.extendsType(), payload.implementsTypes());
-            MemberWeaver.merge(owner,
-                PayloadParser.members(payload.members(), TypeDeclarations.kindOf(owner), simpleTypeName),
-                newFile && owner instanceof RecordDeclaration);
-            AnnotationWeaver.applyAll(owner, payload.annotations());
+        boolean written = SourceFiles.writeValidated(ctx, targetPath, cu, newFile);
+        return resultOf(ctx, targetPath, newFile, written);
+    }
 
-            if (!"interface".equals(kind) && !payload.body().isBlank()) {
-                // A payload whose method name IS the class name declares a constructor:
-                // it must splice into a ConstructorDeclaration - a MethodDeclaration
-                // named like the class can never assign final fields (T2-017 storm).
-                com.github.javaparser.ast.body.BodyDeclaration<?> target;
-                if (MethodWeaver.declaresConstructor(payload.method(), owner)) {
-                    target = MethodWeaver.selectOrCreateConstructor(owner, payload);
-                } else {
-                    // Full-declaration signatures replace the method wholesale; the bare
-                    // contract spelling keeps the create/select + reconcile path.
-                    target = MethodWeaver.fullDeclaration(payload)
-                        .map(declaration -> MethodWeaver.replaceInPlace(owner, declaration))
-                        .orElseGet(() -> {
-                            MethodDeclaration selected = MethodWeaver.selectOrCreate(owner, payload);
-                            MethodWeaver.reconcileFromSignature(selected, payload);
-                            return selected;
-                        });
-                }
-                AnnotationWeaver.applyAll(target, payload.methodAnnotations());
-                if (target instanceof MethodDeclaration asMethod) {
-                    asMethod.setBody(PayloadParser.body(payload.body()));
-                } else if (target instanceof ConstructorDeclaration asCtor) {
-                    asCtor.setBody(PayloadParser.body(payload.body()));
-                }
-            } else if ("interface".equals(kind)) {
-                MethodWeaver.addAbstractIfAbsent(owner, payload)
-                    .ifPresent(method -> AnnotationWeaver.applyAll(method, payload.methodAnnotations()));
-            }
-
-            SemanticFixups.enforceConstructorAccess(owner);
+    private static WeaveResult resultOf(WeaveContext ctx, Path targetPath, boolean newFile, boolean written) {
+        if (!written) {
+            return WeaveResult.noOp(targetPath.toString(),
+                List.of("rendered source is identical to the file on disk"), ctx.warnings());
         }
+        List<String> stages = ctx.changedStages();
+        String summary = newFile ? "created new file"
+            : "modified stages: " + (stages.isEmpty() ? "formatting" : String.join(", ", stages));
+        return WeaveResult.applied(targetPath.toString(), List.of(summary), ctx.warnings());
+    }
 
-        SourceFiles.writeValidated(targetPath, cu, newFile);
+    /** Whether the stage altered the owner's printed form. */
+    private static boolean changes(TypeDeclaration<?> owner, Runnable stage) {
+        String before = owner.toString();
+        stage.run();
+        return !before.equals(owner.toString());
+    }
+
+    private static void requireSomethingToSplice(CoderChangesPayload payload, String kind) {
+        boolean signatureOnly = "interface".equals(kind) || "annotation".equals(kind);
+        if (payload.body().isBlank() && payload.members().isEmpty() && !signatureOnly) {
+            throw new IllegalArgumentException("payload body is empty for kind '" + kind
+                + "': no member and no body: nothing would be spliced into '" + payload.method() + "'");
+        }
+    }
+
+    /** A public top-level type the weave would create in an existing file must be legal there:
+     *  it lives in the file of the same name. */
+    private static void requireFileMatchesType(CompilationUnit cu, String topLevel, Path targetPath,
+            boolean newFile) {
+        boolean declared = cu.getTypes().stream().anyMatch(type -> type.getNameAsString().equals(topLevel));
+        String fileName = targetPath.getFileName().toString();
+        String expected = fileName.endsWith(".java") ? fileName.substring(0, fileName.length() - 5) : fileName;
+        if (!newFile && !declared && !topLevel.equals(expected)) {
+            throw new WeaveException(ErrorCode.PAYLOAD_INVALID, "public type '" + topLevel
+                + "' must live in '" + topLevel + ".java', not '" + fileName + "'");
+        }
     }
 }

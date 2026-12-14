@@ -23,32 +23,34 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 class WeavePipelineServicesTest {
 
+    private static final PayloadParser PARSER = WeaveContext.create().parser();
+
     // --- PayloadParser: the context ladder ---
 
     @Test
     void member_parsesFieldWithoutTerminator_throughSecondRung() {
         List<BodyDeclaration<?>> parsed =
-            PayloadParser.member("private final String name", "class", "Holder");
+            PARSER.member("private final String name", "class", "Holder");
         assertThat(parsed).singleElement().isInstanceOf(FieldDeclaration.class);
     }
 
     @Test
     void member_compactConstructorNeedsRecordContext_ladderFindsIt() {
         List<BodyDeclaration<?>> parsed =
-            PayloadParser.member("Sensor { if (value < 0) { throw new IllegalArgumentException(); } }",
+            PARSER.member("Sensor { if (value < 0) { throw new IllegalArgumentException(); } }",
                 "record", "Sensor");
         assertThat(parsed).singleElement().isInstanceOf(CompactConstructorDeclaration.class);
     }
 
     @Test
     void member_enumConstantNeedsEnumContext_ladderFindsIt() {
-        List<BodyDeclaration<?>> parsed = PayloadParser.member("RED", "enum", "Color");
+        List<BodyDeclaration<?>> parsed = PARSER.member("RED", "enum", "Color");
         assertThat(parsed).singleElement().isInstanceOf(EnumConstantDeclaration.class);
     }
 
     @Test
     void member_unparseableEverywhere_namesMemberAndEveryRung() {
-        assertThatThrownBy(() -> PayloadParser.member("int = = 7", "class", "Broken"))
+        assertThatThrownBy(() -> PARSER.member("int = = 7", "class", "Broken"))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessageContaining("does not parse inside Broken")
             .hasMessageContaining("member: int = = 7")
@@ -58,7 +60,7 @@ class WeavePipelineServicesTest {
     @Test
     void signatureParameters_grammarHandlesGenericsAndVarArgs() {
         Optional<List<Parameter>> params =
-            PayloadParser.signatureParameters("counts(Map<String, Integer> ctx, double... rest)");
+            PARSER.signatureParameters("counts(Map<String, Integer> ctx, double... rest)");
         assertThat(params).isPresent();
         assertThat(params.get()).hasSize(2);
         assertThat(params.get().get(1).isVarArgs()).isTrue();
@@ -66,7 +68,7 @@ class WeavePipelineServicesTest {
 
     @Test
     void signatureParameters_typeOnlyListFallsBackToLegacySplit() {
-        Optional<List<Parameter>> params = PayloadParser.signatureParameters("calculateTax(String)");
+        Optional<List<Parameter>> params = PARSER.signatureParameters("calculateTax(String)");
         assertThat(params).isPresent();
         assertThat(params.get()).singleElement()
             .extracting(p -> p.getType().asString()).isEqualTo("String");
@@ -76,20 +78,20 @@ class WeavePipelineServicesTest {
 
     @Test
     void keyOf_qualifiedAndSimpleSpellingsMatch() {
-        MethodDeclaration simple = PayloadParser.methodDeclaration("public String post(String ref) { }");
+        MethodDeclaration simple = PARSER.methodDeclaration("public String post(String ref) { }");
         MethodDeclaration qualified =
-            PayloadParser.methodDeclaration("public java.lang.String post(java.lang.String ref) { }");
+            PARSER.methodDeclaration("public java.lang.String post(java.lang.String ref) { }");
         assertThat(MemberIdentity.keyOf(simple)).isEqualTo(MemberIdentity.keyOf(qualified));
     }
 
     @Test
     void keyOf_overloadsDifferAndCompactIsItsOwnKind() {
-        MethodDeclaration one = PayloadParser.methodDeclaration("public void log(String m) { }");
-        MethodDeclaration other = PayloadParser.methodDeclaration("public void log(String m, int n) { }");
+        MethodDeclaration one = PARSER.methodDeclaration("public void log(String m) { }");
+        MethodDeclaration other = PARSER.methodDeclaration("public void log(String m, int n) { }");
         assertThat(MemberIdentity.keyOf(one)).isNotEqualTo(MemberIdentity.keyOf(other));
         assertThat(MemberIdentity.keyOf(one)).isEqualTo("log(String)");
 
-        BodyDeclaration<?> compact = PayloadParser.member("Sensor { }", "record", "Sensor").get(0);
+        BodyDeclaration<?> compact = PARSER.member("Sensor { }", "record", "Sensor").get(0);
         assertThat(MemberIdentity.keyOf(compact)).isEqualTo("compact-ctor()");
     }
 
@@ -97,15 +99,15 @@ class WeavePipelineServicesTest {
 
     @Test
     void kindOf_reportsWhatTheOwnerReallyIs() {
-        var interfaceType = PayloadParser.typeDeclaration("public interface I { }");
-        var enumType = PayloadParser.typeDeclaration("public enum E { A }");
+        var interfaceType = PARSER.typeDeclaration("public interface I { }");
+        var enumType = PARSER.typeDeclaration("public enum E { A }");
         assertThat(TypeDeclarations.kindOf(interfaceType)).isEqualTo("interface");
         assertThat(TypeDeclarations.kindOf(enumType)).isEqualTo("enum");
     }
 
     @Test
     void all_seesEnumConstantsThatGetMembersOmits() {
-        var enumType = (EnumDeclaration) PayloadParser.typeDeclaration(
+        var enumType = (EnumDeclaration) PARSER.typeDeclaration(
             "public enum E { A, B; public int x() { return 1; } }");
         assertThat(enumType.getMembers()).hasSize(1);
         assertThat(TypeDeclarations.all(enumType)).hasSize(3);
@@ -121,9 +123,9 @@ class WeavePipelineServicesTest {
 
     @Test
     void gate_flagsSyntaxWithLinesAndIgnoresUnresolvedTypes() {
-        assertThat(SyntaxGate.problems("package p; public class A { void x( { }"))
+        assertThat(new SyntaxGate().problems("package p; public class A { void x( { }"))
             .anyMatch(problem -> problem.startsWith("line "));
-        assertThat(SyntaxGate.problems("package p; public interface I { void save(Account a); }"))
+        assertThat(new SyntaxGate().problems("package p; public interface I { void save(Account a); }"))
             .isEmpty();
     }
 
@@ -133,7 +135,7 @@ class WeavePipelineServicesTest {
     void normalizeKind_rejectsUnknownKindsAndDefaultsToClass() {
         assertThat(PayloadNames.normalizeKind(null)).isEqualTo("class");
         assertThat(PayloadNames.normalizeKind(" Record ")).isEqualTo("record");
-        assertThatThrownBy(() -> PayloadNames.normalizeKind("annotation"))
+        assertThatThrownBy(() -> PayloadNames.normalizeKind("bogus"))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessageContaining("Unsupported payload kind");
     }

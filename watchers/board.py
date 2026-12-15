@@ -24,7 +24,8 @@ def main(argv=None):
                                 epilog="also: board.py unpark <role> <key> --note \"...\" ; "
                                        "board.py migrate-typed <slug> --dry-run|--apply ; "
                                        "board.py retry [ids...] [--override-budget] ; board.py tree-report ; board.py release-dead ; "
-                                       "board.py retire-foreign [--apply names...]")
+                                       "board.py retire-foreign [--apply names...] ; "
+                                       "board.py isolate-domain <project> [--apply] --note \"...\"")
     p.add_argument("--lint", metavar="FILE")
     p.add_argument("--emit", nargs="+", metavar="FILE")
     argv = sys.argv[1:] if argv is None else list(argv)
@@ -94,6 +95,20 @@ def main(argv=None):
                     print(f"RETIRED {tree} -> {workspace.retire_tree(tree)}")
         elif not foreign:
             print("no foreign trees")
+        return 0
+    if argv[:1] == ["isolate-domain"]:
+        d = argparse.ArgumentParser(
+            prog="board isolate-domain",
+            description="unblock a domain held by a PERMANENTLY EXHAUSTED sibling: mark each "
+                        "quarantined payloadless sibling isolated (green-gate stops waiting on it) "
+                        "and, with --apply, move its frozen test aside so the module compiles")
+        d.add_argument("project", help="the domain/project name (stage-project.<project>)")
+        d.add_argument("--note", default="", help="why the operator is isolating (recorded)")
+        d.add_argument("--apply", action="store_true", help="actually isolate (default: dry-run)")
+        da = d.parse_args(argv[1:])
+        import tdd_stage2
+        for line in tdd_stage2.isolate_domain(da.project, apply=da.apply, note=da.note):
+            print(line)
         return 0
     args = p.parse_args(argv)
     if args.lint:

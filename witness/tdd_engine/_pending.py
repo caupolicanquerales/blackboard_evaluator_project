@@ -152,6 +152,31 @@ def _queued_main_file_owners(project):
                 owners[path.split("/")[-1]] = peer.get("id")
     return owners
 
+def _sibling_holds(task):
+    """(id, state) of the same-domain stage-2 siblings a green gate must wait on, in the order
+    they hold. `state` is `unimplemented` (queued, no payload yet), `quarantined` or `exhausted`.
+    A sibling an operator has ISOLATED (board.py isolate-domain) is no longer a hold. Pure reads.
+    """
+    project = task.get("project", "")
+    holds = []
+    for pid in dispatchers.payloadless_t2_ids(project):
+        if pid != task["id"]:
+            holds.append((pid, "unimplemented"))
+    for f in sorted(settings.ERROR_DIR.glob(f"T2-*-{project}.json")):
+        pid = f.name.split("-")[0] + "-" + f.name.split("-")[1]
+        if pid == task["id"]:
+            continue
+        try:
+            record = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            record = {}
+        if record.get("isolated"):
+            continue
+        if not (settings.CODER_CHANGES_DIR / f"{pid}.json").is_file():
+            holds.append((pid, "exhausted" if record.get("exhausted") else "quarantined"))
+    return holds
+
+
 def _sibling_payloads_pending(task):
     """Ids of same-domain stage-2 tasks still without a woven payload.
 
@@ -168,14 +193,7 @@ def _sibling_payloads_pending(task):
     live 2026-11-12: three mutually-referencing units cycled restore -> 3 blind charges ->
     discard -> repeat, while every bystander's gate ran against the partial tree).
     """
-    project = task.get("project", "")
-    pending = [pid for pid in dispatchers.payloadless_t2_ids(project) if pid != task["id"]]
-    for f in settings.ERROR_DIR.glob(f"T2-*-{project}.json"):
-        pid = f.name.split("-")[0] + "-" + f.name.split("-")[1]
-        if pid != task["id"] and not (settings.CODER_CHANGES_DIR
-                                      / f"{pid}.json").is_file():
-            pending.append(pid)
-    return pending
+    return [pid for pid, _state in _sibling_holds(task)]
 
 class DeferredTask(Exception):
     """Stage-2 verification blocked by not-yet-implemented peer tasks; retry next pass."""

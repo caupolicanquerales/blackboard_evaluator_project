@@ -32,6 +32,7 @@ from ._pending import (
     _pending_symbols_of,
     _queued_main_file_owners,
     _resolvable_types,
+    _sibling_holds,
     _sibling_payloads_pending,
     _unresolvable_missing,
 )

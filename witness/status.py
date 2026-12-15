@@ -63,6 +63,28 @@ def _ledger_note(task_id):
            f"last-failure-shown={'yes' if shown else 'no'} -> {state}"
 
 
+def _held_by_siblings(queue):
+    """P1: queued stage-2 units the one-wave green gate is holding, and which sibling holds
+    each - the diagnostic that used to be invisible (the unit just looked stuck)."""
+    try:
+        import tdd_engine
+    except Exception:
+        return []
+    out = []
+    stage2 = str(getattr(settings, "TDD_STAGE", 2))
+    for _file, task in queue:
+        if not isinstance(task, dict) or str(task.get("stage")) != stage2:
+            continue
+        try:
+            holds = tdd_engine._sibling_holds(task)
+        except Exception:
+            continue
+        if holds:
+            names = ", ".join(f"{pid} ({state})" for pid, state in holds)
+            out.append(f"{task.get('id')} held: awaiting {names}")
+    return out
+
+
 def show():
     queue, complete, error = (_records(settings.QUEUE_DIR),
                               _records(settings.COMPLETE_DIR),
@@ -75,6 +97,8 @@ def show():
         by_stage[str(task.get("stage"))] = by_stage.get(str(task.get("stage")), 0) + 1
     if by_stage:
         print("  queue by stage: " + "  ".join(f"T{k}:{v}" for k, v in sorted(by_stage.items())))
+    for line in _held_by_siblings(queue):
+        print("    " + line)
     if complete:
         print("  most recent completions:")
         for file, task in complete[-5:]:

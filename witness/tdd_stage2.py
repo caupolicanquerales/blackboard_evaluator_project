@@ -6,8 +6,12 @@ watcher, so no process calls another and every step is claimed, tracked and bill
 
     agent-coder    writes   coder-changes/<T2>.json            (the LLM session; only paid step)
     tool-code-weaver  wakes on a payload whose sha has no weave-results/<T2>.json  -> weaves it
-    green-gate     wakes on a woven payload with no verdict    -> green-verdicts/<T2>.json,
-                   moves the unit to complete/ or charges the attempt ledger (the ONLY writer of both)
+    green-gate     wakes on a woven payload with no verdict    -> green-verdicts/<T2>.json, and is
+                   the ONLY writer of the unit's `complete/` move. The attempt charge and the verdict
+                   go through THIS module's `charge_failure` / `write_verdict` (the single writers of
+                   `consumed` and green-verdicts/), called by whichever role detects the failure:
+                   green-gate for a gate verdict, agent-coder for its own no-payload/unchanged session
+                   (disjoint failures - never charged twice).
     agent-coder    wakes again on a red verdict / bounced payload that carries feedback
 
 This module holds the pure board predicates (what is owed, what is stale) and the single
@@ -157,7 +161,27 @@ def verdict(task_id):
     return _read_json(settings.GREEN_VERDICTS_DIR / f"{task_id}.json") or {}
 
 
+# ---------------------------------------------------------------------------- OWNERSHIP
+# Single-writer discipline for the stage-2 outcome artifacts. The WRITES are each one function
+# here; the CALLS come from whichever role detects the failure, and the two paths are disjoint:
+#
+#   complete/ move   -> complete_unit  -> ONLY green-gate (a gate green). Stages 0/1/3/4 complete
+#                       through their own drain, never this function.
+#   attempt `consumed` -> charge_failure -> green-gate (a gate red) OR agent-coder (its own
+#                       no-payload / unchanged session). Disjoint failures: never charged twice.
+#   green-verdicts/  -> write_verdict  -> green-gate (adjudication) OR agent-coder (its own
+#                       session failure recorded as a red).
+#
+# So green-gate is the sole writer of the `complete/` move; the charge and the verdict are written
+# by one function each, invoked by the detecting role. This is the accurate shape of the old claim
+# "green-gate is the only writer of the charge" (P2): the exclusive, must-not-race invariant is the
+# `complete/` move, and that is green-gate's alone.
+
 def write_verdict(task, status, reason="", **extra):
+    """The single writer of `green-verdicts/<T2>.json`. Called by the role that DETECTS a stage-2
+    outcome: green-gate for a gate verdict (green/red/deferred/quarantined), agent-coder for a
+    session failure it caught itself (no payload / unchanged payload). See OWNERSHIP above."""
+
     settings.GREEN_VERDICTS_DIR.mkdir(parents=True, exist_ok=True)
     record = {"task_id": task["id"], "payload_sha": payload_sha(task["id"]), "status": status,
               "reason": str(reason)[:1500], "at": int(time.time()), **extra}
@@ -310,3 +334,62 @@ def quarantine_unit(task, detail):
               "imports this unit's types")
     tdd_engine.quarantine_dependents(task["id"], by_id, files, dependents, remaining)
     return True
+
+
+# --------------------------------------------------------------------------- operator isolation (P1)
+def poisoned_test_rel(record):
+    """This unit's frozen test (its T1's `test_path`): the file whose references to the unit's
+    now-absent class keep the module from compiling once the unit is quarantined."""
+    t1 = tester_id_of(record)
+    if not t1:
+        return None
+    red = _read_json(settings.RED_PHASE_DIR / f"{t1}.json") or {}
+    return red.get("test_path") or None
+
+
+def isolate_domain(project, apply=False, note=""):
+    """Operator verb (`board.py isolate-domain`): unblock a domain whose sibling is permanently
+    exhausted, so the healthy units can gate.
+
+    A quarantined sibling whose payload was discarded leaves its frozen test in the module, and
+    that test references the sibling's absent class - so Surefire cannot compile and every healthy
+    sibling is held forever. The one-wave gate is correct to hold, but it is silent (that is P1).
+    This marks each such sibling ISOLATED (green-gate stops holding on it) and, with `--apply`,
+    MOVES its frozen test aside to `<project>/.isolated/` so the module compiles without it. The
+    move is recorded on the sibling's error record (`isolated_test` / `isolated_test_backup`), so it
+    is reversible by hand. Returns report lines; a dry-run (the default) changes nothing.
+    """
+    report = []
+    root = workspace.project_root_for(project)
+    for f in sorted(settings.ERROR_DIR.glob(f"T2-*-{project}.json")):
+        pid = f.name.split("-")[0] + "-" + f.name.split("-")[1]
+        record = _read_json(f) or {}
+        if record.get("isolated") or (settings.CODER_CHANGES_DIR / f"{pid}.json").is_file():
+            continue
+        test_rel = poisoned_test_rel(record)
+        moved = None
+        if apply and test_rel:
+            test_abs = root / test_rel
+            if test_abs.is_file():
+                isolated_dir = root / ".isolated"
+                isolated_dir.mkdir(exist_ok=True)
+                backup = isolated_dir / Path(test_rel).name
+                test_abs.replace(backup)
+                moved = backup
+        record["isolated"] = True
+        record["isolated_note"] = str(note or "")
+        if test_rel:
+            record["isolated_test"] = test_rel
+        if moved is not None:
+            record["isolated_test_backup"] = str(moved)
+        state = "exhausted" if record.get("exhausted") else "quarantined"
+        if apply:
+            f.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+            report.append(f"ISOLATED {pid} ({state})"
+                          + (f": moved {test_rel} -> {moved}" if moved else ""))
+        else:
+            report.append(f"WOULD-ISOLATE {pid} ({state})"
+                          + (f": would move {test_rel} to .isolated/" if test_rel else ""))
+    if not report:
+        report.append(f"no quarantined payloadless sibling holds {project} (nothing to isolate)")
+    return report

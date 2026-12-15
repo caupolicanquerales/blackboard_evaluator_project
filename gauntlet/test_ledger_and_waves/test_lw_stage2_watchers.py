@@ -298,3 +298,63 @@ def test_s9_the_whole_chain_closes_a_unit_with_no_process_calling_another(engine
     events = [json.loads(line) for line in (__import__("_lib").ledger_dir() / "swarm.jsonl").read_text().splitlines()]
     assert {e["role"] for e in events if e["event"] == "tool-run"} >= {
         "tool-ast-extractor", "tool-code-weaver", "tool-green-gate"}
+
+
+# --- P1: a healthy unit held beside a quarantined sibling must SAY so, and be releasable ---
+
+def _sibling_world(monkeypatch, tmp_path):
+    """A healthy T2-963 (its payload woven) held by a quarantined EXHAUSTED sibling T2-964
+    whose payload was discarded - the silent-deadlock shape P1 describes."""
+    monkeypatch.setenv("SWARM_BOARD_DIR", str(tmp_path / "board"))
+    root = tmp_path / "proj"
+    (root / "src" / "test").mkdir(parents=True, exist_ok=True)
+    (root / "src" / "main").mkdir(parents=True, exist_ok=True)
+    monkeypatch.setattr(workspace, "project_root_for", lambda project: root)
+    for folder in (settings.QUEUE_DIR, settings.COMPLETE_DIR, settings.ERROR_DIR,
+                   settings.RED_PHASE_DIR, settings.CODER_CHANGES_DIR):
+        folder.mkdir(parents=True, exist_ok=True)
+    proj = "e2e963"
+    # healthy unit: queued, its own payload already present (so it is not itself a hold)
+    (settings.COMPLETE_DIR / f"T1-963-{proj}.json").write_text(json.dumps(
+        {"id": "T1-963", "stage": 1, "project": proj, "path": "src/test/ChanTest.java", "dependsOn": []}))
+    (settings.QUEUE_DIR / f"T2-963-{proj}.json").write_text(json.dumps(
+        {"id": "T2-963", "stage": 2, "project": proj, "path": "src/main/Chan.java", "dependsOn": ["T1-963"]}))
+    (settings.CODER_CHANGES_DIR / "T2-963.json").write_text("{}")
+    # the hold: a quarantined, exhausted sibling whose payload was discarded
+    (settings.COMPLETE_DIR / f"T1-964-{proj}.json").write_text(json.dumps(
+        {"id": "T1-964", "stage": 1, "project": proj, "path": "src/test/SiblingTest.java", "dependsOn": []}))
+    (root / "src" / "test" / "SiblingTest.java").write_text("class SiblingTest {}\n")
+    (settings.ERROR_DIR / f"T2-964-{proj}.json").write_text(json.dumps(
+        {"id": "T2-964", "stage": 2, "project": proj, "path": "src/main/Sibling.java",
+         "dependsOn": ["T1-964"], "exhausted": True, "error": "TDD failed after 8 attempts"}))
+    (settings.RED_PHASE_DIR / "T1-964.json").write_text(json.dumps(
+        {"task_id": "T1-964", "executed": True, "status": "compile_error", "engine_verified": True,
+         "test_sha256": "abc", "test_path": "src/test/SiblingTest.java"}))
+    return {"id": "T2-963", "project": proj}
+
+
+def test_a_held_unit_names_its_quarantined_sibling_and_isolate_domain_clears_it(monkeypatch, tmp_path):
+    t2 = _sibling_world(monkeypatch, tmp_path)
+
+    # 1. the hold is real, and now it is NAMED (the diagnostic that used to be silent)
+    assert tdd_engine._sibling_holds(t2) == [("T2-964", "exhausted")]
+    gate = _agent("green-gate", "GreenGate")
+    blockers = gate.blockers("T2-963")
+    assert any("T2-964" in b and "exhausted" in b for b in blockers), blockers
+
+    # 2. the operator verb is a safe dry-run first: nothing moves
+    dry = tdd_stage2.isolate_domain(t2["project"])
+    assert any("WOULD-ISOLATE T2-964" in line for line in dry), dry
+    assert (tmp_path / "proj" / "src" / "test" / "SiblingTest.java").is_file(), "dry-run must not move the test"
+
+    # 3. --apply isolates the sibling and moves its poisoned test aside (reversible)
+    applied = tdd_stage2.isolate_domain(t2["project"], apply=True, note="operator: exhausted")
+    assert any("ISOLATED T2-964" in line for line in applied), applied
+    assert not (tmp_path / "proj" / "src" / "test" / "SiblingTest.java").exists()
+    assert (tmp_path / "proj" / ".isolated" / "SiblingTest.java").is_file()
+    rec = json.loads((settings.ERROR_DIR / f"T2-964-{t2['project']}.json").read_text())
+    assert rec.get("isolated") is True and rec.get("isolated_test_backup")
+
+    # 4. the healthy unit is no longer held, and green-gate says so with silence (no blocker)
+    assert tdd_engine._sibling_holds(t2) == []
+    assert gate.blockers("T2-963") == ()

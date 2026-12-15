@@ -10,8 +10,13 @@ Work (under `stage-project.<project>`): the engine re-runs the FROZEN test (`tes
 one suite run per tree fingerprint) and writes `green-verdicts/<T2>.json`:
 
     green      -> moves the unit to complete/ (this watcher is the ONLY writer of that move)
-    red        -> charges the attempt ledger (the ONLY writer of `consumed`); agent-coder wakes
-                  with the verdict as feedback, or the unit is quarantined when its budget is spent
+    red        -> records the verdict and charges the attempt. The charge runs through
+                  `tdd_stage2.charge_failure` (the single writer of `consumed`) and the verdict
+                  through `tdd_stage2.write_verdict` (the single writer of green-verdicts/); each
+                  is invoked by whichever role DETECTS the failure - this watcher for a gate red,
+                  agent-coder for its own no-payload/unchanged session failure. The two paths are
+                  disjoint, so a failure is never charged twice. agent-coder wakes with the verdict
+                  as feedback, or the unit is quarantined when its budget is spent
     deferred   -> the failure belongs to a peer (reopen request filed / peers outstanding): nothing charged
     environment fault (test cannot execute, unresolvable symbols) -> parks, charges nobody
 """
@@ -70,6 +75,22 @@ class GreenGate(ToolAgent):
                     verdict.get("waiting_on") and all(str(t) in done for t in verdict["waiting_on"])):
                 return f"{key}: the deferral's tree moved or its awaited units completed"
         return None                        # red: the coder's turn; quarantined units left the queue
+
+    def blockers(self, key):
+        """WHY a healthy unit is held (P1): the same-domain siblings the one-wave gate waits
+        on, named with their state. Empty when nothing holds the unit. This is the reason a
+        held unit used to sit in the queue silently; `doctor.py` and `status.py` surface it."""
+        task = self._task(key)
+        if task is None:
+            return ()
+        out = []
+        for pid, state in tdd_engine._sibling_holds(task):
+            note = ("permanently exhausted - run `board.py isolate-domain <project> --apply` "
+                    "to gate without it" if state == "exhausted" else
+                    "not yet implemented" if state == "unimplemented" else
+                    "quarantined - retry it or isolate it")
+            out.append(f"awaiting sibling {pid} ({state}): {note}")
+        return tuple(out)
 
     def facts(self, key):
         task = self._task(key)

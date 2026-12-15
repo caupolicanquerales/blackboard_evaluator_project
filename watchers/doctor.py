@@ -136,7 +136,22 @@ def _laws():
                     print(f"      blockers[{key}]: {str(b)[:200]}")
             except Exception:
                 pass
-        if not [k for k in waking if k != "SILENCE" and not str(k).startswith("wake-error")]:
+        # P1: a HELD key (not waking - its obligation is None) still owes the operator a WHY.
+        # The role's own blockers() name the upstream defect holding it (green-gate's sibling).
+        waking_names = {k for k in waking if k != "SILENCE" and not str(k).startswith("wake-error")}
+        try:
+            all_keys = list(agent.keys())
+        except Exception:
+            all_keys = []
+        for key in all_keys:
+            if key in waking_names:
+                continue
+            try:
+                for b in (agent.blockers(key) or ()):
+                    print(f"      held because: [{key}] {str(b)[:240]}")
+            except Exception:
+                pass
+        if not waking_names:
             # a silent role names WHY when its upstream is what holds it back
             try:
                 held = [(k, plan_obligations.blocked(agent.role, k)) for k in agent.keys()]

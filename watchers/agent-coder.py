@@ -117,6 +117,10 @@ class Coder(StageAgent):
             failure = f"the coder re-submitted an unchanged payload after: {str(feedback)[:300]}"
         else:
             return (True, "")                        # the weaver watcher wakes on the new payload
+        # This session failed HERE (no payload / unchanged payload): the detecting role records it.
+        # The charge runs through tdd_stage2.charge_failure (the single writer of `consumed`) and the
+        # verdict through write_verdict - disjoint from green-gate's gate-red path, so never a
+        # double charge. See tdd_stage2 OWNERSHIP.
         verdict, text = tdd_stage2.charge_failure(task, failure)
         if verdict == "quarantine":
             tdd_stage2.quarantine_unit(task, text)

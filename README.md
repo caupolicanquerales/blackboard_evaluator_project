@@ -306,6 +306,16 @@ board, that every law this document describes still holds. Two laws keep it hone
 without a case**, and every new law ships **mutation-proven** (revert the fix and exactly its
 pins must go red).
 
+### Gauntlet pins (active)
+
+<!-- pins:begin -->
+- Control plane: LF3-LF7 (law fingerprints), OB1-OB6 (one obligation), BR1-BR4 (one board root), LA1-LA4 (one launcher).
+- Typed fields and generated mirrors: AG1-AG5, TY1-TY13, QR1.
+- Assembly rows and drain watchers: AS1-AS4, DW1-DW6, DOC1 (this block).
+- Run identity: BC1-BC2.
+- Event-driven stage 2: LC1-LC7 (lifecycle caps), TR1-TR8 (typed tool routing), P1-P5 (phase-3 pins).
+<!-- pins:end -->
+
 This remains an **experimental** evaluator: agent runs create files, install dependencies, and
 execute builds. Review generated code, migrations, and security decisions before using any of it
 for real.

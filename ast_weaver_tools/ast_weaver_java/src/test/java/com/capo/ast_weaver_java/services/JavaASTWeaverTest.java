@@ -1,6 +1,7 @@
 package com.capo.ast_weaver_java.services;
 
 import com.capo.ast_weaver_java.records.CoderChangesPayload;
+import com.capo.ast_weaver_java.services.weave.PayloadException;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -139,7 +140,7 @@ class JavaASTWeaverTest {
 
         assertThatThrownBy(() -> JavaASTWeaver.weave(file,
             payload("TaxCalculator", "calculateTax", "", "double", null, List.of(), "return 1.0;")))
-            .isInstanceOf(IllegalStateException.class)
+            .isInstanceOf(PayloadException.class)
             .hasMessageContaining("Ambiguous overload");
     }
 
@@ -330,7 +331,9 @@ class JavaASTWeaverTest {
     }
 
     private Path givenSource(String source) throws IOException {
-        Path file = tempDir.resolve("Source.java");
+        // the public type must live in the file of its name (a structural javac rule)
+        var declared = java.util.regex.Pattern.compile("(?:class|interface|enum|record)\\s+(\\w+)").matcher(source);
+        Path file = tempDir.resolve((declared.find() ? declared.group(1) : "Source") + ".java");
         Files.writeString(file, source);
         return file;
     }

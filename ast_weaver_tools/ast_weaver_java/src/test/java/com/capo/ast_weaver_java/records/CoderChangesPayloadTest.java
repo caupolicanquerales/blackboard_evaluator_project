@@ -31,10 +31,19 @@ class CoderChangesPayloadTest {
     }
 
     @Test
-    void constructor_nullBody_throws() {
-        assertThatThrownBy(() -> payloadWith(List.of(), null))
-            .isInstanceOf(NullPointerException.class)
-            .hasMessageContaining("body");
+    void constructor_nullMethodAndBody_defaultToEmpty() {
+        CoderChangesPayload payload = payloadWith(List.of(), null);
+
+        assertThat(payload.body()).isEmpty();
+        assertThat(payload.operations()).isEmpty();
+        assertThat(payload.declarations()).isEmpty();
+    }
+
+    @Test
+    void constructor_exportIsStillRequired() {
+        assertThatThrownBy(() -> new CoderChangesPayload("T-1", "src/Main.java", null, null, null, null, null,
+            null, null, null, null, null, null, null, null, null))
+            .isInstanceOf(NullPointerException.class).hasMessageContaining("export");
     }
 
     private static CoderChangesPayload payloadWith(List<String> imports, String body) {

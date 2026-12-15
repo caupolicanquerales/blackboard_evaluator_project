@@ -15,6 +15,7 @@ public class WeaveException extends IllegalArgumentException {
     private final ErrorCode code;
     private final List<String> diagnostics;
     private final String category;
+    private String hint;
 
     public WeaveException(ErrorCode code, String message) {
         this(code, message, List.of(), null, null);
@@ -35,6 +36,16 @@ public class WeaveException extends IllegalArgumentException {
         this.code = code;
         this.diagnostics = List.copyOf(diagnostics);
         this.category = category;
+    }
+
+    /** Attaches the closest legal form of what was rejected; returns this for throw-chaining. */
+    public WeaveException withHint(String repairHint) {
+        this.hint = repairHint;
+        return this;
+    }
+
+    public String hint() {
+        return hint;
     }
 
     public ErrorCode code() {

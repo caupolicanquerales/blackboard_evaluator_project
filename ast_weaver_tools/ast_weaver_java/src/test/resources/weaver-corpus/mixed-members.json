@@ -1,0 +1,1 @@
+{"targetFile":"Calc.java","export":"com.x.Calc","kind":"class","declarations":["public static <T extends Comparable<T>> T max(T a, T b) { return a.compareTo(b) >= 0 ? a : b; }","int a, b;","static { System.setProperty(\"x\", \"y\"); }","Calc() { }"]}

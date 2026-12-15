@@ -1,0 +1,1 @@
+{"targetFile":"Box.java","export":"com.x.Box","kind":"class","declarations":["```java\nimport java.util.List;\npublic class Box {\n  private final List<String> items = new java.util.ArrayList<>();\n  public int size() { return items.size(); }\n}\n```"]}

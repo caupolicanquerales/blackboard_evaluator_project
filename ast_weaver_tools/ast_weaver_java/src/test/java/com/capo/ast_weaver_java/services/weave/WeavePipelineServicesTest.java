@@ -74,25 +74,25 @@ class WeavePipelineServicesTest {
             .extracting(p -> p.getType().asString()).isEqualTo("String");
     }
 
-    // --- MemberIdentity / TypeIdentity: what makes two members one ---
+    // --- Identity: what makes two members one ---
 
     @Test
     void keyOf_qualifiedAndSimpleSpellingsMatch() {
         MethodDeclaration simple = PARSER.methodDeclaration("public String post(String ref) { }");
         MethodDeclaration qualified =
             PARSER.methodDeclaration("public java.lang.String post(java.lang.String ref) { }");
-        assertThat(MemberIdentity.keyOf(simple)).isEqualTo(MemberIdentity.keyOf(qualified));
+        assertThat(Identity.keyOf(simple)).isEqualTo(Identity.keyOf(qualified));
     }
 
     @Test
     void keyOf_overloadsDifferAndCompactIsItsOwnKind() {
         MethodDeclaration one = PARSER.methodDeclaration("public void log(String m) { }");
         MethodDeclaration other = PARSER.methodDeclaration("public void log(String m, int n) { }");
-        assertThat(MemberIdentity.keyOf(one)).isNotEqualTo(MemberIdentity.keyOf(other));
-        assertThat(MemberIdentity.keyOf(one)).isEqualTo("log(String)");
+        assertThat(Identity.keyOf(one)).isNotEqualTo(Identity.keyOf(other));
+        assertThat(Identity.keyOf(one)).isEqualTo("log(String)");
 
         BodyDeclaration<?> compact = PARSER.member("Sensor { }", "record", "Sensor").get(0);
-        assertThat(MemberIdentity.keyOf(compact)).isEqualTo("compact-ctor()");
+        assertThat(Identity.keyOf(compact)).isEqualTo("compact-ctor()");
     }
 
     // --- TypeDeclarations / TypeSkeletons: structure and shells ---

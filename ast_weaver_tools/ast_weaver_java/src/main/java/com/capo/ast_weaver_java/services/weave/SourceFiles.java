@@ -2,40 +2,51 @@ package com.capo.ast_weaver_java.services.weave;
 
 import com.github.javaparser.ParseProblemException;
 import com.github.javaparser.ast.CompilationUnit;
-import com.github.javaparser.printer.lexicalpreservation.LexicalPreservingPrinter;
+import com.github.javaparser.ast.body.EnumConstantDeclaration;
+import com.github.javaparser.ast.body.FieldDeclaration;
+import com.github.javaparser.ast.body.MethodDeclaration;
+import com.github.javaparser.ast.body.RecordDeclaration;
+import com.github.javaparser.ast.body.TypeDeclaration;
 
 import java.io.IOException;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.HashSet;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
- * The file boundary of the weave: load with lexical preservation, render, run the
- * {@link SyntaxGate} before anything touches the disk, and write only on change.
- * If lexical preservation produced text that no longer parses (its known weakness around
- * inserted nodes), the clean printer gets a chance to rescue the write; only when both
- * fail is the weave refused - with the compiler's own diagnostics.
+ * The file boundary of the weave: load (plain parse plus a {@link FileSnapshot} of where
+ * everything sits), render by range, run the {@link SyntaxGate} before anything touches the
+ * disk, and write only on change. If the range rendering is not exact (it must re-parse to
+ * the woven AST) or its text no longer parses, the whole file is printed instead; only when
+ * that fails too is the weave refused - with the compiler's own diagnostics.
  */
 public final class SourceFiles {
 
     private static final String PRETTY_PRINT_WARNING =
-        "lexical preservation fell back to the pretty printer: comments and formatting of the whole file may differ";
+        "range rendering fell back to the pretty printer: comments and formatting of the whole file may differ";
 
-    private static final char BOM = '\uFEFF';
+    private static final int LOCK_STRIPES = 64;
 
-    private static final ConcurrentMap<Path, ReentrantLock> JVM_LOCKS = new ConcurrentHashMap<>();
+    /** Fixed-size striped in-JVM locks: memory stays bounded however many distinct files are woven. */
+    private static final ReentrantLock[] JVM_LOCKS = new ReentrantLock[LOCK_STRIPES];
+
+    static {
+        for (int i = 0; i < LOCK_STRIPES; i++) {
+            JVM_LOCKS[i] = new ReentrantLock();
+        }
+    }
 
     /** One weave's load-weave-write cycle. */
     @FunctionalInterface
@@ -46,38 +57,163 @@ public final class SourceFiles {
     private SourceFiles() {
     }
 
+    /** How long a weave waits for the per-file lock before failing fast. */
+    public static final long LOCK_TIMEOUT_MILLIS = 60_000;
+
+    private static final long LOCK_POLL_MILLIS = 20;
+
+    /**
+     * A retiring holder deletes its marked lock file right away, so a reopen that keeps finding
+     * the mark for this long means the path points at the leftover of a crashed or failed
+     * retirement: the waiter that holds its lock clears the mark and reuses the file.
+     */
+    private static final long STALE_AFTER_MILLIS = 500;
+
     /**
      * Serializes the read-modify-write cycle per target file, across threads (in-JVM lock)
      * and across processes (OS file lock). The lock file lives in the temp directory, keyed
      * by the target's absolute path, so source trees are never polluted and the target's
-     * atomic replacement cannot invalidate the lock.
+     * atomic replacement cannot invalidate the lock. Waiting is bounded: past the timeout the
+     * weave fails with {@code IO_ERROR} instead of spinning, and a lock file left marked by a
+     * dead holder is reclaimed after {@link #STALE_AFTER_MILLIS}.
      */
     public static void withLock(Path targetPath, Cycle cycle) throws IOException {
-        Path key = targetPath.toAbsolutePath().normalize();
-        ReentrantLock jvmLock = JVM_LOCKS.computeIfAbsent(key, ignored -> new ReentrantLock());
-        jvmLock.lock();
+        withLock(targetPath, Environment.DEFAULT, LOCK_TIMEOUT_MILLIS, cycle);
+    }
+
+    public static void withLock(Path targetPath, long timeoutMillis, Cycle cycle) throws IOException {
+        withLock(targetPath, Environment.DEFAULT, timeoutMillis, cycle);
+    }
+
+    /**
+     * The lock is keyed by the REAL path of the target (symlinks resolved, also for a file that
+     * does not exist yet), so every path to one file shares one lock; lock files live in the
+     * environment's per-user directory.
+     */
+    public static void withLock(Path targetPath, Environment environment, long timeoutMillis, Cycle cycle)
+            throws IOException {
+        Path key = AtomicWriter.realTarget(targetPath);
+        long deadline = System.nanoTime() + timeoutMillis * 1_000_000L;
+        ReentrantLock jvmLock = JVM_LOCKS[Math.floorMod(key.hashCode(), LOCK_STRIPES)];
         try {
-            Path lockFile = Path.of(System.getProperty("java.io.tmpdir"),
-                "code-weaver-" + HexFormat.of().formatHex(
-                    MessageDigest.getInstance("SHA-256")
-                        .digest(key.toString().getBytes(StandardCharsets.UTF_8))).substring(0, 32) + ".lock");
-            try (FileChannel channel = FileChannel.open(lockFile,
-                    StandardOpenOption.CREATE, StandardOpenOption.WRITE);
-                 FileLock ignored = channel.lock()) {
-                cycle.run();
+            if (!jvmLock.tryLock(timeoutMillis, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                throw lockTimeout(key, timeoutMillis);
             }
-        } catch (NoSuchAlgorithmException impossible) {
-            throw new IllegalStateException(impossible);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new WeaveException(ErrorCode.IO_ERROR, "Interrupted while waiting for the lock on " + key,
+                interrupted);
+        }
+        try {
+            Path lockFile = lockFileFor(environment.preparedLockDirectory(), key);
+            long markedSince = 0;
+            while (true) {
+                try (FileChannel channel = openLockFile(lockFile)) {
+                    FileLock held = acquire(channel, deadline, key, timeoutMillis);
+                    try (held) {
+                        if (channel.size() > 0) {
+                            if (markedSince == 0) {
+                                markedSince = System.nanoTime();
+                            }
+                            if (System.nanoTime() - markedSince < STALE_AFTER_MILLIS * 1_000_000L) {
+                                pause(key);
+                                continue;   // a live holder is retiring this file: reopen the path
+                            }
+                            channel.truncate(0);   // the path keeps pointing at a dead mark: reclaim it
+                        }
+                        markedSince = 0;
+                        try {
+                            cycle.run();
+                        } finally {
+                            retire(channel, lockFile);
+                        }
+                        return;
+                    }
+                }
+            }
         } finally {
             jvmLock.unlock();
         }
     }
 
-    public static CompilationUnit loadExisting(WeaveContext ctx, Path targetPath) throws IOException {
-        String source = Files.readString(targetPath, StandardCharsets.UTF_8);
-        if (!source.isEmpty() && source.charAt(0) == BOM) {
-            source = source.substring(1);
+    static Path lockFileFor(Path lockDirectory, Path realTarget) {
+        try {
+            return lockDirectory.resolve("code-weaver-" + HexFormat.of().formatHex(
+                MessageDigest.getInstance("SHA-256").digest(realTarget.toString()
+                    .getBytes(StandardCharsets.UTF_8))).substring(0, 32) + ".lock");
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new IllegalStateException(impossible);
         }
+    }
+
+    /** Lock files are private to the user ({@code rw-------}) where the file system knows permissions. */
+    private static FileChannel openLockFile(Path lockFile) throws IOException {
+        java.util.Set<StandardOpenOption> options = java.util.Set.of(StandardOpenOption.CREATE,
+            StandardOpenOption.WRITE);
+        if (java.nio.file.FileSystems.getDefault().supportedFileAttributeViews().contains("posix")) {
+            return FileChannel.open(lockFile, options, java.nio.file.attribute.PosixFilePermissions
+                .asFileAttribute(java.nio.file.attribute.PosixFilePermissions.fromString("rw-------")));
+        }
+        return FileChannel.open(lockFile, options);
+    }
+
+    /** Polls for the OS lock until the deadline; never blocks indefinitely. */
+    private static FileLock acquire(FileChannel channel, long deadline, Path key, long timeoutMillis)
+            throws IOException {
+        while (true) {
+            try {
+                FileLock lock = channel.tryLock();
+                if (lock != null) {
+                    return lock;
+                }
+            } catch (java.nio.channels.OverlappingFileLockException heldInThisJvm) {
+                // another channel of this JVM holds it: wait like for any other holder
+            }
+            if (System.nanoTime() - deadline >= 0) {
+                throw lockTimeout(key, timeoutMillis);
+            }
+            try {
+                Thread.sleep(LOCK_POLL_MILLIS);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw new WeaveException(ErrorCode.IO_ERROR, "Interrupted while waiting for the lock on " + key,
+                    interrupted);
+            }
+        }
+    }
+
+    private static WeaveException lockTimeout(Path key, long timeoutMillis) {
+        return new WeaveException(ErrorCode.IO_ERROR, "Timed out after " + timeoutMillis + " ms waiting for the lock"
+            + " on " + key + ": another weave is still running on this file (or a crashed one left its lock)");
+    }
+
+    private static void pause(Path key) {
+        try {
+            Thread.sleep(LOCK_POLL_MILLIS);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new WeaveException(ErrorCode.IO_ERROR, "Interrupted while waiting for the lock on " + key,
+                interrupted);
+        }
+    }
+
+    /**
+     * Removes the lock file while still holding the lock. A process already waiting on the
+     * old file would otherwise lock a deleted inode, so the file is first marked (one byte):
+     * every waiter checks the mark after acquiring and reclaims or retries.
+     */
+    private static void retire(FileChannel channel, Path lockFile) {
+        try {
+            channel.write(java.nio.ByteBuffer.wrap(new byte[] {1}), 0);
+            Files.deleteIfExists(lockFile);
+        } catch (IOException | RuntimeException ignored) {
+            // a stale lock file is harmless now: the next waiter reclaims it
+        }
+    }
+
+    public static CompilationUnit loadExisting(WeaveContext ctx, Path targetPath) throws IOException {
+        String source = FileStyle.withoutBom(FileStyle.readUtf8(targetPath));
+        ctx.rememberOriginal(source);
         CompilationUnit cu;
         try {
             cu = ctx.parser().compilationUnit(source);
@@ -85,99 +221,230 @@ public final class SourceFiles {
             String first = ex.getProblems().isEmpty() ? "unknown parse problem"
                 : ex.getProblems().get(0).getVerboseMessage();
             throw new WeaveException(ErrorCode.TARGET_UNPARSEABLE, "Existing target file does not parse: " + targetPath
-                + " (" + ex.getProblems().size() + " problem(s); first: " + ParseErrors.firstLineOf(first) + ")", ex);
+                + " (" + ex.getProblems().size() + " problem(s); first: " + ParseErrors.summary(first) + ")", ex);
         }
-        LexicalPreservingPrinter.setup(cu);
+        ctx.rememberSnapshot(FileSnapshot.take(source, cu));
         return cu;
     }
 
     /** Renders, validates and writes; returns whether the bytes on disk changed. */
     public static boolean writeValidated(WeaveContext ctx, Path targetPath, CompilationUnit cu,
             boolean newFile) throws IOException {
-        if (!newFile && ctx.reshaped()) {
-            ctx.warn(PRETTY_PRINT_WARNING + " (a re-declared member could not be tracked)");
-        }
-        String rendered = render(ctx, cu, newFile || ctx.reshaped());
-        List<String> problems = ctx.gate().problems(rendered);
-        if (!problems.isEmpty() && !newFile) {
+        String fileName = targetPath.getFileName().toString();
+        String rendered = render(ctx, cu, newFile);
+        GateReport report = ctx.gate().analyze(rendered, fileName, ctx.options().classpath(),
+            ctx.options().environment().release());
+        if (report.hasSyntaxErrors() && !newFile) {
             String plain = cu.toString();
-            List<String> plainProblems = ctx.gate().problems(plain);
-            if (plainProblems.isEmpty()) {
-                ctx.warn(PRETTY_PRINT_WARNING + " (lexical output did not parse)");
+            GateReport plainReport = ctx.gate().analyze(plain, fileName, ctx.options().classpath(),
+                ctx.options().environment().release());
+            if (!plainReport.hasSyntaxErrors()) {
+                ctx.warn(PRETTY_PRINT_WARNING + " (range output did not parse)");
                 rendered = plain;
-                problems = plainProblems;
+                report = plainReport;
             }
         }
-        if (!problems.isEmpty()) {
+        List<String> syntax = GateReport.render(report.of(GateReport.Category.SYNTAX));
+        if (!syntax.isEmpty()) {
             throw new WeaveException(ErrorCode.GATE_FAILED, "Rendered source does not parse: "
-                + String.join("; ", problems), problems, null);
+                + String.join("; ", syntax), syntax, null);
         }
-        applySemanticGate(ctx, targetPath, rendered);
-        return writeIfChanged(targetPath, rendered);
+        judge(ctx, fileName, report, cu, rendered);
+        return AtomicWriter.writeIfChanged(targetPath, rendered);
     }
 
-    private static void applySemanticGate(WeaveContext ctx, Path targetPath, String rendered) {
+    private static final int MAX_UNVERIFIED_WARNINGS = 5;
+
+    /**
+     * What the single compiler pass means for the write. STRUCTURAL errors always count (only
+     * the ones this weave introduced fail; older ones are warnings). With a classpath the
+     * UNRESOLVED and SEMANTIC findings are real errors (refusal, or warnings in warn mode);
+     * without one they cannot be trusted and are reported as warnings.
+     */
+    private static void judge(WeaveContext ctx, String fileName, GateReport report, CompilationUnit woven,
+            String rendered) {
+        List<GateReport.Finding> structural = report.of(GateReport.Category.STRUCTURAL);
+        if (!structural.isEmpty()) {
+            List<GateReport.Finding> introduced = introducedBy(ctx, fileName, structural,
+                Set.of(GateReport.Category.STRUCTURAL), ctx.options().classpath());
+            if (!introduced.isEmpty()) {
+                List<String> diagnostics = introduced.stream().map(f -> "structural: " + f.render()).toList();
+                throw new WeaveException(ErrorCode.GATE_FAILED, "Rendered source violates the language rules: "
+                    + String.join("; ", GateReport.render(introduced)), diagnostics, WeaveException.PAYLOAD, null);
+            }
+            structural.forEach(finding -> ctx.warn("pre-existing structural error (not introduced by this"
+                + " weave): " + finding.render()));
+        }
+        List<GateReport.Finding> unresolved = report.of(GateReport.Category.UNRESOLVED);
+        List<GateReport.Finding> semantic = report.of(GateReport.Category.SEMANTIC);
         if (!ctx.options().semanticGateEnabled()) {
+            List<GateReport.Finding> attribution = new java.util.ArrayList<>(unresolved);
+            attribution.addAll(semantic);
+            if (!attribution.isEmpty()) {
+                rejectDanglingReferences(ctx, fileName, attribution, woven, rendered);
+            }
+            warnCapped(ctx, "unresolved (no classpath): ", unresolved);
+            warnCapped(ctx, "unverified (no classpath): ", semantic);
             return;
         }
-        List<String> findings = ctx.gate().semanticProblems(rendered,
-            targetPath.getFileName().toString(), ctx.options().classpath());
+        List<GateReport.Finding> findings = new java.util.ArrayList<>(unresolved);
+        findings.addAll(semantic);
         if (findings.isEmpty()) {
             return;
         }
-        if (ctx.options().semanticWarnOnly()) {
-            findings.forEach(finding -> ctx.warn("semantic: " + finding));
+        // N9: the same baseline-diff fairness as structural — only findings this weave INTRODUCED
+        // fail; pre-existing semantic errors (the original analyzed with the SAME classpath) warn.
+        List<GateReport.Finding> introduced = introducedBy(ctx, fileName, findings,
+            Set.of(GateReport.Category.UNRESOLVED, GateReport.Category.SEMANTIC), ctx.options().classpath());
+        List<String> introducedIds = introduced.stream().map(GateReport.Finding::identity)
+            .collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new));
+        for (GateReport.Finding finding : findings) {
+            if (!introducedIds.remove(finding.identity())) {
+                ctx.warn("pre-existing semantic finding (not introduced by this weave): " + finding.render());
+            }
+        }
+        if (introduced.isEmpty()) {
             return;
         }
-        List<String> diagnostics = findings.stream().map(finding -> "semantic: " + finding).toList();
+        if (ctx.options().semanticWarnOnly()) {
+            introduced.forEach(finding -> ctx.warn("semantic: " + finding.render()));
+            return;
+        }
+        List<String> diagnostics = introduced.stream().map(finding -> "semantic: " + finding.render()).toList();
         throw new WeaveException(ErrorCode.GATE_FAILED, "Semantic gate rejected the rendered source: "
-            + String.join("; ", findings), diagnostics, WeaveException.SEMANTIC, null);
+            + String.join("; ", GateReport.render(introduced)), diagnostics, WeaveException.SEMANTIC, null);
     }
 
-    private static String restoreFileStyle(String rendered, String previous) {
-        if (previous == null) {
+    /**
+     * D8: an unresolved symbol the weave INTRODUCED that names a member the ORIGINAL file declared
+     * (field, method, nested type, enum constant, record component) is a dangling reference left by a
+     * REMOVE or RENAME. It is locally decidable, so it fails even without a classpath. Unresolved
+     * names the original never declared keep their warning (a sibling unit may not exist yet).
+     */
+    private static void rejectDanglingReferences(WeaveContext ctx, String fileName,
+            List<GateReport.Finding> attribution, CompilationUnit woven, String rendered) {
+        Set<String> removed = removedNames(ctx, woven);
+        if (removed.isEmpty()) {
+            return;
+        }
+        List<GateReport.Finding> introduced = introducedBy(ctx, fileName, attribution,
+            Set.of(GateReport.Category.UNRESOLVED, GateReport.Category.SEMANTIC), null);
+        // javac words some errors without the name (a single overload reads "incompatible types"), so the
+        // source line it points at decides too: that line is the reference to the removed or renamed member.
+        String[] lines = rendered.split("\\R", -1);
+        List<GateReport.Finding> dangling = introduced.stream()
+            .filter(finding -> removed.stream().anyMatch(name -> mentions(finding.message(), name)
+                || (finding.line() >= 1 && finding.line() <= lines.length && mentions(lines[(int) finding.line() - 1], name))))
+            .toList();
+        if (dangling.isEmpty()) {
+            return;
+        }
+        List<String> diagnostics = dangling.stream().map(finding -> "dangling: " + finding.render()).toList();
+        throw new WeaveException(ErrorCode.GATE_FAILED, "Rendered source refers to a member this weave removed or"
+            + " renamed (a dangling reference): " + String.join("; ", GateReport.render(dangling)),
+            diagnostics, WeaveException.PAYLOAD, null)
+            .withHint("update or remove the references to it in the same file, or leave the member in place");
+    }
+
+    /** Whether a javac message names {@code name} as a whole identifier (not as part of a longer one). */
+    private static boolean mentions(String message, String name) {
+        return java.util.regex.Pattern.compile("(?<![\\w$])" + java.util.regex.Pattern.quote(name) + "(?![\\w$])")
+            .matcher(message).find();
+    }
+
+    /**
+     * The simple names of declarations the ORIGINAL file had and the woven unit no longer has: removed,
+     * renamed, or re-signed (an overload removed while its name survives still counts). Empty for a new file.
+     */
+    private static Set<String> removedNames(WeaveContext ctx, CompilationUnit woven) {
+        Set<String> removed = new HashSet<>();
+        if (ctx.originalSource().isEmpty()) {
+            return removed;
+        }
+        CompilationUnit original;
+        try {
+            original = ctx.parser().compilationUnit(ctx.originalSource().get());
+        } catch (RuntimeException unparseable) {
+            return removed;
+        }
+        Map<String, String> now = declarationKeys(woven);
+        declarationKeys(original).forEach((key, name) -> {
+            if (!now.containsKey(key)) {
+                removed.add(name);
+            }
+        });
+        return removed;
+    }
+
+    /** Identity key -> simple name for every member-level declaration of the unit. */
+    private static Map<String, String> declarationKeys(CompilationUnit unit) {
+        Map<String, String> keys = new LinkedHashMap<>();
+        unit.findAll(TypeDeclaration.class).forEach(type -> keys.put("type " + type.getNameAsString(),
+            type.getNameAsString()));
+        unit.findAll(MethodDeclaration.class).forEach(method -> keys.put(Identity.keyOf(method),
+            method.getNameAsString()));
+        unit.findAll(FieldDeclaration.class).forEach(field -> field.getVariables().forEach(variable ->
+            keys.put("field " + variable.getNameAsString(), variable.getNameAsString())));
+        unit.findAll(EnumConstantDeclaration.class).forEach(constant -> keys.put("enum-const "
+            + constant.getNameAsString(), constant.getNameAsString()));
+        unit.findAll(RecordDeclaration.class).forEach(record -> record.getParameters().forEach(component ->
+            keys.put("component " + component.getNameAsString(), component.getNameAsString())));
+        return keys;
+    }
+
+    private static void warnCapped(WeaveContext ctx, String prefix, List<GateReport.Finding> findings) {
+        findings.stream().limit(MAX_UNVERIFIED_WARNINGS).forEach(finding -> ctx.warn(prefix + finding.render()));
+        if (findings.size() > MAX_UNVERIFIED_WARNINGS) {
+            ctx.warn(prefix + "+" + (findings.size() - MAX_UNVERIFIED_WARNINGS) + " more");
+        }
+    }
+
+    /**
+     * The findings this weave INTRODUCED: the rendered file's findings of the given categories
+     * minus the ones the original file already had (multiset by code and message; lines shift, so
+     * they are ignored). The original is analyzed with the SAME classpath and release, and only
+     * when there is something to compare.
+     */
+    private static List<GateReport.Finding> introducedBy(WeaveContext ctx, String fileName,
+            List<GateReport.Finding> rendered, Set<GateReport.Category> categories, String classpath) {
+        if (ctx.originalSource().isEmpty()) {
             return rendered;
         }
-        String text = rendered;
-        if (previous.contains("\r\n")) {
-            text = text.replace("\r\n", "\n").replace("\n", "\r\n");
+        List<String> baseline = new java.util.ArrayList<>(ctx.gate().analyze(ctx.originalSource().get(), fileName,
+            classpath, ctx.options().environment().release())
+            .findings().stream().filter(finding -> categories.contains(finding.category()))
+            .map(GateReport.Finding::identity).toList());
+        List<GateReport.Finding> introduced = new java.util.ArrayList<>();
+        for (GateReport.Finding finding : rendered) {
+            if (!baseline.remove(finding.identity())) {
+                introduced.add(finding);
+            }
         }
-        return !previous.isEmpty() && previous.charAt(0) == BOM && !text.startsWith(String.valueOf(BOM))
-            ? BOM + text : text;
+        return introduced;
     }
 
-    private static String render(WeaveContext ctx, CompilationUnit cu, boolean plain) {
-        if (plain) {
+    /**
+     * A new file is printed whole. An existing one is rendered by range: only the text of what
+     * the weave changed is rewritten ({@link RangeRenderer}); the result is accepted only if it
+     * re-parses to exactly the woven AST, otherwise the whole file is printed (with a warning).
+     */
+    private static String render(WeaveContext ctx, CompilationUnit cu, boolean newFile) {
+        if (newFile || ctx.snapshot().isEmpty()) {
             return cu.toString();
         }
+        java.util.Optional<String> ranged = RangeRenderer.render(ctx.snapshot().get(), cu, ctx.nameEdits());
+        if (ranged.isPresent() && matchesAst(ctx, ranged.get(), cu)) {
+            return ranged.get();
+        }
+        ctx.warn(PRETTY_PRINT_WARNING + " (the changes could not be placed by range)");
+        return cu.toString();
+    }
+
+    private static boolean matchesAst(WeaveContext ctx, String rendered, CompilationUnit woven) {
         try {
-            return LexicalPreservingPrinter.print(cu);
-        } catch (RuntimeException ex) {
-            ctx.warn(PRETTY_PRINT_WARNING + " (lexical printer failed: " + ex + ")");
-            return cu.toString();
-        }
-    }
-
-    private static boolean writeIfChanged(Path targetPath, String rendered) throws IOException {
-        Path target = targetPath.toAbsolutePath().normalize();
-        String previous = Files.isRegularFile(target) ? Files.readString(target, StandardCharsets.UTF_8) : null;
-        String content = restoreFileStyle(rendered, previous);
-        if (content.equals(previous)) {
+            return Identity.sameStructure(ctx.parser().compilationUnit(rendered), woven);
+        } catch (RuntimeException unparseable) {
             return false;
         }
-        Path parent = target.getParent();
-        Files.createDirectories(parent);
-        Path temp = Files.createTempFile(parent, "." + target.getFileName() + ".", ".tmp");
-        try {
-            Files.writeString(temp, content, StandardCharsets.UTF_8);
-            try {
-                Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException unsupported) {
-                Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
-            }
-        } finally {
-            Files.deleteIfExists(temp);
-        }
-        return true;
     }
 }

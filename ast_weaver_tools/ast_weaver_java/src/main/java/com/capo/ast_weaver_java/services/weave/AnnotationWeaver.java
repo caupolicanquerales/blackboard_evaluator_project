@@ -34,8 +34,8 @@ public final class AnnotationWeaver {
             try {
                 parsed = parser.annotation(text);
             } catch (RuntimeException ex) {
-                throw new IllegalArgumentException("Payload annotation does not parse: " + raw
-                    + " (" + ParseErrors.firstLineOf(ex.getMessage()) + ")", ex);
+                throw new PayloadException("Payload annotation does not parse: " + raw
+                    + " (" + ParseErrors.summary(ex.getMessage()) + ")", ex);
             }
             String name = parsed.getName().getIdentifier();
             boolean present = holder.getAnnotations().stream()

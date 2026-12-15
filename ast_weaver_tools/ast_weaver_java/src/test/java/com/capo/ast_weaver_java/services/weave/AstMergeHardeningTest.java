@@ -48,12 +48,12 @@ class AstMergeHardeningTest {
 
     @Test
     void differentQualificationsNeverCollide() {
-        assertThat(TypeIdentity.same(type("java.util.List"), type("java.awt.List"))).isFalse();
-        assertThat(TypeIdentity.same(type("List"), type("java.util.List"))).isTrue();
-        assertThat(TypeIdentity.same(type("Map.Entry<String, Integer>"), type("java.util.Map.Entry<String, Integer>")))
+        assertThat(Identity.same(type("java.util.List"), type("java.awt.List"))).isFalse();
+        assertThat(Identity.same(type("List"), type("java.util.List"))).isTrue();
+        assertThat(Identity.same(type("Map.Entry<String, Integer>"), type("java.util.Map.Entry<String, Integer>")))
             .isTrue();
-        assertThat(TypeIdentity.sameWithArguments(type("Base<A>"), type("Base<B>"))).isFalse();
-        assertThat(TypeIdentity.sameWithArguments(type("Base<A>"), type("Base"))).isFalse();
+        assertThat(Identity.sameWithArguments(type("Base<A>"), type("Base<B>"))).isFalse();
+        assertThat(Identity.sameWithArguments(type("Base<A>"), type("Base"))).isFalse();
     }
 
     @Test
@@ -114,7 +114,7 @@ class AstMergeHardeningTest {
 
         assertThatThrownBy(() -> JavaASTWeaver.weave(file, payload("Svc", "p", "p(java.util.List<Integer> a)",
             "void", "class", List.of(), List.of(), "return;")))
-            .isInstanceOf(IllegalStateException.class)
+            .isInstanceOf(PayloadException.class)
             .hasMessageContaining("Erasure clash");
         assertThat(Files.readString(file)).isEqualTo(before);
     }
@@ -237,7 +237,7 @@ class AstMergeHardeningTest {
     // --- rendering fallback visibility ---
 
     @Test
-    void unchangedFullDeclarationKeepsLexicalPreservationButAReshapeWarns() throws IOException {
+    void aSignatureChangeIsRenderedByRangeWithoutAnyFallbackWarning() throws IOException {
         Path file = source("Calc.java",
             "public class Calc {\n    // keep me\n    public int twice(int x) { return x; }\n}\n");
 
@@ -247,7 +247,8 @@ class AstMergeHardeningTest {
 
         WeaveResult reshaped = JavaASTWeaver.weave(file, payload("Calc", "twice", "public long twice(int x)",
             "long", "class", List.of(), List.of(), "return x * 2L;"));
-        assertThat(reshaped.warnings()).anyMatch(warning -> warning.contains("lexical preservation fell back"));
-        assertThat(Files.readString(file)).contains("// keep me").contains("public long twice(int x)");
+        assertThat(reshaped.warnings()).isEmpty();
+        assertThat(Files.readString(file)).startsWith("public class Calc {\n    // keep me\n")
+            .contains("public long twice(int x)");
     }
 }

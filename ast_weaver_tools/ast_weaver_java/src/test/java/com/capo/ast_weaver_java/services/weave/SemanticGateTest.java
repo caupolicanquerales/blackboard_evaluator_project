@@ -40,7 +40,7 @@ class SemanticGateTest {
         assertThatThrownBy(() -> JavaASTWeaver.weave(file, payload, SEMANTIC))
             .isInstanceOfSatisfying(WeaveException.class, ex -> {
                 assertThat(ex.code()).isEqualTo(ErrorCode.GATE_FAILED);
-                assertThat(ex.diagnostics()).isNotEmpty().allMatch(line -> line.startsWith("semantic: "));
+                assertThat(ex.diagnostics()).isNotEmpty().allMatch(line -> line.startsWith("semantic: ") || line.startsWith("structural: "));
             })
             .hasMessageContaining(expectedMessage);
         assertThat(file).doesNotExist();

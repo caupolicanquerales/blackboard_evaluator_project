@@ -7,16 +7,18 @@ package com.capo.ast_weaver_java.services.weave;
 public final class ParseErrors {
 
     private static final int HEAD_LIMIT = 80;
+    private static final int SUMMARY_LINES = 3;
 
     private ParseErrors() {
     }
 
-    public static String firstLineOf(String message) {
+    /** Up to {@value #SUMMARY_LINES} non-blank diagnostic lines, each kept whole (never cut mid-line). */
+    public static String summary(String message) {
         if (message == null || message.isBlank()) {
             return "unknown parse problem";
         }
-        int lineEnd = message.indexOf('\n');
-        return (lineEnd >= 0 ? message.substring(0, lineEnd) : message).trim();
+        return message.lines().map(String::trim).filter(line -> !line.isEmpty()).limit(SUMMARY_LINES)
+            .collect(java.util.stream.Collectors.joining(" / "));
     }
 
     public static String head(String text) {

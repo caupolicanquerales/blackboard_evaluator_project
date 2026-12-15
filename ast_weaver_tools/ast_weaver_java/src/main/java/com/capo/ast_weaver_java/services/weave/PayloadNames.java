@@ -22,8 +22,6 @@ public final class PayloadNames {
     private static final Set<String> KINDS =
         Set.of("class", "interface", "enum", "record", "exception", "annotation");
 
-    private static final Pattern SOURCE_ROOT = Pattern.compile("(?:^|/)src/[^/]+/java/");
-
     private PayloadNames() {
     }
 
@@ -31,7 +29,7 @@ public final class PayloadNames {
     public static String normalizeKind(String kind) {
         String value = kind == null || kind.isBlank() ? "class" : kind.trim().toLowerCase(Locale.ROOT);
         if (!KINDS.contains(value)) {
-            throw new IllegalArgumentException("Unsupported payload kind: " + kind);
+            throw new PayloadException("Unsupported payload kind: " + kind);
         }
         return value;
     }
@@ -49,9 +47,19 @@ public final class PayloadNames {
      * {@code [Box]}. An export with no upper-case segment names its last segment.
      */
     public static List<String> typePath(String export) {
+        return typePath(export, null, WeavePolicy.DEFAULT);
+    }
+
+    /** Like {@link #typePath(String)}, but the target file decides where the package ends (see {@link #firstTypeIndex}). */
+    public static List<String> typePath(String export, Path targetPath, WeavePolicy policy) {
         List<String> segments = segmentsOf(export);
-        int firstType = firstTypeIndex(segments);
+        int firstType = firstTypeIndex(segments, targetPath, policy);
         return List.copyOf(segments.subList(firstType, segments.size()));
+    }
+
+    public static String simpleTypeName(String export, Path targetPath, WeavePolicy policy) {
+        List<String> path = typePath(export, targetPath, policy);
+        return path.get(path.size() - 1);
     }
 
     /**
@@ -67,7 +75,7 @@ public final class PayloadNames {
         try {
             return PayloadParser.standalone().typeParameters(export.substring(open).trim());
         } catch (RuntimeException ex) {
-            throw new IllegalStateException("Cannot parse type parameters from export: " + export, ex);
+            throw new PayloadException("Cannot parse type parameters from export: " + export, ex);
         }
     }
 
@@ -81,13 +89,22 @@ public final class PayloadNames {
      * not go green while the tool reported every splice applied.)
      */
     public static String packageOf(String export, Path targetPath) {
+        return packageOf(export, targetPath, WeavePolicy.DEFAULT);
+    }
+
+    public static String packageOf(String export, Path targetPath, WeavePolicy policy) {
         List<String> segments = segmentsOf(export);
-        int firstType = firstTypeIndex(segments);
+        int firstType = firstTypeIndex(segments, targetPath, policy);
         if (firstType > 0) {
             return String.join(".", segments.subList(0, firstType));
         }
+        return packageOfPath(targetPath, policy);
+    }
+
+    /** The directory chain below the policy's source root, as a package name ("" outside any source root). */
+    private static String packageOfPath(Path targetPath, WeavePolicy policy) {
         String normalized = targetPath.toAbsolutePath().normalize().toString().replace('\\', '/');
-        Matcher matcher = SOURCE_ROOT.matcher(normalized);
+        Matcher matcher = policy.sourceRoot().matcher(normalized);
         if (!matcher.find()) {
             return "";
         }
@@ -96,7 +113,27 @@ public final class PayloadNames {
         return lastSlash < 0 ? "" : inside.substring(0, lastSlash).replace('/', '.');
     }
 
-    private static int firstTypeIndex(List<String> segments) {
+    /**
+     * Where the package ends and the type path starts, decided by the strongest evidence first:
+     * (1) a segment equal to the target file's base name (a public type lives in the file of
+     * its name, whatever its capitalization); (2) the package the target's directory implies;
+     * (3) the first upper-case-initial segment; (4) the last segment.
+     */
+    private static int firstTypeIndex(List<String> segments, Path targetPath, WeavePolicy policy) {
+        if (targetPath != null && targetPath.getFileName() != null) {
+            String file = targetPath.getFileName().toString();
+            String base = file.endsWith(".java") ? file.substring(0, file.length() - 5) : file;
+            int named = segments.indexOf(base);
+            if (named >= 0) {
+                return named;
+            }
+            List<String> implied = List.of(packageOfPath(targetPath, policy).split("\\.")).stream()
+                .filter(part -> !part.isEmpty()).toList();
+            if (!implied.isEmpty() && segments.size() > implied.size()
+                    && segments.subList(0, implied.size()).equals(implied)) {
+                return implied.size();
+            }
+        }
         for (int index = 0; index < segments.size(); index++) {
             if (Character.isUpperCase(segments.get(index).charAt(0))) {
                 return index;
@@ -112,7 +149,7 @@ public final class PayloadNames {
         try {
             name = PayloadParser.standalone().name(head);
         } catch (RuntimeException ex) {
-            throw new IllegalStateException("Cannot derive a Java type name from export: " + export, ex);
+            throw new PayloadException("Cannot derive a Java type name from export: " + export, ex);
         }
         List<String> segments = new ArrayList<>();
         Optional<Name> current = Optional.of(name);

@@ -5,12 +5,16 @@ import com.github.javaparser.ParseProblemException;
 import com.github.javaparser.ParseResult;
 import com.github.javaparser.ParserConfiguration;
 import com.github.javaparser.ast.CompilationUnit;
+import com.github.javaparser.ast.AccessSpecifier;
 import com.github.javaparser.ast.Modifier;
+import com.github.javaparser.ast.NodeList;
 import com.github.javaparser.ast.body.BodyDeclaration;
 import com.github.javaparser.ast.ImportDeclaration;
 import com.github.javaparser.ast.body.CallableDeclaration;
 import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
 import com.github.javaparser.ast.body.ConstructorDeclaration;
+import com.github.javaparser.ast.body.EnumConstantDeclaration;
+import com.github.javaparser.ast.body.EnumDeclaration;
 import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.body.Parameter;
 import com.github.javaparser.ast.body.TypeDeclaration;
@@ -28,7 +32,7 @@ import java.util.function.Supplier;
 
 /**
  * The grammar gateway: the only class in the weaver that touches the JavaParser facade,
- * and the only place (besides {@link MemberIdentity}) that knows how payload text becomes
+ * and the only place (besides {@link Identity}) that knows how payload text becomes
  * AST nodes. Owns the language level and the member-context ladder:
  * <ol>
  *   <li>a member as written,</li>
@@ -44,15 +48,36 @@ import java.util.function.Supplier;
 public final class PayloadParser {
 
     private final JavaParser parser;
+    private final WeavePolicy policy;
 
-    PayloadParser(JavaParser parser) {
+    PayloadParser(JavaParser parser, WeavePolicy policy) {
         this.parser = parser;
+        this.policy = policy;
     }
 
-    /** A parser with the weaver's language level and no shared state, for static helpers. */
+    /** Modifier keywords printed before all others, so auto-widening yields `public static`, not `static public`. */
+    private static final List<Modifier.Keyword> VISIBILITY_ORDER =
+        List.of(Modifier.Keyword.PUBLIC, Modifier.Keyword.PROTECTED, Modifier.Keyword.PRIVATE);
+
+    private static final ThreadLocal<PayloadParser> STANDALONE = ThreadLocal.withInitial(() -> new PayloadParser(
+        new JavaParser(new ParserConfiguration().setLanguageLevel(ParserConfiguration.LanguageLevel.BLEEDING_EDGE)),
+        WeavePolicy.DEFAULT));
+
+    /** A parser with the weaver's language level, shared per thread (a JavaParser is not thread-safe), for static helpers. */
     static PayloadParser standalone() {
-        return new PayloadParser(new JavaParser(
-            new ParserConfiguration().setLanguageLevel(ParserConfiguration.LanguageLevel.BLEEDING_EDGE)));
+        return STANDALONE.get();
+    }
+
+    /** Drops this thread's standalone parser after a weave, so pooled threads hold no weaver state (N14). */
+    public static void releaseStandalone() {
+        STANDALONE.remove();
+    }
+
+    /** Applies the policy's default visibility; a no-op when the policy keeps Java's package-private default. */
+    void applyDefaultVisibility(List<BodyDeclaration<?>> members) {
+        if (policy.defaultPublic()) {
+            defaultPublicVisibility(members);
+        }
     }
 
     /** Mirrors the facade's behavior: a failed or empty parse becomes a ParseProblemException. */
@@ -107,12 +132,13 @@ public final class PayloadParser {
             if (member instanceof MethodDeclaration method
                     && method.getType().isVoidType()
                     && method.getNameAsString().equals(holderType)) {
-                throw new IllegalArgumentException("Payload member '" + method.getNameAsString()
+                throw new WeaveException(ErrorCode.PAYLOAD_INVALID, "Payload member '" + method.getNameAsString()
                     + "(...)' is a VOID METHOD named like its " + holderType + " - it can never"
                     + " run as a constructor and the invariants it spells are silently dead."
                     + " Spell a compact constructor as '" + holderType + "(...)' (no return"
                     + " type) or a real constructor via the constructor-shaped payload; this"
-                    + " payload is rejected without charging an attempt");
+                    + " payload is rejected without charging an attempt")
+                    .withHint("write '" + holderType + "(...) { ... }' (no return type) as a declaration");
             }
         }
     }
@@ -132,16 +158,13 @@ public final class PayloadParser {
             }
         }
         List<BodyDeclaration<?>> parsed = attempt(errors, "member",
-            () -> List.of(bodyDeclaration(text)));
+            () -> List.of(recorded(text, bodyDeclaration(text))));
         if (parsed != null) {
-            if (!"interface".equals(ladderKind) && !"annotation".equals(ladderKind)) {
-                defaultPublicVisibility(parsed);   // interface members stay implicitly public
-            }
             return parsed;
         }
         if (mayNeedTerminator(text)) {
             parsed = attempt(errors, "member with ';' appended",
-                () -> List.of(bodyDeclaration(text + ";")));
+                () -> List.of(recorded(text + ";", bodyDeclaration(text + ";"))));
             if (parsed != null) {
                 return parsed;
             }
@@ -165,14 +188,16 @@ public final class PayloadParser {
         if (parsed != null && !parsed.isEmpty()) {
             return parsed;
         }
-        throw new IllegalArgumentException("Payload member does not parse inside " + holder + ": "
-            + String.join(" || ", errors) + " | member: " + ParseErrors.head(text));
+        throw new WeaveException(ErrorCode.PAYLOAD_INVALID, "Payload member does not parse inside " + holder
+            + ": " + String.join(" || ", errors) + " | member: " + ParseErrors.head(text))
+            .withHint("send complete, legal Java (e.g. 'public int size() { return n; }') in 'declarations'");
     }
 
     // --- single-node grammar entry points used by the merging stages ---
 
     /**
-     * Blackboard convention: a members[] method/constructor the payload spells WITHOUT a
+     * Blackboard convention, applied ONLY when a member is created (never while patching an
+     * existing one, which keeps its own visibility): a members[] method/constructor the payload spells WITHOUT a
      * visibility modifier is a PUBLIC API member - frozen tests consume table bindings
      * across packages, and Java's package-private default turns a table-faithful member
      * string into a cross-package compile error the blamed CONSUMER (a completed unit)
@@ -183,6 +208,16 @@ public final class PayloadParser {
     @SuppressWarnings("rawtypes")
     static void defaultPublicVisibility(List<BodyDeclaration<?>> members) {
         for (BodyDeclaration<?> member : members) {
+            // D4: a constant's body is the same payload's code, so its methods follow the same convention
+            // (a public abstract method in the enum would otherwise be overridden with weaker access)
+            if (member instanceof EnumConstantDeclaration constant) {
+                defaultPublicVisibility(new ArrayList<>(constant.getClassBody()));
+                continue;
+            }
+            if (member instanceof EnumDeclaration enumType) {
+                defaultPublicVisibility(new ArrayList<>(enumType.getEntries()));
+                continue;
+            }
             if (!(member instanceof MethodDeclaration) && !(member instanceof ConstructorDeclaration)) {
                 continue;
             }
@@ -193,6 +228,29 @@ public final class PayloadParser {
                     || k == Modifier.Keyword.PROTECTED || k == Modifier.Keyword.PRIVATE);
             if (!hasVisibility) {
                 raw.addModifier(Modifier.Keyword.PUBLIC);
+                // print `public static`, not `static public`: visibility leads, the rest keeps its order
+                ((NodeList<Modifier>) raw.getModifiers()).sort(java.util.Comparator
+                    .comparingInt(m -> VISIBILITY_ORDER.contains(m.getKeyword()) ? 0 : 1));
+            }
+        }
+    }
+
+    /**
+     * D2: a method the weave creates public is an override target for the methods of enum constant bodies that
+     * already exist with the same signature; a package-private override would be weaker access (an error), so
+     * those widen too. Only under the default-public convention. Anonymous class bodies are not reached.
+     */
+    void widenConstantBodyOverrides(TypeDeclaration<?> owner, BodyDeclaration<?> created) {
+        if (!policy.defaultPublic() || !(created instanceof MethodDeclaration method)
+                || !(owner instanceof EnumDeclaration enumType)) {
+            return;
+        }
+        for (EnumConstantDeclaration constant : enumType.getEntries()) {
+            for (BodyDeclaration<?> member : constant.getClassBody()) {
+                if (member instanceof MethodDeclaration body && Identity.sameMember(body, method)
+                        && body.getAccessSpecifier() == AccessSpecifier.NONE) {
+                    body.addModifier(Modifier.Keyword.PUBLIC);
+                }
             }
         }
     }
@@ -208,10 +266,10 @@ public final class PayloadParser {
             if (probe instanceof ConstructorDeclaration constructor) {
                 return constructor.getBody().clone();
             }
-            throw new IllegalArgumentException("body closes the probe constructor early");
+            throw new PayloadException("body closes the probe constructor early");
         } catch (RuntimeException ex) {
-            throw new IllegalArgumentException("Coder payload body does not parse as a constructor body: "
-                + ParseErrors.firstLineOf(ex.getMessage()), ex);
+            throw new PayloadException("Coder payload body does not parse as a constructor body: "
+                + ParseErrors.summary(ex.getMessage()), ex);
         }
     }
 
@@ -284,8 +342,8 @@ public final class PayloadParser {
         try {
             return unwrap(parser.parseBlock("{\n" + text + "\n}"));
         } catch (RuntimeException ex) {
-            throw new IllegalArgumentException("Coder payload body does not parse as a method body: "
-                + ParseErrors.firstLineOf(ex.getMessage()), ex);
+            throw new PayloadException("Coder payload body does not parse as a method body: "
+                + ParseErrors.summary(ex.getMessage()), ex);
         }
     }
 
@@ -353,8 +411,14 @@ public final class PayloadParser {
         unwrap(parser.parse(source)).findAll(TypeDeclaration.class).stream()
             .filter(type -> type.getNameAsString().equals(holder))
             .findFirst()
-            .ifPresent(type -> found.addAll(TypeDeclarations.all(type)));
+            .ifPresent(type -> TypeDeclarations.all(type).forEach(member -> found.add(recorded(source, member))));
         return found;
+    }
+
+    /** Remembers the exact payload text of a parsed fragment so it can be emitted verbatim (see {@link PayloadText}). */
+    private static BodyDeclaration<?> recorded(String source, BodyDeclaration<?> node) {
+        PayloadText.attach(source, node);
+        return node;
     }
 
     private static List<BodyDeclaration<?>> attempt(List<String> errors, String rung,
@@ -362,11 +426,7 @@ public final class PayloadParser {
         try {
             return parse.get();
         } catch (RuntimeException ex) {
-            String line = ParseErrors.firstLineOf(ex.getMessage());
-            if (line.length() > 160) {
-                line = line.substring(0, 160) + "...";
-            }
-            errors.add(rung + ": " + line);
+            errors.add(rung + ": " + ParseErrors.summary(ex.getMessage()));
             return null;
         }
     }
@@ -383,7 +443,7 @@ public final class PayloadParser {
             try {
                 return parameter(declaration + " p");
             } catch (RuntimeException malformed) {
-                throw new IllegalStateException("Malformed signature: " + signature, malformed);
+                throw new PayloadException("Malformed signature: " + signature, malformed);
             }
         }
     }

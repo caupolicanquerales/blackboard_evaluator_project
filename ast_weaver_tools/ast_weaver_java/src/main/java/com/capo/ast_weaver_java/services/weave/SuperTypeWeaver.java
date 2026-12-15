@@ -24,6 +24,12 @@ public final class SuperTypeWeaver {
 
     public static boolean apply(TypeDeclaration<?> owner, String extendsType, List<String> implementsTypes,
             List<String> permitsTypes, PayloadParser parser) {
+        return apply(owner, extendsType, implementsTypes, permitsTypes, parser, warning -> { });
+    }
+
+    /** {@code warn} receives a message whenever a clause the file already had is REPLACED (a class's superclass). */
+    public static boolean apply(TypeDeclaration<?> owner, String extendsType, List<String> implementsTypes,
+            List<String> permitsTypes, PayloadParser parser, java.util.function.Consumer<String> warn) {
         boolean changed = false;
         if (owner instanceof ClassOrInterfaceDeclaration type) {
             if (type.isInterface()) {
@@ -32,7 +38,7 @@ public final class SuperTypeWeaver {
                     changed |= addIfAbsent(type.getExtendedTypes(), extendsType, parser);
                 }
             } else {
-                changed |= replaceSuperclass(type, extendsType, parser);
+                changed |= replaceSuperclass(type, extendsType, parser, warn);
             }
             for (String supertype : implementsTypes) {
                 if (supertype.isBlank()) {
@@ -70,14 +76,18 @@ public final class SuperTypeWeaver {
     /** A class has exactly one superclass: the payload's clause REPLACES whatever is there
      *  (placeholder or not); an identical clause - type arguments included - is a no-op. */
     private static boolean replaceSuperclass(ClassOrInterfaceDeclaration type, String extendsType,
-            PayloadParser parser) {
+            PayloadParser parser, java.util.function.Consumer<String> warn) {
         if (extendsType.isBlank()) {
             return false;
         }
         ClassOrInterfaceType wanted = parser.classType(extendsType);
         NodeList<ClassOrInterfaceType> current = type.getExtendedTypes();
-        if (current.size() == 1 && TypeIdentity.sameWithArguments(current.get(0), wanted)) {
+        if (current.size() == 1 && Identity.sameWithArguments(current.get(0), wanted)) {
             return false;
+        }
+        if (!current.isEmpty()) {
+            warn.accept("superclass of '" + type.getNameAsString() + "' REPLACED: '" + current.get(0).asString()
+                + "' -> '" + wanted.asString() + "'");
         }
         current.clear();
         current.add(wanted);
@@ -97,7 +107,7 @@ public final class SuperTypeWeaver {
     private static boolean addIfAbsent(NodeList<ClassOrInterfaceType> clauses, String text, PayloadParser parser) {
         ClassOrInterfaceType wanted = parser.classType(text);
         for (ClassOrInterfaceType clause : clauses) {
-            if (TypeIdentity.sameWithArguments(clause, wanted)) {
+            if (Identity.sameWithArguments(clause, wanted)) {
                 return false;
             }
         }

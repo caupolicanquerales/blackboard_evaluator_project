@@ -120,12 +120,10 @@ class SourceFilesIntegrityTest {
     @Test
     void contextsAreIsolated() {
         WeaveContext first = WeaveContext.create();
-        first.markReshaped();
         first.record("members", true);
 
         WeaveContext second = WeaveContext.create();
 
-        assertThat(second.reshaped()).isFalse();
         assertThat(second.changedStages()).isEmpty();
         assertThat(second.parser()).isNotSameAs(first.parser());
     }

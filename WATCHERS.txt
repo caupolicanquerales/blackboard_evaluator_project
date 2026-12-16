@@ -109,26 +109,24 @@ EVERY session launch (changing them affects later sessions, no reload needed):
                           planner, database, security, performance, ai
   SWARM_MODEL             everything else: agent-container now, and the drain
                           (tester, coder, evaluator, assembly) when it lands
-  Value format: provider/model or provider/model#variant; empty/unset = no
-  --model is passed and the CLI's own configuration decides. Concretely, the
-  fallback chain per session is:
-    1. SWARM_SUPERVISOR_MODEL / SWARM_MODEL set -> --model <value> is passed
-       and WINS over anything the CLI or config says (no profile declares a
-       model - by law - so nothing else can beat it).
-    2. env empty -> no --model flag -> the CLI decides: opencode reads the
-       project config (.opencode/opencode.json, currently "model":
-       "deepseek-v4-pro"); copilot uses its own user config. Do NOT trust this
-       silently: a 2026-12-03 live run billed 1,707,649 input tokens because
-       copilot picked its default unseen - set the env or read the launch line.
-  Example (opencode
-  tree, a reasoning model for planning, a coding model for the container):
-  export SWARM_BACKEND=opencode
-  export SWARM_SUPERVISOR_MODEL=provider/planning-model
-  export SWARM_MODEL=provider/coding-model
+  THE CHAT MODEL IS THE NORMAL PATH: on the github backend an agent INHERITS the model
+  you selected in the Copilot chat (VS Code); the engine never second-guesses that and
+  emits no --model flag when the variables are unset. The variables are an OPTIONAL
+  forced override - and the only thing the engine guards: launch.launch vetoes an
+  EXPLICIT value matching SWARM_MODEL_DENY (comma list, case-insensitive substrings;
+  default: sonnet) BEFORE argv and billing, so "never claude-sonnet" holds for anything
+  the engine itself passes.
+  Value format: provider/model or provider/model#variant. Per session:
+    1. unset -> no --model flag -> the agent runs on the chat-selected model.
+    2. set and not denied -> --model <value> is passed and WINS over anything the CLI
+       config says (no profile declares a model - by law - so nothing else can beat it).
+    3. set and denied -> the launch REFUSES with the veto reason; nothing is billed.
+  Example (forcing the drain onto a cheaper model for a graded run):
+  export SWARM_MODEL=claude-haiku-5.5
   python3 watchers/domain-boundary-discovery-specialist.py --watch --seed seed/001_description.md
   Check what WILL run: --status prints the resolved backend and profile file,
   and each launch line prints the model READ BACK from the argv that will
-  actually run ("--model <value>", or "CLI default" when none is set).
+  actually run ("--model <value>", or "CLI default" = the chat-inherited model).
 
 --------------------------------------------------------------------------------
 4) SINGLE SWEEP (one pass per role, e.g. to drive a plan manually in order)
@@ -162,12 +160,14 @@ pkill -f "python3 watchers/"
 --------------------------------------------------------------------------------
 NOTES
 --------------------------------------------------------------------------------
-- THE SEED: --seed only has to be given to the DISCOVERY watcher - its slices are
-  what the rest of the swarm reads; the other watchers never open the seed.
-  Exception: agent-strategy-architect and agent-planner-architect internally call
-  resolve_seed(None) / seed=None, so they always take sorted(seed/*.md)[0]; if you
-  launch discovery with a different seed, make sure that first file matches (or
-  keep only the chosen description in seed/).
+- THE SEED: --seed only has to be given to the DISCOVERY watcher - it records the
+  chosen description as a board fact (blackboard/seed.txt via record_run_seed), and
+  every other seed reader resolves to that SAME fact: workspace.resolve_seed(None)
+  returns the recorded run seed before falling back to sorted(seed/*.md)[0], so an
+  implicit read means "this run's seed", not "the first file on disk". One fact, one
+  resolver - a watcher launched with --seed and a watcher that never opens the seed
+  cannot disagree. The other watchers never read the seed CONTENT; only the gates
+  join the slices back to the recorded fact (_wrong_seed).
 - watchers/_lib.py is pure mechanics (no CLI) and watchers/board.py is the
   writer CLI (--lint / --emit) the sessions call - neither is a watcher to run.
 - The TDD phase is seven more watchers (launch each like the others: python3 watchers/<name>.py --watch):

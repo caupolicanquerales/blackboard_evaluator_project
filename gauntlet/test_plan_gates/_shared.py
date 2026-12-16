@@ -158,6 +158,10 @@ Z_GUARD_HINTS = {"package": "com.surf.guard", "implements": [], "dependencies": 
                  "methods": [{"signature": "permits(String tenantKey)", "returns": "boolean",
                               "semantics": "true admits, false denies at the boundary"}]}
 
+Z_PERMIT_HINTS = {"package": "com.surf.permit", "implements": [], "dependencies": [],
+                  "methods": [{"signature": "tryAcquireTurn(String sessionId)", "returns": "boolean",
+                               "semantics": "true admits the turn, false denies it at capacity"}]}
+
 _clm_t = gtask("T1-682", "Admit", 1, deps=("T0-681",), project=CLM,
                path="src/test/java/clm/AdmitTest.java", hints=_clm_h,
                intent="asserts admission")

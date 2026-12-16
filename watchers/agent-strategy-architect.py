@@ -119,6 +119,13 @@ class Strategy(_lib.Agent):
         description = workspace.resolve_seed(None)
         root = workspace.set_project_root(
             workspace.resolve_output_path(None, description))
+        # Adoption BEFORE billing: a root a previous run left (stamped for another seed,
+        # or carrying domain trees this board has no slice for) must stop the phase with
+        # an operator-verdict park, not silently host this run beside the orphan. The
+        # base loop turns this raise into a park carrying the text - zero sessions.
+        conflict = workspace.root_adoption_conflict(root, self._slice_slugs())
+        if conflict:
+            raise RuntimeError(conflict)
         workspace.record_project_root(root)
         workspace.stamp_project_tree(root)
         return build_brief(root, self.RUNNER)

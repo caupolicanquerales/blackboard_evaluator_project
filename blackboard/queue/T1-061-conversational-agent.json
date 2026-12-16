@@ -1,0 +1,92 @@
+{
+  "id": "T1-061",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-002",
+    "T0-003",
+    "T0-006",
+    "T1-058",
+    "T1-059",
+    "T1-060"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/chathistory/R2dbcHistoryStoreTest.java",
+  "export": "R2dbcHistoryStoreTest",
+  "intent": "Real-substrate slice runs the migrated V1-V3 DDL on embedded H2: append then read back in position order; stored content column is NOT the plaintext (SI-13); an update attempt fails and a corrective frame APPENDS a new entry (SI-03); reads of session A never return session B rows (SI-04 cross-owner); page(limit 500) returns at most the configured maximum in one query (PB-06); unique identity per case. PB-09: spring.r2dbc.pool.max-size is set and finite.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.chathistory",
+    "implements": [
+      "HistoryStore",
+      "HistoryReadPort"
+    ],
+    "dependencies": [
+      {
+        "type": "HistoryStore",
+        "task_id": "T2-058"
+      },
+      {
+        "type": "HistoryReadPort",
+        "task_id": "T2-059"
+      },
+      {
+        "type": "AesGcmPayloadCipher",
+        "task_id": "T2-060"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<HistoryEntry> append(String sessionId, String role, String content, int tokenCount)",
+        "returns": "Mono<HistoryEntry>",
+        "semantics": "sessionId non-blank; tokenCount >= 0"
+      },
+      {
+        "signature": "Flux<HistoryEntry> page(String sessionId, long afterPosition, int limit)",
+        "returns": "Flux<HistoryEntry>",
+        "semantics": "limit > 0, clamped to chat.history.max-page-size"
+      },
+      {
+        "signature": "Flux<HistoryEntry> recent(String sessionId, int count)",
+        "returns": "Flux<HistoryEntry>",
+        "semantics": "count > 0, clamped to chat.history.max-page-size"
+      },
+      {
+        "signature": "Flux<HistoryEntry> olderThan(String sessionId, long beforePosition, int limit)",
+        "returns": "Flux<HistoryEntry>",
+        "semantics": "limit > 0, clamped to chat.history.max-page-size"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-03",
+        "capability": "append-only-history"
+      },
+      {
+        "ref": "SI-04",
+        "capability": "owner-scoped-query"
+      },
+      {
+        "ref": "SI-13",
+        "capability": "envelope-encryption"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.history.max-page-size",
+        "kind": "value",
+        "value": "${CHAT_HISTORY_MAX_PAGE_SIZE:100}"
+      },
+      {
+        "path": "spring.r2dbc.pool.max-size",
+        "kind": "value",
+        "value": "${CHAT_DB_POOL_MAX:10}"
+      }
+    ]
+  }
+}

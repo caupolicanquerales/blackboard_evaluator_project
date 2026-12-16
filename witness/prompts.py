@@ -121,8 +121,10 @@ def write_planner_context(slug, context, strategy_slice_path, slice_path, symbol
     # file: the engine resolves their paths deterministically, so making the session
     # open them separately only multiplies windowed reads of bytes already chosen.
     stack_docs, counterpart, _tables = _resolved_stack_skills(slug)
+    flows = _flows_text(slug, context)
     sections = [("STRATEGY SLICE", _P(strategy_slice_path)),
                 ("DIGEST SLICE", _P(slice_path)),
+                ("CROSS-BOUNDARY FLOWS", flows),
                 ("SYMBOL TABLE", _P(symbols_path) if symbols_path else None),
                 ("CONTRACT QUICKREF", quickref)]
     sections += [(f"STACK SKILL: {_P(rel).parts[-2]}", root / rel)
@@ -130,6 +132,9 @@ def write_planner_context(slug, context, strategy_slice_path, slice_path, symbol
     parts = [f"# Planner session context - {slug} / {context}\n"]
     for label, p in sections:
         parts.append(f"\n===== SECTION: {label} =====\n")
+        if isinstance(p, str):
+            parts.append(p)
+            continue
         try:
             parts.append(p.read_text(encoding="utf-8") if p else "(absent)")
         except OSError as exc:
@@ -139,6 +144,31 @@ def write_planner_context(slug, context, strategy_slice_path, slice_path, symbol
     except OSError:
         return None
     return path
+
+
+def _flows_text(slug, context):
+    """The context map's cross-boundary flows naming this context, rendered as data:
+    the product each participant PROVIDES and consumes is stated in the description's
+    own vocabulary, and that is the only source a session has for a parallel sibling's
+    product name. Empty map/flows print their absence, never a hunt path."""
+    flows = ddd.context_map_flows(slug, context)
+    if not flows:
+        return ("(none: the context map names no cross-boundary flow for this context - "
+                "a sibling product you cannot name is REPORTED as a gap, never guessed)")
+    out = []
+    for flow in flows:
+        if not isinstance(flow, dict):
+            continue
+        out.append(
+            "- process: {p}\n"
+            "  contexts: {c}\n"
+            "  consistency: {k}\n"
+            "  notes: {n}\n".format(
+                p=str(flow.get("business_process") or "").strip(),
+                c=", ".join(str(x).strip() for x in (flow.get("contexts_involved") or [])),
+                k=str(flow.get("consistency_expectation") or "").strip(),
+                n=str(flow.get("notes") or "").strip()))
+    return "".join(out) or "(none)"
 
 
 def worked_draft_example(slug):
@@ -232,9 +262,13 @@ def build_planner_prompt(project_root, runner, slug, context, draft, slice_path,
             "PARALLEL SIBLINGS (drafting NOW, their ids exist in no transcript): "
             + ", ".join(f'"{s}"' for s in siblings) + ". You NEVER type a sibling task id - "
             "claim renumbers ids and theirs are not minted yet. To consume a sibling unit, "
-            "add the anchor entry {\"type\": <the sibling's exported name>, \"context\": "
+            "add the anchor entry {\"type\": <the product the sibling provides>, \"context\": "
             "\"<exact sibling context name>\"} to ast_hints.dependencies with NO task_id: "
-            "the engine binds the concrete id and the mirrored test-side edge at the batch. "
+            "the type is the PRODUCT NAME the CROSS-BOUNDARY FLOWS section states for that "
+            "sibling, spelled as its exported type name. The engine binds the concrete id "
+            "and the mirrored test-side edge at the batch - a name matching the sibling's "
+            "only product binds itself, anything else is refused WITH that context's "
+            "candidate contracts for the bounded repair to choose from. "
             "dependsOn still cites ONLY symbol-table ids, queued/complete ids, and ids "
             "inside this file; a sibling id typed anyway is a refusal, not a hope.")
     context_path = write_planner_context(slug, context, str(strategy_slice_path),

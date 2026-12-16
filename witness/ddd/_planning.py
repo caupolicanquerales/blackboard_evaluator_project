@@ -123,6 +123,24 @@ def context_stem(context):
 def phase2_slice_path(slug, context):
     return tmp_base() / f"{PHASE2_SLICE_PREFIX}{slug}-{context_stem(context)}.json"
 
+def context_map_flows(slug, context):
+    """The map's cross-boundary flows naming THIS context: the pre-decided contract
+    vocabulary (who provides what to whom) that a drafting session needs to name a
+    sibling's product correctly. Pure reader of the context map; [] when the map or
+    its flows are absent. Nothing here is decided - the flows are phase-1.5's own
+    records, joined by context name."""
+    report = _read_json(context_map_path(slug)) or {}
+    name = str(context or "").strip()
+    out = []
+    for flow in (report.get("cross_boundary_flows") or []):
+        if not isinstance(flow, dict):
+            continue
+        involved = [str(c).strip() for c in (flow.get("contexts_involved") or [])]
+        if name in involved:
+            out.append(flow)
+    return out
+
+
 def context_draft_order(slug):
     """Bounded contexts in DRAFT order: context-map relationship edges point provider ->
     consumer, so a Kahn pass over them (ties broken by the strategy's own order) drafts

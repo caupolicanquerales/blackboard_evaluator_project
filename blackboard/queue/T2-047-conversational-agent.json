@@ -1,0 +1,38 @@
+{
+  "id": "T2-047",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-047",
+    "T0-001",
+    "T0-006",
+    "T2-046"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/contextwindow/ContextWindow.java",
+  "export": "ContextWindow",
+  "intent": "Ready Context Window handed to Turn Orchestration: rolling summary text (empty string when none), recent WindowMessage list in position order (defensively copied), total token count. Null summary or list rejected.",
+  "layer": "domain",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.contextwindow",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "WindowMessage",
+        "task_id": "T2-046"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "ContextWindow(String summaryText, java.util.List<WindowMessage> recentMessages, int tokenCount)",
+        "returns": "",
+        "semantics": "summaryText and recentMessages non-null; tokenCount >= 0"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

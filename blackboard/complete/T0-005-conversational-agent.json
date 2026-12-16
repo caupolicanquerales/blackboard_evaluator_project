@@ -1,0 +1,15 @@
+{
+  "id": "T0-005",
+  "targetAgent": "agent-container",
+  "stage": 0,
+  "dependsOn": [
+    "T0-004"
+  ],
+  "path": "src/main/resources/db/migration/V4__create_audit_trail.sql",
+  "kind": "bootstrap",
+  "layer": "root",
+  "feature": null,
+  "export": "V4__create_audit_trail",
+  "intent": "Store PostgreSQL (Flyway, expand-only), script V4__create_audit_trail.sql, context shared: append-only table audit_trail (audit_id PK written by the adapter, actor, action, outcome, occurred_at default, correlation_id) backing the AuditTrail port.",
+  "project": "conversational-agent"
+}

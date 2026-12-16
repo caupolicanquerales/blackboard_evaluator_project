@@ -1,0 +1,156 @@
+{
+  "id": "T1-001",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/shared/ApplicationConfigTest.java",
+  "export": "ApplicationConfigTest",
+  "intent": "Loads src/main/resources/application.yml with YamlPropertySourceLoader: base document seeds every table value (5 tool calls, 30s, 12 recent messages, 16000 tokens), keeps connection values as bare placeholders with no h2 literal, ECS file sink keys present; the test-profile document activates r2dbc h2, disables flyway, sets the jwk-set-uri offline route and carries no model provider key.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.turn.max-tool-calls",
+        "kind": "value",
+        "value": "5"
+      },
+      {
+        "path": "chat.turn.timeout",
+        "kind": "value",
+        "value": "30s"
+      },
+      {
+        "path": "chat.turn.max-concurrent",
+        "kind": "value",
+        "value": "${CHAT_TURN_MAX_CONCURRENT:32}"
+      },
+      {
+        "path": "chat.message.max-bytes",
+        "kind": "value",
+        "value": "${CHAT_MESSAGE_MAX_BYTES:16384}"
+      },
+      {
+        "path": "chat.window.recent-messages",
+        "kind": "value",
+        "value": "12"
+      },
+      {
+        "path": "chat.window.token-limit",
+        "kind": "value",
+        "value": "16000"
+      },
+      {
+        "path": "chat.history.max-page-size",
+        "kind": "value",
+        "value": "${CHAT_HISTORY_MAX_PAGE_SIZE:100}"
+      },
+      {
+        "path": "chat.history.append-queue-capacity",
+        "kind": "value",
+        "value": "${CHAT_HISTORY_QUEUE_CAPACITY:256}"
+      },
+      {
+        "path": "chat.summary.max-concurrent",
+        "kind": "value",
+        "value": "${CHAT_SUMMARY_MAX_CONCURRENT:4}"
+      },
+      {
+        "path": "chat.summary.queue-capacity",
+        "kind": "value",
+        "value": "${CHAT_SUMMARY_QUEUE_CAPACITY:128}"
+      },
+      {
+        "path": "chat.stream.buffer-capacity",
+        "kind": "value",
+        "value": "${CHAT_STREAM_BUFFER_CAPACITY:64}"
+      },
+      {
+        "path": "chat.stream.idle-timeout",
+        "kind": "value",
+        "value": "${CHAT_STREAM_IDLE_TIMEOUT:60s}"
+      },
+      {
+        "path": "chat.rate.session-start-per-minute",
+        "kind": "value",
+        "value": "${CHAT_RATE_SESSION_START:10}"
+      },
+      {
+        "path": "chat.rate.messages-per-minute",
+        "kind": "value",
+        "value": "${CHAT_RATE_MESSAGES:30}"
+      },
+      {
+        "path": "chat.tools.allowed",
+        "kind": "list",
+        "value": "${CHAT_TOOLS_ALLOWED}"
+      },
+      {
+        "path": "chat.model.api-key",
+        "kind": "value",
+        "value": "${CHAT_MODEL_API_KEY}"
+      },
+      {
+        "path": "chat.encryption.bundle-name",
+        "kind": "value",
+        "value": "${CHAT_ENCRYPTION_BUNDLE:chatcontent}"
+      },
+      {
+        "path": "spring.r2dbc.pool.max-size",
+        "kind": "value",
+        "value": "${CHAT_DB_POOL_MAX:10}"
+      },
+      {
+        "path": "management.metrics.tags.application",
+        "kind": "value",
+        "value": "conversational-agent"
+      },
+      {
+        "path": "server.error.include-message",
+        "kind": "value",
+        "value": "never"
+      },
+      {
+        "path": "server.error.include-stacktrace",
+        "kind": "value",
+        "value": "never"
+      },
+      {
+        "path": "server.error.include-binding-errors",
+        "kind": "value",
+        "value": "never"
+      },
+      {
+        "path": "logging.file.name",
+        "kind": "value",
+        "value": "logs/conversational-agent.log"
+      },
+      {
+        "path": "logging.structured.format.file",
+        "kind": "value",
+        "value": "ecs"
+      },
+      {
+        "path": "logging.logback.rollingpolicy.max-file-size",
+        "kind": "value",
+        "value": "10MB"
+      },
+      {
+        "path": "logging.logback.rollingpolicy.max-history",
+        "kind": "value",
+        "value": "7"
+      }
+    ]
+  }
+}

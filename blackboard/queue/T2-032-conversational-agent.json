@@ -1,0 +1,144 @@
+{
+  "id": "T2-032",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-032",
+    "T0-001",
+    "T0-006",
+    "T2-011",
+    "T2-040",
+    "T2-041",
+    "T2-042",
+    "T2-043",
+    "T2-044",
+    "T2-031",
+    "T2-023",
+    "T2-002",
+    "T2-008",
+    "T2-029",
+    "T2-025",
+    "T2-005",
+    "T2-007",
+    "T2-006",
+    "T2-014",
+    "T2-018",
+    "T2-016",
+    "T2-012"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/turnorchestration/ChatMessageController.java",
+  "export": "ChatMessageController",
+  "intent": "Unit IS the surface 'chat message stream HTTP inbound': AZ-02 owner-and-tenant (owner streams a turn; unauthenticated denied; other user or tenant session denied); @Controller, @Valid SendMessageRequest (SI-06 enforced by the pinned SendMessageRequest); asks Session Access first, 403 for a foreign session; then MessageRateLimiter and TurnPermitGuard, both 429 on false, permit released on termination; streams TurnOrchestrator through TurnStreamBuffer and ProgressStreamDelivery as SSE. Never blocks. The SSE Flux is consumed by downstream subscribers (external HTTP clients, out-of-process).",
+  "layer": "interface",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.turnorchestration",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "SessionAccessPort",
+        "task_id": "T2-023"
+      },
+      {
+        "type": "ProgressStreamDelivery",
+        "task_id": "T2-011"
+      },
+      {
+        "type": "TurnPermitGuard",
+        "task_id": "T2-040"
+      },
+      {
+        "type": "MessageRateLimiter",
+        "task_id": "T2-041"
+      },
+      {
+        "type": "MessageSizeGuard",
+        "task_id": "T2-042"
+      },
+      {
+        "type": "TurnStreamBuffer",
+        "task_id": "T2-043"
+      },
+      {
+        "type": "SendMessageRequest",
+        "task_id": "T2-044"
+      },
+      {
+        "type": "TurnOrchestrator",
+        "task_id": "T2-031"
+      },
+      {
+        "type": "AuditEntry",
+        "task_id": "T2-002"
+      },
+      {
+        "type": "CorrelationWebFilter",
+        "task_id": "T2-008"
+      },
+      {
+        "type": "JwtCallerIdentityAdapter",
+        "task_id": "T2-029"
+      },
+      {
+        "type": "SessionAccessService",
+        "task_id": "T2-025"
+      },
+      {
+        "type": "ContentRedactionAdapter",
+        "task_id": "T2-005"
+      },
+      {
+        "type": "MetricTagPolicy",
+        "task_id": "T2-007"
+      },
+      {
+        "type": "R2dbcAuditAdapter",
+        "task_id": "T2-006"
+      },
+      {
+        "type": "ToolCallGuard",
+        "task_id": "T2-014"
+      },
+      {
+        "type": "GoldenExampleSet",
+        "task_id": "T2-018"
+      },
+      {
+        "type": "SpringAiChatAdapter",
+        "task_id": "T2-016"
+      },
+      {
+        "type": "LoopGovernor",
+        "task_id": "T2-012"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<ServerSentEvent<ProgressEvent>> send(String sessionId, SendMessageRequest request, Authentication authentication)",
+        "returns": "Flux<ServerSentEvent<ProgressEvent>>",
+        "semantics": "sessionId must pass wellFormedSessionId"
+      }
+    ],
+    "meters": [],
+    "routes": [
+      {
+        "method": "POST",
+        "path": "/api/chat/sessions/{sessionId}/messages",
+        "duty": "serves"
+      }
+    ],
+    "config": [],
+    "test_rows": [
+      {
+        "ref": "SI-06",
+        "case": "cross-owner"
+      },
+      {
+        "ref": "AZ-02",
+        "case": "cross-owner"
+      }
+    ]
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "id": "T1-033",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/turnorchestration/TurnCompletedTest.java",
+  "export": "TurnCompletedTest",
+  "intent": "TurnCompletedTest proves the record keeps every field, carries schemaVersion 1, rejects a blank sessionId and a negative tokenCount, and that a limit-notice reply is a plain assistantReply with limitNotice true; value axis: the payload is excluded from the dedup identity (sessionId, turn position); same-payload resend -> no-op downstream, changed-value resend -> revision appended downstream; both resend classes are asserted.",
+  "layer": "domain",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.turnorchestration",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "TurnCompleted(String sessionId, int schemaVersion, String userMessage, String assistantReply, int tokenCount, boolean limitNotice, java.time.Instant completedAt)",
+        "returns": "",
+        "semantics": "sessionId non-blank, tokenCount >= 0, otherwise IllegalArgumentException"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

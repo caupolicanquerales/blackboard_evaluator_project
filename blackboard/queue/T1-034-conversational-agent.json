@@ -1,0 +1,31 @@
+{
+  "id": "T1-034",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/turnorchestration/ToolCallExecutedTest.java",
+  "export": "ToolCallExecutedTest",
+  "intent": "ToolCallExecutedTest proves the record keeps every field, carries schemaVersion 1 and rejects a blank sessionId or toolName; value axis: dedup identity = (sessionId, turn position, toolName) excluding arguments/result; same-payload resend -> no-op downstream, changed-value resend -> revision appended downstream.",
+  "layer": "domain",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.turnorchestration",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "ToolCallExecuted(String sessionId, int schemaVersion, String toolName, String arguments, String result, java.time.Instant executedAt)",
+        "returns": "",
+        "semantics": "sessionId and toolName non-blank, otherwise IllegalArgumentException"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

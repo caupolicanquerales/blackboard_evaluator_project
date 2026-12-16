@@ -1,0 +1,54 @@
+{
+  "task_id": "T1-008",
+  "status": "test_contract",
+  "exit_code": 0,
+  "context": {
+    "type": "CorrelationWebFilter",
+    "constructors": [
+      []
+    ],
+    "static_calls": [],
+    "calls": [
+      {
+        "receiver": "filter",
+        "method": "filter",
+        "args": [
+          "exchange",
+          "chain"
+        ]
+      }
+    ],
+    "verified": [],
+    "usage_lines": [
+      "private final CorrelationWebFilter filter = new CorrelationWebFilter();",
+      "StepVerifier.create(filter.filter(exchange, chain)).verifyComplete();"
+    ]
+  },
+  "test_contract": {
+    "type": "CorrelationWebFilter",
+    "constructors": [
+      []
+    ],
+    "static_calls": [],
+    "calls": [
+      {
+        "receiver": "filter",
+        "method": "filter",
+        "args": [
+          "exchange",
+          "chain"
+        ]
+      }
+    ],
+    "verified": [],
+    "usage_lines": [
+      "private final CorrelationWebFilter filter = new CorrelationWebFilter();",
+      "StepVerifier.create(filter.filter(exchange, chain)).verifyComplete();"
+    ]
+  },
+  "stderr": "",
+  "executed": true,
+  "inputs_sha": "9e564cde2dace1ea8d1d31e0b8a318f3b7a1a80d7e99a15070ff945be69c79fd",
+  "tool_sha": "2bc7dfae6f9b0c55",
+  "extracted_at": 1797452906
+}

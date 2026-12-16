@@ -1,0 +1,31 @@
+{
+  "id": "T2-021",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-021",
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/sessionaccess/OpaqueSessionIdGenerator.java",
+  "export": "OpaqueSessionIdGenerator",
+  "intent": "SI-15 opaque-reference: OpaqueSessionIdGenerator.next(...) mints the public session id as a random UUID, neither derived from nor reversible to the row key, no PII. The id is a reference only, never authorization.",
+  "layer": "domain",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.sessionaccess",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "String next()",
+        "returns": "String"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

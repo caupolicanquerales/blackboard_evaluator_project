@@ -1,0 +1,37 @@
+{
+  "id": "T1-041",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/turnorchestration/MessageRateLimiterTest.java",
+  "export": "MessageRateLimiterTest",
+  "intent": "MessageRateLimiterTest proves PB-16 with a fixed Clock: a user's messages up to chat.rate.messages-per-minute pass, the next is refused, another user is unaffected, and tokens refill after the clock advances a minute.",
+  "layer": "interface",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.turnorchestration",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "boolean tryAcquire(String userId)",
+        "returns": "boolean",
+        "semantics": "userId non-blank"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.rate.messages-per-minute",
+        "kind": "value",
+        "value": "${CHAT_RATE_MESSAGES:30}"
+      }
+    ]
+  }
+}

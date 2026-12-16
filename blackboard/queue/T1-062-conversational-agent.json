@@ -1,0 +1,68 @@
+{
+  "id": "T1-062",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006",
+    "T1-058",
+    "T1-033",
+    "T1-034"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/chathistory/HistoryAppendSubscriberTest.java",
+  "export": "HistoryAppendSubscriberTest",
+  "intent": "HistoryAppendSubscriberTest proves with StepVerifier and a fake HistoryStore: a TurnCompleted appends user message, assistant reply (stop notice included) and a ToolCallExecuted appends a tool entry, each counted chat.history.appended by role; value axis: dedup identity = (sessionId, entry role, turn position) with the mutable payload (content, token count, arguments, result) EXCLUDED; test duties: same-payload resend -> no-op (nothing appended, earlier entry untouched) and changed-value resend -> a new revision entry appended, earlier entry never mutated; with capacity 1 an overflow is dropped and queue depth never exceeds the bound; a store error is counted, not fatal. PB-13: queue depth never exceeds chat.history.append-queue-capacity.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.chathistory",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "HistoryStore",
+        "task_id": "T2-058"
+      },
+      {
+        "type": "TurnCompleted",
+        "task_id": "T2-033"
+      },
+      {
+        "type": "ToolCallExecuted",
+        "task_id": "T2-034"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "void onTurnCompleted(TurnCompleted event)",
+        "returns": "",
+        "semantics": "event non-null"
+      },
+      {
+        "signature": "void onToolCallExecuted(ToolCallExecuted event)",
+        "returns": "",
+        "semantics": "event non-null"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.history.appended",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.history.append-queue-capacity",
+        "kind": "value",
+        "value": "${CHAT_HISTORY_QUEUE_CAPACITY:256}"
+      }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "history entry appended"
+    ]
+  }
+}

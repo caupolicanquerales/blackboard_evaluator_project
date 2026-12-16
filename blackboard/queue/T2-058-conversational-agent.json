@@ -1,0 +1,38 @@
+{
+  "id": "T2-058",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-058",
+    "T0-001",
+    "T0-006",
+    "T2-057"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/chathistory/HistoryStore.java",
+  "export": "HistoryStore",
+  "intent": "Append-only write port of Chat History: insert-only, no update or delete member. The store assigns the entry id and the next position of the session and returns the stored entry.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.chathistory",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "HistoryEntry",
+        "task_id": "T2-057"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<HistoryEntry> append(String sessionId, String role, String content, int tokenCount)",
+        "returns": "Mono<HistoryEntry>",
+        "semantics": "sessionId non-blank; tokenCount >= 0"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

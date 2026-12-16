@@ -1,0 +1,67 @@
+{
+  "id": "T1-026",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006",
+    "T1-002",
+    "T1-003",
+    "T1-019",
+    "T1-020",
+    "T1-021",
+    "T1-022"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/sessionaccess/SessionStartServiceTest.java",
+  "export": "SessionStartServiceTest",
+  "intent": "Proves start(identity) saves a session owned by the identity's user and tenant under a generated opaque id, records a 'session created' AuditEntry through a fake AuditPort, and emits the session; a store failure propagates as error and records no audit.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.sessionaccess",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatSessionStore",
+        "task_id": "T2-022"
+      },
+      {
+        "type": "OpaqueSessionIdGenerator",
+        "task_id": "T2-021"
+      },
+      {
+        "type": "CallerIdentity",
+        "task_id": "T2-020"
+      },
+      {
+        "type": "ChatSession",
+        "task_id": "T2-019"
+      },
+      {
+        "type": "AuditPort",
+        "task_id": "T2-003"
+      },
+      {
+        "type": "AuditEntry",
+        "task_id": "T2-002"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<ChatSession> start(CallerIdentity identity)",
+        "returns": "Mono<ChatSession>",
+        "semantics": "identity must not be null"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  },
+  "observability": {
+    "step_logs": [
+      "chat session created"
+    ]
+  }
+}

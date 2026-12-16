@@ -1,0 +1,52 @@
+{
+  "id": "T2-055",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-055",
+    "T0-001",
+    "T2-001",
+    "T2-033"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/contextwindow/SummaryRefreshQueue.java",
+  "export": "SummaryRefreshQueue",
+  "intent": "PB-14 bounded-queue consumer of TurnCompleted: Sinks multicast onBackpressureBuffer(chat.summary.queue-capacity, false), coalescing per session id. On overflow (FAIL_OVERFLOW) the refresh is dropped and counted on chat.context.summary.updated outcome=dropped; never spins or blocks.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.contextwindow",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "TurnCompleted",
+        "task_id": "T2-033"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "void onTurnCompleted(TurnCompleted event)",
+        "returns": ""
+      },
+      {
+        "signature": "Flux<String> drain()",
+        "returns": "Flux<String>"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.context.summary.updated",
+        "duty": "uses"
+      }
+    ],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.summary.queue-capacity",
+        "kind": "value",
+        "value": "${CHAT_SUMMARY_QUEUE_CAPACITY:128}"
+      }
+    ]
+  }
+}

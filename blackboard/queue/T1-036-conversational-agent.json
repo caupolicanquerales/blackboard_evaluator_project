@@ -1,0 +1,54 @@
+{
+  "id": "T1-036",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-033",
+    "T1-034",
+    "T1-035",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/turnorchestration/TurnEventPublisherTest.java",
+  "export": "TurnEventPublisherTest",
+  "intent": "TurnEventPublisherTest proves through a recording fake that each publish method accepts its event type and returns a Mono completing empty, and an overflow error propagates through the Mono.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.turnorchestration",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "TurnCompleted",
+        "task_id": "T2-033"
+      },
+      {
+        "type": "ToolCallExecuted",
+        "task_id": "T2-034"
+      },
+      {
+        "type": "TurnLimitReached",
+        "task_id": "T2-035"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<Void> publishTurnCompleted(TurnCompleted event)",
+        "returns": "Mono<Void>"
+      },
+      {
+        "signature": "Mono<Void> publishToolCallExecuted(ToolCallExecuted event)",
+        "returns": "Mono<Void>"
+      },
+      {
+        "signature": "Mono<Void> publishTurnLimitReached(TurnLimitReached event)",
+        "returns": "Mono<Void>"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

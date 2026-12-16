@@ -1,0 +1,38 @@
+{
+  "id": "T2-029",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-029",
+    "T0-001",
+    "T0-006",
+    "T2-020"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/sessionaccess/JwtCallerIdentityAdapter.java",
+  "export": "JwtCallerIdentityAdapter",
+  "intent": "AZ-01 bearer-jwt-proof: credential-handling policy-adapter on the resource-server ReactiveJwtDecoder bean on the chain (spring.security.oauth2.resourceserver.jwt.issuer-uri, .jwk-set-uri offline route, .jws-algorithms RS256, .audiences); resolve derives userId and tenantId from the verified Jwt ONLY, error when proof or either claim is absent.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.sessionaccess",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "CallerIdentity",
+        "task_id": "T2-020"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<CallerIdentity> resolve(org.springframework.security.oauth2.jwt.Jwt jwt)",
+        "returns": "Mono<CallerIdentity>",
+        "semantics": "jwt must not be null; errors when subject or tenant claim missing"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

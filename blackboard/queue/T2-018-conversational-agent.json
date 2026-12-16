@@ -1,0 +1,63 @@
+{
+  "id": "T2-018",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-018",
+    "T0-001",
+    "T2-001",
+    "T2-010",
+    "T2-012",
+    "T2-014",
+    "T2-017"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/shared/GoldenExampleSet.java",
+  "export": "GoldenExampleSet",
+  "intent": "AC-03 eval-golden-set: capability eval-golden-set, versioned offline golden-set constants (no data file) pinning that a requested tool runs automatically, is announced, and the answer continues. Exposes per-example tool sequence and the expected tool executions and model calls, run against the stub port only.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.shared",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "OfflineModelStub",
+        "task_id": "T2-017"
+      },
+      {
+        "type": "LoopGovernor",
+        "task_id": "T2-012"
+      },
+      {
+        "type": "ToolCallGuard",
+        "task_id": "T2-014"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "int exampleCount()",
+        "returns": "int"
+      },
+      {
+        "signature": "List<String> toolSequence(int example)",
+        "returns": "List<String>",
+        "semantics": "example in [0, exampleCount())"
+      },
+      {
+        "signature": "int expectedToolExecutions(int example)",
+        "returns": "int",
+        "semantics": "example in [0, exampleCount())"
+      },
+      {
+        "signature": "int expectedModelCalls(int example)",
+        "returns": "int",
+        "semantics": "example in [0, exampleCount())"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

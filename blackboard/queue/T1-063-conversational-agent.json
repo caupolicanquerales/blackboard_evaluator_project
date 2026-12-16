@@ -1,0 +1,37 @@
+{
+  "id": "T1-063",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006",
+    "T1-057"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/chathistory/HistoryEntryViewTest.java",
+  "export": "HistoryEntryViewTest",
+  "intent": "HistoryEntryViewTest proves from(HistoryEntry) copies position, role, content, token count and created at, and exposes no entry or session id.",
+  "layer": "interface",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.chathistory",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "HistoryEntry",
+        "task_id": "T2-057"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "static HistoryEntryView from(HistoryEntry entry)",
+        "returns": "HistoryEntryView",
+        "semantics": "entry non-null"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

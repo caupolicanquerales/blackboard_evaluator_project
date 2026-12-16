@@ -1,0 +1,43 @@
+{
+  "id": "T2-048",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-048",
+    "T0-001",
+    "T0-006",
+    "T2-045"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/contextwindow/SummaryStore.java",
+  "export": "SummaryStore",
+  "intent": "Port for rolling summary persistence keyed by the admitted session id: find returns empty Mono when none; upsert saves or replaces and emits the stored summary. Reactor types only.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.contextwindow",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "RollingSummary",
+        "task_id": "T2-045"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<RollingSummary> find(String admittedSessionId)",
+        "returns": "Mono<RollingSummary>",
+        "semantics": "admittedSessionId non-null"
+      },
+      {
+        "signature": "Mono<RollingSummary> upsert(RollingSummary summary)",
+        "returns": "Mono<RollingSummary>",
+        "semantics": "summary non-null"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

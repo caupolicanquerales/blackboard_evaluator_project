@@ -1,0 +1,43 @@
+{
+  "id": "T2-053",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-053",
+    "T0-001",
+    "T2-015",
+    "T2-049"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/contextwindow/SpringAiSummaryModelAdapter.java",
+  "export": "SpringAiSummaryModelAdapter",
+  "intent": "Adapter of SummaryModelPort over the pinned ChatPort: builds the summarization prompt from prior summary and messages, collects the streamed text into one completion without blocking; empty messages skip the call and emit the prior summary; errors propagate.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.contextwindow",
+    "implements": [
+      "SummaryModelPort"
+    ],
+    "dependencies": [
+      {
+        "type": "ChatPort",
+        "task_id": "T2-015"
+      },
+      {
+        "type": "SummaryModelPort",
+        "task_id": "T2-049"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<String> summarize(String priorSummary, java.util.List<WindowMessage> messages)",
+        "returns": "Mono<String>"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

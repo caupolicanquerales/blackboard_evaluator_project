@@ -1,0 +1,31 @@
+{
+  "id": "T1-002",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/shared/AuditEntryTest.java",
+  "export": "AuditEntryTest",
+  "intent": "AuditEntryTest proves a record with actor, action, outcome, occurredAt and correlationId constructs, and that a blank actor, action, outcome or null occurredAt is rejected with IllegalArgumentException; correlationId may be null when no request id exists.",
+  "layer": "domain",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.shared",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "AuditEntry(String actor, String action, String outcome, java.time.Instant occurredAt, String correlationId)",
+        "returns": "",
+        "semantics": "actor, action, outcome non-blank; occurredAt non-null; correlationId nullable"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

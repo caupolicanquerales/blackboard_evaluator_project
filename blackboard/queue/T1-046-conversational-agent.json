@@ -1,0 +1,31 @@
+{
+  "id": "T1-046",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/contextwindow/WindowMessageTest.java",
+  "export": "WindowMessageTest",
+  "intent": "WindowMessageTest proves the record preserves position, role, content and token count, and rejects a null role, null content or negative token count.",
+  "layer": "domain",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.contextwindow",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "WindowMessage(long position, String role, String content, int tokenCount)",
+        "returns": "",
+        "semantics": "role and content non-null; tokenCount >= 0"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

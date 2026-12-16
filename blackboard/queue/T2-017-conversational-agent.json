@@ -1,0 +1,67 @@
+{
+  "id": "T2-017",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-017",
+    "T0-001",
+    "T0-006",
+    "T2-010",
+    "T2-013",
+    "T2-015"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/shared/OfflineModelStub.java",
+  "export": "OfflineModelStub",
+  "intent": "AM-01 offline-model-port: capability offline-model-port, one @Profile(\"test\") @Primary stub implementing both ChatPort and ToolPort, winning precedence over production adapters in every test context. Replays scripted rounds, counts modelCalls and toolExecutions, fails any call beyond the script - never reaches a live endpoint.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.shared",
+    "implements": [
+      "ChatPort",
+      "ToolPort"
+    ],
+    "dependencies": [
+      {
+        "type": "ChatPort",
+        "task_id": "T2-015"
+      },
+      {
+        "type": "ToolPort",
+        "task_id": "T2-013"
+      },
+      {
+        "type": "ProgressEvent",
+        "task_id": "T2-010"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "void script(List<List<ProgressEvent>> rounds)",
+        "returns": "",
+        "semantics": "rounds non-null; one list per model call"
+      },
+      {
+        "signature": "Flux<ProgressEvent> stream(String sessionId, String prompt)",
+        "returns": "Flux<ProgressEvent>"
+      },
+      {
+        "signature": "Mono<String> execute(String toolName, String arguments)",
+        "returns": "Mono<String>"
+      },
+      {
+        "signature": "int modelCalls()",
+        "returns": "int"
+      },
+      {
+        "signature": "int toolExecutions()",
+        "returns": "int"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

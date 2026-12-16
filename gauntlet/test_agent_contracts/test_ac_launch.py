@@ -130,3 +130,34 @@ def test_la4_one_run_phase_one_draft_reason_and_a_missing_profile_refuses_before
     assert task_queue.draft_reason("lasl", "Root") is None
     draft.write_text('{"id": "T1-001"}', encoding="utf-8")
     assert "not a JSON array" in task_queue.draft_reason("lasl", "Root")
+
+
+def test_la5_an_explicit_denied_model_refuses_before_billing(monkeypatch, tmp_path):
+    """An empty override is the NORMAL path (the agent inherits the operator's chat-selected
+    model) and must NEVER be vetoed; only an explicit --model matching the deny list refuses,
+    with ZERO runner calls."""
+    import launch
+    for key in ("SWARM_MODEL", "SWARM_SUPERVISOR_MODEL", "SWARM_MODEL_DENY"):
+        monkeypatch.delenv(key, raising=False)
+    seen = _capture(monkeypatch, tmp_path)
+    # empty override: accepted, and NO --model flag reaches the argv (chat model inherited)
+    ok, reason = launch.launch("agent-coder", "M", "github", 5)
+    assert ok and reason == "" and seen and "--model" not in seen["github"][0]
+    seen.clear()
+    # explicit denied value: refused before any runner is called
+    monkeypatch.setenv("SWARM_MODEL", "acme/claude-sonnet-9")
+    ok, reason = launch.launch("agent-coder", "M", "github", 5)
+    assert not ok and "denied token" in reason and not seen
+    # explicit allowed value: billed WITH the flag
+    monkeypatch.setenv("SWARM_MODEL", "acme/claude-haiku-5.5")
+    ok, _ = launch.launch("agent-coder", "M", "github", 5)
+    assert ok and "--model" in seen["github"][0]
+    seen.clear()
+    # widened deny list catches another family; clearing it (empty) vetoes nothing
+    monkeypatch.setenv("SWARM_MODEL_DENY", "sonnet,opus")
+    monkeypatch.setenv("SWARM_MODEL", "acme/opus-x")
+    ok, reason = launch.launch("agent-coder", "M", "github", 5)
+    assert not ok and "denied token" in reason and not seen
+    monkeypatch.setenv("SWARM_MODEL_DENY", "")
+    ok, _ = launch.launch("agent-coder", "M", "github", 5)
+    assert ok and "--model" in seen["github"][0]

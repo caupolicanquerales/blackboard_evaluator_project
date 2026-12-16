@@ -1,0 +1,32 @@
+{
+  "id": "T2-033",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-033",
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/turnorchestration/TurnCompleted.java",
+  "export": "TurnCompleted",
+  "intent": "Versioned immutable event published when a Turn ends, consumed in-process by Chat History (append user message and assistant reply) and Context Window Management (rolling-summary refresh). When a limit stopped the Turn, the stop notice rides here as the assistantReply (decision D4-B). Value axis: dedup identity = (sessionId, turn position); the mutable payload (userMessage, assistantReply, tokenCount) is excluded from it. Same identity + same payload resend -> no-op in the append-only history; same identity + changed value (correction) -> a revision entry appended. Blank sessionId or negative tokenCount rejected.",
+  "layer": "domain",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.turnorchestration",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "TurnCompleted(String sessionId, int schemaVersion, String userMessage, String assistantReply, int tokenCount, boolean limitNotice, java.time.Instant completedAt)",
+        "returns": "",
+        "semantics": "sessionId non-blank, tokenCount >= 0, otherwise IllegalArgumentException"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

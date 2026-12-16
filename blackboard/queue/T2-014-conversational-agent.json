@@ -1,0 +1,44 @@
+{
+  "id": "T2-014",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-014",
+    "T0-001",
+    "T2-001",
+    "T2-013"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/shared/ToolCallGuard.java",
+  "export": "ToolCallGuard",
+  "intent": "AC-01 tool-call-guard: capability tool-call-guard, admits only operations enumerated in chat.tools.allowed for the admitted session and refuses everything else with SecurityException, no ambient authority. The ToolCallbacks DELEGATE to this guard, which delegates to the pinned ToolPort - no second implementation. Deny by default when the allow-list is empty.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.shared",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ToolPort",
+        "task_id": "T2-013"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<String> invoke(String admittedSessionId, String requestedSessionId, String toolName, String arguments)",
+        "returns": "Mono<String>",
+        "semantics": "all arguments non-null; mismatching session ids refuse"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.tools.allowed",
+        "kind": "list",
+        "value": "${CHAT_TOOLS_ALLOWED}"
+      }
+    ]
+  }
+}

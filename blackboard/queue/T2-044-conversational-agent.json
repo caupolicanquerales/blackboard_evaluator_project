@@ -1,0 +1,46 @@
+{
+  "id": "T2-044",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-044",
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/turnorchestration/SendMessageRequest.java",
+  "export": "SendMessageRequest",
+  "intent": "Claims SI-06 boundary-validation: jakarta.validation constraints (@NotBlank, @Size) on the DTO plus the activation, @Valid on the controller handler parameter; wellFormedSessionId rejects malformed session ids. Claims SI-07 typed-deserialization: typed record DTO, no Map or Object body, Jackson activateDefaultTyping stays OFF.",
+  "layer": "interface",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.turnorchestration",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "SendMessageRequest(String message)",
+        "returns": ""
+      },
+      {
+        "signature": "static boolean wellFormedSessionId(String sessionId)",
+        "returns": "boolean",
+        "semantics": "null or blank is false"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-06",
+        "capability": "boundary-validation"
+      },
+      {
+        "ref": "SI-07",
+        "capability": "typed-deserialization"
+      }
+    ]
+  }
+}

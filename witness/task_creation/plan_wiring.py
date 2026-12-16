@@ -19,14 +19,19 @@ def resolve_sibling_anchors(slug, contexts):
 
     The pin law made planning SERIAL: a session could name no sibling id because
     claim renumbers ids and the sibling's file may not even exist yet. Sessions now
-    run concurrently and pin siblings by ANCHOR - (type, context name), the two facts
-    a drafting session legitimately holds. After every context is claimed (ids final),
-    this pass replaces each resolvable anchor with the producer's task_id and mirrors
-    the pair edge onto the test side; an anchor no context answers becomes an ERR line
-    for the routed repair rounds. The engine binds, never guesses: a type found in a
-    DIFFERENT than named context is still a refusal (the anchor named its owner).
+    run concurrently and pin siblings by ANCHOR - (type, context name), the facts a
+    drafting session legitimately holds (the type is the product name the flows
+    section states). After every context is claimed (ids final), this pass replaces
+    each resolvable anchor with the producer's task_id and mirrors the pair edge onto
+    the test side; an anchor no context answers becomes an ERR line for the routed
+    repair rounds. The engine binds, never guesses: exact or simple-name product match
+    first, then - since uniqueness is not a guess - the named context's SINGLE product
+    when it has exactly one. A type found in a DIFFERENT than named context is still a
+    refusal (the anchor named its owner), and an unresolvable anchor is refused WITH
+    the candidate contracts, so the repair chooses a product rather than a spelling.
     Returns (problems, notes)."""
     batches, index = {}, {}
+    products = {}
     for context in contexts:
         path = draft_path(slug, context)
         try:
@@ -44,9 +49,23 @@ def resolve_sibling_anchors(slug, contexts):
             tid = str(record.get("id") or "")
             if export and tid and stage == 2:
                 index[(context, export)] = tid
+                products[(context, export)] = record
 
     def _pair(tid):
         return ("T1-" + tid.split("-", 1)[1], "T2-" + tid.split("-", 1)[1])
+
+    def _contract(record):
+        """What a candidate PRODUCES, from its own record: the declared return types of
+        its tabled methods plus the intent's opening clause. The refusal carries it so
+        the bounded repair CHOOSES a product instead of guessing a name."""
+        hints = record.get("ast_hints") if isinstance(record.get("ast_hints"), dict) else {}
+        sigs = [str(m.get("signature", "")).split("(")[0].strip()
+                for m in (hints.get("methods") or []) if isinstance(m, dict)]
+        rets = [str(m.get("returns", "")).strip()
+                for m in (hints.get("methods") or []) if isinstance(m, dict)]
+        head = " ".join(str(record.get("intent", "")).split())[:110]
+        both = [f"{s} -> {r}" for s, r in zip(sigs, rets) if s]
+        return f"{record.get('export')} [{' ; '.join(both[:3])}] {head}"
 
     problems, notes = [], []
     for context, (path, batch) in batches.items():
@@ -68,12 +87,23 @@ def resolve_sibling_anchors(slug, contexts):
                 tid = index.get((matched_ctx, anchor_type)) if matched_ctx else None
                 if tid is None and matched_ctx:
                     tid = index.get((matched_ctx, anchor_type.rsplit(".", 1)[-1]))
+                if tid is None and matched_ctx:
+                    # uniqueness is not a guess: a context with ONE stage-2 product
+                    # answers the anchor whatever spelling the consumer typed
+                    only = sorted(t for (c, t) in index if c == matched_ctx)
+                    if len(only) == 1:
+                        tid = index[(matched_ctx, only[0])]
+                        notes.append(f"{record.get('id')}: anchor {anchor_type!r} bound to "
+                                     f"{tid} (the only product of {matched_ctx!r})")
                 if tid is None:
                     known = sorted(t for (c, t) in index if c == matched_ctx) if matched_ctx else []
                     problems.append(
                         f"ERR [{record.get('id')}]: pins {anchor_type!r} in context "
                         f"{anchor_ctx!r}, which exports no such unit"
-                        + (f" - candidates: {', '.join(known[:8])}" if known else
+                        + (" - candidates with their contracts: "
+                           + " | ".join(_contract(products[(matched_ctx, t)])
+                                       for t in known[:6])
+                           if known else
                            " - the context is not drafted on this board")
                         + " (rule (k) sibling anchor); fix the anchor's type/context or"
                         " the producer's export")
@@ -100,6 +130,70 @@ def resolve_sibling_anchors(slug, contexts):
         if touched:
             path.write_text(json.dumps(batch, indent=1), encoding="utf-8")
     return problems, notes
+
+
+def bind_cross_owner_test_rows(slug, contexts, index):
+    """Deterministic y3 seeding - the engine binding that answers the security law's
+    fully-specified remedy. When drafted units ship without the typed cross-owner row,
+    every enforcement pair bounces a billed repair round at the batch, each round can
+    expose the class the previous one masked, and the wave starves its emit on bookkeeping
+    a script closes for free.
+
+    The law (`plan_laws._security_reach_errors`) remains the single judge; it hands the
+    SAME tuple its refusal names - `{ref: <row>, case: cross-owner}` onto the paired
+    tester - through `security_cross_owner_seeds`. Applying it here is bookkeeping, not
+    judgment: the ref comes from the spec's authorization matrix, the case from the
+    closed `TEST_ROW_CASES` vocabulary, and the tester from the law's own pair join.
+    The table is written onto BOTH stages of the unit number, so the taught T1/T2 table
+    identity survives the seeding (the law reads the tester side). A y3 gap with no
+    paired tester in the drafts is a real plan defect: it is not seeded, the ERR stands,
+    and the routed repair rounds own it. Rewrites only files whose records changed.
+    Returns notes for the wave's `[wire]` line."""
+    from plan_laws import security_cross_owner_seeds   # lazy: plan_laws imports THIS module
+    batches = {}
+    for context in contexts:
+        path = draft_path(slug, context)
+        try:
+            batch = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(batch, list):
+            batch = [batch]
+        batches[context] = {"path": path, "batch": batch, "dirty": False}
+    staged = [record for state in batches.values() for record in state["batch"]
+              if isinstance(record, dict)]
+    seeds = security_cross_owner_seeds(staged, index)
+    if not seeds:
+        return []
+    by_num = {}
+    for context, state in batches.items():
+        for record in state["batch"]:
+            if not isinstance(record, dict):
+                continue
+            mark = str(record.get("id", "")).rsplit("-", 1)
+            if (len(mark) == 2 and mark[1].isdigit()
+                    and int(record.get("stage") or 0) in (1, 2)):
+                by_num.setdefault(mark[1], []).append((context, record))
+    notes = []
+    for tester_id, rid in seeds:
+        num = str(tester_id).rsplit("-", 1)[-1]
+        for context, record in by_num.get(num, ()):
+            hints = record.get("ast_hints")
+            if not isinstance(hints, dict):
+                hints = record["ast_hints"] = {}
+            rows = hints.get("test_rows")
+            if not isinstance(rows, list):
+                rows = hints["test_rows"] = []
+            if any(isinstance(e, dict) and str(e.get("ref", "")).strip() == rid
+                   and str(e.get("case", "")).strip() == "cross-owner" for e in rows):
+                continue
+            rows.append({"ref": rid, "case": "cross-owner"})
+            batches[context]["dirty"] = True
+            notes.append(f"{record.get('id')} += test_row {rid} (cross-owner)")
+    for state in batches.values():
+        if state["dirty"]:
+            state["path"].write_text(json.dumps(state["batch"], indent=1), encoding="utf-8")
+    return notes
 
 
 

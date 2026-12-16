@@ -41,6 +41,34 @@ check("P4b the require table carries spring-security-test as a BOM-managed test-
       "existence guard marked that halt as done)",
       "org.springframework.security" in _sec_decl and "<version>" not in _sec_decl
       and "<scope>test</scope>" in _sec_after and any("spring-security-test" in c for c in ch_p5))
+# --- P5. build-manifest AUGMENTATION via --add: the engine queues a stage-0 manifest duty
+#         whose owed coordinates are not scaffold-generation work, so the role law's
+#         existing-manifest stop and a generate-only skill leave the duty with no delivery
+#         surface - honest refusals, then a park. The sanctioned pom editor carries a
+#         generic coordinate-append: caller rows in, BOM-managed block out.
+def _raises(fn, arg):
+    try:
+        fn(arg)
+        return False
+    except ValueError:
+        return True
+_adds = [repin.parse_add_entry("org.example:lib-a"),
+         repin.parse_add_entry("org.example:lib-b:test")]
+_out_a, _ch_a = repin.transform(_POM_WITH_DEPS, "3.5.16", [], additions=_adds)
+_ET.fromstring(_out_a)
+_a_block = _out_a.split("<artifactId>lib-a</artifactId>")[1][:120]
+_b_after = _out_a.split("<artifactId>lib-b</artifactId>")[1][:90]
+check("P5 --add appends caller-supplied coordinates version-less (compile carries no scope tag, "
+      "test scope is written), naming no library in the script",
+      _ch_a == ["added compile org.example:lib-a", "added test org.example:lib-b"]
+      and "<version>" not in _a_block and "<scope>" not in _a_block.split("</dependency>")[0]
+      and "<scope>test</scope>" in _b_after)
+_out_a2, _ch_a2 = repin.transform(_out_a, "3.5.16", [], additions=_adds)
+check("P5b --add is idempotent: an owed artifact already present is never duplicated",
+      _ch_a2 == [] and _out_a2 == _out_a)
+check("P5c coordinate SHAPE is validated generically (malformed entries refused, names never)",
+      all(_raises(repin.parse_add_entry, bad) for bad in
+          ("only-one-part", "a:b:weird", "a::test", "a:b:c:d")))
 
 
 sys.path.insert(0, str(REPO / "witness"))

@@ -1,0 +1,42 @@
+{
+  "id": "T1-038",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/turnorchestration/ToolCallBudgetTest.java",
+  "export": "ToolCallBudgetTest",
+  "intent": "ToolCallBudgetTest proves PB-01 deterministic-count with limit 5 from chat.turn.max-tool-calls: calls 0..4 permitted, the sixth (callsMade 5) refused; a SimpleMeterRegistry shows chat.tool.calls tagged outcome executed five times and refused once.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.turnorchestration",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "boolean permits(int callsMade)",
+        "returns": "boolean",
+        "semantics": "callsMade must be >= 0; true while callsMade < limit"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.tool.calls",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.turn.max-tool-calls",
+        "kind": "value",
+        "value": "5"
+      }
+    ]
+  }
+}

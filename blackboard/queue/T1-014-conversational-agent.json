@@ -1,0 +1,43 @@
+{
+  "id": "T1-014",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-001",
+    "T1-013"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/shared/ToolCallGuardTest.java",
+  "export": "ToolCallGuardTest",
+  "intent": "ToolCallGuardTest with a counting ToolPort stub: allow-listed tool on the admitted session executes exactly once; an unlisted tool, or a requested session id differing from the admitted one (foreign session), yields zero executions and a SecurityException refusal.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.shared",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ToolPort",
+        "task_id": "T2-013"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<String> invoke(String admittedSessionId, String requestedSessionId, String toolName, String arguments)",
+        "returns": "Mono<String>",
+        "semantics": "all arguments non-null; mismatching session ids refuse"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.tools.allowed",
+        "kind": "list",
+        "value": "${CHAT_TOOLS_ALLOWED}"
+      }
+    ]
+  }
+}

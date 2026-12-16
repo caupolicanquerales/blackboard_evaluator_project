@@ -1,0 +1,94 @@
+{
+  "id": "T2-056",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-056",
+    "T0-001",
+    "T2-001",
+    "T2-046",
+    "T2-048",
+    "T2-049",
+    "T2-050",
+    "T2-055",
+    "T2-059"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/contextwindow/SummaryRefresher.java",
+  "export": "SummaryRefresher",
+  "intent": "SmartLifecycle subscriber of the pinned queue drain: reads messages older than the last 12 from the Chat History query port, calls SummaryModelPort, parses via SummaryCompletionParser, upserts via SummaryStore. PB-07 bounded-semaphore: Semaphore(chat.summary.max-concurrent) around the model call. Counts chat.context.summary.updated (outcome ok/failed), logs the step; a failure keeps the old summary and the stream alive.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.contextwindow",
+    "implements": [
+      "SmartLifecycle"
+    ],
+    "dependencies": [
+      {
+        "type": "SummaryRefreshQueue",
+        "task_id": "T2-055"
+      },
+      {
+        "type": "SummaryStore",
+        "task_id": "T2-048"
+      },
+      {
+        "type": "SummaryModelPort",
+        "task_id": "T2-049"
+      },
+      {
+        "type": "SummaryCompletionParser",
+        "task_id": "T2-050"
+      },
+      {
+        "type": "WindowMessage",
+        "task_id": "T2-046"
+      },
+      {
+        "type": "HistoryReadPort",
+        "task_id": "T2-059"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<Void> refresh(String sessionId)",
+        "returns": "Mono<Void>",
+        "semantics": "sessionId non-null"
+      },
+      {
+        "signature": "void start()",
+        "returns": ""
+      },
+      {
+        "signature": "void stop()",
+        "returns": ""
+      },
+      {
+        "signature": "boolean isRunning()",
+        "returns": "boolean",
+        "semantics": "true while subscribed to the queue drain; false before start or after stop"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.context.summary.updated",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.summary.max-concurrent",
+        "kind": "value",
+        "value": "${CHAT_SUMMARY_MAX_CONCURRENT:4}"
+      }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "rolling summary updated"
+    ]
+  }
+}

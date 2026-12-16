@@ -1,0 +1,15 @@
+{
+  "id": "T3-024",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+    "T2-024"
+  ],
+  "kind": "refactor",
+  "path": "src/main/java/com/blackboard/chatagent/sessionaccess/R2dbcChatSessionStore.java",
+  "export": "R2dbcChatSessionStore",
+  "intent": "Refactor R2dbcChatSessionStore: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "conversational-agent"
+}

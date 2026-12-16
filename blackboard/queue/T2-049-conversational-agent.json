@@ -1,0 +1,38 @@
+{
+  "id": "T2-049",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-049",
+    "T0-001",
+    "T0-006",
+    "T2-046"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/contextwindow/SummaryModelPort.java",
+  "export": "SummaryModelPort",
+  "intent": "Outbound anticorruption port to the LLM for summarization: given the prior summary text and the older messages to fold in, emits one raw completion string. Non-blocking Mono; reactor types only.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.contextwindow",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "WindowMessage",
+        "task_id": "T2-046"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<String> summarize(String priorSummary, java.util.List<WindowMessage> messages)",
+        "returns": "Mono<String>",
+        "semantics": "priorSummary may be empty, never null; messages non-null"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

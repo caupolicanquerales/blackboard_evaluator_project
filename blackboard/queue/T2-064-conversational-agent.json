@@ -1,0 +1,138 @@
+{
+  "id": "T2-064",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-064",
+    "T0-001",
+    "T0-002",
+    "T0-003",
+    "T0-006",
+    "T2-061",
+    "T2-063",
+    "T2-022",
+    "T2-002",
+    "T2-008",
+    "T2-029",
+    "T2-025",
+    "T2-005",
+    "T2-007",
+    "T2-006",
+    "T2-014",
+    "T2-011",
+    "T2-018",
+    "T2-016",
+    "T2-012"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/chathistory/HistoryReloadController.java",
+  "export": "HistoryReloadController",
+  "intent": "Unit IS the surface 'chat history reload HTTP inbound': AZ-03 owner-scoped-query (owner reloads; unauthenticated denied; other user or tenant session denied); the Flux<HistoryEntryView> is returned to the WebFlux framework, whose out-of-process HTTP client is the downstream subscribers; asks the Session Access access decision first, 403 for another user's or tenant's session, then SI-04 owner-scoped-query enforced at the lookup via the pinned R2dbcHistoryStore page(admitted session id, afterPosition, limit); WB-03 keyset page bounded by the configured maximum. Counts chat.history.reloaded (tag outcome: ok, denied).",
+  "layer": "interface",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.chathistory",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "R2dbcHistoryStore",
+        "task_id": "T2-061"
+      },
+      {
+        "type": "HistoryEntryView",
+        "task_id": "T2-063"
+      },
+      {
+        "type": "ChatSessionStore",
+        "task_id": "T2-022"
+      },
+      {
+        "type": "AuditEntry",
+        "task_id": "T2-002"
+      },
+      {
+        "type": "CorrelationWebFilter",
+        "task_id": "T2-008"
+      },
+      {
+        "type": "JwtCallerIdentityAdapter",
+        "task_id": "T2-029"
+      },
+      {
+        "type": "SessionAccessService",
+        "task_id": "T2-025"
+      },
+      {
+        "type": "ContentRedactionAdapter",
+        "task_id": "T2-005"
+      },
+      {
+        "type": "MetricTagPolicy",
+        "task_id": "T2-007"
+      },
+      {
+        "type": "R2dbcAuditAdapter",
+        "task_id": "T2-006"
+      },
+      {
+        "type": "ToolCallGuard",
+        "task_id": "T2-014"
+      },
+      {
+        "type": "ProgressStreamDelivery",
+        "task_id": "T2-011"
+      },
+      {
+        "type": "GoldenExampleSet",
+        "task_id": "T2-018"
+      },
+      {
+        "type": "SpringAiChatAdapter",
+        "task_id": "T2-016"
+      },
+      {
+        "type": "LoopGovernor",
+        "task_id": "T2-012"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<HistoryEntryView> reload(String sessionId, Long afterPosition, Integer limit)",
+        "returns": "Flux<HistoryEntryView>",
+        "semantics": "sessionId non-blank; afterPosition defaults 0; limit defaults and clamps to the configured maximum"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.history.reloaded",
+        "duty": "owns"
+      }
+    ],
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/api/chat/sessions/{sessionId}/messages",
+        "duty": "serves"
+      }
+    ],
+    "config": [
+      {
+        "path": "chat.history.max-page-size",
+        "kind": "value",
+        "value": "${CHAT_HISTORY_MAX_PAGE_SIZE:100}"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "AZ-03",
+        "case": "cross-owner"
+      }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "history reloaded"
+    ]
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "id": "T1-010",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/shared/ProgressEventTest.java",
+  "export": "ProgressEventTest",
+  "intent": "ProgressEventTest proves the factories text, toolStep, limitNotice and complete yield kinds TEXT, TOOL_STEP, LIMIT_NOTICE, COMPLETE with the given text, complete carries empty text, and a null text on text, toolStep or limitNotice is rejected.",
+  "layer": "domain",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.shared",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "static ProgressEvent text(String text)",
+        "returns": "ProgressEvent",
+        "semantics": "text non-null"
+      },
+      {
+        "signature": "static ProgressEvent toolStep(String text)",
+        "returns": "ProgressEvent",
+        "semantics": "text non-null; names the step or tool"
+      },
+      {
+        "signature": "static ProgressEvent limitNotice(String text)",
+        "returns": "ProgressEvent",
+        "semantics": "text non-null"
+      },
+      {
+        "signature": "static ProgressEvent complete()",
+        "returns": "ProgressEvent"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

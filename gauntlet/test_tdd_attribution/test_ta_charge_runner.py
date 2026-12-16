@@ -283,6 +283,28 @@ def test_l_session_policy(engine_world):
     check("L2 a direct build is refused", bool(sp.for_agent(tester).observe(bash("./mvnw test"))))
     check("L3 git / chained foreign command refused",
           bool(sp.for_agent(tester).observe(bash("ls && git status"))))
+    # `cd` is navigation, not capability: segments are judged individually, so a bare `cd`
+    # passes while `cd && <forbidden build>` still dies at the build segment - refusing the
+    # bare navigation kills sessions for nothing the law forbids and cascades every
+    # dependsOn descendant of the errored unit.
+    check("L3b bare cd is navigation (allowed); cd chaining a build still refused; cd + "
+          "sanctioned runner allowed",
+          sp.for_agent(tester).observe(bash("cd /p && ls")) is None
+          and bool(sp.for_agent(tester).observe(bash("cd /p && ./mvnw test")))
+          and sp.for_agent(tester).observe(bash(f"cd /p && {run}")) is None)
+    # one write law, two shells: a redirection or mkdir whose TARGET the agent may write
+    # (the same _write_allowed predicate the write tool passes) is navigation of that law;
+    # any other target keeps the blunt refusal. mkdir chaining anything foreign stays refused.
+    check("L3c mkdir to a TEST path allowed, to a MAIN path refused, chained foreign "
+          "segment still killed",
+          sp.for_agent(tester).observe(bash("mkdir -p /p/src/test/java/x")) is None
+          and bool(sp.for_agent(tester).observe(bash("mkdir -p /p/src/main/java/x")))
+          and bool(sp.for_agent(tester).observe(bash("mkdir -p /p/src/test/java/x && ./mvnw test"))))
+    check("L3d redirect to /tmp or a test path allowed (then segments judged); redirect to a "
+          "production path refused",
+          sp.for_agent(tester).observe(bash(f"{run} > /tmp/out.json")) is None
+          and sp.for_agent(tester).observe(bash(f"{run} > /p/src/test/java/x/out.json")) is None
+          and bool(sp.for_agent(tester).observe(bash(f"{run} > /p/src/main/resources/x.yml"))))
     check("L4 'max 2 runs' is enforced (third run-test-tool call refused)",
           p.observe(bash(run)) is None and bool(p.observe(bash(run))))
     check("L5 batch sessions scale the cap by units", sp.for_agent(tester, 4).observe(bash(run)) is None)

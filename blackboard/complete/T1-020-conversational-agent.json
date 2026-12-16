@@ -1,0 +1,41 @@
+{
+  "id": "T1-020",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/sessionaccess/CallerIdentityTest.java",
+  "export": "CallerIdentityTest",
+  "intent": "Proves a CallerIdentity requires non-blank userId and tenantId (blank or null rejected) and exposes both unchanged.",
+  "layer": "domain",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.sessionaccess",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "CallerIdentity(String userId, String tenantId)",
+        "returns": "",
+        "semantics": "neither may be null or blank"
+      },
+      {
+        "signature": "String userId()",
+        "returns": "String",
+        "semantics": "never null or blank"
+      },
+      {
+        "signature": "String tenantId()",
+        "returns": "String",
+        "semantics": "never null or blank"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

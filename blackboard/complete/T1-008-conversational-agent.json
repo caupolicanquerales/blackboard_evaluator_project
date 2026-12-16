@@ -1,0 +1,36 @@
+{
+  "id": "T1-008",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/shared/CorrelationWebFilterTest.java",
+  "export": "CorrelationWebFilterTest",
+  "intent": "CorrelationWebFilterTest drives the filter with a mock exchange: an inbound X-Request-Id is adopted, an absent one is generated (unique per case), the id is stored on the exchange attribute requestId, written to the Reactor Context and echoed on the response header.",
+  "layer": "interface",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.shared",
+    "implements": [
+      "WebFilter"
+    ],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain)",
+        "returns": "Mono<Void>"
+      },
+      {
+        "signature": "void installContextPropagation()",
+        "returns": ""
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

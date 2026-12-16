@@ -1,0 +1,37 @@
+{
+  "id": "T1-050",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/contextwindow/SummaryCompletionParserTest.java",
+  "export": "SummaryCompletionParserTest",
+  "intent": "SummaryCompletionParserTest proves SI-08 typed-deserialization: a well-formed completion yields its summary text; malformed JSON, a missing summary field, an unknown polymorphic type hint or a blank summary fail with an error signal and no partial value.",
+  "layer": "interface",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.contextwindow",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "Mono<String> parse(String completion)",
+        "returns": "Mono<String>",
+        "semantics": "completion non-null"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-08",
+        "capability": "typed-deserialization"
+      }
+    ]
+  }
+}

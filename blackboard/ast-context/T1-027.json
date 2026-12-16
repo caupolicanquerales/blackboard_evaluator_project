@@ -1,0 +1,122 @@
+{
+  "task_id": "T1-027",
+  "status": "test_contract",
+  "exit_code": 0,
+  "context": {
+    "type": "SessionStartRateLimiter",
+    "constructors": [
+      [
+        "LIMIT_PER_MINUTE",
+        "clock"
+      ]
+    ],
+    "static_calls": [],
+    "calls": [
+      {
+        "receiver": "limiter",
+        "method": "tryAcquire",
+        "args": [
+          "\"user-1\""
+        ]
+      },
+      {
+        "receiver": "limiter",
+        "method": "tryAcquire",
+        "args": [
+          "\"user-2\""
+        ]
+      },
+      {
+        "receiver": "limiter",
+        "method": "tryAcquire",
+        "args": [
+          "null"
+        ]
+      }
+    ],
+    "verified": [],
+    "usage_lines": [
+      "private SessionStartRateLimiter limiter(Clock clock) {",
+      "return new SessionStartRateLimiter(LIMIT_PER_MINUTE, clock);",
+      "SessionStartRateLimiter limiter = limiter(new MutableClock());",
+      "StepVerifier.create(limiter.tryAcquire(\"user-1\")).expectNext(true).verifyComplete();",
+      "StepVerifier.create(limiter.tryAcquire(\"user-1\")).expectNext(true).verifyComplete();",
+      "SessionStartRateLimiter limiter = limiter(new MutableClock());",
+      "limiter.tryAcquire(\"user-1\").block();",
+      "limiter.tryAcquire(\"user-1\").block();",
+      "StepVerifier.create(limiter.tryAcquire(\"user-1\")).expectNext(false).verifyComplete();",
+      "SessionStartRateLimiter limiter = limiter(new MutableClock());",
+      "limiter.tryAcquire(\"user-1\").block();",
+      "limiter.tryAcquire(\"user-1\").block();",
+      "limiter.tryAcquire(\"user-1\").block();",
+      "StepVerifier.create(limiter.tryAcquire(\"user-2\")).expectNext(true).verifyComplete();",
+      "SessionStartRateLimiter limiter = limiter(clock);",
+      "limiter.tryAcquire(\"user-1\").block();",
+      "limiter.tryAcquire(\"user-1\").block();",
+      "StepVerifier.create(limiter.tryAcquire(\"user-1\")).expectNext(true).verifyComplete();",
+      "SessionStartRateLimiter limiter = limiter(new MutableClock());",
+      "assertThatThrownBy(() -> limiter.tryAcquire(null).block()).isInstanceOf(NullPointerException.class);"
+    ]
+  },
+  "test_contract": {
+    "type": "SessionStartRateLimiter",
+    "constructors": [
+      [
+        "LIMIT_PER_MINUTE",
+        "clock"
+      ]
+    ],
+    "static_calls": [],
+    "calls": [
+      {
+        "receiver": "limiter",
+        "method": "tryAcquire",
+        "args": [
+          "\"user-1\""
+        ]
+      },
+      {
+        "receiver": "limiter",
+        "method": "tryAcquire",
+        "args": [
+          "\"user-2\""
+        ]
+      },
+      {
+        "receiver": "limiter",
+        "method": "tryAcquire",
+        "args": [
+          "null"
+        ]
+      }
+    ],
+    "verified": [],
+    "usage_lines": [
+      "private SessionStartRateLimiter limiter(Clock clock) {",
+      "return new SessionStartRateLimiter(LIMIT_PER_MINUTE, clock);",
+      "SessionStartRateLimiter limiter = limiter(new MutableClock());",
+      "StepVerifier.create(limiter.tryAcquire(\"user-1\")).expectNext(true).verifyComplete();",
+      "StepVerifier.create(limiter.tryAcquire(\"user-1\")).expectNext(true).verifyComplete();",
+      "SessionStartRateLimiter limiter = limiter(new MutableClock());",
+      "limiter.tryAcquire(\"user-1\").block();",
+      "limiter.tryAcquire(\"user-1\").block();",
+      "StepVerifier.create(limiter.tryAcquire(\"user-1\")).expectNext(false).verifyComplete();",
+      "SessionStartRateLimiter limiter = limiter(new MutableClock());",
+      "limiter.tryAcquire(\"user-1\").block();",
+      "limiter.tryAcquire(\"user-1\").block();",
+      "limiter.tryAcquire(\"user-1\").block();",
+      "StepVerifier.create(limiter.tryAcquire(\"user-2\")).expectNext(true).verifyComplete();",
+      "SessionStartRateLimiter limiter = limiter(clock);",
+      "limiter.tryAcquire(\"user-1\").block();",
+      "limiter.tryAcquire(\"user-1\").block();",
+      "StepVerifier.create(limiter.tryAcquire(\"user-1\")).expectNext(true).verifyComplete();",
+      "SessionStartRateLimiter limiter = limiter(new MutableClock());",
+      "assertThatThrownBy(() -> limiter.tryAcquire(null).block()).isInstanceOf(NullPointerException.class);"
+    ]
+  },
+  "stderr": "",
+  "executed": true,
+  "inputs_sha": "f9cd900c4f7f7c1811257f32a198336daf40173b7bb6f2c6c9735b3505a17ac5",
+  "tool_sha": "2bc7dfae6f9b0c55",
+  "extracted_at": 1797453159
+}

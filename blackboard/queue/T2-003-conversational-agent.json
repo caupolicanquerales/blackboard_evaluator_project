@@ -1,0 +1,38 @@
+{
+  "id": "T2-003",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-003",
+    "T0-001",
+    "T0-006",
+    "T2-002"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/shared/AuditPort.java",
+  "export": "AuditPort",
+  "intent": "Application port of the audit trail backed by the append-only audit_trail table: record(AuditEntry) returns Mono<Void>, never null entry. Insert-only, no update or delete member.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.shared",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "AuditEntry",
+        "task_id": "T2-002"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<Void> record(AuditEntry entry)",
+        "returns": "Mono<Void>",
+        "semantics": "entry non-null"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

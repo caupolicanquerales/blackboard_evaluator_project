@@ -1,0 +1,111 @@
+{
+  "id": "T1-030",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-002",
+    "T0-006",
+    "T1-009",
+    "T1-019",
+    "T1-020",
+    "T1-026",
+    "T1-027",
+    "T1-029"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/sessionaccess/ChatSessionControllerTest.java",
+  "export": "ChatSessionControllerTest",
+  "intent": "End-to-end request-path integration slice against embedded H2 via WebTestClient on POST /api/chat/sessions with unique identity per case: AZ-01 valid proof creates a session owned by the proof's user and tenant (201, row asserted); missing proof 401; a body naming a foreign owner is ignored (owner from proof only, cross-owner); over-rate request answered 429; the 'chat session start HTTP inbound' surface only.",
+  "layer": "interface",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.sessionaccess",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "SessionStartService",
+        "task_id": "T2-026"
+      },
+      {
+        "type": "SessionStartRateLimiter",
+        "task_id": "T2-027"
+      },
+      {
+        "type": "JwtCallerIdentityAdapter",
+        "task_id": "T2-029"
+      },
+      {
+        "type": "ChatSecurityConfiguration",
+        "task_id": "T2-009"
+      },
+      {
+        "type": "AuditEntry",
+        "task_id": "T2-002"
+      },
+      {
+        "type": "CorrelationWebFilter",
+        "task_id": "T2-008"
+      },
+      {
+        "type": "SessionAccessService",
+        "task_id": "T2-025"
+      },
+      {
+        "type": "ContentRedactionAdapter",
+        "task_id": "T2-005"
+      },
+      {
+        "type": "MetricTagPolicy",
+        "task_id": "T2-007"
+      },
+      {
+        "type": "R2dbcAuditAdapter",
+        "task_id": "T2-006"
+      },
+      {
+        "type": "ToolCallGuard",
+        "task_id": "T2-014"
+      },
+      {
+        "type": "ProgressStreamDelivery",
+        "task_id": "T2-011"
+      },
+      {
+        "type": "GoldenExampleSet",
+        "task_id": "T2-018"
+      },
+      {
+        "type": "SpringAiChatAdapter",
+        "task_id": "T2-016"
+      },
+      {
+        "type": "LoopGovernor",
+        "task_id": "T2-012"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<ResponseEntity<Map<String, String>>> start(org.springframework.security.oauth2.jwt.Jwt jwt)",
+        "returns": "Mono<ResponseEntity<Map<String, String>>>",
+        "semantics": "jwt must not be null"
+      }
+    ],
+    "meters": [],
+    "routes": [
+      {
+        "method": "POST",
+        "path": "/api/chat/sessions",
+        "duty": "serves"
+      }
+    ],
+    "config": [],
+    "test_rows": [
+      {
+        "ref": "AZ-01",
+        "case": "cross-owner"
+      }
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "id": "T1-039",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/turnorchestration/TurnTimeoutPolicyTest.java",
+  "export": "TurnTimeoutPolicyTest",
+  "intent": "TurnTimeoutPolicyTest proves PB-02 with StepVerifier virtual time: chat.turn.timeout equals 30 seconds; a stream silent past it ends with a limit-notice ProgressEvent and runs onElapsed once; a stream finishing earlier passes through untouched.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.turnorchestration",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ProgressEvent",
+        "task_id": "T2-010"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<ProgressEvent> bound(Flux<ProgressEvent> turn, Runnable onElapsed)",
+        "returns": "Flux<ProgressEvent>",
+        "semantics": "turn and onElapsed non-null"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.turn.timeout",
+        "kind": "value",
+        "value": "30s"
+      }
+    ]
+  }
+}

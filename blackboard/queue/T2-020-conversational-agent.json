@@ -1,0 +1,42 @@
+{
+  "id": "T2-020",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-020",
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/sessionaccess/CallerIdentity.java",
+  "export": "CallerIdentity",
+  "intent": "Record holding the authenticated caller's userId and tenantId, derived only from verified proof; blank or null values rejected at construction.",
+  "layer": "domain",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.sessionaccess",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "CallerIdentity(String userId, String tenantId)",
+        "returns": "",
+        "semantics": "neither may be null or blank"
+      },
+      {
+        "signature": "String userId()",
+        "returns": "String",
+        "semantics": "never null or blank"
+      },
+      {
+        "signature": "String tenantId()",
+        "returns": "String",
+        "semantics": "never null or blank"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

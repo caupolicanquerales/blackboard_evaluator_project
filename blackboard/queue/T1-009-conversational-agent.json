@@ -1,0 +1,122 @@
+{
+  "id": "T1-009",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006",
+    "T1-001",
+    "T1-002",
+    "T1-008"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/shared/ChatSecurityConfigurationTest.java",
+  "export": "ChatSecurityConfigurationTest",
+  "intent": "End-to-end request-path slice with WebTestClient and spring-security-test mockJwt on the test profile (unique requestId per case): no bearer on /api/chat/sessions answers 401 with a code, safe message and requestId only, no stacktrace; jwt without scope chat answers 403 likewise; an unlisted path with scope chat is denied; each denial publishes one AuditEntry event.",
+  "layer": "interface",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.shared",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "AuditEntry",
+        "task_id": "T2-002"
+      },
+      {
+        "type": "CorrelationWebFilter",
+        "task_id": "T2-008"
+      },
+      {
+        "type": "JwtCallerIdentityAdapter",
+        "task_id": "T2-029"
+      },
+      {
+        "type": "SessionAccessService",
+        "task_id": "T2-025"
+      },
+      {
+        "type": "ContentRedactionAdapter",
+        "task_id": "T2-005"
+      },
+      {
+        "type": "MetricTagPolicy",
+        "task_id": "T2-007"
+      },
+      {
+        "type": "R2dbcAuditAdapter",
+        "task_id": "T2-006"
+      },
+      {
+        "type": "ToolCallGuard",
+        "task_id": "T2-014"
+      },
+      {
+        "type": "ProgressStreamDelivery",
+        "task_id": "T2-011"
+      },
+      {
+        "type": "GoldenExampleSet",
+        "task_id": "T2-018"
+      },
+      {
+        "type": "SpringAiChatAdapter",
+        "task_id": "T2-016"
+      },
+      {
+        "type": "LoopGovernor",
+        "task_id": "T2-012"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http)",
+        "returns": "SecurityWebFilterChain"
+      },
+      {
+        "signature": "ServerAuthenticationEntryPoint authenticationEntryPoint()",
+        "returns": "ServerAuthenticationEntryPoint"
+      },
+      {
+        "signature": "ServerAccessDeniedHandler accessDeniedHandler()",
+        "returns": "ServerAccessDeniedHandler"
+      }
+    ],
+    "meters": [],
+    "routes": [
+      {
+        "method": "POST",
+        "path": "/api/chat/sessions",
+        "duty": "uses"
+      },
+      {
+        "method": "POST",
+        "path": "/api/chat/sessions/{sessionId}/messages",
+        "duty": "uses"
+      },
+      {
+        "method": "GET",
+        "path": "/api/chat/sessions/{sessionId}/messages",
+        "duty": "uses"
+      }
+    ],
+    "config": [
+      {
+        "path": "server.error.include-message",
+        "kind": "value",
+        "value": "never"
+      },
+      {
+        "path": "server.error.include-stacktrace",
+        "kind": "value",
+        "value": "never"
+      },
+      {
+        "path": "server.error.include-binding-errors",
+        "kind": "value",
+        "value": "never"
+      }
+    ]
+  }
+}

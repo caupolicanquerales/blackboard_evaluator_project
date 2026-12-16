@@ -227,97 +227,107 @@ def _typed_hint_problem(hints):
 
 def validate_ast_hints(hints):
     """Structural shape of the API contract table. No language grammar: the entries are
-    names and the language's own declaration text, treated as opaque strings."""
+    names and the language's own declaration text, treated as opaque strings.
+
+    EVERY problem of the table rides ONE message (the record validator's law): one
+    entry per class per round is what starves a bounded repair ladder, so the shape
+    gate reports the whole table at once. Checks whose INPUTS an earlier check refutes
+    stay behind that one gate (a missing key makes the later reads impossible)."""
     if not isinstance(hints, dict):
         return "ast_hints must be an object"
+    problems = []
     if set(settings.AST_HINT_KEYS) - set(hints):
         return f"ast_hints keys must contain {list(settings.AST_HINT_KEYS)}"
     extra = sorted(set(hints) - set(settings.AST_HINT_KEYS) - set(settings.AST_HINT_OPTIONAL_KEYS))
     if extra:
-        return f"ast_hints keys must be from {list(settings.AST_HINT_KEYS) + list(settings.AST_HINT_OPTIONAL_KEYS)}, got {extra}"
+        problems.append(f"ast_hints keys must be from {list(settings.AST_HINT_KEYS) + list(settings.AST_HINT_OPTIONAL_KEYS)}, got {extra}")
     if not (isinstance(hints["package"], str) and hints["package"].strip()):
-        return "ast_hints.package must be a non-empty string"
+        problems.append("ast_hints.package must be a non-empty string")
     if not isinstance(hints["implements"], list) \
             or not all(isinstance(s, str) and s.strip() for s in hints["implements"]):
-        return "ast_hints.implements must be a list of non-empty strings"
+        problems.append("ast_hints.implements must be a list of non-empty strings")
     if not isinstance(hints["dependencies"], list):
-        return "ast_hints.dependencies must be a list of {type, task_id} or {type, context} objects"
-    for dep in hints["dependencies"]:
-        # (2026-11-26 parallel plan) two lawful shapes: {type, task_id} pins a KNOWN id
-        # (root/queued/own-file/symbol-table), {type, context} pins a PARALLEL SIBLING by
-        # the context name - ids are renumbered at claim, so no drafting session can know
-        # a sibling's id; plan_wiring.resolve_sibling_anchors binds the anchor to the real
-        # id after every claim, before the batch emit. An anchor whose context never
-        # exports that type is refused as an unresolvable pin, never passed through.
-        if not isinstance(dep, dict) or not isinstance(dep.get("type"), str) \
-                or not dep["type"].strip():
-            return ("each ast_hints.dependencies entry must be {type, task_id} or "
-                    "{type, context}, the type non-empty")
-        if set(dep) not in ({"type", "task_id"}, {"type", "context"}):
-            return ("each ast_hints.dependencies entry must carry EXACTLY task_id or "
-                    "context beside its type - never both, never neither")
-        for key in ("task_id", "context"):
-            if key in dep and (not isinstance(dep[key], str) or not dep[key].strip()):
-                return f"ast_hints.dependencies {key} must be a non-empty string"
+        problems.append("ast_hints.dependencies must be a list of {type, task_id} or {type, context} objects")
+    else:
+        for dep in hints["dependencies"]:
+            # (2026-11-26 parallel plan) two lawful shapes: {type, task_id} pins a KNOWN id
+            # (root/queued/own-file/symbol-table), {type, context} pins a PARALLEL SIBLING by
+            # the context name - ids are renumbered at claim, so no drafting session can know
+            # a sibling's id; plan_wiring.resolve_sibling_anchors binds the anchor to the real
+            # id after every claim, before the batch emit. An anchor whose context never
+            # exports that type is refused as an unresolvable pin, never passed through.
+            if not isinstance(dep, dict) or not isinstance(dep.get("type"), str) \
+                    or not dep["type"].strip():
+                problems.append("each ast_hints.dependencies entry must be {type, task_id} or "
+                        "{type, context}, the type non-empty")
+                continue
+            if set(dep) not in ({"type", "task_id"}, {"type", "context"}):
+                problems.append("each ast_hints.dependencies entry must carry EXACTLY task_id or "
+                        "context beside its type - never both, never neither")
+            for key in ("task_id", "context"):
+                if key in dep and (not isinstance(dep[key], str) or not dep[key].strip()):
+                    problems.append(f"ast_hints.dependencies {key} must be a non-empty string")
     if not isinstance(hints["methods"], list):
-        return "ast_hints.methods must be a list of {signature, returns[, semantics]} objects"
-    for method in hints["methods"]:
-        if not (isinstance(method, dict)
-                and {"signature", "returns"} <= set(method) <= {"signature", "returns", "semantics"}
-                and isinstance(method["signature"], str) and method["signature"].strip()
-                and isinstance(method["returns"], str)
-                and all(isinstance(v, str) and v.strip()
-                        for k, v in method.items() if k == "semantics")):
-            return ("each ast_hints.methods entry must be {signature, returns} plus optional "
-                    "non-empty `semantics` (returns '' for none)")
+        problems.append("ast_hints.methods must be a list of {signature, returns[, semantics]} objects")
+    else:
+        for method in hints["methods"]:
+            if not (isinstance(method, dict)
+                    and {"signature", "returns"} <= set(method) <= {"signature", "returns", "semantics"}
+                    and isinstance(method["signature"], str) and method["signature"].strip()
+                    and isinstance(method["returns"], str)
+                    and all(isinstance(v, str) and v.strip()
+                            for k, v in method.items() if k == "semantics")):
+                problems.append("each ast_hints.methods entry must be {signature, returns} plus optional "
+                        "non-empty `semantics` (returns '' for none)")
     problem = _typed_hint_problem(hints)
     if problem:
-        return problem
+        problems.append(problem)
     if "meters" in hints:
         if not isinstance(hints["meters"], list):
-            return "ast_hints.meters must be a list of {name, duty} objects (rule (z))"
-        for entry in hints["meters"]:
-            if not (isinstance(entry, dict) and set(entry) == {"name", "duty"}
-                    and isinstance(entry["name"], str) and entry["name"].strip()
-                    and entry["duty"] in settings.METER_DUTIES):
-                return ("each ast_hints.meters entry must be {name, duty} with a non-empty "
-                        f"name and duty in {list(settings.METER_DUTIES)} - the owning unit "
-                        "spells `owns`, every unit whose contract records the meter spells `uses`")
+            problems.append("ast_hints.meters must be a list of {name, duty} objects (rule (z))")
+        else:
+            for entry in hints["meters"]:
+                if not (isinstance(entry, dict) and set(entry) == {"name", "duty"}
+                        and isinstance(entry["name"], str) and entry["name"].strip()
+                        and entry["duty"] in settings.METER_DUTIES):
+                    problems.append("each ast_hints.meters entry must be {name, duty} with a non-empty "
+                            f"name and duty in {list(settings.METER_DUTIES)} - the owning unit "
+                            "spells `owns`, every unit whose contract records the meter spells `uses`")
     if "routes" in hints:
         if not isinstance(hints["routes"], list):
-            return "ast_hints.routes must be a list of {method, path, duty} objects (rule (z))"
-        for entry in hints["routes"]:
-            if not (isinstance(entry, dict) and set(entry) == {"method", "path", "duty"}
-                    and isinstance(entry["method"], str) and entry["method"].strip()
-                    and isinstance(entry["path"], str) and entry["path"].strip().startswith("/")
-                    and entry["duty"] in settings.ROUTE_DUTIES):
-                return ("each ast_hints.routes entry must be {method, path, duty} with a non-empty "
-                        "method, a path starting with '/', and duty in "
-                        f"{list(settings.ROUTE_DUTIES)} - the inbound unit that answers the route "
-                        "spells `serves`; guards, callers and slices spell `uses`")
+            problems.append("ast_hints.routes must be a list of {method, path, duty} objects (rule (z))")
+        else:
+            for entry in hints["routes"]:
+                if not (isinstance(entry, dict) and set(entry) == {"method", "path", "duty"}
+                        and isinstance(entry["method"], str) and entry["method"].strip()
+                        and isinstance(entry["path"], str) and entry["path"].strip().startswith("/")
+                        and entry["duty"] in settings.ROUTE_DUTIES):
+                    problems.append("each ast_hints.routes entry must be {method, path, duty} with a non-empty "
+                            "method, a path starting with '/', and duty in "
+                            f"{list(settings.ROUTE_DUTIES)} - the inbound unit that answers the route "
+                            "spells `serves`; guards, callers and slices spell `uses`")
     if "config" in hints:
         if not isinstance(hints["config"], list):
-            return "ast_hints.config must be a list of {path, kind[, fields]} objects (rule (z5))"
-        for entry in hints["config"]:
-            if not (isinstance(entry, dict)
-                    and {"path", "kind"} <= set(entry) <= {"path", "kind", "fields", "value"}
-                    and isinstance(entry["path"], str) and entry["path"].strip()
-                    and "/" not in entry["path"]
-                    and entry["kind"] in settings.CONFIG_KINDS
-                    and ("fields" not in entry
-                         or (isinstance(entry["fields"], list) and entry["fields"]
-                             and all(isinstance(f, str) and f.strip()
-                                     for f in entry["fields"])))):
-                return ("each ast_hints.config entry must be {path, kind} (a dotted property "
-                        f"path, kind in {list(settings.CONFIG_KINDS)}) plus optional non-empty "
-                        "`fields` (the element keys of a structured path) plus optional `value` "
-                        "(the DEFAULT the document seeds, spelled from the strategy rules - "
-                        "the coverage wire copies the binder's entry to the ONE config unit) "
-                        "- the binding unit tables the shape its record declares and the "
-                        "config unit cites it VERBATIM (rule (z5))")
-    return None
-
-
+            problems.append("ast_hints.config must be a list of {path, kind[, fields]} objects (rule (z5))")
+        else:
+            for entry in hints["config"]:
+                if not (isinstance(entry, dict)
+                        and {"path", "kind"} <= set(entry) <= {"path", "kind", "fields", "value"}
+                        and isinstance(entry["path"], str) and entry["path"].strip()
+                        and "/" not in entry["path"]
+                        and entry["kind"] in settings.CONFIG_KINDS
+                        and ("fields" not in entry
+                             or (isinstance(entry["fields"], list) and entry["fields"]
+                                 and all(isinstance(f, str) and f.strip()
+                                         for f in entry["fields"])))):
+                    problems.append("each ast_hints.config entry must be {path, kind} (a dotted property "
+                            f"path, kind in {list(settings.CONFIG_KINDS)}) plus optional non-empty "
+                            "`fields` (the element keys of a structured path) plus optional `value` "
+                            "(the DEFAULT the document seeds, spelled from the strategy rules - "
+                            "the coverage wire copies the binder's entry to the ONE config unit) "
+                            "- the binding unit tables the shape its record declares and the "
+                            "config unit cites it VERBATIM (rule (z5))")
+    return "\n".join(problems) or None
 def is_database_task(task, index=None):
     """STAGE-0 DATABASE FAMILY membership (2026-11-24, seed-002 second run; third-run
     revision): keyed on the runner's OWN vocabulary - a `migration`/`migrations` path

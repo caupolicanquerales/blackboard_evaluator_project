@@ -1,0 +1,109 @@
+{
+  "id": "T1-031",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-015",
+    "T1-038",
+    "T1-039",
+    "T1-036",
+    "T1-054"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/turnorchestration/TurnOrchestratorTest.java",
+  "export": "TurnOrchestratorTest",
+  "intent": "TurnOrchestratorTest with OfflineModelStub-style ChatPort fake and StepVerifier: a plain answer streams text and publishes TurnCompleted once; three tool steps publish three ToolCallExecuted; a sixth tool step is refused, limit notice emitted, TurnLimitReached published and TurnCompleted carries the notice; timeout does the same; counters (including chat.tokens.used by direction) and audit asserted with SimpleMeterRegistry.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.turnorchestration",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ContextWindowBuilder",
+        "task_id": "T2-054"
+      },
+      {
+        "type": "ChatPort",
+        "task_id": "T2-015"
+      },
+      {
+        "type": "AuditPort",
+        "task_id": "T2-003"
+      },
+      {
+        "type": "AuditEntry",
+        "task_id": "T2-002"
+      },
+      {
+        "type": "ProgressEvent",
+        "task_id": "T2-010"
+      },
+      {
+        "type": "TurnEventPublisher",
+        "task_id": "T2-036"
+      },
+      {
+        "type": "ToolCallBudget",
+        "task_id": "T2-038"
+      },
+      {
+        "type": "TurnTimeoutPolicy",
+        "task_id": "T2-039"
+      },
+      {
+        "type": "TurnCompleted",
+        "task_id": "T2-033"
+      },
+      {
+        "type": "ToolCallExecuted",
+        "task_id": "T2-034"
+      },
+      {
+        "type": "TurnLimitReached",
+        "task_id": "T2-035"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<ProgressEvent> run(String sessionId, String userMessage)",
+        "returns": "Flux<ProgressEvent>",
+        "semantics": "sessionId already admitted by Session Access; userMessage non-blank"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.turns.completed",
+        "duty": "owns"
+      },
+      {
+        "name": "chat.turn.limit.reached",
+        "duty": "owns"
+      },
+      {
+        "name": "chat.turn.duration",
+        "duty": "owns"
+      },
+      {
+        "name": "chat.tool.calls",
+        "duty": "uses"
+      },
+      {
+        "name": "chat.tokens.used",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": []
+  },
+  "observability": {
+    "step_logs": [
+      "turn started",
+      "tool call executed",
+      "turn limit reached",
+      "turn completed"
+    ]
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "id": "T1-032",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006",
+    "T1-011",
+    "T1-040",
+    "T1-041",
+    "T1-042",
+    "T1-043",
+    "T1-044",
+    "T1-031",
+    "T1-023"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/turnorchestration/ChatMessageControllerTest.java",
+  "export": "ChatMessageControllerTest",
+  "intent": "End-to-end request-path integration slice with WebTestClient on the booted context and offline model stub, unique session id per case: AZ-02 owner-and-tenant: owner's POST streams text/event-stream ending complete; unauthenticated denied; another user's or tenant's session REFUSED 403 (cross-owner, SI-06 row); malformed session id or blank message refused; request beyond permits answered 429; oversize body 413; asserts the stream events and counted meters.",
+  "layer": "interface",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.turnorchestration",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "SessionAccessPort",
+        "task_id": "T2-023"
+      },
+      {
+        "type": "ProgressStreamDelivery",
+        "task_id": "T2-011"
+      },
+      {
+        "type": "TurnPermitGuard",
+        "task_id": "T2-040"
+      },
+      {
+        "type": "MessageRateLimiter",
+        "task_id": "T2-041"
+      },
+      {
+        "type": "MessageSizeGuard",
+        "task_id": "T2-042"
+      },
+      {
+        "type": "TurnStreamBuffer",
+        "task_id": "T2-043"
+      },
+      {
+        "type": "SendMessageRequest",
+        "task_id": "T2-044"
+      },
+      {
+        "type": "TurnOrchestrator",
+        "task_id": "T2-031"
+      },
+      {
+        "type": "AuditEntry",
+        "task_id": "T2-002"
+      },
+      {
+        "type": "CorrelationWebFilter",
+        "task_id": "T2-008"
+      },
+      {
+        "type": "JwtCallerIdentityAdapter",
+        "task_id": "T2-029"
+      },
+      {
+        "type": "SessionAccessService",
+        "task_id": "T2-025"
+      },
+      {
+        "type": "ContentRedactionAdapter",
+        "task_id": "T2-005"
+      },
+      {
+        "type": "MetricTagPolicy",
+        "task_id": "T2-007"
+      },
+      {
+        "type": "R2dbcAuditAdapter",
+        "task_id": "T2-006"
+      },
+      {
+        "type": "ToolCallGuard",
+        "task_id": "T2-014"
+      },
+      {
+        "type": "GoldenExampleSet",
+        "task_id": "T2-018"
+      },
+      {
+        "type": "SpringAiChatAdapter",
+        "task_id": "T2-016"
+      },
+      {
+        "type": "LoopGovernor",
+        "task_id": "T2-012"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<ServerSentEvent<ProgressEvent>> send(String sessionId, SendMessageRequest request, Authentication authentication)",
+        "returns": "Flux<ServerSentEvent<ProgressEvent>>",
+        "semantics": "sessionId must pass wellFormedSessionId"
+      }
+    ],
+    "meters": [],
+    "routes": [
+      {
+        "method": "POST",
+        "path": "/api/chat/sessions/{sessionId}/messages",
+        "duty": "serves"
+      }
+    ],
+    "config": [],
+    "test_rows": [
+      {
+        "ref": "SI-06",
+        "case": "cross-owner"
+      },
+      {
+        "ref": "AZ-02",
+        "case": "cross-owner"
+      }
+    ]
+  }
+}

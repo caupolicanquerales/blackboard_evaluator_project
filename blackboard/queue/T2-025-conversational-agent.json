@@ -1,0 +1,71 @@
+{
+  "id": "T2-025",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-025",
+    "T0-001",
+    "T0-006",
+    "T2-002",
+    "T2-003",
+    "T2-019",
+    "T2-022",
+    "T2-023"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/sessionaccess/SessionAccessService.java",
+  "export": "SessionAccessService",
+  "intent": "Implements SessionAccessPort. SI-02 deny-by-default: only an explicit allow (byIdAndTenant found AND ChatSession.permits) yields true; absent, foreign or errored lookups yield false. On deny counts chat.access.denied and records 'access denied' via AuditPort; on admit logs session access granted. The chain's terminal anyExchange().denyAll() is the pinned root gate's.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.sessionaccess",
+    "implements": [
+      "SessionAccessPort"
+    ],
+    "dependencies": [
+      {
+        "type": "ChatSessionStore",
+        "task_id": "T2-022"
+      },
+      {
+        "type": "ChatSession",
+        "task_id": "T2-019"
+      },
+      {
+        "type": "SessionAccessPort",
+        "task_id": "T2-023"
+      },
+      {
+        "type": "AuditPort",
+        "task_id": "T2-003"
+      },
+      {
+        "type": "AuditEntry",
+        "task_id": "T2-002"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<Boolean> admits(String sessionId, String userId, String tenantId)",
+        "returns": "Mono<Boolean>",
+        "semantics": "no argument may be null; any failure resolves to false"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.access.denied",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": []
+  },
+  "observability": {
+    "step_logs": [
+      "session access granted",
+      "session access denied"
+    ]
+  }
+}

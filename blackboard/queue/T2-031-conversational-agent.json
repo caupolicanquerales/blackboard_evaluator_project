@@ -1,0 +1,116 @@
+{
+  "id": "T2-031",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-031",
+    "T0-001",
+    "T2-002",
+    "T2-003",
+    "T2-010",
+    "T2-015",
+    "T2-033",
+    "T2-034",
+    "T2-035",
+    "T2-036",
+    "T2-038",
+    "T2-039",
+    "T2-054"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/turnorchestration/TurnOrchestrator.java",
+  "export": "TurnOrchestrator",
+  "intent": "Runs one Turn: reads the ready Context Window, streams ChatPort under TurnTimeoutPolicy; each tool step announced to the user then counted by ToolCallBudget (refusal stops the stream with limit notice), published as ToolCallExecuted; on limit publishes TurnLimitReached; always publishes TurnCompleted (notice as assistant reply), audits turn completed or turn limit reached via AuditPort, counts chat.turns.completed, chat.turn.limit.reached (tag limit), counts chat.tokens.used (tag direction: in, out) from the Turn's token counts and times chat.turn.duration. Window unavailable fails cleanly with a user message. A client retry is a new Turn (at-most-once, no dedup). Never blocks.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.turnorchestration",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ContextWindowBuilder",
+        "task_id": "T2-054"
+      },
+      {
+        "type": "ChatPort",
+        "task_id": "T2-015"
+      },
+      {
+        "type": "AuditPort",
+        "task_id": "T2-003"
+      },
+      {
+        "type": "AuditEntry",
+        "task_id": "T2-002"
+      },
+      {
+        "type": "ProgressEvent",
+        "task_id": "T2-010"
+      },
+      {
+        "type": "TurnEventPublisher",
+        "task_id": "T2-036"
+      },
+      {
+        "type": "ToolCallBudget",
+        "task_id": "T2-038"
+      },
+      {
+        "type": "TurnTimeoutPolicy",
+        "task_id": "T2-039"
+      },
+      {
+        "type": "TurnCompleted",
+        "task_id": "T2-033"
+      },
+      {
+        "type": "ToolCallExecuted",
+        "task_id": "T2-034"
+      },
+      {
+        "type": "TurnLimitReached",
+        "task_id": "T2-035"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<ProgressEvent> run(String sessionId, String userMessage)",
+        "returns": "Flux<ProgressEvent>",
+        "semantics": "sessionId already admitted by Session Access; userMessage non-blank"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.turns.completed",
+        "duty": "owns"
+      },
+      {
+        "name": "chat.turn.limit.reached",
+        "duty": "owns"
+      },
+      {
+        "name": "chat.turn.duration",
+        "duty": "owns"
+      },
+      {
+        "name": "chat.tool.calls",
+        "duty": "uses"
+      },
+      {
+        "name": "chat.tokens.used",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": []
+  },
+  "observability": {
+    "step_logs": [
+      "turn started",
+      "tool call executed",
+      "turn limit reached",
+      "turn completed"
+    ]
+  }
+}

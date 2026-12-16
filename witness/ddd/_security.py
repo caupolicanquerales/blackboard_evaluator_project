@@ -126,6 +126,22 @@ def _strategy_v2_problems(strategy, name):
                     and ingress["correction_policy"] not in settings.INGRESS_CORRECTION_POLICIES:
                 problems.append(f"{name}: ingress.correction_policy must be one of "
                                 f"{list(settings.INGRESS_CORRECTION_POLICIES)}")
+            # THE DEDUP IDENTITY OPENS THE VALUE-AXIS QUESTION - decide it HERE, at the phase
+            # that owns the typed posture. A plan-level law can only ask the plan for what a
+            # plan can answer, and the axis lives in THIS object: with a dedup key and the
+            # description's own correction vocabulary, an empty correction_policy means every
+            # resent payload with a changed value resolves as a duplicate - the exact silence
+            # the emit-level rule (s) refuses. Judged at the batch and taught nowhere, that
+            # refusal bills repair rounds that cannot lawfully answer it; the answer is a
+            # strategy field only the strategy phase may type.
+            if str(ingress.get("dedup_key") or "").strip() \
+                    and settings.CORRECTION_VOCAB_RE.search(json.dumps(strategy)) \
+                    and not str(ingress.get("correction_policy") or "").strip():
+                problems.append(f"{name}: ingress.dedup_key types a dedup identity while the "
+                                "strategy speaks of corrections/backfills/supersedes - type "
+                                "ingress.correction_policy (the posture that separates a "
+                                "retry from a correction: revision|no-op|reject) or state why "
+                                "the axis is moot and drop the key")
     obs = strategy.get("observability")
     correlation = obs.get("correlation") if isinstance(obs, dict) else None
     # a v1 strategy may carry `correlation` in any prose shape: only a declared

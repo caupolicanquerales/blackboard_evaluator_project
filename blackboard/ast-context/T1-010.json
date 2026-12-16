@@ -1,0 +1,128 @@
+{
+  "task_id": "T1-010",
+  "status": "test_contract",
+  "exit_code": 0,
+  "context": {
+    "type": "ProgressEvent",
+    "constructors": [],
+    "static_calls": [
+      {
+        "method": "text",
+        "args": [
+          "\"hello\""
+        ]
+      },
+      {
+        "method": "toolStep",
+        "args": [
+          "\"search\""
+        ]
+      },
+      {
+        "method": "limitNotice",
+        "args": [
+          "\"limit reached\""
+        ]
+      },
+      {
+        "method": "complete",
+        "args": []
+      }
+    ],
+    "calls": [
+      {
+        "receiver": "event",
+        "method": "kind",
+        "args": []
+      },
+      {
+        "receiver": "event",
+        "method": "text",
+        "args": []
+      }
+    ],
+    "verified": [],
+    "usage_lines": [
+      "ProgressEvent event = ProgressEvent.text(\"hello\");",
+      "assertThat(event.kind().name()).isEqualTo(\"TEXT\");",
+      "assertThat(event.text()).isEqualTo(\"hello\");",
+      "ProgressEvent event = ProgressEvent.toolStep(\"search\");",
+      "assertThat(event.kind().name()).isEqualTo(\"TOOL_STEP\");",
+      "assertThat(event.text()).isEqualTo(\"search\");",
+      "ProgressEvent event = ProgressEvent.limitNotice(\"limit reached\");",
+      "assertThat(event.kind().name()).isEqualTo(\"LIMIT_NOTICE\");",
+      "assertThat(event.text()).isEqualTo(\"limit reached\");",
+      "ProgressEvent event = ProgressEvent.complete();",
+      "assertThat(event.kind().name()).isEqualTo(\"COMPLETE\");",
+      "assertThat(event.text()).isEmpty();",
+      "assertRejectsNull(ProgressEvent::text);",
+      "assertRejectsNull(ProgressEvent::toolStep);",
+      "assertRejectsNull(ProgressEvent::limitNotice);",
+      "private static void assertRejectsNull(Function<String, ProgressEvent> factory) {"
+    ]
+  },
+  "test_contract": {
+    "type": "ProgressEvent",
+    "constructors": [],
+    "static_calls": [
+      {
+        "method": "text",
+        "args": [
+          "\"hello\""
+        ]
+      },
+      {
+        "method": "toolStep",
+        "args": [
+          "\"search\""
+        ]
+      },
+      {
+        "method": "limitNotice",
+        "args": [
+          "\"limit reached\""
+        ]
+      },
+      {
+        "method": "complete",
+        "args": []
+      }
+    ],
+    "calls": [
+      {
+        "receiver": "event",
+        "method": "kind",
+        "args": []
+      },
+      {
+        "receiver": "event",
+        "method": "text",
+        "args": []
+      }
+    ],
+    "verified": [],
+    "usage_lines": [
+      "ProgressEvent event = ProgressEvent.text(\"hello\");",
+      "assertThat(event.kind().name()).isEqualTo(\"TEXT\");",
+      "assertThat(event.text()).isEqualTo(\"hello\");",
+      "ProgressEvent event = ProgressEvent.toolStep(\"search\");",
+      "assertThat(event.kind().name()).isEqualTo(\"TOOL_STEP\");",
+      "assertThat(event.text()).isEqualTo(\"search\");",
+      "ProgressEvent event = ProgressEvent.limitNotice(\"limit reached\");",
+      "assertThat(event.kind().name()).isEqualTo(\"LIMIT_NOTICE\");",
+      "assertThat(event.text()).isEqualTo(\"limit reached\");",
+      "ProgressEvent event = ProgressEvent.complete();",
+      "assertThat(event.kind().name()).isEqualTo(\"COMPLETE\");",
+      "assertThat(event.text()).isEmpty();",
+      "assertRejectsNull(ProgressEvent::text);",
+      "assertRejectsNull(ProgressEvent::toolStep);",
+      "assertRejectsNull(ProgressEvent::limitNotice);",
+      "private static void assertRejectsNull(Function<String, ProgressEvent> factory) {"
+    ]
+  },
+  "stderr": "",
+  "executed": true,
+  "inputs_sha": "bb5f6b04a60b4ed67989c448c6e9dd64a835cf982e0880fe93a4d3576608ae54",
+  "tool_sha": "2bc7dfae6f9b0c55",
+  "extracted_at": 1797452948
+}

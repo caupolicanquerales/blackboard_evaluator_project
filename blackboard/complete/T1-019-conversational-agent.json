@@ -1,0 +1,56 @@
+{
+  "id": "T1-019",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/sessionaccess/ChatSessionTest.java",
+  "export": "ChatSessionTest",
+  "intent": "Proves start() fixes user and tenant and version 0; permits(user, tenant) is true only for the exact owning pair, false when the user matches but the tenant differs and when the tenant matches but the user differs; null arguments rejected.",
+  "layer": "domain",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.sessionaccess",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "static ChatSession start(String sessionId, String userId, String tenantId, java.time.Instant createdAt)",
+        "returns": "ChatSession",
+        "semantics": "no argument may be null; version starts at 0"
+      },
+      {
+        "signature": "boolean permits(String userId, String tenantId)",
+        "returns": "boolean",
+        "semantics": "true only when both match the owner; null never permitted"
+      },
+      {
+        "signature": "String sessionId()",
+        "returns": "String"
+      },
+      {
+        "signature": "String userId()",
+        "returns": "String"
+      },
+      {
+        "signature": "String tenantId()",
+        "returns": "String"
+      },
+      {
+        "signature": "java.time.Instant createdAt()",
+        "returns": "java.time.Instant"
+      },
+      {
+        "signature": "int version()",
+        "returns": "int"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

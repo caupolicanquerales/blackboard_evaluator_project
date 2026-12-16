@@ -1,0 +1,50 @@
+{
+  "id": "T1-024",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-002",
+    "T0-006",
+    "T1-019",
+    "T1-022"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/sessionaccess/R2dbcChatSessionStoreTest.java",
+  "export": "R2dbcChatSessionStoreTest",
+  "intent": "Real-substrate slice: runs the real V1__create_chat_sessions.sql against embedded H2, saves a session and reads the row back; SI-01 cross-owner: a VALID session id looked up with another tenant's id yields empty, never the row. Unique session id per case isolates it.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.sessionaccess",
+    "implements": [
+      "ChatSessionStore"
+    ],
+    "dependencies": [
+      {
+        "type": "ChatSessionStore",
+        "task_id": "T2-022"
+      },
+      {
+        "type": "ChatSession",
+        "task_id": "T2-019"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<ChatSession> save(ChatSession session)",
+        "returns": "Mono<ChatSession>",
+        "semantics": "session must not be null"
+      },
+      {
+        "signature": "Mono<ChatSession> byIdAndTenant(String sessionId, String tenantId)",
+        "returns": "Mono<ChatSession>",
+        "semantics": "empty when tenant differs"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

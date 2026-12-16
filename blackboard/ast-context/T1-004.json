@@ -1,0 +1,114 @@
+{
+  "task_id": "T1-004",
+  "status": "test_contract",
+  "exit_code": 0,
+  "context": {
+    "type": "RedactionPort",
+    "constructors": [],
+    "static_calls": [],
+    "calls": [
+      {
+        "receiver": "port",
+        "method": "redactField",
+        "args": [
+          "\"content\"",
+          "\"hello secret\""
+        ],
+        "returns": "String"
+      },
+      {
+        "receiver": "port",
+        "method": "redactField",
+        "args": [
+          "\"conversationId\"",
+          "\"abc-123\""
+        ],
+        "returns": "String"
+      },
+      {
+        "receiver": "port",
+        "method": "redactField",
+        "args": [
+          "\"conversationId\"",
+          "null"
+        ],
+        "returns": "String"
+      },
+      {
+        "receiver": "port",
+        "method": "redactField",
+        "args": [
+          "\"content\"",
+          "null"
+        ],
+        "returns": "String"
+      }
+    ],
+    "verified": [],
+    "usage_lines": [
+      "private static final class FakeRedactionPort implements RedactionPort {",
+      "private final RedactionPort port = new FakeRedactionPort();",
+      "String result = port.redactField(\"content\", \"hello secret\");",
+      "String result = port.redactField(\"conversationId\", \"abc-123\");",
+      "String result = port.redactField(\"conversationId\", null);",
+      "String result = port.redactField(\"content\", null);"
+    ]
+  },
+  "test_contract": {
+    "type": "RedactionPort",
+    "constructors": [],
+    "static_calls": [],
+    "calls": [
+      {
+        "receiver": "port",
+        "method": "redactField",
+        "args": [
+          "\"content\"",
+          "\"hello secret\""
+        ],
+        "returns": "String"
+      },
+      {
+        "receiver": "port",
+        "method": "redactField",
+        "args": [
+          "\"conversationId\"",
+          "\"abc-123\""
+        ],
+        "returns": "String"
+      },
+      {
+        "receiver": "port",
+        "method": "redactField",
+        "args": [
+          "\"conversationId\"",
+          "null"
+        ],
+        "returns": "String"
+      },
+      {
+        "receiver": "port",
+        "method": "redactField",
+        "args": [
+          "\"content\"",
+          "null"
+        ],
+        "returns": "String"
+      }
+    ],
+    "verified": [],
+    "usage_lines": [
+      "private static final class FakeRedactionPort implements RedactionPort {",
+      "private final RedactionPort port = new FakeRedactionPort();",
+      "String result = port.redactField(\"content\", \"hello secret\");",
+      "String result = port.redactField(\"conversationId\", \"abc-123\");",
+      "String result = port.redactField(\"conversationId\", null);",
+      "String result = port.redactField(\"content\", null);"
+    ]
+  },
+  "stderr": "",
+  "executed": true,
+  "inputs_sha": "0557b2aa5ef0dc520d71d88dd3c1b7c08523d5af6b877ad9161953ffab98da3e",
+  "tool_sha": "2bc7dfae6f9b0c55",
+  "extracted_at": 1797452865
+}

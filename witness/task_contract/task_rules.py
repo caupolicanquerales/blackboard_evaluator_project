@@ -69,7 +69,8 @@ INBOUND_RE = re.compile(r"@(?:Post|Get|Put|Request)Mapping|/api/|\broutes?\b.*(?
 #     every failure/drop vocabulary in tabled `semantics` with a counting meter (or a
 #     declared uncounted-failures posture). Meter NAMES stay abstract here; the stack
 #     skill names the registry.
-CORRECTION_RE = re.compile(r"correct\w*|backfill\w*|supersed\w*", re.I)
+CORRECTION_RE = settings.CORRECTION_VOCAB_RE   # single source (settings) - the strategy
+                                                # schema gate reads the same pattern
 BOUNDARY_MARKER_RE = re.compile(r"out-of-process|external subscribers|"
                                 r"downstream subscribers", re.I)
 # the per-STACK stereotype vocabulary lives in the profiles (self_registration_pattern);
@@ -623,16 +624,21 @@ def plan_consistency(staged, index):
                                 _pp, "packaged_schema", "packaged_location_hint")
                                 or "spell the runner location in the stack's packaged form - "
                                    "the DB handoff names that directory"))
-        # (s) CORRECTION VS RETRY ON A DEDUPED, APPEND-ONLY CHAIN: once rule (q) is
-        #     satisfied the plan HAS an identity - the silent failure moved one level
-        #     in: if the identity excludes the mutable payload and no discriminator
-        #     separates a retry from a correction, the seed's corrections resolve as
-        #     no-op duplicates (2026-11-16 PART III G2: UNIQUE(device, metric, t_device)
-        #     swallowed a resent sample with a corrected value; the dedup rule stayed
-        #     honored, the correction rule died undisclosed and untested).
+        # (s) CORRECTION VS RETRY ON A DEDUPED, APPEND-ONLY CHAIN: rule (q) is satisfied two
+        #     ways and only ONE of them creates this question. A typed `dedup_key` means the
+        #     chain HAS an identity - if the identity excludes the mutable payload and no
+        #     discriminator separates a retry from a correction, the seed's corrections
+        #     resolve as no-op duplicates (2026-11-16 PART III G2: UNIQUE(device, metric,
+        #     t_device) swallowed a resent sample with a corrected value; the dedup rule
+        #     stayed honored, the correction rule died undisclosed and untested).
+        #     `delivery: at-most-once` is the OTHER (q) exemption and it is itself the
+        #     value-axis decision: a resent payload never arrives, so there is no correction
+        #     to swallow - firing here would demand an answer to a question the declared
+        #     posture already closed, assert a dedup identity the posture denies, and no
+        #     lawful draft edit could ever silence the refusal.
         stext = _strategy_text(project)
         axis_corpus = " ".join([chain_text, stext])
-        if (inbound and strategy_exempt
+        if (inbound and str(_strategy_ingress(project).get("dedup_key") or "").strip()
                 and APPEND_CHAIN_RE.search(axis_corpus)
                 and CORRECTION_RE.search(axis_corpus)
                 and not _value_axis_decided(project, axis_corpus)):

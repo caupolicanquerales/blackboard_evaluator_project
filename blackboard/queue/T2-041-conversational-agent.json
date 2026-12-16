@@ -1,0 +1,38 @@
+{
+  "id": "T2-041",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-041",
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/turnorchestration/MessageRateLimiter.java",
+  "export": "MessageRateLimiter",
+  "intent": "Claims PB-16 rate-limit: per-user permit guard of token-bucket shape (no library), rate from chat.rate.messages-per-minute, Clock injected, idle buckets evicted so the table stays bounded. false means the surface answers 429 before any model call.",
+  "layer": "interface",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.turnorchestration",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "boolean tryAcquire(String userId)",
+        "returns": "boolean",
+        "semantics": "userId non-blank"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.rate.messages-per-minute",
+        "kind": "value",
+        "value": "${CHAT_RATE_MESSAGES:30}"
+      }
+    ]
+  }
+}

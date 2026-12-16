@@ -1,0 +1,37 @@
+{
+  "id": "T1-015",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006",
+    "T1-010"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/shared/ChatPortTest.java",
+  "export": "ChatPortTest",
+  "intent": "ChatPortTest is the contract test over a fake: stream(sessionId, prompt) emits events and ends after one COMPLETE; a blank prompt errors with IllegalArgumentException.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.shared",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ProgressEvent",
+        "task_id": "T2-010"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<ProgressEvent> stream(String sessionId, String prompt)",
+        "returns": "Flux<ProgressEvent>",
+        "semantics": "prompt non-blank"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

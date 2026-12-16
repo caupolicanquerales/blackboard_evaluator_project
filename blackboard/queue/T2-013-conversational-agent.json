@@ -1,0 +1,32 @@
+{
+  "id": "T2-013",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-013",
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/shared/ToolPort.java",
+  "export": "ToolPort",
+  "intent": "Outbound port to the backend tools (anticorruption): execute(toolName, arguments) returns the tool result as Mono<String>, non-blocking. Production adapters live with the owning contexts.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.shared",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "Mono<String> execute(String toolName, String arguments)",
+        "returns": "Mono<String>",
+        "semantics": "toolName non-blank"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

@@ -243,6 +243,70 @@ def test_ty10_ingress_correction_policy_decides_the_value_axis(engine_world):
     _drop_strategy(slug)
 
 
+def test_ty10b_at_most_once_closes_the_value_axis_itself(engine_world):
+    """(s)'s trigger is the TYPED DEDUP IDENTITY - not any (q) exemption. at-most-once means
+    a resent payload never arrives: the posture IS the value-axis decision, so a strategy
+    exempting that way must not be charged a contract that re-answers it. Firing on the
+    wrong exemption asks the plan for an answer only the strategy phase may type, and no
+    lawful draft edit can ever silence the refusal."""
+    slug = "tya"
+    _strategy(slug, ingress={"delivery": "at-most-once"})
+    errors, _ = _consistency(_chain(slug, "and applies corrections"))
+    assert not [e for e in errors if "VALUE-AXIS" in e], errors
+    # the judgment stands for the identity path: dedup_key + corrections + no policy still ERRs
+    _strategy(slug, ingress={"delivery": "at-least-once", "dedup_key": "deviceKey"})
+    errors, _ = _consistency(_chain(slug, "and applies corrections"))
+    assert any("VALUE-AXIS" in e for e in errors), errors
+    _drop_strategy(slug)
+
+
+def test_ty10c_strategy_gate_demands_the_policy_the_plan_law_will_read(engine_world):
+    """One vocabulary (settings.CORRECTION_VOCAB_RE), two gates: when a strategy types a
+    dedup_key and its OWN text speaks of corrections/backfills/supersedes, the schema gate
+    refuses the strategy before any planning session bills - the answer lives in the phase
+    that owns it. Without the policy the shape is lawful."""
+    slug = "tyg"
+    strat = {"slug": slug, "language": "Java 21", "modules": [slug],
+             "layers": ["domain", "interface"], "build_order": ["domain"],
+             "bounded_contexts": ["Ingress"],
+             "surfaces": [{"name": "sample intake", "kind": "http", "context": "Ingress",
+                           "operations": ["POST"], "method": "POST", "path": "/x"}],
+             "persistence": {"data_model": "sample_record (device_key, t_device, value)"},
+             "observability": {"correlation_key": "cid", "step_logs": ["sample accepted"],
+                               "audit_trail": {"port": "Audit.record(A)"},
+                               "metrics": [{"name": "samples.done", "type": "counter",
+                                            "tags": []}],
+                               "export": {"logs": "file sink"}},
+             "risks": []}
+    (settings.COMPLETE_DIR / f"execution-strategy-{slug}.json").write_text(
+        json.dumps(strat), encoding="utf-8")
+    try:
+        strat["ingress"] = {"delivery": "at-least-once", "dedup_key": "deviceKey+tDevice"}
+        strat["persistence"] = {"data_model":
+                                "sample_record (device_key, t_device, value); a resent "
+                                "corrected sample supersedes the earlier reading"}
+        (settings.COMPLETE_DIR / f"execution-strategy-{slug}.json").write_text(
+            json.dumps(strat), encoding="utf-8")
+        verdict = ddd.validate_strategy(slug) or ""
+        assert "correction_policy" in verdict and "dedup_key" in verdict, verdict
+        # no correction vocabulary + identity: lawful silence (the gate demands nothing)
+        strat2 = json.loads(json.dumps(strat))
+        strat2["persistence"] = {"data_model": "sample_record (device_key, t_device, value)"}
+        (settings.COMPLETE_DIR / f"execution-strategy-{slug}.json").write_text(
+            json.dumps(strat2), encoding="utf-8")
+        verdict2 = ddd.validate_strategy(slug) or ""
+        assert not ("correction_policy" in verdict2 and "dedup_key" in verdict2
+                    and "while the strategy speaks" in verdict2), verdict2
+        # the policy typed: the demand closes
+        strat2["ingress"]["correction_policy"] = "revision"
+        (settings.COMPLETE_DIR / f"execution-strategy-{slug}.json").write_text(
+            json.dumps(strat2), encoding="utf-8")
+        verdict3 = ddd.validate_strategy(slug) or ""
+        assert "while the strategy speaks" not in verdict3, verdict3
+    finally:
+        (settings.COMPLETE_DIR / f"execution-strategy-{slug}.json").unlink(missing_ok=True)
+
+
 def test_ty11_correlation_mechanism_needs_the_typed_install(engine_world):
     slug = "tym"
     mech = "context-propagation"

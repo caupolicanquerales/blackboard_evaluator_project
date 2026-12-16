@@ -1,0 +1,46 @@
+{
+  "id": "T2-010",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-010",
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/shared/ProgressEvent.java",
+  "export": "ProgressEvent",
+  "intent": "Versioned Token Stream event record (kind, text) with nested enum Kind {TEXT, TOOL_STEP, LIMIT_NOTICE, COMPLETE}. Static factories build each kind; null text refused except complete.",
+  "layer": "domain",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.shared",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "static ProgressEvent text(String text)",
+        "returns": "ProgressEvent",
+        "semantics": "text non-null"
+      },
+      {
+        "signature": "static ProgressEvent toolStep(String text)",
+        "returns": "ProgressEvent",
+        "semantics": "text non-null; names the step or tool"
+      },
+      {
+        "signature": "static ProgressEvent limitNotice(String text)",
+        "returns": "ProgressEvent",
+        "semantics": "text non-null"
+      },
+      {
+        "signature": "static ProgressEvent complete()",
+        "returns": "ProgressEvent"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

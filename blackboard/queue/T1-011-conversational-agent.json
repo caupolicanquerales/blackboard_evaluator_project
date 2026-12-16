@@ -1,0 +1,48 @@
+{
+  "id": "T1-011",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-001",
+    "T1-010"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/shared/ProgressStreamDeliveryTest.java",
+  "export": "ProgressStreamDeliveryTest",
+  "intent": "ProgressStreamDeliveryTest drives a stub Flux with StepVerifier: N tool-step events arrive before the first text event, then text, then exactly one terminal completion event; a second COMPLETE from the source is dropped; zero demand pauses emission and buffered depth never exceeds the capacity key; an idle source ends at the idle-timeout key.",
+  "layer": "interface",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.shared",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ProgressEvent",
+        "task_id": "T2-010"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<ServerSentEvent<ProgressEvent>> deliver(Flux<ProgressEvent> events)",
+        "returns": "Flux<ServerSentEvent<ProgressEvent>>",
+        "semantics": "events non-null"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.stream.buffer-capacity",
+        "kind": "value",
+        "value": "${CHAT_STREAM_BUFFER_CAPACITY:64}"
+      },
+      {
+        "path": "chat.stream.idle-timeout",
+        "kind": "value",
+        "value": "${CHAT_STREAM_IDLE_TIMEOUT:60s}"
+      }
+    ]
+  }
+}

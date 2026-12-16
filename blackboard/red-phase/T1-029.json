@@ -1,0 +1,517 @@
+{
+  "verdict_version": 2,
+  "status": "compile_error",
+  "exit_code": 1,
+  "missing_symbols": [
+    "ChatSessionStore",
+    "ChatSession",
+    "JwtCallerIdentityAdapter",
+    "SessionAccessPort",
+    "SessionStartRateLimiter",
+    "AuditEntry",
+    "AuditPort",
+    "OpaqueSessionIdGenerator",
+    "SessionStartService",
+    "CallerIdentity",
+    "RedactionPort",
+    "CorrelationWebFilter",
+    "ProgressEvent",
+    "ToolPort",
+    "ContentRedactionAdapter"
+  ],
+  "missing_packages": [],
+  "failures": [],
+  "counts": {},
+  "classes": {},
+  "blamed_files": [
+    "ChatSessionStoreTest.java",
+    "ChatSessionTest.java",
+    "JwtCallerIdentityAdapterTest.java",
+    "SessionAccessPortTest.java",
+    "SessionStartRateLimiterTest.java",
+    "SessionStartServiceTest.java",
+    "AuditPortTest.java",
+    "ContentRedactionAdapterTest.java",
+    "CorrelationWebFilterTest.java",
+    "ProgressEventTest.java",
+    "RedactionPortTest.java",
+    "ToolPortTest.java",
+    "CallerIdentityTest.java",
+    "OpaqueSessionIdGeneratorTest.java",
+    "AuditEntryTest.java"
+  ],
+  "package_symbol_demands": [
+    {
+      "symbol": "AuditEntry",
+      "package": "com.blackboard.chatagent.shared"
+    },
+    {
+      "symbol": "AuditPort",
+      "package": "com.blackboard.chatagent.shared"
+    }
+  ],
+  "unit_match": {
+    "selector": "JwtCallerIdentityAdapterTest",
+    "class_key": null,
+    "candidates": 0
+  },
+  "member_demands": [
+    {
+      "member": "ChatSessionStore",
+      "owner": "ChatSessionStoreTest",
+      "kind": "class",
+      "context": "private ChatSessionStore store;"
+    },
+    {
+      "member": "ChatSession",
+      "owner": "ChatSessionStoreTest.FakeChatSessionStore",
+      "kind": "class",
+      "context": "private final Map<String, ChatSession> sessions = new HashMap<>();"
+    },
+    {
+      "member": "ChatSession",
+      "owner": "ChatSessionTest",
+      "kind": "class",
+      "context": "private static ChatSession session() {"
+    },
+    {
+      "member": "JwtCallerIdentityAdapter",
+      "owner": "JwtCallerIdentityAdapterTest",
+      "kind": "class",
+      "context": "private final JwtCallerIdentityAdapter adapter = new JwtCallerIdentityAdapter();"
+    },
+    {
+      "member": "SessionAccessPort",
+      "owner": "SessionAccessPortTest",
+      "kind": "class",
+      "context": "private static final class InMemorySessionAccess implements SessionAccessPort {"
+    },
+    {
+      "member": "SessionStartRateLimiter",
+      "owner": "SessionStartRateLimiterTest",
+      "kind": "class",
+      "context": "private SessionStartRateLimiter limiter(Clock clock) {"
+    },
+    {
+      "member": "ChatSessionStore",
+      "owner": "SessionStartServiceTest",
+      "kind": "class",
+      "context": "ChatSessionStore store;"
+    },
+    {
+      "member": "OpaqueSessionIdGenerator",
+      "owner": "SessionStartServiceTest",
+      "kind": "class",
+      "context": "OpaqueSessionIdGenerator idGenerator;"
+    },
+    {
+      "member": "AuditPort",
+      "owner": "SessionStartServiceTest",
+      "kind": "class",
+      "context": "AuditPort audit;"
+    },
+    {
+      "member": "SessionStartService",
+      "owner": "SessionStartServiceTest",
+      "kind": "class",
+      "context": "SessionStartService service;"
+    },
+    {
+      "member": "CallerIdentity",
+      "owner": "SessionStartServiceTest",
+      "kind": "class",
+      "context": "private static final CallerIdentity IDENTITY = new CallerIdentity(\"user-1\", \"tenant-1\");"
+    },
+    {
+      "member": "AuditEntry",
+      "owner": "AuditPortTest",
+      "kind": "class",
+      "context": "private List<AuditEntry> recordedEntries;"
+    },
+    {
+      "member": "RedactionPort",
+      "owner": "ContentRedactionAdapterTest",
+      "kind": "class",
+      "context": "private final RedactionPort port = new ContentRedactionAdapter();"
+    },
+    {
+      "member": "CorrelationWebFilter",
+      "owner": "CorrelationWebFilterTest",
+      "kind": "class",
+      "context": "private final CorrelationWebFilter filter = new CorrelationWebFilter();"
+    },
+    {
+      "member": "ProgressEvent",
+      "owner": "ProgressEventTest",
+      "kind": "class",
+      "context": "private static void assertRejectsNull(Function<String, ProgressEvent> factory) {"
+    },
+    {
+      "member": "RedactionPort",
+      "owner": "RedactionPortTest",
+      "kind": "class",
+      "context": "private final RedactionPort port = new FakeRedactionPort();"
+    },
+    {
+      "member": "ToolPort",
+      "owner": "ToolPortTest",
+      "kind": "class",
+      "context": "private static final class FakeToolPort implements ToolPort {"
+    },
+    {
+      "member": "CallerIdentity",
+      "owner": "CallerIdentityTest",
+      "kind": "class",
+      "context": "var identity = new CallerIdentity(\"user123\", \"tenant456\");"
+    },
+    {
+      "member": "ChatSession",
+      "owner": "ChatSessionStoreTest",
+      "kind": "class",
+      "context": "ChatSession session = ChatSession.start(\"sid-1\", \"user-1\", \"tenant-1\", Instant.now());"
+    },
+    {
+      "member": "OpaqueSessionIdGenerator",
+      "owner": "OpaqueSessionIdGeneratorTest",
+      "kind": "class",
+      "context": "OpaqueSessionIdGenerator generator = new OpaqueSessionIdGenerator();"
+    },
+    {
+      "member": "ChatSession",
+      "owner": "SessionStartServiceTest",
+      "kind": "class",
+      "context": "ArgumentCaptor<ChatSession> captor = ArgumentCaptor.forClass(ChatSession.class);"
+    },
+    {
+      "member": "AuditEntry",
+      "owner": "SessionStartServiceTest",
+      "kind": "class",
+      "context": "ArgumentCaptor<AuditEntry> captor = ArgumentCaptor.forClass(AuditEntry.class);"
+    },
+    {
+      "member": "AuditEntry",
+      "owner": "AuditEntryTest",
+      "kind": "class",
+      "context": "AuditEntry entry = new AuditEntry(\"alice\", \"LOGIN\", \"SUCCESS\", NOW, \"req-1\");"
+    },
+    {
+      "member": "AuditPort",
+      "owner": "AuditPortTest",
+      "kind": "class",
+      "context": "AuditPort port = entry -> {"
+    },
+    {
+      "member": "ContentRedactionAdapter",
+      "owner": "ContentRedactionAdapterTest",
+      "kind": "class",
+      "context": "private final RedactionPort port = new ContentRedactionAdapter();"
+    }
+  ],
+  "problem_kinds": [
+    {
+      "file": "ChatSessionStoreTest.java",
+      "line": 15,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "ChatSessionStoreTest.java",
+      "line": 60,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "ChatSessionStoreTest.java",
+      "line": 61,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "ChatSessionStoreTest.java",
+      "line": 64,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "ChatSessionStoreTest.java",
+      "line": 73,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "ChatSessionTest.java",
+      "line": 13,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "JwtCallerIdentityAdapterTest.java",
+      "line": 12,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "SessionAccessPortTest.java",
+      "line": 76,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "SessionStartRateLimiterTest.java",
+      "line": 35,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "SessionStartServiceTest.java",
+      "line": 3,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "SessionStartServiceTest.java",
+      "line": 4,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "SessionStartServiceTest.java",
+      "line": 24,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "SessionStartServiceTest.java",
+      "line": 27,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "SessionStartServiceTest.java",
+      "line": 30,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "SessionStartServiceTest.java",
+      "line": 33,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "SessionStartServiceTest.java",
+      "line": 35,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "AuditPortTest.java",
+      "line": 19,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "ContentRedactionAdapterTest.java",
+      "line": 13,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "CorrelationWebFilterTest.java",
+      "line": 18,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "ProgressEventTest.java",
+      "line": 58,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "RedactionPortTest.java",
+      "line": 24,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "RedactionPortTest.java",
+      "line": 12,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "ToolPortTest.java",
+      "line": 13,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "CallerIdentityTest.java",
+      "line": 14,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "CallerIdentityTest.java",
+      "line": 23,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "CallerIdentityTest.java",
+      "line": 29,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "CallerIdentityTest.java",
+      "line": 36,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "CallerIdentityTest.java",
+      "line": 42,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "CallerIdentityTest.java",
+      "line": 48,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "CallerIdentityTest.java",
+      "line": 55,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "ChatSessionStoreTest.java",
+      "line": 24,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "ChatSessionStoreTest.java",
+      "line": 31,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "ChatSessionStoreTest.java",
+      "line": 41,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "ChatSessionStoreTest.java",
+      "line": 49,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "ChatSessionStoreTest.java",
+      "line": 63,
+      "kind": "supertype",
+      "supertypes": [
+        "ChatSessionStore"
+      ]
+    },
+    {
+      "file": "ChatSessionStoreTest.java",
+      "line": 72,
+      "kind": "supertype",
+      "supertypes": [
+        "ChatSessionStore"
+      ]
+    },
+    {
+      "file": "ChatSessionStoreTest.java",
+      "line": 74,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "ChatSessionTest.java",
+      "line": 14,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "ChatSessionTest.java",
+      "line": 19,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "ChatSessionTest.java",
+      "line": 55,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "ChatSessionTest.java",
+      "line": 61,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "ChatSessionTest.java",
+      "line": 67,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "ChatSessionTest.java",
+      "line": 73,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "OpaqueSessionIdGeneratorTest.java",
+      "line": 15,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "OpaqueSessionIdGeneratorTest.java",
+      "line": 24,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "OpaqueSessionIdGeneratorTest.java",
+      "line": 36,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "OpaqueSessionIdGeneratorTest.java",
+      "line": 37,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "OpaqueSessionIdGeneratorTest.java",
+      "line": 44,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "OpaqueSessionIdGeneratorTest.java",
+      "line": 55,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "OpaqueSessionIdGeneratorTest.java",
+      "line": 65,
+      "kind": "missing-symbol"
+    }
+  ],
+  "excerpt": [
+    "[ERROR] /home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/conversational-agent/src/test/java/com/blackboard/chatagent/shared/AuditPortTest.java:[40,17] cannot find symbol",
+    "[ERROR]   symbol:   class AuditPort",
+    "[ERROR]   location: class com.blackboard.chatagent.shared.AuditPortTest",
+    "[ERROR] /home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/conversational-agent/src/test/java/com/blackboard/chatagent/shared/ContentRedactionAdapterTest.java:[13,44] cannot find symbol",
+    "[ERROR]   symbol:   class ContentRedactionAdapter",
+    "[ERROR]   location: class com.blackboard.chatagent.shared.ContentRedactionAdapterTest",
+    "[ERROR] /home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/conversational-agent/src/test/java/com/blackboard/chatagent/shared/CorrelationWebFilterTest.java:[18,53] cannot find symbol",
+    "[ERROR]   symbol:   class CorrelationWebFilter",
+    "[ERROR]   location: class com.blackboard.chatagent.shared.CorrelationWebFilterTest",
+    "[ERROR] /home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/conversational-agent/src/test/java/com/blackboard/chatagent/shared/ProgressEventTest.java:[13,9] cannot find symbol",
+    "[ERROR]   symbol:   class ProgressEvent",
+    "[ERROR]   location: class com.blackboard.chatagent.shared.ProgressEventTest",
+    "[ERROR] /home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/conversational-agent/src/test/java/com/blackboard/chatagent/shared/ProgressEventTest.java:[13,31] cannot find symbol",
+    "[ERROR]   symbol:   variable ProgressEvent",
+    "[ERROR]   location: class com.blackboard.chatagent.shared.ProgressEventTest",
+    "[ERROR] /home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/conversational-agent/src/test/java/com/blackboard/chatagent/shared/ProgressEventTest.java:[21,9] cannot find symbol",
+    "[ERROR]   symbol:   class ProgressEvent",
+    "[ERROR]   location: class com.blackboard.chatagent.shared.ProgressEventTest",
+    "[ERROR] /home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/conversational-agent/src/test/java/com/blackboard/chatagent/shared/ProgressEventTest.java:[21,31] cannot find symbol",
+    "[ERROR]   symbol:   variable ProgressEvent",
+    "[ERROR]   location: class com.blackboard.chatagent.shared.ProgressEventTest",
+    "[ERROR] /home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/conversational-agent/src/test/java/com/blackboard/chatagent/shared/ProgressEventTest.java:[29,9] cannot find symbol",
+    "[ERROR]   symbol:   class ProgressEvent",
+    "[ERROR]   location: class com.blackboard.chatagent.shared.ProgressEventTest",
+    "[ERROR] /home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/conversational-agent/src/test/java/com/blackboard/chatagent/shared/ProgressEventTest.java:[29,31] cannot find symbol",
+    "[ERROR]   symbol:   variable ProgressEvent",
+    "[ERROR]   location: class com.blackboard.chatagent.shared.ProgressEventTest",
+    "[ERROR] /home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/conversational-agent/src/test/java/com/blackboard/chatagent/shared/ProgressEventTest.java:[37,9] cannot find symbol",
+    "[ERROR]   symbol:   class ProgressEvent",
+    "[ERROR]   location: class com.blackboard.chatagent.shared.ProgressEventTest",
+    "[ERROR] /home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/conversational-agent/src/test/java/com/blackboard/chatagent/shared/ProgressEventTest.java:[37,31] cannot find symbol",
+    "[ERROR]   symbol:   variable ProgressEvent",
+    "[ERROR]   location: class com.blackboard.chatagent.shared.ProgressEventTest",
+    "[ERROR] -> [Help 1]",
+    "[ERROR] ",
+    "[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.",
+    "[ERROR] Re-run Maven using the -X switch to enable full debug logging.",
+    "[ERROR] ",
+    "[ERROR] For more information about the errors and possible solutions, please read the following articles:",
+    "[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException"
+  ],
+  "command": "./mvnw -Dtest=JwtCallerIdentityAdapterTest test",
+  "task_id": "T1-029",
+  "executed": true,
+  "recorded_at": "2026-12-16T21:09:30.328416+00:00",
+  "engine_verified": true,
+  "test_path": "src/test/java/com/blackboard/chatagent/sessionaccess/JwtCallerIdentityAdapterTest.java",
+  "test_sha256": "5a3325c4247dc5f93ee8ad632fc7684aab9217247ddc3e7352f790a1bb4076e2"
+}

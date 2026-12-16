@@ -1,0 +1,32 @@
+{
+  "id": "T2-023",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-023",
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/sessionaccess/SessionAccessPort.java",
+  "export": "SessionAccessPort",
+  "intent": "Synchronous query port published to Turn Orchestration and Chat History: admits(sessionId, userId, tenantId) answers true to admit, false to refuse (the consumer answers 403). Session id only crosses the boundary, no session data.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.sessionaccess",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "Mono<Boolean> admits(String sessionId, String userId, String tenantId)",
+        "returns": "Mono<Boolean>",
+        "semantics": "no argument may be null; false when session unknown or owned by another user or tenant"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

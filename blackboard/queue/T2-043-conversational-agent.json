@@ -1,0 +1,43 @@
+{
+  "id": "T2-043",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-043",
+    "T0-001",
+    "T2-010"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/turnorchestration/TurnStreamBuffer.java",
+  "export": "TurnStreamBuffer",
+  "intent": "Claims PB-11 bounded-buffer and PB-12 backpressure: per-turn onBackpressureBuffer bounded by chat.stream.buffer-capacity, emission paced by subscriber demand (no unbounded request); overflow ends the stream with ProgressEvent.limitNotice, answered not silent. Never blocks.",
+  "layer": "interface",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.turnorchestration",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ProgressEvent",
+        "task_id": "T2-010"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<ProgressEvent> bound(Flux<ProgressEvent> events)",
+        "returns": "Flux<ProgressEvent>",
+        "semantics": "events non-null"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.stream.buffer-capacity",
+        "kind": "value",
+        "value": "${CHAT_STREAM_BUFFER_CAPACITY:64}"
+      }
+    ]
+  }
+}

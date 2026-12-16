@@ -11,7 +11,7 @@ import ddd
 import prompts
 import task_queue
 import workspace
-from plan_wiring import resolve_sibling_anchors
+from plan_wiring import bind_cross_owner_test_rows, resolve_sibling_anchors
 
 
 
@@ -272,6 +272,13 @@ def _plan_domain_tasks(args, backend, slug):
             print(f"[wire  ] {slug}: {note} (engine binding - sibling anchor)")
         if problems:
             return "\n".join(problems)
+        # The y3 remedy the security law itself names is fully specified, so it is bound
+        # HERE, not billed: rows Python can add never reach a repair round - unbound, they
+        # would bill one session per enforcement pair per round and starve the emit.
+        # Runs AFTER the anchor bind: the reach join the law makes
+        # needs sibling pins resolved, so the seed sees the batch as emit will.
+        for note in bind_cross_owner_test_rows(slug, drafted, task_queue.load_index()):
+            print(f"[wire  ] {slug}: {note} (engine binding - cross-owner test row)")
         return task_queue.emit_draft_batch(slug, drafted)
 
     # A strategy that is already unlawful would have its whole batch emitted against it and

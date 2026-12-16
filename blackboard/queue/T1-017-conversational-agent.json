@@ -1,0 +1,66 @@
+{
+  "id": "T1-017",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006",
+    "T1-010",
+    "T1-013",
+    "T1-015"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/shared/OfflineModelStubTest.java",
+  "export": "OfflineModelStubTest",
+  "intent": "OfflineModelStubTest proves the stub replays its scripted rounds in order, counts modelCalls and toolExecutions, a call past the script fails with IllegalStateException (no live fallback), and under the test profile the context resolves the stub as the @Primary ChatPort and ToolPort.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.shared",
+    "implements": [
+      "ChatPort",
+      "ToolPort"
+    ],
+    "dependencies": [
+      {
+        "type": "ChatPort",
+        "task_id": "T2-015"
+      },
+      {
+        "type": "ToolPort",
+        "task_id": "T2-013"
+      },
+      {
+        "type": "ProgressEvent",
+        "task_id": "T2-010"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "void script(List<List<ProgressEvent>> rounds)",
+        "returns": "",
+        "semantics": "rounds non-null; one list per model call"
+      },
+      {
+        "signature": "Flux<ProgressEvent> stream(String sessionId, String prompt)",
+        "returns": "Flux<ProgressEvent>"
+      },
+      {
+        "signature": "Mono<String> execute(String toolName, String arguments)",
+        "returns": "Mono<String>"
+      },
+      {
+        "signature": "int modelCalls()",
+        "returns": "int"
+      },
+      {
+        "signature": "int toolExecutions()",
+        "returns": "int"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

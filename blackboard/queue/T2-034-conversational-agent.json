@@ -1,0 +1,32 @@
+{
+  "id": "T2-034",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-034",
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/turnorchestration/ToolCallExecuted.java",
+  "export": "ToolCallExecuted",
+  "intent": "Versioned immutable event published per executed tool step, consumed in-process by Chat History, which appends it as a tool-call entry. Value axis: dedup identity = (sessionId, turn position, toolName); the mutable payload (arguments, result) is excluded from it. Same-payload resend (retry) -> no-op; changed-value resend (correction) -> revision entry appended, the earlier entry never mutated. Blank sessionId or toolName rejected.",
+  "layer": "domain",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.turnorchestration",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "ToolCallExecuted(String sessionId, int schemaVersion, String toolName, String arguments, String result, java.time.Instant executedAt)",
+        "returns": "",
+        "semantics": "sessionId and toolName non-blank, otherwise IllegalArgumentException"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

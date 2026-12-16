@@ -1,0 +1,50 @@
+{
+  "id": "T1-006",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-005",
+    "T0-006",
+    "T1-002",
+    "T1-003",
+    "T1-004"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/shared/R2dbcAuditAdapterTest.java",
+  "export": "R2dbcAuditAdapterTest",
+  "intent": "R2dbcAuditAdapterTest runs the REAL V4__create_audit_trail.sql against embedded h2 (unique correlationId per case): an AuditEntry published through ApplicationEventPublisher is read back as exactly one audit_trail row; a second publish appends a second row; no update or delete member exists on the port.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.shared",
+    "implements": [
+      "AuditPort"
+    ],
+    "dependencies": [
+      {
+        "type": "AuditPort",
+        "task_id": "T2-003"
+      },
+      {
+        "type": "AuditEntry",
+        "task_id": "T2-002"
+      },
+      {
+        "type": "RedactionPort",
+        "task_id": "T2-004"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<Void> record(AuditEntry entry)",
+        "returns": "Mono<Void>",
+        "semantics": "entry non-null; listener annotated @EventListener"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

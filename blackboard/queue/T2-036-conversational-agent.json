@@ -1,0 +1,55 @@
+{
+  "id": "T2-036",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-036",
+    "T0-001",
+    "T2-033",
+    "T2-034",
+    "T2-035",
+    "T0-006"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/turnorchestration/TurnEventPublisher.java",
+  "export": "TurnEventPublisher",
+  "intent": "Outbound port through which a Turn announces its in-process events; open interface, mockable. A publish that cannot be accepted fails the Mono with an error, never swallowed.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.turnorchestration",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "TurnCompleted",
+        "task_id": "T2-033"
+      },
+      {
+        "type": "ToolCallExecuted",
+        "task_id": "T2-034"
+      },
+      {
+        "type": "TurnLimitReached",
+        "task_id": "T2-035"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<Void> publishTurnCompleted(TurnCompleted event)",
+        "returns": "Mono<Void>"
+      },
+      {
+        "signature": "Mono<Void> publishToolCallExecuted(ToolCallExecuted event)",
+        "returns": "Mono<Void>"
+      },
+      {
+        "signature": "Mono<Void> publishTurnLimitReached(TurnLimitReached event)",
+        "returns": "Mono<Void>"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

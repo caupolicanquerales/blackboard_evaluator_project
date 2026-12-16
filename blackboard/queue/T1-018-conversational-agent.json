@@ -1,0 +1,62 @@
+{
+  "id": "T1-018",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-001",
+    "T1-010",
+    "T1-012",
+    "T1-014",
+    "T1-017"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/shared/GoldenSetEvalTest.java",
+  "export": "GoldenSetEvalTest",
+  "intent": "GoldenSetEvalTest is the eval harness: for each versioned golden example it scripts the offline stub, drives model -> guarded tool -> model again under the governor, and asserts the expected tool execution count, that the model is called again after the tool result, a continued TEXT answer, and no confirmation prompt.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.shared",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "OfflineModelStub",
+        "task_id": "T2-017"
+      },
+      {
+        "type": "LoopGovernor",
+        "task_id": "T2-012"
+      },
+      {
+        "type": "ToolCallGuard",
+        "task_id": "T2-014"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "int exampleCount()",
+        "returns": "int"
+      },
+      {
+        "signature": "List<String> toolSequence(int example)",
+        "returns": "List<String>",
+        "semantics": "example in [0, exampleCount())"
+      },
+      {
+        "signature": "int expectedToolExecutions(int example)",
+        "returns": "int",
+        "semantics": "example in [0, exampleCount())"
+      },
+      {
+        "signature": "int expectedModelCalls(int example)",
+        "returns": "int",
+        "semantics": "example in [0, exampleCount())"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

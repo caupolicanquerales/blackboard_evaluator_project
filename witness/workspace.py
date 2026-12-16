@@ -23,6 +23,13 @@ def resolve_seed(seed_arg):
         if not path.is_absolute():
             path = settings.ROOT / path
         return path.resolve()
+    # An implicit read means "this run's seed", not "the first file on disk": once
+    # discovery records the seed as a board fact, every seed reader must resolve to
+    # that same fact, or two watchers split one run across two descriptions. Only a
+    # run that has recorded nothing falls back to the on-disk default.
+    recorded = run_seed()
+    if recorded is not None and recorded.is_file():
+        return recorded
     if not settings.SEED_DIR.is_dir():
         return None
     candidates = sorted(settings.SEED_DIR.glob("*_description.md"))
@@ -135,13 +142,57 @@ def _board_id():
 
 
 def stamp_project_tree(root):
-    """Name the board that owns a generated project tree (run identity lives WITH the tree,
-    so an operator listing projects/ can tell this run's tree from an orphan)."""
+    """Name the run that owns a generated project tree (run identity lives WITH the
+    tree): the board, the board's recorded seed, and the moment of adoption. A tree
+    stamped for another seed is identifiable as foreign, and a tree stamped before the
+    seed field existed falls to the orphan-directory check in root_adoption_conflict."""
     root = Path(root)
     root.mkdir(parents=True, exist_ok=True)
+    seed = run_seed()
     (root / STAMP_NAME).write_text(json.dumps(
-        {"board": _board_id(), "stamped_at": time.strftime("%Y-%m-%dT%H:%M:%S")}, indent=2),
+        {"board": _board_id(),
+         "seed": str(seed.name) if seed is not None else "",
+         "stamped_at": time.strftime("%Y-%m-%dT%H:%M:%S")}, indent=2),
         encoding="utf-8")
+
+
+def root_adoption_conflict(root, slugs):
+    """Why this run may NOT inherit an existing project root, or None when adoption is
+    lawful. A board never inherits another run's tree; two shapes of silent inheritance
+    are refused, both resolved from board facts and the tree's own stamp - no names,
+    dates or cases are baked here:
+      * the stamp records a seed and it is not this run's seed - the tree was planned
+        for a different description whose title happened to slug to the same root;
+      * the tree carries domain folders this board has no slice for - leftovers of an
+        earlier run sharing the root name, which would ship beside this run's projects
+        as a second, sourceless application nobody planned or gates.
+    A fresh root (absent) and the repo fallback (no pinned fact yet) are never conflicts.
+    The remedy is operator-side and reversible: retire_tree() moves a foreign tree to
+    projects/_retired/, or the run is relaunched with a root it owns."""
+    root = Path(root)
+    if not root.is_dir() or root.resolve() == Path(settings.ROOT).resolve():
+        return None
+    try:
+        data = json.loads((root / STAMP_NAME).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = {}
+    stamped_seed = str(data.get("seed") or "").strip()
+    seed = run_seed()
+    if stamped_seed and seed is not None and stamped_seed != seed.name:
+        return (f"{root}: the tree is stamped for seed {stamped_seed!r} but this run's "
+                f"seed is {seed.name!r} - a run never inherits another run's tree; "
+                "retire it (retire_tree -> projects/_retired/) or relaunch with a root "
+                "this run owns")
+    base = root / settings.PROJECTS_SUBDIR
+    if base.is_dir():
+        orphans = sorted(d.name for d in base.iterdir()
+                         if d.is_dir() and d.name[:1] not in "._" and d.name not in slugs)
+        if orphans:
+            return (f"{root}: the tree carries domain projects this board has no slice "
+                    f"for ({', '.join(orphans)}) - leftovers of an earlier run sharing "
+                    "the root name; retire them (retire_tree -> projects/_retired/) or "
+                    "relaunch with a root this run owns")
+    return None
 
 
 def foreign_trees():

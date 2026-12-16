@@ -1,0 +1,238 @@
+{
+  "task_id": "T1-002",
+  "status": "test_contract",
+  "exit_code": 0,
+  "context": {
+    "type": "AuditEntry",
+    "constructors": [
+      [
+        "\"alice\"",
+        "\"LOGIN\"",
+        "\"SUCCESS\"",
+        "NOW",
+        "\"req-1\""
+      ],
+      [
+        "\"alice\"",
+        "\"LOGIN\"",
+        "\"SUCCESS\"",
+        "NOW",
+        "null"
+      ],
+      [
+        "blank",
+        "\"LOGIN\"",
+        "\"SUCCESS\"",
+        "NOW",
+        "\"r\""
+      ],
+      [
+        "null",
+        "\"LOGIN\"",
+        "\"SUCCESS\"",
+        "NOW",
+        "\"r\""
+      ],
+      [
+        "\"alice\"",
+        "blank",
+        "\"SUCCESS\"",
+        "NOW",
+        "\"r\""
+      ],
+      [
+        "\"alice\"",
+        "null",
+        "\"SUCCESS\"",
+        "NOW",
+        "\"r\""
+      ],
+      [
+        "\"alice\"",
+        "\"LOGIN\"",
+        "blank",
+        "NOW",
+        "\"r\""
+      ],
+      [
+        "\"alice\"",
+        "\"LOGIN\"",
+        "null",
+        "NOW",
+        "\"r\""
+      ],
+      [
+        "\"alice\"",
+        "\"LOGIN\"",
+        "\"SUCCESS\"",
+        "null",
+        "\"r\""
+      ]
+    ],
+    "static_calls": [],
+    "calls": [
+      {
+        "receiver": "entry",
+        "method": "actor",
+        "args": []
+      },
+      {
+        "receiver": "entry",
+        "method": "action",
+        "args": []
+      },
+      {
+        "receiver": "entry",
+        "method": "outcome",
+        "args": []
+      },
+      {
+        "receiver": "entry",
+        "method": "occurredAt",
+        "args": []
+      },
+      {
+        "receiver": "entry",
+        "method": "correlationId",
+        "args": []
+      }
+    ],
+    "verified": [],
+    "usage_lines": [
+      "AuditEntry entry = new AuditEntry(\"alice\", \"LOGIN\", \"SUCCESS\", NOW, \"req-1\");",
+      "assertThat(entry.actor()).isEqualTo(\"alice\");",
+      "assertThat(entry.action()).isEqualTo(\"LOGIN\");",
+      "assertThat(entry.outcome()).isEqualTo(\"SUCCESS\");",
+      "assertThat(entry.occurredAt()).isEqualTo(NOW);",
+      "assertThat(entry.correlationId()).isEqualTo(\"req-1\");",
+      "AuditEntry entry = new AuditEntry(\"alice\", \"LOGIN\", \"SUCCESS\", NOW, null);",
+      "assertThat(entry.correlationId()).isNull();",
+      "assertThatThrownBy(() -> new AuditEntry(blank, \"LOGIN\", \"SUCCESS\", NOW, \"r\")).isInstanceOf(IllegalArgumentException.class);",
+      "assertThatThrownBy(() -> new AuditEntry(null, \"LOGIN\", \"SUCCESS\", NOW, \"r\")).isInstanceOf(IllegalArgumentException.class);",
+      "assertThatThrownBy(() -> new AuditEntry(\"alice\", blank, \"SUCCESS\", NOW, \"r\")).isInstanceOf(IllegalArgumentException.class);",
+      "assertThatThrownBy(() -> new AuditEntry(\"alice\", null, \"SUCCESS\", NOW, \"r\")).isInstanceOf(IllegalArgumentException.class);",
+      "assertThatThrownBy(() -> new AuditEntry(\"alice\", \"LOGIN\", blank, NOW, \"r\")).isInstanceOf(IllegalArgumentException.class);",
+      "assertThatThrownBy(() -> new AuditEntry(\"alice\", \"LOGIN\", null, NOW, \"r\")).isInstanceOf(IllegalArgumentException.class);",
+      "assertThatThrownBy(() -> new AuditEntry(\"alice\", \"LOGIN\", \"SUCCESS\", null, \"r\")).isInstanceOf(IllegalArgumentException.class);"
+    ]
+  },
+  "test_contract": {
+    "type": "AuditEntry",
+    "constructors": [
+      [
+        "\"alice\"",
+        "\"LOGIN\"",
+        "\"SUCCESS\"",
+        "NOW",
+        "\"req-1\""
+      ],
+      [
+        "\"alice\"",
+        "\"LOGIN\"",
+        "\"SUCCESS\"",
+        "NOW",
+        "null"
+      ],
+      [
+        "blank",
+        "\"LOGIN\"",
+        "\"SUCCESS\"",
+        "NOW",
+        "\"r\""
+      ],
+      [
+        "null",
+        "\"LOGIN\"",
+        "\"SUCCESS\"",
+        "NOW",
+        "\"r\""
+      ],
+      [
+        "\"alice\"",
+        "blank",
+        "\"SUCCESS\"",
+        "NOW",
+        "\"r\""
+      ],
+      [
+        "\"alice\"",
+        "null",
+        "\"SUCCESS\"",
+        "NOW",
+        "\"r\""
+      ],
+      [
+        "\"alice\"",
+        "\"LOGIN\"",
+        "blank",
+        "NOW",
+        "\"r\""
+      ],
+      [
+        "\"alice\"",
+        "\"LOGIN\"",
+        "null",
+        "NOW",
+        "\"r\""
+      ],
+      [
+        "\"alice\"",
+        "\"LOGIN\"",
+        "\"SUCCESS\"",
+        "null",
+        "\"r\""
+      ]
+    ],
+    "static_calls": [],
+    "calls": [
+      {
+        "receiver": "entry",
+        "method": "actor",
+        "args": []
+      },
+      {
+        "receiver": "entry",
+        "method": "action",
+        "args": []
+      },
+      {
+        "receiver": "entry",
+        "method": "outcome",
+        "args": []
+      },
+      {
+        "receiver": "entry",
+        "method": "occurredAt",
+        "args": []
+      },
+      {
+        "receiver": "entry",
+        "method": "correlationId",
+        "args": []
+      }
+    ],
+    "verified": [],
+    "usage_lines": [
+      "AuditEntry entry = new AuditEntry(\"alice\", \"LOGIN\", \"SUCCESS\", NOW, \"req-1\");",
+      "assertThat(entry.actor()).isEqualTo(\"alice\");",
+      "assertThat(entry.action()).isEqualTo(\"LOGIN\");",
+      "assertThat(entry.outcome()).isEqualTo(\"SUCCESS\");",
+      "assertThat(entry.occurredAt()).isEqualTo(NOW);",
+      "assertThat(entry.correlationId()).isEqualTo(\"req-1\");",
+      "AuditEntry entry = new AuditEntry(\"alice\", \"LOGIN\", \"SUCCESS\", NOW, null);",
+      "assertThat(entry.correlationId()).isNull();",
+      "assertThatThrownBy(() -> new AuditEntry(blank, \"LOGIN\", \"SUCCESS\", NOW, \"r\")).isInstanceOf(IllegalArgumentException.class);",
+      "assertThatThrownBy(() -> new AuditEntry(null, \"LOGIN\", \"SUCCESS\", NOW, \"r\")).isInstanceOf(IllegalArgumentException.class);",
+      "assertThatThrownBy(() -> new AuditEntry(\"alice\", blank, \"SUCCESS\", NOW, \"r\")).isInstanceOf(IllegalArgumentException.class);",
+      "assertThatThrownBy(() -> new AuditEntry(\"alice\", null, \"SUCCESS\", NOW, \"r\")).isInstanceOf(IllegalArgumentException.class);",
+      "assertThatThrownBy(() -> new AuditEntry(\"alice\", \"LOGIN\", blank, NOW, \"r\")).isInstanceOf(IllegalArgumentException.class);",
+      "assertThatThrownBy(() -> new AuditEntry(\"alice\", \"LOGIN\", null, NOW, \"r\")).isInstanceOf(IllegalArgumentException.class);",
+      "assertThatThrownBy(() -> new AuditEntry(\"alice\", \"LOGIN\", \"SUCCESS\", null, \"r\")).isInstanceOf(IllegalArgumentException.class);"
+    ]
+  },
+  "stderr": "",
+  "executed": true,
+  "inputs_sha": "763051e0f7e088983f159778a6fecce57d39dfd8b67fd51758efe6856baa6556",
+  "tool_sha": "2bc7dfae6f9b0c55",
+  "extracted_at": 1797452813
+}

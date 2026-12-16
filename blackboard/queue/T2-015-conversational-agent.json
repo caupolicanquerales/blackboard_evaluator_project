@@ -1,0 +1,38 @@
+{
+  "id": "T2-015",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-015",
+    "T0-001",
+    "T0-006",
+    "T2-010"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/shared/ChatPort.java",
+  "export": "ChatPort",
+  "intent": "Model port (anticorruption toward the LLM API): stream(sessionId, prompt) returns Flux<ProgressEvent> (text chunks, tool-step requests, terminal complete), non-blocking.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.shared",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ProgressEvent",
+        "task_id": "T2-010"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<ProgressEvent> stream(String sessionId, String prompt)",
+        "returns": "Flux<ProgressEvent>",
+        "semantics": "prompt non-blank"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

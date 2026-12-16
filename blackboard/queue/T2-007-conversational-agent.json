@@ -1,0 +1,37 @@
+{
+  "id": "T2-007",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-007",
+    "T0-001",
+    "T2-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/shared/MetricTagPolicy.java",
+  "export": "MetricTagPolicy",
+  "intent": "SI-11 metric-tag-bound: capability metric-tag-bound, a @Configuration exposing a MeterFilter bean over the CLOSED tag set outcome, limit, direction, role (via MeterFilter.replaceTagValues/deny of any other tag key); ids and user text never tag. The common tag application is read from management.metrics.tags.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.shared",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "MeterFilter closedTagSetFilter()",
+        "returns": "MeterFilter"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "management.metrics.tags.application",
+        "kind": "value",
+        "value": "conversational-agent"
+      }
+    ]
+  }
+}

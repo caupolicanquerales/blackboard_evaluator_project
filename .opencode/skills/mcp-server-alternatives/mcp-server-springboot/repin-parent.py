@@ -10,6 +10,21 @@ between what the generator emits and what a Boot 3 plan needs is SMALL, FIXED an
   3. --require entries            -> test-scope artifacts the plan names but the generator
                                      catalog no longer offers (e.g. io.projectreactor:reactor-test,
                                      versions BOM-managed, none written)
+  4. --companion NAME=group:artifact:major -> a companion library the plan names whose version
+                                     property the generator left on a NEWER framework line; re-set
+                                     to the newest release of that library's own BOM on the given
+                                     major, resolved live from Maven Central (the parent re-pin
+                                     alone leaves it there and the tree dies at runtime, not at
+                                     test-compile). Coordinates and major are caller-supplied: the
+                                     script names no library and no version.
+   5. --add group:artifact[:scope]  -> a build coordinate the plan owes, appended WITHOUT a version
+                                     (the parent/BOM owns versions; an unmanaged coordinate fails
+                                     the whole-pom verification below and reverts itself).
+                                     Repeatable, idempotent (an artifact already present is
+                                     skipped). This is the lawful route for a build-manifest
+                                     augmentation duty: the existing manifest is the TARGET, never
+                                     a reason to stop. Coordinates and scope are caller-supplied
+                                     plan data: the script names no library.
 Everything else (starters, drivers, flyway modules) carries the same coordinates across both
 majors and is left untouched. After the rewrite the WHOLE pom is verified with
 `mvnw -q -DskipTests test-compile`; ANY failure restores the original bytes, so the board can
@@ -18,6 +33,7 @@ edit in the container stage - deterministic, minimal, reversible, machine-verifi
 
 Usage:
   python3 repin-parent.py --project-root <dir> --major 3 [--require test,reactor-test] \
+      [--companion NAME=groupId:artifactId:major] \
       [--surefire-timeout 300]
                           [--timeout 600]
 Output: one JSON line {status, from, to, changed[], verified, reason?}.
@@ -33,8 +49,8 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-CENTRAL_META = ("https://repo1.maven.org/maven2/org/springframework/boot/"
-                "spring-boot-starter-parent/maven-metadata.xml")
+CENTRAL_BASE = "https://repo1.maven.org/maven2"
+BOOT_PARENT = ("org.springframework.boot", "spring-boot-starter-parent")
 RELEASE_RE = re.compile(r"^\d+\.\d+\.\d+$")
 TEST_SLICE_RE = re.compile(
     r"\s*<dependency>\s*<groupId>org\.springframework\.boot</groupId>\s*"
@@ -68,23 +84,82 @@ def _major(version: str) -> int:
         return -1
 
 
-def newest_release(major: str) -> str:
-    with urllib.request.urlopen(CENTRAL_META, timeout=30) as response:
+def _central_versions(group: str, artifact: str) -> list:
+    """Every version Maven Central lists for coordinates (groupId, artifactId)."""
+    url = f"{CENTRAL_BASE}/{group.replace('.', '/')}/{artifact}/maven-metadata.xml"
+    with urllib.request.urlopen(url, timeout=30) as response:
         root = ET.fromstring(response.read())
-    versions = [v.text.strip() for v in root.findall(".//versions/version")
-                if v.text and RELEASE_RE.match(v.text.strip())
-                and v.text.strip().startswith(f"{major}.")]
-    if not versions:
-        raise ValueError(f"Maven Central lists no spring-boot-starter-parent release {major}.x")
-    return max(versions, key=lambda t: tuple(int(p) for p in t.split(".")))
+    return [v.text.strip() for v in root.findall(".//versions/version") if v.text]
+
+
+def _newest_on_line(versions: list, major: str) -> str:
+    """The highest plain `x.y.z` release on `<major>.x` - never a pre-release/suffix."""
+    on_line = [v for v in versions if RELEASE_RE.match(v) and v.startswith(f"{major}.")]
+    if not on_line:
+        raise ValueError(f"Maven Central lists no release {major}.x for the requested coordinates")
+    return max(on_line, key=lambda t: tuple(int(p) for p in t.split(".")))
+
+
+def newest_release(major: str) -> str:
+    return _newest_on_line(_central_versions(*BOOT_PARENT), major)
+
+
+def newest_companion(group: str, artifact: str, major: str) -> str:
+    """The newest release of a companion library (its own BOM coordinates) on a framework-
+    compatible line. Generic: the caller supplies the coordinates and the major it needs;
+    the script names no library and no number - it only asks Central for the newest match."""
+    return _newest_on_line(_central_versions(group, artifact), major)
 
 
 def _has(text: str, artifact: str) -> bool:
     return re.search(rf"<artifactId>\s*{re.escape(artifact)}\s*</artifactId>", text) is not None
 
 
+def _set_property(text: str, name: str, value: str) -> tuple:
+    """Rewrite a `<name>value</name>` pom property in place; (text, changed?).
+    The element name is escaped (property keys may carry dots);
+    the script never assumes any particular key - the caller names it."""
+    pat = re.compile(r"(<" + re.escape(name) + r">\s*)([^<]+?)(\s*</" + re.escape(name) + r">)")
+    hit = pat.search(text)
+    if not hit:
+        return text, False
+    return text[:hit.start(2)] + value + text[hit.end(2):], True
+
+
+def _dependency_block(group: str, artifact: str, scope: str) -> str:
+    """One version-less dependency block (the build definition owns versions)."""
+    block = ("\n\t\t<dependency>\n\t\t\t<groupId>" + group + "</groupId>\n"
+             "\t\t\t<artifactId>" + artifact + "</artifactId>\n")
+    if scope and scope != "compile":
+        block += "\t\t\t<scope>" + scope + "</scope>\n"
+    return block + "\t\t</dependency>"
+
+
+def _append_dependency(text: str, group: str, artifact: str, scope: str) -> str:
+    deps = re.search(r"<dependencies>.*?</dependencies>", text, re.S)
+    if not deps:
+        raise ValueError("pom has no <dependencies> block")
+    block = deps.group(0)
+    addition = _dependency_block(group, artifact, scope)
+    return text.replace(block, block[:-len("</dependencies>")] + addition + "\t</dependencies>", 1)
+
+
+def parse_add_entry(entry: str) -> tuple:
+    """`groupId:artifactId[:scope]` -> (group, artifact, scope). Generic: the caller states
+    the coordinates; the script validates SHAPE ONLY (names, allowed scopes), never content."""
+    parts = [p.strip() for p in str(entry).split(":")]
+    if len(parts) not in (2, 3) or not all(parts[:2]) or any(not re.fullmatch(r"[\w.\-]+", p)
+                                                             for p in parts):
+        raise ValueError(f"bad coordinate {entry!r}; expected groupId:artifactId[:scope]")
+    scope = parts[2] if len(parts) == 3 else "compile"
+    if scope not in ("compile", "test", "runtime", "provided"):
+        raise ValueError(f"bad scope {scope!r} in {entry!r}; expected compile|test|runtime|provided")
+    return parts[0], parts[1], scope
+
+
 def transform(text: str, target_version: str, requires: list,
-              surefire_timeout: int = 0) -> tuple:
+              surefire_timeout: int = 0, companion_versions: dict = None,
+              additions: list = None) -> tuple:
     """Returns (new_text, changed[]) - pure, testable, no I/O."""
     changed = []
     cross_4_to_3 = False
@@ -110,15 +185,12 @@ def transform(text: str, target_version: str, requires: list,
         if group is None:
             raise ValueError(f"unknown --require entry {name!r}; only {sorted(REQUIRED_ARTIFACTS)}")
         if not _has(text, artifact):
-            deps = re.search(r"<dependencies>.*?</dependencies>", text, re.S)
-            if not deps:
-                raise ValueError("pom has no <dependencies> block")
-            block = deps.group(0)
-            addition = ("\n\t\t<dependency>\n\t\t\t<groupId>" + group + "</groupId>\n"
-                        "\t\t\t<artifactId>" + artifact + "</artifactId>\n"
-                        "\t\t\t<scope>test</scope>\n\t\t</dependency>")
-            text = text.replace(block, block[:-len("</dependencies>")] + addition + "\t</dependencies>", 1)
+            text = _append_dependency(text, group, artifact, "test")
             changed.append(f"added test-scope {group}:{artifact}")
+    for group, artifact, scope in (additions or []):
+        if not _has(text, artifact):
+            text = _append_dependency(text, group, artifact, scope)
+            changed.append(f"added {scope} {group}:{artifact}")
     if cross_4_to_3:
         for artifact, repl in CATALOG_MAP_4_TO_3.items():
             pattern = re.compile(
@@ -135,6 +207,16 @@ def transform(text: str, target_version: str, requires: list,
                                    "\t\t\t<artifactId>" + target_artifact + "</artifactId>\n\t\t</dependency>",
                                    text, count=1)
                 changed.append(f"4.x-only {artifact} -> {group}:{target_artifact}")
+    if companion_versions:
+        # Companion libraries (a BOM the plan names whose release must track the pinned
+        # framework major, e.g. the AI layer under a re-pinned Boot). The parent re-pin alone
+        # leaves such a property on the generator's newer line: the tree still test-compiles
+        # but dies at RUNTIME on an API the pinned framework does not have. Resolved live,
+        # property by property, from the caller-supplied coordinates - no library is named here.
+        for prop, ver in companion_versions.items():
+            text, did = _set_property(text, prop, ver)
+            if did:
+                changed.append(f"companion {prop} -> {ver}")
     if surefire_timeout and int(surefire_timeout) > 0:
         # The scaffold-intent test-run guardrail (a hung test must fail fast, never
         # freeze the suite). The generator emits no surefire block and hand-editing is
@@ -179,6 +261,22 @@ def main() -> int:
     ap.add_argument("--require", default="", help="comma list of test artifacts the plan names"
                                                   " but the generator catalog may lack"
                                                   " (test, reactor-test, spring-security-test)")
+    ap.add_argument("--companion", action="append", default=[],
+                    help="re-pin a companion library's version property to the newest release"
+                         " of its own BOM on a framework-compatible line: "
+                         "NAME=groupId:artifactId:major (resolved live from Maven Central, the"
+                         " same way --major resolves the parent). Use when the generator emitted"
+                         " a companion version for a NEWER framework major than the plan pins -"
+                         " the parent re-pin alone leaves it there and the tree dies at runtime."
+                         " Repeatable. The script names no library: the caller states the"
+                         " coordinates and the compatible major it needs.")
+    ap.add_argument("--add", action="append", default=[],
+                    help="append a build coordinate the plan owes to the existing pom:"
+                         " groupId:artifactId[:scope] (scope default compile; no version is"
+                         " written - the parent/BOM owns it, and an unmanaged coordinate fails"
+                         " verification and reverts). Repeatable, idempotent. Use for a"
+                         " build-manifest augmentation duty: the task's build_coordinates rows"
+                         " are the caller; the script names no library.")
     ap.add_argument("--surefire-timeout", type=int, default=0,
                     help="seconds for maven-surefire forkedProcessTimeoutInSeconds (the"
                          " scaffold-intent test-run guardrail); 0 = leave the pom untouched")
@@ -204,9 +302,33 @@ def main() -> int:
     out["from"] = current.group(1) if current else ""
     out["to"] = target
     requires = [r.strip() for r in args.require.split(",") if r.strip()]
+    additions = []
+    try:
+        additions = [parse_add_entry(entry) for entry in args.add]
+    except ValueError as exc:
+        out["reason"] = str(exc)
+        print(json.dumps(out))
+        return 1
+    companion_versions = {}
+    for entry in args.companion:
+        name, sep, rest = entry.partition("=")
+        coords = rest.split(":")
+        if not sep or len(coords) != 3 or not name.strip():
+            out["reason"] = f"bad --companion {entry!r}; expected NAME=groupId:artifactId:major"
+            print(json.dumps(out))
+            return 1
+        group, artifact, cmajor = (c.strip() for c in coords)
+        try:
+            companion_versions[name.strip()] = newest_companion(group, artifact, cmajor)
+        except (OSError, ValueError, ET.ParseError) as exc:
+            out["reason"] = f"companion {name.strip()} central lookup failed: {exc}"
+            print(json.dumps(out))
+            return 1
     try:
         new_text, changed = transform(original, target, requires,
-                                      surefire_timeout=args.surefire_timeout)
+                                      surefire_timeout=args.surefire_timeout,
+                                      companion_versions=companion_versions,
+                                      additions=additions)
     except ValueError as exc:
         out["reason"] = str(exc)
         print(json.dumps(out))

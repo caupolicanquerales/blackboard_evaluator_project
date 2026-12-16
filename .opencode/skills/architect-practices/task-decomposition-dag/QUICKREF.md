@@ -88,9 +88,13 @@ exposures stay unplanned by choice).
   configuration document ONLY - a template file has no writer on this board.
 - Parallel siblings: when the brief names siblings drafting NOW, their ids do not exist
   yet. Never type one. To consume a sibling unit add the anchor entry
-  `{"type": <sibling's exported name>, "context": "<exact sibling context name>"}` to
+  `{"type": <the product the sibling provides>, "context": "<exact sibling context name>"}` to
   `ast_hints.dependencies` with NO `task_id` - the engine binds the concrete id and the
-  mirrored test-side edge at the batch. `dependsOn` still cites only symbol-table ids,
+  mirrored test-side edge at the batch. The type is the PRODUCT NAME the
+  CROSS-BOUNDARY FLOWS section states for that sibling, spelled as its exported type
+  name; a name matching the sibling's only product binds itself, and anything else is
+  refused with that context's candidate contracts for the bounded repair to choose
+  from. `dependsOn` still cites only symbol-table ids,
   queued/complete ids and ids inside this file.
 
 ## Persistence & config (emit-checked)

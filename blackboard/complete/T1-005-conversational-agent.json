@@ -1,0 +1,38 @@
+{
+  "id": "T1-005",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006",
+    "T1-004"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/shared/ContentRedactionAdapterTest.java",
+  "export": "ContentRedactionAdapterTest",
+  "intent": "ContentRedactionAdapterTest proves fields content, summary, summaryText and message return the marker [redacted] while actor, correlationId and sessionId pass through; a log line built from redacted fields never contains the sentinel conversation text.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.shared",
+    "implements": [
+      "RedactionPort"
+    ],
+    "dependencies": [
+      {
+        "type": "RedactionPort",
+        "task_id": "T2-004"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "String redactField(String fieldName, String value)",
+        "returns": "String"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "task_id": "T1-021",
+  "status": "test_contract",
+  "exit_code": 0,
+  "context": {
+    "type": "OpaqueSessionIdGenerator",
+    "constructors": [
+      []
+    ],
+    "static_calls": [],
+    "calls": [
+      {
+        "receiver": "generator",
+        "method": "next",
+        "args": [],
+        "returns": "String"
+      },
+      {
+        "receiver": "generator",
+        "method": "next",
+        "args": []
+      }
+    ],
+    "verified": [],
+    "usage_lines": [
+      "OpaqueSessionIdGenerator generator = new OpaqueSessionIdGenerator();",
+      "String id = generator.next();",
+      "OpaqueSessionIdGenerator generator = new OpaqueSessionIdGenerator();",
+      "ids.add(generator.next());",
+      "String first = new OpaqueSessionIdGenerator().next();",
+      "String second = new OpaqueSessionIdGenerator().next();",
+      "OpaqueSessionIdGenerator generator = new OpaqueSessionIdGenerator();",
+      "String first = generator.next();",
+      "String second = generator.next();",
+      "OpaqueSessionIdGenerator generator = new OpaqueSessionIdGenerator();",
+      "assertThat(generator.next().toLowerCase()).doesNotContain(\"user\", \"tenant\", \"@\", \"tenant-\", \"user-\");",
+      "OpaqueSessionIdGenerator generator = new OpaqueSessionIdGenerator();",
+      "String id = generator.next();"
+    ]
+  },
+  "test_contract": {
+    "type": "OpaqueSessionIdGenerator",
+    "constructors": [
+      []
+    ],
+    "static_calls": [],
+    "calls": [
+      {
+        "receiver": "generator",
+        "method": "next",
+        "args": [],
+        "returns": "String"
+      },
+      {
+        "receiver": "generator",
+        "method": "next",
+        "args": []
+      }
+    ],
+    "verified": [],
+    "usage_lines": [
+      "OpaqueSessionIdGenerator generator = new OpaqueSessionIdGenerator();",
+      "String id = generator.next();",
+      "OpaqueSessionIdGenerator generator = new OpaqueSessionIdGenerator();",
+      "ids.add(generator.next());",
+      "String first = new OpaqueSessionIdGenerator().next();",
+      "String second = new OpaqueSessionIdGenerator().next();",
+      "OpaqueSessionIdGenerator generator = new OpaqueSessionIdGenerator();",
+      "String first = generator.next();",
+      "String second = generator.next();",
+      "OpaqueSessionIdGenerator generator = new OpaqueSessionIdGenerator();",
+      "assertThat(generator.next().toLowerCase()).doesNotContain(\"user\", \"tenant\", \"@\", \"tenant-\", \"user-\");",
+      "OpaqueSessionIdGenerator generator = new OpaqueSessionIdGenerator();",
+      "String id = generator.next();"
+    ]
+  },
+  "stderr": "",
+  "executed": true,
+  "inputs_sha": "d16f657bc2debd51697a110155a9d607936b4c02cda4b4a9192264c17d1daf80",
+  "tool_sha": "2bc7dfae6f9b0c55",
+  "extracted_at": 1797453106
+}

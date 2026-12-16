@@ -1,0 +1,49 @@
+{
+  "id": "T2-051",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-051",
+    "T0-001",
+    "T2-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/contextwindow/AesGcmPayloadCipher.java",
+  "export": "AesGcmPayloadCipher",
+  "intent": "SI-14 envelope-encryption policy-adapter at the store boundary: the injected AesGcmPayloadCipher instance's encrypt(...) / decrypt(...) members with a fresh nonce per call; key material read through the SSL bundle named by chat.encryption.bundle-name (spring.ssl.bundle.pem.<name>), held apart from data. Tampered ciphertext errors.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.contextwindow",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "String encrypt(String plaintext)",
+        "returns": "String",
+        "semantics": "plaintext non-null"
+      },
+      {
+        "signature": "String decrypt(String ciphertext)",
+        "returns": "String",
+        "semantics": "ciphertext non-null"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.encryption.bundle-name",
+        "kind": "value",
+        "value": "${CHAT_ENCRYPTION_BUNDLE:chatcontent}"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-14",
+        "capability": "envelope-encryption"
+      }
+    ]
+  }
+}

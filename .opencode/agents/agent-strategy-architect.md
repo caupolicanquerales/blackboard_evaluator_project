@@ -54,6 +54,7 @@ risks[], rules[]
 named status tokens; a one-sided bound keeps its open side; no invented values),
 bounded_contexts[]
 (exact names), surfaces[]{name,kind,context,operations,traced_from}, contexts_without_inbound[],
+ingress{delivery,dedup_key,correction_policy},
 module_layout{base_package,packages,integration}; persistence{drivers,storage_paradigm,
 data_model,queries,migration_plan,backup_recovery,open_questions} only for data-owning
 contexts - abstract, no vendors.
@@ -75,6 +76,19 @@ contexts - abstract, no vendors.
   Every context in `surfaces` or in `contexts_without_inbound`
   WITH a reason; `persistence.data_model` names every persisted concept - the gates
   refuse a strategy that hides either.
+- `ingress{delivery,dedup_key,correction_policy}`: the DELIVERY POSTURE is strategy schema,
+  never a planner's afterthought. If any `surfaces[]` entry is retryable inbound (a POST that
+  accepts, a resubscribe, an unconsumed job) and `persistence.data_model` records what it
+  accepts append-only or as a revision chain, the file MUST carry the top-level `ingress`:
+  `delivery` at-least-once|at-most-once; with at-least-once, `dedup_key` = the identity the
+  description itself gives for a resend (client-supplied key or natural identity - named,
+  NEVER invented); `correction_policy` revision|no-op|reject when the description tells a
+  correction apart from a retry. The plan's emit law judges THIS key and its only lawful fix
+  is adding a schema key - phase 1's authority alone, no planner session may answer it: a
+  posture left in prose bills a whole planning wave that cannot converge and returns
+  `--replan` to the operator. When no surface is
+  retryable inbound over an append-only store, the key is ABSENT - that absence is itself
+  the declaration; never type a posture the description does not support.
 - `rules[]`: the phases after you (security, performance, database, the per-context
   planners) read the strategy and its digests, NEVER the business description - your
   file is the ONLY carrier of the description's numbers. A bound paraphrased away here

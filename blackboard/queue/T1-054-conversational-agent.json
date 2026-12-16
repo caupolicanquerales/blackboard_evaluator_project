@@ -1,0 +1,68 @@
+{
+  "id": "T1-054",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-001",
+    "T1-047",
+    "T1-048",
+    "T1-059"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/contextwindow/ContextWindowBuilderTest.java",
+  "export": "ContextWindowBuilderTest",
+  "intent": "ContextWindowBuilderTest proves with fakes: last 12 messages served in full plus the summary; oversized history never yields a window above 16000 tokens (PB-05 deterministic count), oldest of the 12 dropped first; a stale or absent summary is tolerated; chat.context.window.built counted per outcome.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.contextwindow",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "SummaryStore",
+        "task_id": "T2-048"
+      },
+      {
+        "type": "ContextWindow",
+        "task_id": "T2-047"
+      },
+      {
+        "type": "HistoryReadPort",
+        "task_id": "T2-059"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<ContextWindow> build(String admittedSessionId)",
+        "returns": "Mono<ContextWindow>",
+        "semantics": "admittedSessionId non-null"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.context.window.built",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.window.recent-messages",
+        "kind": "value",
+        "value": "12"
+      },
+      {
+        "path": "chat.window.token-limit",
+        "kind": "value",
+        "value": "16000"
+      }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "context window built"
+    ]
+  }
+}

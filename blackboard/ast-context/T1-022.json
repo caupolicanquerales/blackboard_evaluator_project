@@ -1,0 +1,128 @@
+{
+  "task_id": "T1-022",
+  "status": "test_contract",
+  "exit_code": 0,
+  "context": {
+    "type": "ChatSessionStore",
+    "constructors": [],
+    "static_calls": [],
+    "calls": [
+      {
+        "receiver": "store",
+        "method": "save",
+        "args": [
+          "session"
+        ]
+      },
+      {
+        "receiver": "store",
+        "method": "byIdAndTenant",
+        "args": [
+          "\"sid-1\"",
+          "\"tenant-1\""
+        ]
+      },
+      {
+        "receiver": "store",
+        "method": "byIdAndTenant",
+        "args": [
+          "\"sid-1\"",
+          "\"tenant-2\""
+        ]
+      },
+      {
+        "receiver": "store",
+        "method": "byIdAndTenant",
+        "args": [
+          "\"sid-unknown\"",
+          "\"tenant-1\""
+        ]
+      },
+      {
+        "receiver": "store",
+        "method": "save",
+        "args": [
+          "null"
+        ]
+      }
+    ],
+    "verified": [],
+    "usage_lines": [
+      "private ChatSessionStore store;",
+      "store = new FakeChatSessionStore();",
+      "StepVerifier.create(store.save(session)).expectNext(session).verifyComplete();",
+      "store.save(session).block();",
+      "StepVerifier.create(store.byIdAndTenant(\"sid-1\", \"tenant-1\")).expectNext(session).verifyComplete();",
+      "store.save(session).block();",
+      "StepVerifier.create(store.byIdAndTenant(\"sid-1\", \"tenant-2\")).verifyComplete();",
+      "store.save(session).block();",
+      "StepVerifier.create(store.byIdAndTenant(\"sid-unknown\", \"tenant-1\")).verifyComplete();",
+      "StepVerifier.create(store.save(null)).verifyError(IllegalArgumentException.class);",
+      "static class FakeChatSessionStore implements ChatSessionStore {"
+    ]
+  },
+  "test_contract": {
+    "type": "ChatSessionStore",
+    "constructors": [],
+    "static_calls": [],
+    "calls": [
+      {
+        "receiver": "store",
+        "method": "save",
+        "args": [
+          "session"
+        ]
+      },
+      {
+        "receiver": "store",
+        "method": "byIdAndTenant",
+        "args": [
+          "\"sid-1\"",
+          "\"tenant-1\""
+        ]
+      },
+      {
+        "receiver": "store",
+        "method": "byIdAndTenant",
+        "args": [
+          "\"sid-1\"",
+          "\"tenant-2\""
+        ]
+      },
+      {
+        "receiver": "store",
+        "method": "byIdAndTenant",
+        "args": [
+          "\"sid-unknown\"",
+          "\"tenant-1\""
+        ]
+      },
+      {
+        "receiver": "store",
+        "method": "save",
+        "args": [
+          "null"
+        ]
+      }
+    ],
+    "verified": [],
+    "usage_lines": [
+      "private ChatSessionStore store;",
+      "store = new FakeChatSessionStore();",
+      "StepVerifier.create(store.save(session)).expectNext(session).verifyComplete();",
+      "store.save(session).block();",
+      "StepVerifier.create(store.byIdAndTenant(\"sid-1\", \"tenant-1\")).expectNext(session).verifyComplete();",
+      "store.save(session).block();",
+      "StepVerifier.create(store.byIdAndTenant(\"sid-1\", \"tenant-2\")).verifyComplete();",
+      "store.save(session).block();",
+      "StepVerifier.create(store.byIdAndTenant(\"sid-unknown\", \"tenant-1\")).verifyComplete();",
+      "StepVerifier.create(store.save(null)).verifyError(IllegalArgumentException.class);",
+      "static class FakeChatSessionStore implements ChatSessionStore {"
+    ]
+  },
+  "stderr": "",
+  "executed": true,
+  "inputs_sha": "dcfed86caafc62944e76a5ac3f4bf54aeb007e8630298b7b4452d5557fb7ddc1",
+  "tool_sha": "2bc7dfae6f9b0c55",
+  "extracted_at": 1797454775
+}

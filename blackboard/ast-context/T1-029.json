@@ -1,0 +1,70 @@
+{
+  "task_id": "T1-029",
+  "status": "test_contract",
+  "exit_code": 0,
+  "context": {
+    "type": "JwtCallerIdentityAdapter",
+    "constructors": [
+      []
+    ],
+    "static_calls": [],
+    "calls": [
+      {
+        "receiver": "adapter",
+        "method": "resolve",
+        "args": [
+          "null"
+        ]
+      },
+      {
+        "receiver": "adapter",
+        "method": "resolve",
+        "args": [
+          "jwt"
+        ]
+      }
+    ],
+    "verified": [],
+    "usage_lines": [
+      "private final JwtCallerIdentityAdapter adapter = new JwtCallerIdentityAdapter();",
+      "StepVerifier.create(Mono.defer(() -> adapter.resolve(null))).expectError().verify();",
+      "StepVerifier.create(Mono.defer(() -> adapter.resolve(jwt))).expectError().verify();",
+      "StepVerifier.create(Mono.defer(() -> adapter.resolve(jwt))).expectError().verify();"
+    ]
+  },
+  "test_contract": {
+    "type": "JwtCallerIdentityAdapter",
+    "constructors": [
+      []
+    ],
+    "static_calls": [],
+    "calls": [
+      {
+        "receiver": "adapter",
+        "method": "resolve",
+        "args": [
+          "null"
+        ]
+      },
+      {
+        "receiver": "adapter",
+        "method": "resolve",
+        "args": [
+          "jwt"
+        ]
+      }
+    ],
+    "verified": [],
+    "usage_lines": [
+      "private final JwtCallerIdentityAdapter adapter = new JwtCallerIdentityAdapter();",
+      "StepVerifier.create(Mono.defer(() -> adapter.resolve(null))).expectError().verify();",
+      "StepVerifier.create(Mono.defer(() -> adapter.resolve(jwt))).expectError().verify();",
+      "StepVerifier.create(Mono.defer(() -> adapter.resolve(jwt))).expectError().verify();"
+    ]
+  },
+  "stderr": "",
+  "executed": true,
+  "inputs_sha": "f7c78b5c5a6d3f5efa2fad095fd74c1acae5a0bff46a6ad7c9ca46539de39467",
+  "tool_sha": "2bc7dfae6f9b0c55",
+  "extracted_at": 1797455379
+}

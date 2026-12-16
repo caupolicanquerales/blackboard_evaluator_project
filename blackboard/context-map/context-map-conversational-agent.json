@@ -1,0 +1,162 @@
+{
+  "schema_version": "1.0",
+  "report_type": "context-map",
+  "metadata": {
+    "generated_at": "2026-12-16T16:30:00-03:00",
+    "agent": "domain-context-mapping-specialist",
+    "source_report": "blackboard/domain"
+  },
+  "context_map": [
+    {
+      "upstream": "Session Access",
+      "downstream": "Turn Orchestration",
+      "relationship": "Open host service / published language",
+      "direction": "Session Access -> Turn Orchestration",
+      "exchanged_information": "Query (immediate): access decision (admit/403) for a Chat Session, called by Turn Orchestration before running a Turn.",
+      "boundary_protection": "Only the allow/deny decision and session id cross; ownership records (user/tenant mapping) stay internal."
+    },
+    {
+      "upstream": "Session Access",
+      "downstream": "Chat History",
+      "relationship": "Open host service / published language",
+      "direction": "Session Access -> Chat History",
+      "exchanged_information": "Query (immediate): access decision for reloading a past chat, called by Chat History.",
+      "boundary_protection": "Same published access-decision contract as for Turn Orchestration; no ownership internals."
+    },
+    {
+      "upstream": "Turn Orchestration",
+      "downstream": "Chat History",
+      "relationship": "Open host service / published language",
+      "direction": "Turn Orchestration -> Chat History",
+      "exchanged_information": "Events: TurnCompleted (user message, assistant reply, token counts), ToolCallExecuted (tool call record).",
+      "boundary_protection": "Versioned event contract; Turn execution state, SSE stream and tool-loop internals never cross. Chat History appends idempotently."
+    },
+    {
+      "upstream": "Turn Orchestration",
+      "downstream": "Context Window Management",
+      "relationship": "Open host service / published language",
+      "direction": "Turn Orchestration -> Context Window Management",
+      "exchanged_information": "Event: TurnCompleted, triggering rolling-summary update.",
+      "boundary_protection": "Versioned event contract; only turn-completion facts cross."
+    },
+    {
+      "upstream": "Chat History",
+      "downstream": "Context Window Management",
+      "relationship": "Customer-supplier",
+      "direction": "Chat History -> Context Window Management",
+      "exchanged_information": "Query (immediate): recent messages and older messages to summarize, called by Context Window Management.",
+      "boundary_protection": "Read-only message view; the append-only log itself is never mutated by the consumer."
+    },
+    {
+      "upstream": "Context Window Management",
+      "downstream": "Turn Orchestration",
+      "relationship": "Customer-supplier",
+      "direction": "Context Window Management -> Turn Orchestration",
+      "exchanged_information": "Query (immediate): Context Window (last 12 messages + rolling summary, <=16,000 tokens), called by Turn Orchestration at start of each Turn.",
+      "boundary_protection": "Turn Orchestration receives a ready window; summarization logic and rolling summary storage stay internal."
+    },
+    {
+      "upstream": "external",
+      "downstream": "Turn Orchestration",
+      "relationship": "Anticorruption layer",
+      "direction": "external -> Turn Orchestration",
+      "exchanged_information": "LLM API completions/streamed chunks and Backend tools (Spring AI tools) results, requested by Turn Orchestration.",
+      "boundary_protection": "Port adapters translate vendor/tool models into Turn, Tool Call and Token Stream terms; calls non-blocking, bounded by 5 tool calls and 30 s."
+    },
+    {
+      "upstream": "external",
+      "downstream": "Context Window Management",
+      "relationship": "Anticorruption layer",
+      "direction": "external -> Context Window Management",
+      "exchanged_information": "LLM API summary completions requested by Context Window Management.",
+      "boundary_protection": "Adapter translates LLM response into rolling summary; vendor model never leaks."
+    },
+    {
+      "upstream": "Turn Orchestration",
+      "downstream": "external",
+      "relationship": "Open host service / published language",
+      "direction": "Turn Orchestration -> external",
+      "exchanged_information": "Token Stream (SSE text chunks and status updates, including tool-step announcements and limit notices) to the user's client.",
+      "boundary_protection": "Versioned SSE event contract; internal turn state and raw tool payloads not exposed."
+    }
+  ],
+  "cross_boundary_flows": [
+    {
+      "business_process": "Admit and run a Turn",
+      "contexts_involved": [
+        "Session Access",
+        "Context Window Management",
+        "Turn Orchestration",
+        "external"
+      ],
+      "consistency_expectation": "Immediate (synchronous queries, request/response).",
+      "notes": "Mechanism: query. Turn Orchestration reads Session Access (403 on foreign session) then Context Window Management, streams result over SSE. Failure: access denied stops the Turn; window unavailable fails the Turn cleanly with a user message."
+    },
+    {
+      "business_process": "Automatic tool call with user notice",
+      "contexts_involved": [
+        "Turn Orchestration",
+        "external",
+        "Chat History"
+      ],
+      "consistency_expectation": "Immediate for the stream; eventual for ToolCallExecuted recording.",
+      "notes": "Mechanism: query to external tool, event ToolCallExecuted -> Chat History (WIRED: Chat History 'consumes ToolCallExecuted'). Limits: 5 calls / 30 s; TurnLimitReached stops cleanly and tells user. Idempotent append on retry."
+    },
+    {
+      "business_process": "Record completed Turn in history",
+      "contexts_involved": [
+        "Turn Orchestration",
+        "Chat History"
+      ],
+      "consistency_expectation": "Eventual consistency.",
+      "notes": "Mechanism: async event TurnCompleted. WIRED: Chat History slice 'consumes TurnCompleted' and invariant 'every user message, tool call and assistant reply is stored'. Dedup identity open (see decision D1)."
+    },
+    {
+      "business_process": "Refresh rolling summary after a Turn",
+      "contexts_involved": [
+        "Turn Orchestration",
+        "Context Window Management",
+        "Chat History"
+      ],
+      "consistency_expectation": "Eventual consistency with bounded lag.",
+      "notes": "Mechanism: async event TurnCompleted, then query to Chat History. WIRED: Context Window Management 'consumes TurnCompleted'. Read-after-event staleness posture: the next Turn's window read may lag the summary refresh and the Chat History append; committed posture = bounded lag: a stale window is tolerated as long as the last 12 messages are served from Chat History in full (a stale rolling summary only omits the newest older messages), and the 16,000-token cap is always enforced at read time. ContextSummaryUpdated has no consumer - see decision D3. Coupling cycle named: Turn Orchestration <-> Context Window Management (events one way, window query the other); acceptable because the two edges use different mechanisms, no shared model."
+    },
+    {
+      "business_process": "Reload a past chat",
+      "contexts_involved": [
+        "Session Access",
+        "Chat History"
+      ],
+      "consistency_expectation": "Immediate (query).",
+      "notes": "Mechanism: query. Chat History reads Session Access decision before returning history (403 for others' sessions)."
+    },
+    {
+      "business_process": "Chat session start (ChatSessionStarted)",
+      "contexts_involved": [
+        "Session Access",
+        "Turn Orchestration",
+        "Chat History"
+      ],
+      "consistency_expectation": "Eventual consistency if event-wired.",
+      "notes": "PLANNING-BLOCKING D2 (ADJUDICATED OPEN): no slice sentence names a consumer of ChatSessionStarted. Candidate A: Chat History subscribes (async event, eventual) to initialise the log for the session; commits Chat History to depend on the event for existence and ordering before first TurnCompleted. Candidate B: no subscriber; Turn Orchestration and Chat History only query Session Access (immediate), and ChatSessionStarted is audit-only/dropped; commits no event dependency. Default recommended: B, since both contexts already read Session Access. Operator must confirm."
+    },
+    {
+      "business_process": "Turn limit reached (TurnLimitReached)",
+      "contexts_involved": [
+        "Turn Orchestration",
+        "Chat History"
+      ],
+      "consistency_expectation": "Immediate for the user notice; eventual for any record.",
+      "notes": "PLANNING-BLOCKING D4 (ADJUDICATED OPEN): no slice consumes TurnLimitReached. Candidate A: Chat History subscribes via event to record the stop notice as the assistant reply (history must hold every assistant reply; token counts included). Candidate B: Turn Orchestration folds the notice into TurnCompleted and TurnLimitReached remains informational with no subscriber. Choice commits whether Chat History needs a third consumed event."
+    },
+    {
+      "business_process": "Dedup of retried inbound messages",
+      "contexts_involved": [
+        "Turn Orchestration",
+        "Chat History"
+      ],
+      "consistency_expectation": "Idempotent at-least-once; eventual.",
+      "notes": "PLANNING-BLOCKING D1: dedup identity (client message key vs session+turn position) unspecified in the slice assumptions; owner of the identity candidates: Turn Orchestration (rejects retry before running) vs Chat History (idempotent append). Also open D3: ContextSummaryUpdated consumer - candidate A none (internal to Context Window Management); candidate B Turn Orchestration subscribes to invalidate cached window. Default B-less: query on every Turn."
+    }
+  ]
+}

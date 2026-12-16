@@ -1,0 +1,76 @@
+{
+  "id": "T1-037",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-036",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/turnorchestration/InProcessTurnEventBusTest.java",
+  "export": "InProcessTurnEventBusTest",
+  "intent": "InProcessTurnEventBusTest uses StepVerifier: a subscriber receives each published event in order; a subscriber that cancels does not terminate the sink so a later subscriber still receives; publishing beyond capacity with no consumer fails the Mono with an error.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.turnorchestration",
+    "implements": [
+      "TurnEventPublisher"
+    ],
+    "dependencies": [
+      {
+        "type": "TurnEventPublisher",
+        "task_id": "T2-036"
+      },
+      {
+        "type": "TurnCompleted",
+        "task_id": "T2-033"
+      },
+      {
+        "type": "ToolCallExecuted",
+        "task_id": "T2-034"
+      },
+      {
+        "type": "TurnLimitReached",
+        "task_id": "T2-035"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<Void> publishTurnCompleted(TurnCompleted event)",
+        "returns": "Mono<Void>"
+      },
+      {
+        "signature": "Mono<Void> publishToolCallExecuted(ToolCallExecuted event)",
+        "returns": "Mono<Void>"
+      },
+      {
+        "signature": "Mono<Void> publishTurnLimitReached(TurnLimitReached event)",
+        "returns": "Mono<Void>"
+      },
+      {
+        "signature": "Flux<TurnCompleted> turnCompleted()",
+        "returns": "Flux<TurnCompleted>"
+      },
+      {
+        "signature": "Flux<ToolCallExecuted> toolCallExecuted()",
+        "returns": "Flux<ToolCallExecuted>"
+      },
+      {
+        "signature": "Flux<TurnLimitReached> turnLimitReached()",
+        "returns": "Flux<TurnLimitReached>"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.history.append-queue-capacity",
+        "kind": "value",
+        "value": "${CHAT_HISTORY_QUEUE_CAPACITY:256}"
+      }
+    ]
+  }
+}

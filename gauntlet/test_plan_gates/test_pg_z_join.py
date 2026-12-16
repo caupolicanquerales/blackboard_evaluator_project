@@ -4,6 +4,7 @@ from ._shared import (
     SEC_SLUG,
     Z_DUTY,
     Z_ENTRY_PINNED,
+    Z_PERMIT_HINTS,
     Z_SLUG,
     ddd,
     emit,
@@ -97,6 +98,43 @@ def test_z_surface_join_b(engine_world):
     check("Z11 an ordering edge alone (dependsOn, no collaborator pin) satisfies reach - the drain "
           "schedules on `dependsOn`, so the guard lands before the surface is frozen",
           rc_z is None, str(rc_z)[:200])
+    z_reset()
+    # A COLLABORATOR of the entry that merely names the defended surface in its intent was
+    # matched as an "entry" and charged with pinning the enforcer back - the only lawful fix
+    # is a cycle, so every repair round re-drafted and the batch could never land. Coverage:
+    # downstream of a wired entry, it rides that entry's guard.
+    downstream = z_board(entry_hints=json.loads(json.dumps(Z_ENTRY_PINNED)),
+                         tester_intent=("End-to-end request-path slice drives the intake write "
+                                        "surface: AZ-01 permitted, denied, cross-owner refused"))
+    permit = gtask("T2-674", "PermitGuard", 2, deps=("T0-671",),
+                   intent=("Turn-permit guard for the intake write surface: denies the request "
+                           "when the budget is exhausted"),
+                   project=Z_SLUG, path="src/main/java/surf/PermitGuard.java", hints=Z_PERMIT_HINTS)
+    permit["layer"] = "application"
+    for record in downstream:
+        if record["id"] == "T2-672":
+            record["ast_hints"] = json.loads(json.dumps(record["ast_hints"]))
+            record["ast_hints"]["dependencies"] = \
+                list(record["ast_hints"]["dependencies"]) + [{"type": "PermitGuard",
+                                                              "task_id": "T2-674"}]
+            record["dependsOn"] = list(record["dependsOn"]) + ["T2-674"]
+    rc_z = emit(downstream + [permit])
+    check("Z11b (y2 COVERAGE) an inbound unit DOWNSTREAM of the wired entry that names the "
+          "surface rides the entry's guard - no cycle is demanded and the batch lands",
+          rc_z is None, str(rc_z)[:260])
+    z_reset()
+    # The same collaborator, NOT reached by any wired entry, must still be refused - coverage
+    # is a graph join, not a prose exemption that swallows the island the law exists for.
+    island = [dict(r) for r in downstream] + [dict(permit)]
+    for record in island:
+        if record["id"] == "T2-672":
+            record["dependsOn"] = [d for d in record["dependsOn"] if d != "T2-674"]
+            record["ast_hints"] = {**record["ast_hints"],
+                                   "dependencies": [{"type": "Guard", "task_id": "T2-673"}]}
+    rc_z = emit(island)
+    check("Z11c coverage is REACH, not prose: the same collaborator UNREACHABLE from the entry "
+          "is still refused (the exemption must not swallow the island the law exists for)",
+          bool(rc_z) and "T2-674" in str(rc_z), str(rc_z)[:260])
     z_reset()
     rc_z = emit(z_board(entry_hints=Z_ENTRY_PINNED))
     check("Z12 (y3) wired but the paired stage-1 test never carries the CROSS-OWNER case: REFUSED "

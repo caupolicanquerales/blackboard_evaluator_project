@@ -1,0 +1,70 @@
+{
+  "id": "T1-025",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006",
+    "T1-002",
+    "T1-003",
+    "T1-019",
+    "T1-022",
+    "T1-023"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/sessionaccess/SessionAccessServiceTest.java",
+  "export": "SessionAccessServiceTest",
+  "intent": "SI-02 deny-by-default: owner pair admitted (true) with no denied count; foreign tenant, foreign user and unknown session id each false, increment chat.access.denied once via SimpleMeterRegistry and record an 'access denied' AuditEntry through a fake AuditPort; a store error denies.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.sessionaccess",
+    "implements": [
+      "SessionAccessPort"
+    ],
+    "dependencies": [
+      {
+        "type": "ChatSessionStore",
+        "task_id": "T2-022"
+      },
+      {
+        "type": "ChatSession",
+        "task_id": "T2-019"
+      },
+      {
+        "type": "SessionAccessPort",
+        "task_id": "T2-023"
+      },
+      {
+        "type": "AuditPort",
+        "task_id": "T2-003"
+      },
+      {
+        "type": "AuditEntry",
+        "task_id": "T2-002"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<Boolean> admits(String sessionId, String userId, String tenantId)",
+        "returns": "Mono<Boolean>",
+        "semantics": "no argument may be null; any failure resolves to false"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.access.denied",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": []
+  },
+  "observability": {
+    "step_logs": [
+      "session access granted",
+      "session access denied"
+    ]
+  }
+}

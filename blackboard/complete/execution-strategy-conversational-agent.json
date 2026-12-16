@@ -1,0 +1,169 @@
+{
+  "slug": "conversational-agent",
+  "tech_stack": {
+    "language": "Java 21",
+    "framework": "Spring Boot 3.4.1 (WebFlux) with Spring AI 1.0.0"
+  },
+  "topology": "hexagonal modular monolith: one deployable, one module per bounded context, each owning domain/application/infrastructure/interface layers",
+  "modules": [
+    "sessionaccess",
+    "turnorchestration",
+    "contextwindow",
+    "chathistory"
+  ],
+  "layers": ["domain", "application", "infrastructure", "interface"],
+  "build_order": [
+    "sessionaccess",
+    "chathistory",
+    "contextwindow",
+    "turnorchestration"
+  ],
+  "bounded_contexts": [
+    "Session Access",
+    "Turn Orchestration",
+    "Context Window Management",
+    "Chat History"
+  ],
+  "module_layout": {
+    "base_package": "com.blackboard.chatagent",
+    "packages": {
+      "Session Access": "com.blackboard.chatagent.sessionaccess",
+      "Turn Orchestration": "com.blackboard.chatagent.turnorchestration",
+      "Context Window Management": "com.blackboard.chatagent.contextwindow",
+      "Chat History": "com.blackboard.chatagent.chathistory",
+      "shared": "com.blackboard.chatagent.shared"
+    },
+    "integration": [
+      "Session Access -> Turn Orchestration: synchronous query port (access decision admit/403, session id only)",
+      "Session Access -> Chat History: synchronous query port (same access-decision contract)",
+      "Turn Orchestration -> Chat History: in-process events TurnCompleted, ToolCallExecuted (versioned contract; Chat History appends idempotently)",
+      "Turn Orchestration -> Context Window Management: in-process event TurnCompleted triggers rolling-summary refresh",
+      "Chat History -> Context Window Management: synchronous read-only query port (recent and older messages)",
+      "Context Window Management -> Turn Orchestration: synchronous query port (ready Context Window)",
+      "LLM API and backend tools (Spring AI tools) -> Turn Orchestration and Context Window Management: anticorruption outbound ports with adapters in infrastructure; calls non-blocking",
+      "Turn Orchestration -> client: Token Stream over SSE, versioned event contract"
+    ]
+  },
+  "surfaces": [
+    {
+      "name": "chat session start HTTP inbound",
+      "kind": "http",
+      "context": "Session Access",
+      "method": "POST",
+      "path": "/api/chat/sessions",
+      "operations": ["create Chat Session owned by the authenticated user and tenant"],
+      "traced_from": "Chat Session ownership by user and tenant; ChatSessionStarted"
+    },
+    {
+      "name": "chat message stream HTTP inbound",
+      "kind": "http",
+      "context": "Turn Orchestration",
+      "method": "POST",
+      "path": "/api/chat/sessions/{sessionId}/messages",
+      "operations": ["admit a Turn (403 Forbidden for another user's or tenant's session)", "stream Token Stream over SSE (text/event-stream) with text chunks and status updates including tool-step announcements and limit notices"],
+      "traced_from": "chat endpoint should stream responses back over Server-Sent Events (SSE); Keep Users Separated"
+    },
+    {
+      "name": "chat history reload HTTP inbound",
+      "kind": "http",
+      "context": "Chat History",
+      "method": "GET",
+      "path": "/api/chat/sessions/{sessionId}/messages",
+      "operations": ["reload past chat (403 Forbidden for another user's or tenant's session)"],
+      "traced_from": "append-only history log so users can reload past chats"
+    }
+  ],
+  "contexts_without_inbound": [
+    {
+      "context": "Context Window Management",
+      "reason": "internal capability: reacts to TurnCompleted and is queried in-process by Turn Orchestration; the description exposes no endpoint for it"
+    }
+  ],
+  "ingress": {
+    "delivery": "at-most-once"
+  },
+  "rules": [
+    {"context": "Session Access", "statement": "Every chat session belongs to a specific user and tenant; nobody can read or send messages into someone else's conversation (403 Forbidden)"},
+    {"context": "Turn Orchestration", "statement": "At most 5 tool calls per message"},
+    {"context": "Turn Orchestration", "statement": "30-second timeout per message"},
+    {"context": "Turn Orchestration", "statement": "On hitting either limit (5 tool calls or 30 seconds), stop cleanly and tell the user instead of hanging; the stop publishes TurnLimitReached"},
+    {"context": "Turn Orchestration", "statement": "Streaming and LLM API waits never block Netty event-loop threads"},
+    {"context": "Turn Orchestration", "statement": "Each tool step runs automatically, the user is told what it is doing via a Token Stream status update, and the answer continues afterwards"},
+    {"context": "Context Window Management", "statement": "Last 12 messages kept in full detail"},
+    {"context": "Context Window Management", "statement": "Older messages summarized into a running summary"},
+    {"context": "Context Window Management", "statement": "Context Window never exceeds the model's 16,000-token limit"},
+    {"context": "Context Window Management", "statement": "Staleness posture (enforced here): the window read by the next Turn may lag the summary refresh and the Chat History append; a stale rolling summary is tolerated provided the last 12 messages are served from Chat History in full, and the 16,000-token cap is enforced at read time on every window build"},
+    {"context": "Context Window Management", "statement": "Priority when the two limits conflict (decided): the 16,000-token cap is a hard ceiling and always wins; if the last 12 messages exceed it, the oldest of the 12 are folded into the summary until the window fits"},
+    {"context": "Chat History", "statement": "History is append-only: every user message, tool call and assistant reply is stored with token counts, never modified"},
+    {"context": "Chat History", "statement": "The stop notice told to the user when a limit is reached is stored as an assistant reply inside the TurnCompleted record (decision D4-B); TurnLimitReached has no subscriber"}
+  ],
+  "risks": [
+    {"context": "Chat History", "statement": "The description names no retry/dedup identity for inbound messages; a client retry is processed as a new Turn (at-most-once posture, no dedup)."},
+    {"context": "Chat History", "statement": "History retention period, max message size and per-tenant usage limits are not named and left unbounded; operator to answer in one list."},
+    {"context": "Session Access", "statement": "The description does not say how user and tenant identity reach the service (authentication mechanism); the principal is consumed through an inbound identity port and its source is an operator question."},
+    {"context": "Context Window Management", "statement": "Rolling summary may be stale at the next Turn (accepted exposure, bounded by the rule enforced at read time)."},
+    {"context": "Turn Orchestration", "statement": "Turn <-> Context Window coupling cycle (events one way, window query the other) accepted: different mechanisms, no shared model."}
+  ],
+  "assumptions_resolved": [
+    {"id": "D1", "was": "Dedup identity of retried inbound messages (client message key vs session+turn position) unspecified", "decision": "The description supplies no resend identity and none is invented: ingress is at-most-once, every POST is a new Turn, no dedup_key or correction_policy. Operator input is required if retries must be deduplicated."},
+    {"id": "D2", "was": "Consumer of ChatSessionStarted", "decision": "Candidate B: no subscriber; Turn Orchestration and Chat History query Session Access synchronously; the event is audit-only."},
+    {"id": "D3", "was": "Consumer of ContextSummaryUpdated", "decision": "Candidate A: no consumer; internal to Context Window Management; the window is queried on every Turn."},
+    {"id": "D4", "was": "Consumer of TurnLimitReached", "decision": "Candidate B: stop notice folded into TurnCompleted as the assistant reply; TurnLimitReached informational with no subscriber."},
+    {"id": "D5", "was": "12-message vs 16,000-token conflict", "decision": "The 16,000-token cap is the hard ceiling; see the Context Window Management rule."}
+  ],
+  "observability": {
+    "step_logs": {
+      "Session Access": ["chat session created", "session access granted", "session access denied"],
+      "Turn Orchestration": ["turn started", "tool call executed", "turn limit reached", "turn completed"],
+      "Context Window Management": ["context window built", "rolling summary updated"],
+      "Chat History": ["history entry appended", "history reloaded"]
+    },
+    "correlation_key": "requestId",
+    "audit_trail": {
+      "record": ["actor", "action", "outcome", "timestamp", "correlationId"],
+      "events": ["session created", "access denied", "turn completed", "turn limit reached"]
+    },
+    "metrics": [
+      {"name": "chat.turns.completed", "kind": "counter", "tags": ["outcome"]},
+      {"name": "chat.tool.calls", "kind": "counter", "tags": ["outcome"]},
+      {"name": "chat.turn.limit.reached", "kind": "counter", "tags": ["limit"]},
+      {"name": "chat.access.denied", "kind": "counter", "tags": []},
+      {"name": "chat.turn.duration", "kind": "timer", "tags": ["outcome"]},
+      {"name": "chat.tokens.used", "kind": "counter", "tags": ["direction"]},
+      {"name": "chat.context.window.built", "kind": "counter", "tags": ["outcome"], "steps": ["context window built"]},
+      {"name": "chat.context.summary.updated", "kind": "counter", "tags": ["outcome"], "steps": ["rolling summary updated"]},
+      {"name": "chat.history.appended", "kind": "counter", "tags": ["role"], "steps": ["history entry appended"]},
+      {"name": "chat.history.reloaded", "kind": "counter", "tags": ["outcome"], "steps": ["history reloaded"]}
+    ],
+    "export": {
+      "schema": "ecs",
+      "sink": "local append-only rolling log file of ECS JSON lines; external tools read the file, never the app; boot passes with them absent"
+    }
+  },
+  "persistence": {
+    "drivers": ["append-only history integrity", "ownership lookup on every request", "reactive non-blocking access", "reload of a session's history in order"],
+    "storage_paradigm": {
+      "primary": "relational, one store, one schema per module (owner of each concept)",
+      "derived": "none; Turn execution state is transient in-memory and not persisted",
+      "rejected": ["document store (no flexible-shape need)", "cache (no measured latency need)"],
+      "change_conditions": "revisit on measured history volume or retention policy"
+    },
+    "data_model": [
+      {"concept": "Chat Session", "context": "Session Access", "key": "session id", "attributes": ["user id", "tenant id", "created at"], "invariants": "ownership by user and tenant fixed at creation; access allowed only to the owning user and tenant", "versioning": "optimistic version", "sensitivity": "identifiers; no message content"},
+      {"concept": "Chat History entry", "context": "Chat History", "key": "entry id; ordered by session id and position", "attributes": ["session id (reference by id)", "role (user message, tool call, assistant reply)", "content", "token count", "created at"], "invariants": "append-only, never updated or deleted", "versioning": "none (immutable)", "sensitivity": "conversation content: personal data, retention operator-defined"},
+      {"concept": "Rolling Summary", "context": "Context Window Management", "key": "session id", "attributes": ["summary text", "covered up to position", "token count", "updated at"], "invariants": "summarizes only messages older than the last 12; kept within the 16,000-token window budget", "versioning": "optimistic version", "sensitivity": "derived conversation content"},
+      {"concept": "Audit Entry", "context": "shared", "key": "audit id", "attributes": ["actor", "action", "outcome", "timestamp", "correlation id"], "invariants": "append-only", "versioning": "none", "sensitivity": "identifiers only"}
+    ],
+    "queries": [
+      {"caller": "Session Access access-decision port", "access": "lookup by session id returning owner user and tenant", "staleness": "strong"},
+      {"caller": "Chat History reload and Context Window Management", "access": "keyset-paged read by session id ordered by position, bounded page size", "staleness": "strong"},
+      {"caller": "Context Window Management", "access": "read and upsert rolling summary by session id", "staleness": "bounded lag per staleness rule"}
+    ],
+    "migration_plan": "ordered, versioned, expand-only scripts packaged with the artifact and run by the build's migration runner; an embeddable in-process substitute serves the boot test; verification by running scripts against the substitute; rollback by forward fix",
+    "backup_recovery": "operator-owned periodic backup of the relational store; restore verified by replaying migrations on an empty store; retention not named",
+    "open_questions": [
+      "history retention period, max message size and per-tenant usage limits are not named",
+      "how user and tenant identity are supplied to the service is not named"
+    ]
+  }
+}

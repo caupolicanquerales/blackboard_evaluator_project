@@ -1,0 +1,41 @@
+{
+  "id": "T1-040",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/turnorchestration/TurnPermitGuardTest.java",
+  "export": "TurnPermitGuardTest",
+  "intent": "TurnPermitGuardTest proves PB-03 status-code behavior at the guard: with chat.turn.max-concurrent permits, the request beyond the count gets false immediately (never queued, never blocks) and a released permit is available again.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.turnorchestration",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "boolean tryAcquire()",
+        "returns": "boolean",
+        "semantics": "true: permit acquired, caller proceeds and must release it on termination; false: all chat.turn.max-concurrent permits taken, request rejected immediately with 429, never queued"
+      },
+      {
+        "signature": "void release()",
+        "returns": ""
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.turn.max-concurrent",
+        "kind": "value",
+        "value": "${CHAT_TURN_MAX_CONCURRENT:32}"
+      }
+    ]
+  }
+}

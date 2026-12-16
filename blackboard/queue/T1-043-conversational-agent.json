@@ -1,0 +1,42 @@
+{
+  "id": "T1-043",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/turnorchestration/TurnStreamBufferTest.java",
+  "export": "TurnStreamBufferTest",
+  "intent": "TurnStreamBufferTest proves PB-11 and PB-12 queue-depth: with zero demand nothing is emitted; with a slow consumer buffered events never exceed chat.stream.buffer-capacity; overflow terminates with a limit-notice event, never a silent drop.",
+  "layer": "interface",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.turnorchestration",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ProgressEvent",
+        "task_id": "T2-010"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<ProgressEvent> bound(Flux<ProgressEvent> events)",
+        "returns": "Flux<ProgressEvent>",
+        "semantics": "events non-null"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.stream.buffer-capacity",
+        "kind": "value",
+        "value": "${CHAT_STREAM_BUFFER_CAPACITY:64}"
+      }
+    ]
+  }
+}

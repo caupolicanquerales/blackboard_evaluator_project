@@ -110,7 +110,7 @@ def _pins(entry_unit, product_unit, by_id):
         return True
     return tasks.depends_transitively(str(entry_unit.get("id", "")), product_id, by_id)
 
-def _security_reach_errors(slug, spec, claims, by_id):
+def _security_reach_errors(slug, spec, claims, by_id, seeds_out=None):
     """Gap B (2026-11-18): the claim gate proved a duty was CLAIMED, never that it was claimed
     BY THE UNIT THAT RUNS ON THE DEFENDED PATH. Three refusals, all field comparisons on the
     plan's own vocabulary (no source is read):
@@ -187,7 +187,28 @@ def _security_reach_errors(slug, spec, claims, by_id):
             continue
         wired = [entry for entry in matched if any(_pins(entry, unit, by_id)
                                                    for unit in implementers)]
+        # COVERAGE: the law guards the REQUEST PATH, not the text. An inbound unit that sits
+        # DOWNSTREAM of a wired entry rides that entry's guard: the path enters at the wired
+        # unit, passes the enforcement there, and only then delegates along its dependency
+        # graph - the collaborator never runs unwarded. Demanding such a unit pin the
+        # enforcer BACK asks for a cycle (the adapter already depends on the guard), an
+        # undeliverable line no repair session can lawfully silence - the shape that storms
+        # the emit: a unit that merely names the defended surface in its intent gets matched
+        # as an entry and burns every round on a fix whose only legal shape would reorder
+        # the drain against itself.
+        wired_ids = {str(entry.get("id")) for entry in wired}
         for entry in [item for item in matched if item not in wired]:
+            eid = str(entry.get("id"))
+            # reached = downstream on the dependency graph OR directly in a wired entry's
+            # collaborator table (the two edges the drain and the tester actually read).
+            if any(str(dep.get("task_id", "")) == eid
+                   for wid in wired_ids
+                   for dep in ((by_id.get(wid, {}).get("ast_hints") or {})
+                               .get("dependencies") or [])
+                   if isinstance(dep, dict)) \
+                    or any(tasks.depends_transitively(wid, eid, by_id)
+                           for wid in wired_ids):
+                continue          # reached from a wired entry: the guard precedes it
             errors.append(
                 f"{slug}: surface {row.get('surface')!r}: {rid} is enforced by "
                 f"{sorted(str(unit.get('id')) for unit in implementers)} but the entry unit "
@@ -209,6 +230,16 @@ def _security_reach_errors(slug, spec, claims, by_id):
                             and e.get("case") in settings.TEST_ROW_CASES
                             for tester in pair for e in typed_fields.typed_list(tester, "test_rows"))
             if not typed_row:
+                if seeds_out is not None:
+                    # The refusal's remedy is FULLY SPECIFIED here - the ref, the case and
+                    # the paired tester are all known - so hand the same tuple to the
+                    # engine's binding pass (plan_wiring.bind_cross_owner_test_rows): rows
+                    # Python can add are not plan defects, and a repair session billed to
+                    # copy a table entry is the storm shape - one session per enforcement
+                    # pair per round, the emit never landing.
+                    for tester in pair:
+                        if isinstance(tester, dict) and tester.get("id"):
+                            seeds_out.append((str(tester["id"]), rid))
                 errors.append(
                     f"{slug}/{entry.get('id')}: {rid} is enforced on the request path but the "
                     "paired stage-1 test never carries the row and its CROSS-OWNER case - add "
@@ -218,7 +249,7 @@ def _security_reach_errors(slug, spec, claims, by_id):
                     "is a rule no request ever meets")
     return errors
 
-def _security_claim_errors(staged, index):
+def _security_claim_errors(staged, index, seeds_out=None):
     """SECURITY DUTY CLAIM COVERAGE - the same completeness hole the step-log gate closed,
     one artifact later. The security spec tables what must hold; if the decomposition never
     claims a duty, that rule exists in no unit, ships in no code, and every per-unit gate
@@ -347,8 +378,20 @@ def _security_claim_errors(staged, index):
             errors.append(
                 f"{slug}: unit(s) {sorted(set(owners))} name security entry {token} the spec never "
                 f"declares - fix the plan or the spec, never both silently")
-        errors.extend(_security_reach_errors(slug, spec, claims, by_id))
+        errors.extend(_security_reach_errors(slug, spec, claims, by_id, seeds_out))
     return errors
+
+def security_cross_owner_seeds(staged, index):
+    """Run the claim law once and return its FULLY-SPECIFIED y3 remedies as
+    [(tester_id, row_ref)]: the same loop `_security_reach_errors` already judges,
+    handing its own remedy to the caller instead of only to the refusal text. This is
+    not a second law - one detection, one remedy, no drift - and it lets
+    `plan_wiring.bind_cross_owner_test_rows` close the bookkeeping in the drafts at
+    zero sessions. A y3 gap with NO paired tester on the board is a real plan defect:
+    it never lands in this list, the ERR stands, and the routed repair rounds own it."""
+    seeds = []
+    _security_claim_errors(staged, index, seeds_out=seeds)
+    return seeds
 
 def _planning_claim_lines(slug, units):
     """Unclaimed performance/AI duties for one domain, read over `units` (all records of

@@ -1,0 +1,49 @@
+{
+  "id": "T2-012",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-012",
+    "T0-001",
+    "T2-001",
+    "T2-010"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/shared/LoopGovernor.java",
+  "export": "LoopGovernor",
+  "intent": "AM-02 loop-budget-cap: the plan's LoopGovernor caps tool calls at chat.turn.max-tool-calls (5) and elapsed time at chat.turn.timeout (30s) per turn. govern(turn) counts TOOL_STEP events, and at the sixth or the deadline cancels the source and emits one LIMIT_NOTICE then completes, never hanging; bounds read from config, no hardcoded literal.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.shared",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ProgressEvent",
+        "task_id": "T2-010"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<ProgressEvent> govern(Flux<ProgressEvent> turn)",
+        "returns": "Flux<ProgressEvent>",
+        "semantics": "turn non-null; each call gets fresh counters"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.turn.max-tool-calls",
+        "kind": "value",
+        "value": "5"
+      },
+      {
+        "path": "chat.turn.timeout",
+        "kind": "value",
+        "value": "30s"
+      }
+    ]
+  }
+}

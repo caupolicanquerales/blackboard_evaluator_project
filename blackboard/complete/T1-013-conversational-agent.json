@@ -1,0 +1,31 @@
+{
+  "id": "T1-013",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/shared/ToolPortTest.java",
+  "export": "ToolPortTest",
+  "intent": "ToolPortTest is the contract test over a fake: execute(toolName, arguments) emits the tool result once; a blank tool name errors with IllegalArgumentException.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.shared",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "Mono<String> execute(String toolName, String arguments)",
+        "returns": "Mono<String>",
+        "semantics": "toolName non-blank"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

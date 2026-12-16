@@ -1,0 +1,37 @@
+{
+  "id": "T1-028",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/sessionaccess/SessionStorePoolCeilingTest.java",
+  "export": "SessionStorePoolCeilingTest",
+  "intent": "PB-08 pool-limit: asserts the spring.r2dbc.pool.max-size key is set and finite (positive integer) in the bound properties; absent or non-positive fails validation.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.sessionaccess",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "int maxSize()",
+        "returns": "int",
+        "semantics": "positive finite value else IllegalStateException"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "spring.r2dbc.pool.max-size",
+        "kind": "value",
+        "value": "${CHAT_DB_POOL_MAX:10}"
+      }
+    ]
+  }
+}

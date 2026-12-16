@@ -1,0 +1,43 @@
+{
+  "id": "T2-039",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-039",
+    "T0-001",
+    "T2-010"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/turnorchestration/TurnTimeoutPolicy.java",
+  "export": "TurnTimeoutPolicy",
+  "intent": "Claims PB-02 timeout-budget: Mono.timeout(Duration) style Flux timeout bound to chat.turn.timeout (30 s), never hardcoded. On elapsed: run onElapsed once, then emit ProgressEvent.limitNotice and complete; otherwise pass events through. Never blocks an event-loop thread.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.turnorchestration",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ProgressEvent",
+        "task_id": "T2-010"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<ProgressEvent> bound(Flux<ProgressEvent> turn, Runnable onElapsed)",
+        "returns": "Flux<ProgressEvent>",
+        "semantics": "turn and onElapsed non-null"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.turn.timeout",
+        "kind": "value",
+        "value": "30s"
+      }
+    ]
+  }
+}

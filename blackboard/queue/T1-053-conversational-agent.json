@@ -1,0 +1,42 @@
+{
+  "id": "T1-053",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-015",
+    "T1-049"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/contextwindow/SpringAiSummaryModelAdapterTest.java",
+  "export": "SpringAiSummaryModelAdapterTest",
+  "intent": "SpringAiSummaryModelAdapterTest runs offline against a stubbed ChatPort: the adapter joins the streamed text into one completion, an empty message list makes no model call, and a model error propagates as an error signal.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.contextwindow",
+    "implements": [
+      "SummaryModelPort"
+    ],
+    "dependencies": [
+      {
+        "type": "ChatPort",
+        "task_id": "T2-015"
+      },
+      {
+        "type": "SummaryModelPort",
+        "task_id": "T2-049"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<String> summarize(String priorSummary, java.util.List<WindowMessage> messages)",
+        "returns": "Mono<String>"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "id": "T2-019",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-019",
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/sessionaccess/ChatSession.java",
+  "export": "ChatSession",
+  "intent": "Chat Session aggregate record: ownership by user and tenant is fixed at creation and never changes; permits(userId, tenantId) is the ownership predicate admitting only the owning user AND tenant, false otherwise; version starts at 0.",
+  "layer": "domain",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.sessionaccess",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "static ChatSession start(String sessionId, String userId, String tenantId, java.time.Instant createdAt)",
+        "returns": "ChatSession",
+        "semantics": "no argument may be null; version starts at 0"
+      },
+      {
+        "signature": "boolean permits(String userId, String tenantId)",
+        "returns": "boolean",
+        "semantics": "true only when both match the owner; null never permitted"
+      },
+      {
+        "signature": "String sessionId()",
+        "returns": "String"
+      },
+      {
+        "signature": "String userId()",
+        "returns": "String"
+      },
+      {
+        "signature": "String tenantId()",
+        "returns": "String"
+      },
+      {
+        "signature": "java.time.Instant createdAt()",
+        "returns": "java.time.Instant"
+      },
+      {
+        "signature": "int version()",
+        "returns": "int"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

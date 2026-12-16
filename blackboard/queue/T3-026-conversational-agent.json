@@ -1,0 +1,15 @@
+{
+  "id": "T3-026",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+    "T2-026"
+  ],
+  "kind": "refactor",
+  "path": "src/main/java/com/blackboard/chatagent/sessionaccess/SessionStartService.java",
+  "export": "SessionStartService",
+  "intent": "Refactor SessionStartService: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent"
+}

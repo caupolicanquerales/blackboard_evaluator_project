@@ -15,7 +15,11 @@ import settings
 SHELL_TOOLS = ("bash", "shell", "powershell")
 WRITE_TOOLS = ("create", "edit", "write", "str_replace", "apply_patch", "str_replace_editor")
 
-_READ_ONLY = r"(ls|cat|find|grep|head|tail|wc|sort|uniq|pwd|echo|test|stat)"
+# `cd` is navigation, not capability: every `&&`/`;`/pipe segment is judged on its own, so a
+# chained build (`cd x && ./mvnw test`) still dies at the build segment - while refusing the
+# bare `cd` itself kills a session for doing nothing the law forbids, and one kill cascades
+# every dependsOn descendant of the unit into error/.
+_READ_ONLY = r"(ls|cat|cd|find|grep|head|tail|wc|sort|uniq|pwd|echo|test|stat)"
 _TOOL_PY = r"python3?\s+\S*{script}\S*"
 
 # regexes a shell SEGMENT must fully match, per agent
@@ -36,11 +40,28 @@ _CAPS = {
 
 _SPLIT = re.compile(r"\|\||&&|;|\||\n")
 _FORBIDDEN_SYNTAX = re.compile(r"\$\(|`|<\(|\s>>?\s*[~/.\w]")
+_REDIRECT = re.compile(r"\d?>{1,2}\s*([^\s;|&]+)")
+_MKDIR = re.compile(r"mkdir\s+(?:-p\s+)?(\S.*)$")
 
 
 def _segments(command):
     cleaned = command.replace("2>&1", " ").replace("2>/dev/null", " ").replace(">/dev/null", " ")
     return [s.strip() for s in _SPLIT.split(cleaned) if s.strip()]
+
+
+def _allowed_targets(agent, command):
+    """Blank out every redirection whose TARGET the agent may write: the shell-write law is
+    one predicate with the write-tool law (`_write_allowed`), so a session is never killed
+    for reaching a lawful path through `>` / `mkdir` while the same path via the write tool
+    is allowed. Redirects to any other target survive and are refused below."""
+    def _drop(m):
+        target = m.group(1).strip("'\"")
+        return " " if _write_allowed(agent, target) else m.group(0)
+    out = _REDIRECT.sub(_drop, command)
+    def _drop_dir(m):
+        paths = m.group(1).split()
+        return (" " if paths and all(_write_allowed(agent, p) for p in paths) else m.group(0))
+    return _MKDIR.sub(_drop_dir, out)
 
 
 def _write_allowed(agent, path):
@@ -87,7 +108,8 @@ class SessionPolicy:
         allow = _SHELL_ALLOW.get(self.agent)
         if allow is None:
             return None
-        if _FORBIDDEN_SYNTAX.search(command.replace("2>&1", " ")):
+        command = _allowed_targets(self.agent, command)
+        if _FORBIDDEN_SYNTAX.search(command):
             return f"shell redirection/substitution is not allowed: {command[:120]}"
         for segment in _segments(command):
             if not any(re.fullmatch(rx, segment) for rx in allow):

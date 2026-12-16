@@ -1,0 +1,51 @@
+{
+  "id": "T2-024",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-024",
+    "T0-001",
+    "T0-002",
+    "T0-006",
+    "T2-019",
+    "T2-022"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/sessionaccess/R2dbcChatSessionStore.java",
+  "export": "R2dbcChatSessionStore",
+  "intent": "SI-01 owner-scoped-query: byIdAndTenant on DatabaseClient with tenant bound via bind(...) as a PARAMETER, never concatenated SQL, so a foreign tenant's session is never fetched; save inserts into chat_sessions with the app-written session_id. Stereotype @Repository registers it as the ChatSessionStore.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.sessionaccess",
+    "implements": [
+      "ChatSessionStore"
+    ],
+    "dependencies": [
+      {
+        "type": "ChatSessionStore",
+        "task_id": "T2-022"
+      },
+      {
+        "type": "ChatSession",
+        "task_id": "T2-019"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<ChatSession> save(ChatSession session)",
+        "returns": "Mono<ChatSession>",
+        "semantics": "session must not be null"
+      },
+      {
+        "signature": "Mono<ChatSession> byIdAndTenant(String sessionId, String tenantId)",
+        "returns": "Mono<ChatSession>",
+        "semantics": "empty when tenant differs"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

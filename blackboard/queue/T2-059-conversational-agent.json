@@ -1,0 +1,48 @@
+{
+  "id": "T2-059",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-059",
+    "T0-001",
+    "T0-006",
+    "T2-057"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/chathistory/HistoryReadPort.java",
+  "export": "HistoryReadPort",
+  "intent": "Synchronous read-only query port of Chat History consumed by Context Window Management (recent and older messages) and by the reload surface (keyset page). Every read is by the admitted session id, ascending position, bounded by a limit.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.chathistory",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "HistoryEntry",
+        "task_id": "T2-057"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<HistoryEntry> page(String sessionId, long afterPosition, int limit)",
+        "returns": "Flux<HistoryEntry>",
+        "semantics": "limit > 0 and clamped to the configured maximum"
+      },
+      {
+        "signature": "Flux<HistoryEntry> recent(String sessionId, int count)",
+        "returns": "Flux<HistoryEntry>",
+        "semantics": "count > 0; last count entries returned ascending"
+      },
+      {
+        "signature": "Flux<HistoryEntry> olderThan(String sessionId, long beforePosition, int limit)",
+        "returns": "Flux<HistoryEntry>",
+        "semantics": "limit > 0 and clamped to the configured maximum"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

@@ -152,12 +152,46 @@ SUPERVISOR_AGENTS = frozenset({
 
 
 def model_for(agent):
-    """The --model value for one role ('' = no override, the CLI config decides).
+    """The --model value for one role ('' = no override).
 
-    Read at call time: an operator, a bench run or a test sets the environment and every
-    later session follows without a reload."""
+    Empty is the NORMAL case: the agent then inherits the model the operator selected in
+    the Copilot chat (github backend) or the CLI's own configuration (opencode backend) -
+    the swarm never second-guesses that choice. An override forces one explicitly, read at
+    call time: a bench run or test sets the environment and every later session follows."""
     return ((os.environ.get("SWARM_SUPERVISOR_MODEL")
              if agent in SUPERVISOR_AGENTS else os.environ.get("SWARM_MODEL")) or "").strip()
+
+
+DEFAULT_MODEL_DENY = ("sonnet",)   # explicit overrides only; SWARM_MODEL_DENY owns the list
+
+
+def model_deny():
+    """Substrings of model ids an EXPLICIT override may never name (comma list, case-
+    insensitive). Applied only to values this engine passes as --model - the operator's
+    chat-selected model is outside the swarm's reach and its own decision."""
+    raw = os.environ.get("SWARM_MODEL_DENY")
+    items = [t.strip().lower() for t in raw.split(",")] if raw is not None \
+        else list(DEFAULT_MODEL_DENY)
+    return [t for t in items if t]
+
+
+def model_veto(agent):
+    """Pre-launch policy: a refusal reason string, or '' when a session may be billed.
+
+    An UNSET override is the normal, legitimate path: on the github backend the agent
+    inherits whatever model the operator selected in the Copilot chat, and the engine must
+    not fight that choice - so an empty value is never vetoed. The veto guards only an
+    EXPLICIT override (SWARM_MODEL / SWARM_SUPERVISOR_MODEL): the operator's "never select
+    claude-sonnet" rule, so an explicit id matching the deny list is refused before any
+    billing. This gates BILLING only; the argv builders keep the '' = no-flag law intact."""
+    model = model_for(agent)
+    if not model:
+        return ""            # the agent inherits the chat's model - the operator's call
+    for token in model_deny():
+        if token in model.lower():
+            return (f"model '{model}' matches the denied token '{token}' "
+                    "(SWARM_MODEL_DENY) - never select it explicitly")
+    return ""
 
 
 # The scope law's bans, machine-readable. `SCOPE_RULES` (appended to EVERY agent message)
@@ -367,6 +401,9 @@ AST_HINT_SIDE_KEYS = ("test_rows", "files", "security", "installs")
 TEST_ROW_CASES = ("cross-owner",)   # the closed vocabulary of a typed test row's `case`
 INGRESS_DELIVERIES = ("at-least-once", "at-most-once")
 INGRESS_CORRECTION_POLICIES = ("revision", "no-op", "reject")
+# The correction vocabulary (single source: the plan-level rule (s) AND the strategy schema
+# gate read the SAME pattern - one detection, one rule; a second copy would drift).
+CORRECTION_VOCAB_RE = re.compile(r"correct\w*|backfill\w*|supersed\w*", re.I)
 STRATEGY_SCHEMA_VERSIONS = (1, 2)    # v1 = prose-only strategy, v2 adds ingress / correlation
 SCHEMA_GEN_PROSE, SCHEMA_GEN_TYPED = 1, 2   # draft sidecar `schema_gen`
 METER_DUTIES = ("owns", "uses")     # owns = this unit registers the name (exactly one per name)

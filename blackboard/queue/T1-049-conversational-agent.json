@@ -1,0 +1,37 @@
+{
+  "id": "T1-049",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006",
+    "T1-046"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/contextwindow/SummaryModelPortTest.java",
+  "export": "SummaryModelPortTest",
+  "intent": "SummaryModelPortTest proves the port contract through a fake: summarize of prior summary plus messages emits one completion string, and an empty message list emits the prior summary unchanged.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.contextwindow",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "WindowMessage",
+        "task_id": "T2-046"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<String> summarize(String priorSummary, java.util.List<WindowMessage> messages)",
+        "returns": "Mono<String>",
+        "semantics": "priorSummary may be empty, never null; messages non-null"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

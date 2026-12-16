@@ -1,0 +1,51 @@
+{
+  "id": "T2-016",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-016",
+    "T0-001",
+    "T0-006",
+    "T2-001",
+    "T2-010",
+    "T2-015"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/shared/SpringAiChatAdapter.java",
+  "export": "SpringAiChatAdapter",
+  "intent": "AM-01 offline-model-port production adapter: ChatPort over Spring AI ChatClient, prompt().user(prompt).stream().content() mapped to TEXT events then COMPLETE, non-blocking; @Profile(\"!test\") so the test profile binds the @Primary stub and no boot reaches live. The provider key chat.model.api-key is absent from the test document.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.shared",
+    "implements": [
+      "ChatPort"
+    ],
+    "dependencies": [
+      {
+        "type": "ChatPort",
+        "task_id": "T2-015"
+      },
+      {
+        "type": "ProgressEvent",
+        "task_id": "T2-010"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<ProgressEvent> stream(String sessionId, String prompt)",
+        "returns": "Flux<ProgressEvent>"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.model.api-key",
+        "kind": "value",
+        "value": "${CHAT_MODEL_API_KEY}"
+      }
+    ]
+  }
+}

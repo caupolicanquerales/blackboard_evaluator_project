@@ -1,0 +1,43 @@
+{
+  "id": "T2-038",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-038",
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/turnorchestration/ToolCallBudget.java",
+  "export": "ToolCallBudget",
+  "intent": "Claims PB-01 bounded-attempts: counts tool calls per Turn against chat.turn.max-tool-calls (5), attempts modelled as Reactor retryWhen(Retry.backoff(N, Duration)) shape with N the bound and never re-running a tool (no dedup identity); the sixth call is refused so the Turn ends with a limit notice. Counts chat.tool.calls, outcome executed on true, refused on false.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.turnorchestration",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "boolean permits(int callsMade)",
+        "returns": "boolean",
+        "semantics": "callsMade must be >= 0; true while callsMade < limit"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.tool.calls",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.turn.max-tool-calls",
+        "kind": "value",
+        "value": "5"
+      }
+    ]
+  }
+}

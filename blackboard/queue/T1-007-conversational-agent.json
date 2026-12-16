@@ -1,0 +1,36 @@
+{
+  "id": "T1-007",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-001"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/shared/MetricTagPolicyTest.java",
+  "export": "MetricTagPolicyTest",
+  "intent": "MetricTagPolicyTest registers meters on a SimpleMeterRegistry carrying the filter: tags outcome, limit, direction, role are kept; a tag named sessionId, tenantId or userId is stripped so no unbounded series exists; the common tag application equals conversational-agent.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.shared",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "MeterFilter closedTagSetFilter()",
+        "returns": "MeterFilter"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "management.metrics.tags.application",
+        "kind": "value",
+        "value": "conversational-agent"
+      }
+    ]
+  }
+}

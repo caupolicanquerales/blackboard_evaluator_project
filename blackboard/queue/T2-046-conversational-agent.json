@@ -1,0 +1,32 @@
+{
+  "id": "T2-046",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-046",
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/contextwindow/WindowMessage.java",
+  "export": "WindowMessage",
+  "intent": "Immutable message as the window sees it: history position, role (user message, tool call, assistant reply), content, token count. Null role or content and negative token count are rejected.",
+  "layer": "domain",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.contextwindow",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "WindowMessage(long position, String role, String content, int tokenCount)",
+        "returns": "",
+        "semantics": "role and content non-null; tokenCount >= 0"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

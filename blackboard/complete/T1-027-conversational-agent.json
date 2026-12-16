@@ -1,0 +1,37 @@
+{
+  "id": "T1-027",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/sessionaccess/SessionStartRateLimiterTest.java",
+  "export": "SessionStartRateLimiterTest",
+  "intent": "PB-15 rate-limit: with chat.rate.session-start-per-minute set to 2, a user's first two tryAcquire emit true and the third emits false; a different user is unaffected; assertion over a controllable clock, no sleeping.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.sessionaccess",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "Mono<Boolean> tryAcquire(String userId)",
+        "returns": "Mono<Boolean>",
+        "semantics": "userId must not be null"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.rate.session-start-per-minute",
+        "kind": "value",
+        "value": "${CHAT_RATE_SESSION_START:10}"
+      }
+    ]
+  }
+}

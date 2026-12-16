@@ -1,0 +1,39 @@
+{
+  "id": "T2-028",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-028",
+    "T0-001",
+    "T0-006",
+    "T2-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/sessionaccess/SessionStorePoolCeiling.java",
+  "export": "SessionStorePoolCeiling",
+  "intent": "PB-08 pool-limit: resource-ceiling over the ownership-lookup connections, reads spring.r2dbc.pool.max-size (plus pool.max-idle-time and pool.max-acquire-time) and fails fast at startup when the maximum is unset or not finite.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.sessionaccess",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "int maxSize()",
+        "returns": "int",
+        "semantics": "positive finite value else IllegalStateException"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "spring.r2dbc.pool.max-size",
+        "kind": "value",
+        "value": "${CHAT_DB_POOL_MAX:10}"
+      }
+    ]
+  }
+}

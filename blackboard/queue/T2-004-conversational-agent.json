@@ -1,0 +1,32 @@
+{
+  "id": "T2-004",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-004",
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/shared/RedactionPort.java",
+  "export": "RedactionPort",
+  "intent": "Application port that strips conversation content and summaries before any audit or step-log write: redactField(fieldName, value) returns the redaction marker for a content field, the value for an identifier field.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.shared",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "String redactField(String fieldName, String value)",
+        "returns": "String",
+        "semantics": "fieldName non-null; null value yields the marker"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

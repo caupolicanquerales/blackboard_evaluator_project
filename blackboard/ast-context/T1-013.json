@@ -1,0 +1,114 @@
+{
+  "task_id": "T1-013",
+  "status": "test_contract",
+  "exit_code": 0,
+  "context": {
+    "type": "ToolPort",
+    "constructors": [],
+    "static_calls": [],
+    "calls": [
+      {
+        "receiver": "port",
+        "method": "execute",
+        "args": [
+          "\"search\"",
+          "\"{\\\"q\\\":\\\"x\\\"}\""
+        ]
+      },
+      {
+        "receiver": "port",
+        "method": "execute",
+        "args": [
+          "\"search\"",
+          "\"{}\""
+        ]
+      },
+      {
+        "receiver": "port",
+        "method": "execute",
+        "args": [
+          "toolName",
+          "\"{}\""
+        ]
+      },
+      {
+        "receiver": "port",
+        "method": "execute",
+        "args": [
+          "null",
+          "\"{}\""
+        ]
+      }
+    ],
+    "verified": [],
+    "usage_lines": [
+      "private static final class FakeToolPort implements ToolPort {",
+      "ToolPort port = new FakeToolPort();",
+      "StepVerifier.create(port.execute(\"search\", \"{\\\"q\\\":\\\"x\\\"}\")).expectNext(\"result:search:{\\\"q\\\":\\\"x\\\"}\").verifyComplete();",
+      "FakeToolPort port = new FakeToolPort();",
+      "StepVerifier.create(port.execute(\"search\", \"{}\")).expectNextCount(1).verifyComplete();",
+      "assertThat(port.calls).isEqualTo(1);",
+      "ToolPort port = new FakeToolPort();",
+      "StepVerifier.create(port.execute(toolName, \"{}\")).expectError(IllegalArgumentException.class).verify();",
+      "ToolPort port = new FakeToolPort();",
+      "StepVerifier.create(port.execute(null, \"{}\")).expectError(IllegalArgumentException.class).verify();"
+    ]
+  },
+  "test_contract": {
+    "type": "ToolPort",
+    "constructors": [],
+    "static_calls": [],
+    "calls": [
+      {
+        "receiver": "port",
+        "method": "execute",
+        "args": [
+          "\"search\"",
+          "\"{\\\"q\\\":\\\"x\\\"}\""
+        ]
+      },
+      {
+        "receiver": "port",
+        "method": "execute",
+        "args": [
+          "\"search\"",
+          "\"{}\""
+        ]
+      },
+      {
+        "receiver": "port",
+        "method": "execute",
+        "args": [
+          "toolName",
+          "\"{}\""
+        ]
+      },
+      {
+        "receiver": "port",
+        "method": "execute",
+        "args": [
+          "null",
+          "\"{}\""
+        ]
+      }
+    ],
+    "verified": [],
+    "usage_lines": [
+      "private static final class FakeToolPort implements ToolPort {",
+      "ToolPort port = new FakeToolPort();",
+      "StepVerifier.create(port.execute(\"search\", \"{\\\"q\\\":\\\"x\\\"}\")).expectNext(\"result:search:{\\\"q\\\":\\\"x\\\"}\").verifyComplete();",
+      "FakeToolPort port = new FakeToolPort();",
+      "StepVerifier.create(port.execute(\"search\", \"{}\")).expectNextCount(1).verifyComplete();",
+      "assertThat(port.calls).isEqualTo(1);",
+      "ToolPort port = new FakeToolPort();",
+      "StepVerifier.create(port.execute(toolName, \"{}\")).expectError(IllegalArgumentException.class).verify();",
+      "ToolPort port = new FakeToolPort();",
+      "StepVerifier.create(port.execute(null, \"{}\")).expectError(IllegalArgumentException.class).verify();"
+    ]
+  },
+  "stderr": "",
+  "executed": true,
+  "inputs_sha": "85de44dc0aa696647dbc256a4af137538a4ee4fa754639833e2f50a56ee31cd8",
+  "tool_sha": "2bc7dfae6f9b0c55",
+  "extracted_at": 1797453000
+}

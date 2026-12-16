@@ -1,0 +1,80 @@
+{
+  "id": "T2-037",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-037",
+    "T0-001",
+    "T2-033",
+    "T2-034",
+    "T2-035",
+    "T2-036",
+    "T0-006"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/turnorchestration/InProcessTurnEventBus.java",
+  "export": "InProcessTurnEventBus",
+  "intent": "@Component implementing TurnEventPublisher over three Sinks.many().multicast().onBackpressureBuffer(capacity, false) (autoCancel off), capacity from chat.history.append-queue-capacity; emitNext with busyLooping, FAIL_OVERFLOW or TERMINATED answered as an error Mono. Exposes the streams to downstream subscribers in Chat History and Context Window Management, which subscribe in-process.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.turnorchestration",
+    "implements": [
+      "TurnEventPublisher"
+    ],
+    "dependencies": [
+      {
+        "type": "TurnEventPublisher",
+        "task_id": "T2-036"
+      },
+      {
+        "type": "TurnCompleted",
+        "task_id": "T2-033"
+      },
+      {
+        "type": "ToolCallExecuted",
+        "task_id": "T2-034"
+      },
+      {
+        "type": "TurnLimitReached",
+        "task_id": "T2-035"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<Void> publishTurnCompleted(TurnCompleted event)",
+        "returns": "Mono<Void>"
+      },
+      {
+        "signature": "Mono<Void> publishToolCallExecuted(ToolCallExecuted event)",
+        "returns": "Mono<Void>"
+      },
+      {
+        "signature": "Mono<Void> publishTurnLimitReached(TurnLimitReached event)",
+        "returns": "Mono<Void>"
+      },
+      {
+        "signature": "Flux<TurnCompleted> turnCompleted()",
+        "returns": "Flux<TurnCompleted>"
+      },
+      {
+        "signature": "Flux<ToolCallExecuted> toolCallExecuted()",
+        "returns": "Flux<ToolCallExecuted>"
+      },
+      {
+        "signature": "Flux<TurnLimitReached> turnLimitReached()",
+        "returns": "Flux<TurnLimitReached>"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.history.append-queue-capacity",
+        "kind": "value",
+        "value": "${CHAT_HISTORY_QUEUE_CAPACITY:256}"
+      }
+    ]
+  }
+}

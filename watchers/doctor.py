@@ -213,11 +213,27 @@ def _ledger_tail(n=10):
         print("  empty")
 
 
+def _trees():
+    """The generated-project side, read-only: the pinned root and whether THIS board may
+    lawfully inherit it. The strategy phase refuses adoption itself; this line covers the
+    state where the strategy is already DONE and would never re-check - an operator (or a
+    relaunched swarm) sees the foreign/orphan tree here before anything writes into it."""
+    print("== project trees")
+    root = workspace.board_project_root()
+    if root is None:
+        print("  no project root recorded (the strategy phase pins it)")
+        return
+    print(f"  board root: {root}")
+    conflict = workspace.root_adoption_conflict(root, _slugs())
+    print(f"  adoption: {conflict or 'lawful (stamped for this run, no orphans)'}")
+
+
 def main():
     print(f"board: {board_paths.board_root()}   backend default: "
           f"{os.environ.get('SWARM_BACKEND') or 'per-file declaration'}")
     _processes()
     _locks_and_parks()
+    _trees()
     _laws()
     _risks()
     _tasks()

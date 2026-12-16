@@ -1,0 +1,49 @@
+{
+  "id": "T1-016",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006",
+    "T1-010",
+    "T1-015"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/shared/SpringAiChatAdapterTest.java",
+  "export": "SpringAiChatAdapterTest",
+  "intent": "SpringAiChatAdapterTest uses a mocked ChatClient (no live call): content chunks map to TEXT events followed by one COMPLETE; a client error maps to an error signal; the class is annotated @Profile(\"!test\").",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.shared",
+    "implements": [
+      "ChatPort"
+    ],
+    "dependencies": [
+      {
+        "type": "ChatPort",
+        "task_id": "T2-015"
+      },
+      {
+        "type": "ProgressEvent",
+        "task_id": "T2-010"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<ProgressEvent> stream(String sessionId, String prompt)",
+        "returns": "Flux<ProgressEvent>"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.model.api-key",
+        "kind": "value",
+        "value": "${CHAT_MODEL_API_KEY}"
+      }
+    ]
+  }
+}

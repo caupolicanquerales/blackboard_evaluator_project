@@ -1,0 +1,30 @@
+{
+  "id": "T1-021",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/sessionaccess/OpaqueSessionIdGeneratorTest.java",
+  "export": "OpaqueSessionIdGeneratorTest",
+  "intent": "SI-15 opaque-reference: asserts successive next() ids are unique, are not derived from or reversible to any row key or user/tenant value, and carry no PII (no user or tenant text inside the id).",
+  "layer": "domain",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.sessionaccess",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "String next()",
+        "returns": "String"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

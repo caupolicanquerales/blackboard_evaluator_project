@@ -1,0 +1,32 @@
+{
+  "id": "T2-035",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-035",
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/turnorchestration/TurnLimitReached.java",
+  "export": "TurnLimitReached",
+  "intent": "Versioned immutable event published when a Turn stops on the 5-tool-call or 30-second limit. It has no subscriber (decision D4-B): the stop notice is stored through TurnCompleted. limit is tool-calls or timeout, anything else rejected.",
+  "layer": "domain",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.turnorchestration",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "TurnLimitReached(String sessionId, int schemaVersion, String limit, java.time.Instant reachedAt)",
+        "returns": "",
+        "semantics": "limit is tool-calls or timeout, otherwise IllegalArgumentException"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

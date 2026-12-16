@@ -1,0 +1,68 @@
+{
+  "id": "T2-026",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-026",
+    "T0-001",
+    "T0-006",
+    "T2-002",
+    "T2-003",
+    "T2-019",
+    "T2-020",
+    "T2-021",
+    "T2-022"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/sessionaccess/SessionStartService.java",
+  "export": "SessionStartService",
+  "intent": "Starts a Chat Session: mints the id with OpaqueSessionIdGenerator, owner and tenant taken ONLY from the CallerIdentity, saves via ChatSessionStore, then records 'session created' via AuditPort (correlation id from Reactor context). On store error the error propagates and nothing is audited. ChatSessionStarted has no subscriber (audit-only).",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.sessionaccess",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatSessionStore",
+        "task_id": "T2-022"
+      },
+      {
+        "type": "OpaqueSessionIdGenerator",
+        "task_id": "T2-021"
+      },
+      {
+        "type": "CallerIdentity",
+        "task_id": "T2-020"
+      },
+      {
+        "type": "ChatSession",
+        "task_id": "T2-019"
+      },
+      {
+        "type": "AuditPort",
+        "task_id": "T2-003"
+      },
+      {
+        "type": "AuditEntry",
+        "task_id": "T2-002"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<ChatSession> start(CallerIdentity identity)",
+        "returns": "Mono<ChatSession>",
+        "semantics": "identity must not be null"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  },
+  "observability": {
+    "step_logs": [
+      "chat session created"
+    ]
+  }
+}

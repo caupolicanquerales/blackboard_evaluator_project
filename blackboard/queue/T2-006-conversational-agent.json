@@ -1,0 +1,51 @@
+{
+  "id": "T2-006",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-006",
+    "T0-001",
+    "T0-005",
+    "T0-006",
+    "T2-002",
+    "T2-003",
+    "T2-004"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/shared/R2dbcAuditAdapter.java",
+  "export": "R2dbcAuditAdapter",
+  "intent": "SI-12 audit-event: capability audit-event, the strategy's AuditPort with ONE infrastructure adapter fed by an @EventListener on AuditEntry published via ApplicationEventPublisher (authentication failure, access denied, session created, turn completed, turn limit reached). Inserts into append-only audit_trail with a generated audit_id via DatabaseClient.bind; action and outcome pass the RedactionPort first; best-effort, never fails the request.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.shared",
+    "implements": [
+      "AuditPort"
+    ],
+    "dependencies": [
+      {
+        "type": "AuditPort",
+        "task_id": "T2-003"
+      },
+      {
+        "type": "AuditEntry",
+        "task_id": "T2-002"
+      },
+      {
+        "type": "RedactionPort",
+        "task_id": "T2-004"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<Void> record(AuditEntry entry)",
+        "returns": "Mono<Void>",
+        "semantics": "entry non-null; listener annotated @EventListener"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

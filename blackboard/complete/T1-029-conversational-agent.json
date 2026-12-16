@@ -1,0 +1,37 @@
+{
+  "id": "T1-029",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006",
+    "T1-020"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/sessionaccess/JwtCallerIdentityAdapterTest.java",
+  "export": "JwtCallerIdentityAdapterTest",
+  "intent": "AZ-01 bearer-jwt-proof: a valid signed JWT (offline jwk-set test route) resolves a CallerIdentity from its subject and tenant claim; missing proof, bad signature or absent tenant claim emit an unauthenticated error; owner is never taken from any request body.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.sessionaccess",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "CallerIdentity",
+        "task_id": "T2-020"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<CallerIdentity> resolve(org.springframework.security.oauth2.jwt.Jwt jwt)",
+        "returns": "Mono<CallerIdentity>",
+        "semantics": "jwt must not be null; errors when subject or tenant claim missing"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

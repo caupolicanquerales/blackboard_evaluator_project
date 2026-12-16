@@ -1,0 +1,39 @@
+{
+  "id": "T2-005",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-005",
+    "T0-001",
+    "T0-006",
+    "T2-004"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/shared/ContentRedactionAdapter.java",
+  "export": "ContentRedactionAdapter",
+  "intent": "SI-10 log-redaction: capability log-redaction, a RedactionPort adapter (no framework mask for fields) applied BEFORE the audit/step-log write, never a logger call. Content fields content, summary, summaryText, message (DC-02, DC-03) yield [redacted]; identifier fields pass through. Registered as @Component.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.shared",
+    "implements": [
+      "RedactionPort"
+    ],
+    "dependencies": [
+      {
+        "type": "RedactionPort",
+        "task_id": "T2-004"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "String redactField(String fieldName, String value)",
+        "returns": "String"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

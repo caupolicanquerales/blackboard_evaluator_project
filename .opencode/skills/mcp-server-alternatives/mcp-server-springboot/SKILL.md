@@ -14,9 +14,14 @@ Spring Boot Maven project via `generateSpringBootProject(artifactId, ...)`; read
 READY => Step 2; MISSING_IMAGE/PORT_BUSY/NOT_READY => report it + log tail, stop. Never `docker exec`; one shared container.
 # Step 2
 Call `generateSpringBootProject(dependencies, bootVersion, groupId, artifactId, javaVersion)`:
-- `dependencies`: ONLY IDS VERIFIED IN THE LIVE METADATA. Read `curl -s https://start.spring.io/metadata/client`
-  and pick the id whose name matches each plan artifact; NEVER invent or remember an id (an unknown id
-  => whole request 400s). Artifacts the catalog does not list (test aggregates, reactive test libs)
+- `dependencies`: ONLY IDS VERIFIED IN THE LIVE METADATA. Query the catalog FILTERED, never
+  raw - the whole metadata document is tens of thousands of tokens and re-rides EVERY later
+  turn of this session. Pipe it through one selector IN THE SAME command so only the id/name
+  pairs reach the transcript:
+  `curl -s https://start.spring.io/metadata/client | python3 -c "import json,sys; rows=[x for c in json.load(sys.stdin)['dependencies']['values'] for x in (c.get('values') or []) if isinstance(x,dict) and x.get('id')]; print(*sorted(r['id']+' '+str(r.get('name','')) for r in rows), sep='\n')"`
+  Pick the id whose name matches each plan artifact from that listing; NEVER invent or
+  remember an id (an unknown id => whole request 400s). Artifacts the catalog does not list
+  (test aggregates, reactive test libs)
   are NOT sent and NOT dropped from the plan: they are added by the Step 4 re-pin/require step,
   which writes them as BOM-managed test-scope dependencies and verifies the whole pom.
   Every plan artifact must be traceable at the end: either a metadata id was sent, or Step 4 `--require` lists it.
@@ -87,9 +92,31 @@ manifest change - never hand-edit the pom yourself):
         --project-root ../mcp_workspace/projects/<name>-<timestamp> --major <pinned major> \
         --require <plan artifacts the generator catalog lacked, e.g. test,reactor-test> \
         [--surefire-timeout <seconds>]
+COMPANION VERSIONS: the Initializr pins a companion library (e.g. the Spring AI BOM) to the
+framework release IT ships, so after a cross-major parent re-pin the companion property is left
+on the NEWER line - the tree still `test-compile`s but dies at RUNTIME on an API the pinned
+framework lacks.
+For every companion the scaffold intent names whose release must track the pinned framework major,
+add `--companion NAME=groupId:artifactId:compatibleMajor` (repeatable): the script resolves the
+newest release of that BOM on the compatible line live from Central (the same mechanism as the
+parent) and reverts itself if the whole pom no longer compiles. The pairing is stack data the
+intent carries, never a number baked into the script - Spring AI tracks Boot by line (Boot 3.x ->
+Spring AI 1.x, Boot 4.x -> Spring AI 2.x), so a Boot-3 plan re-pins `--companion
+spring-ai.version=org.springframework.ai:spring-ai-bom:1`; a Boot-4 plan needs no companion (the
+generator already emits the matching line).
 status ok (with `to` = a <major>.x version, `changed[]` covering every catalog gap and
 `verified: true`) => move to the domain root and finish; status error => report the JSON verbatim
-and STOP: an unproven pin must not enter the board. The script also maps known 4.x-only starters
+and STOP: an unproven pin must not enter the board.
+BUILD-MANIFEST AUGMENTATION (a duty of its own, not the REPIN CASE): when the task is an
+engine-queued build manifest - its `path` names an ALREADY-DELIVERED build file and its
+`build_coordinates` rows list `coordinate` + `scope` - the existing manifest is the TARGET:
+run this same script ON THE DELIVERED TREE (its `<project-root>`, not a fresh generation) with
+one `--add groupId:artifactId[:scope]` per owed row (the rows are the caller's plan data; the
+script names no library, appends them version-less as parent/BOM-managed, is idempotent on
+present artifacts, verifies `test-compile`, and reverts on any failure). Regenerating the tree
+to carry the rows is FORBIDDEN (it would discard delivered code); stopping because a manifest
+already exists governs only the scaffold-generation duty - never this one. `changed[]` +
+`verified: true` over the owed rows => delivered; status error => report verbatim and STOP. The script also maps known 4.x-only starters
 to their 3.x equivalents (built-in proven table: `spring-boot-starter-flyway` ->
 `flyway-core`, 4.x test-slices -> `spring-boot-starter-test`, h2console dropped); a gap outside
 that table fails verification, reverts itself, and must be added to the table by the operator -

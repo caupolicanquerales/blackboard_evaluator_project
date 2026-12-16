@@ -1,0 +1,147 @@
+{
+  "schema_version": "1.0",
+  "report_type": "ai-spec",
+  "slug": "conversational-agent",
+  "metadata": {
+    "generated_at": "2026-12-16T16:30:00-03:00",
+    "agent": "agent-ai-architect",
+    "inputs": [
+      "blackboard/complete/execution-strategy-conversational-agent.json",
+      "blackboard/domain/domain-boundary-conversational-agent.json",
+      "blackboard/context-map/context-map-conversational-agent.json"
+    ],
+    "confidence": "medium"
+  },
+  "assumptions": [
+    {
+      "id": "AA-01",
+      "text": "The tool-step announcement is delivered as a status event on the existing push channel of the message surface, ahead of the tool execution.",
+      "source": "let the user know what it's doing"
+    },
+    {
+      "id": "AA-02",
+      "text": "The generation role is single-turn stateless because the Context Window arrives whole in its envelope and remembering is owned by Context Window Management, not by the model.",
+      "source": "Context Window"
+    },
+    {
+      "id": "AA-03",
+      "text": "No backend tool is declared high-impact or irreversible, so no propose/execute split and no approval resume surface is planned.",
+      "source": "run an action"
+    },
+    {
+      "id": "AA-04",
+      "text": "A tool failure is reported to the user in a status event and the answer continues, bounded by the same call and time limits.",
+      "source": "continue answering"
+    }
+  ],
+  "model_roles": [
+    {
+      "id": "AR-01",
+      "role": "generation",
+      "statefulness": "none",
+      "data_classes": ["Chat History entry", "Rolling Summary"]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "AC-01",
+      "surface_or_flow": "Automatic tool call with user notice",
+      "requirement": "Every tool the generation role requests is an enumerated operation that passes the same session ownership admission as the human path, and any other request is refused.",
+      "capability": "tool-call-guard",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "stub-call-count",
+        "assertion": "A stub model requesting an unlisted tool or a foreign session's tool yields zero tool executions and a refusal outcome, while a listed tool yields exactly one execution."
+      }
+    },
+    {
+      "id": "AC-02",
+      "surface_or_flow": "chat message stream HTTP inbound",
+      "requirement": "Each tool step emits a status event naming the step before it runs, then the answer text events continue, and the stream ends with one terminal completion.",
+      "capability": "incremental-progress-stream",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "deterministic-count",
+        "assertion": "For a stub model requesting N tool steps the stream holds N status events, each before its tool execution, then at least one text event, then exactly one terminal completion."
+      }
+    },
+    {
+      "id": "AC-03",
+      "surface_or_flow": "Automatic tool call with user notice",
+      "requirement": "A versioned offline example set pins that a requested tool runs automatically without user input, is announced, and is followed by a continued answer.",
+      "capability": "eval-golden-set",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "stub-call-count",
+        "assertion": "Each golden example run against the stub port shows the model called again after the tool result, with the tool executed exactly the expected number of times and no confirmation prompt."
+      }
+    }
+  ],
+  "invariants": [
+    {
+      "id": "AM-01",
+      "rule": "Every model and tool access is a port with an offline stand-in that takes precedence over the production adapter, and no unit test, slice or boot reaches a live endpoint.",
+      "capability": "offline-model-port",
+      "roles": ["AR-01"]
+    },
+    {
+      "id": "AM-02",
+      "rule": "The tool loop of a turn stops at 5 tool calls or 30 seconds, whichever comes first, and the cycle-break outcome is a clean stop notice to the user instead of a hang.",
+      "capability": "loop-budget-cap",
+      "roles": ["AR-01"]
+    }
+  ],
+  "duties": [
+    {
+      "spec_ref": "AC-01",
+      "obligation": "A tool guard admits only enumerated tool operations for the owning session and refuses everything else for role AR-01.",
+      "capability": "tool-call-guard",
+      "unit_kind": "tool-guard"
+    },
+    {
+      "spec_ref": "AC-02",
+      "obligation": "A stream delivery unit emits tool-step status events before execution, then answer events, then one terminal completion for role AR-01.",
+      "capability": "incremental-progress-stream",
+      "unit_kind": "stream-delivery"
+    },
+    {
+      "spec_ref": "AC-03",
+      "obligation": "An eval harness runs the versioned golden examples offline against the stub port and asserts tool execution counts and the continued answer for role AR-01.",
+      "capability": "eval-golden-set",
+      "unit_kind": "eval-harness"
+    },
+    {
+      "spec_ref": "AM-01",
+      "obligation": "An offline stub implements the model port and the tool port, wins precedence over the production adapter in every test context, and fails any live call.",
+      "capability": "offline-model-port",
+      "unit_kind": "offline-stub"
+    },
+    {
+      "spec_ref": "AM-02",
+      "obligation": "A loop governor caps tool calls at 5 and elapsed time at 30 seconds per turn and ends the cycle with a stop notice, proved by stub call count for role AR-01.",
+      "capability": "loop-budget-cap",
+      "unit_kind": "loop-governor"
+    }
+  ],
+  "risks": [
+    {
+      "id": "R-01",
+      "risk": "A tool performing an irreversible action runs without user confirmation because the directive asks for automatic execution.",
+      "mitigation": "AC-01",
+      "residual": "Tool admission is limited to the enumerated list, and the operator owns which tools are registered."
+    },
+    {
+      "id": "R-02",
+      "risk": "The description names no way for identity to reach the service, so tool admission relies on an inbound principal whose source is undecided.",
+      "mitigation": "operator: supply the authentication mechanism for the principal",
+      "residual": "Until supplied, ownership checks rest on the identity port only."
+    },
+    {
+      "id": "R-03",
+      "risk": "A tool failure or slow tool consumes the 30-second budget and truncates the answer.",
+      "mitigation": "AM-02",
+      "residual": "The user receives the stop notice and no further answer for that turn."
+    }
+  ],
+  "open_questions": []
+}

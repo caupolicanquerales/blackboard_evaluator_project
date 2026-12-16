@@ -1,0 +1,13 @@
+{
+  "id": "T0-001",
+  "targetAgent": "agent-container",
+  "stage": 0,
+  "dependsOn": [],
+  "kind": "bootstrap",
+  "layer": "root",
+  "feature": null,
+  "export": "project_scaffold",
+  "project": "conversational-agent",
+  "path": "pom.xml",
+  "intent": "Scaffold the Maven project at projects/ai-chat-agent-service/projects/conversational-agent/ with Spring Initializr (mcp-server-springboot), sending bootVersion 3.4.1 and javaVersion 21 from the strategy pins (never generator defaults); base package com.blackboard.chatagent, with the single @SpringBootApplication composition root AT that base package (never a second boot class beside the scaffold's). Dependencies as generator short ids: webflux, data-r2dbc, flyway, actuator, validation, test, reactor-test; plus Spring AI 1.0.0 (spring-ai-bom pinned exactly, core model starter without any vendor-specific wiring in base config) and an embeddable in-process H2 (r2dbc-h2 and JDBC h2, test scope) so the boot test passes without external services; also micrometer context-propagation for log correlation. Persistence owns SQL: wire the Flyway migration runner into the build, scripts packaged on the classpath under db/migration. Test-run timeout guardrail: surefire forkedProcessTimeoutInSeconds written via the scaffold script flag --surefire-timeout so a hung test fails fast. Java 21 and Spring Boot 3.4.1 exact pins in pom.xml (java.version 21, no ranges)."
+}

@@ -1,0 +1,31 @@
+{
+  "id": "T1-004",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/shared/RedactionPortTest.java",
+  "export": "RedactionPortTest",
+  "intent": "RedactionPortTest is the contract test over a fake: redactField with a content field name returns the marker, an identifier field returns the value unchanged, a null value returns the marker.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.shared",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "String redactField(String fieldName, String value)",
+        "returns": "String",
+        "semantics": "fieldName non-null; null value yields the marker"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "id": "T2-063",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-063",
+    "T0-001",
+    "T0-006",
+    "T2-057"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/chathistory/HistoryEntryView.java",
+  "export": "HistoryEntryView",
+  "intent": "Response record of the reload surface: position, role, content, token count, created at; never the domain entry itself.",
+  "layer": "interface",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.chathistory",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "HistoryEntry",
+        "task_id": "T2-057"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "static HistoryEntryView from(HistoryEntry entry)",
+        "returns": "HistoryEntryView",
+        "semantics": "entry non-null"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

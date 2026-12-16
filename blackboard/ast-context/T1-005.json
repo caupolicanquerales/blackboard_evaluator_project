@@ -1,0 +1,34 @@
+{
+  "task_id": "T1-005",
+  "status": "test_contract",
+  "exit_code": 0,
+  "context": {
+    "type": "ContentRedactionAdapter",
+    "constructors": [
+      []
+    ],
+    "static_calls": [],
+    "calls": [],
+    "verified": [],
+    "usage_lines": [
+      "private final RedactionPort port = new ContentRedactionAdapter();"
+    ]
+  },
+  "test_contract": {
+    "type": "ContentRedactionAdapter",
+    "constructors": [
+      []
+    ],
+    "static_calls": [],
+    "calls": [],
+    "verified": [],
+    "usage_lines": [
+      "private final RedactionPort port = new ContentRedactionAdapter();"
+    ]
+  },
+  "stderr": "",
+  "executed": true,
+  "inputs_sha": "f78fcb4abc8b6ac388d9a9cea379754eb2d4178dea8f6343d97bd634d9d4a1dc",
+  "tool_sha": "2bc7dfae6f9b0c55",
+  "extracted_at": 1797454617
+}

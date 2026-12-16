@@ -1,0 +1,42 @@
+{
+  "id": "T2-040",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-040",
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/turnorchestration/TurnPermitGuard.java",
+  "export": "TurnPermitGuard",
+  "intent": "Claims PB-03 bounded-semaphore: Semaphore(int) sized by chat.turn.max-concurrent, tryAcquire non-blocking; false means the calling controller answers 429 and never queues. release returns the permit.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.turnorchestration",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "boolean tryAcquire()",
+        "returns": "boolean",
+        "semantics": "true: permit acquired, caller proceeds and must release it on termination; false: all chat.turn.max-concurrent permits taken, request rejected immediately with 429, never queued"
+      },
+      {
+        "signature": "void release()",
+        "returns": ""
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.turn.max-concurrent",
+        "kind": "value",
+        "value": "${CHAT_TURN_MAX_CONCURRENT:32}"
+      }
+    ]
+  }
+}

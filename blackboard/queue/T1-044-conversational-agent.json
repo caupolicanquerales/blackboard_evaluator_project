@@ -1,0 +1,45 @@
+{
+  "id": "T1-044",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/turnorchestration/SendMessageRequestTest.java",
+  "export": "SendMessageRequestTest",
+  "intent": "SendMessageRequestTest proves SI-06 and SI-07 with a jakarta Validator: blank message and over-size message produce violations, a normal one none; wellFormedSessionId refuses blank, path-like and over-long ids; the record deserializes from typed JSON and a JSON array body fails.",
+  "layer": "interface",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.turnorchestration",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "SendMessageRequest(String message)",
+        "returns": ""
+      },
+      {
+        "signature": "static boolean wellFormedSessionId(String sessionId)",
+        "returns": "boolean",
+        "semantics": "null or blank is false"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-06",
+        "capability": "boundary-validation"
+      },
+      {
+        "ref": "SI-07",
+        "capability": "typed-deserialization"
+      }
+    ]
+  }
+}

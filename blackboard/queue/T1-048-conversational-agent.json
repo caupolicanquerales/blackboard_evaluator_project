@@ -1,0 +1,42 @@
+{
+  "id": "T1-048",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006",
+    "T1-045"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/contextwindow/SummaryStoreTest.java",
+  "export": "SummaryStoreTest",
+  "intent": "SummaryStoreTest proves the port contract through an in-memory fake: find on an unknown session id completes empty, upsert then find returns the saved summary, and a second upsert replaces it.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.contextwindow",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "RollingSummary",
+        "task_id": "T2-045"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<RollingSummary> find(String admittedSessionId)",
+        "returns": "Mono<RollingSummary>",
+        "semantics": "admittedSessionId non-null"
+      },
+      {
+        "signature": "Mono<RollingSummary> upsert(RollingSummary summary)",
+        "returns": "Mono<RollingSummary>",
+        "semantics": "summary non-null"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

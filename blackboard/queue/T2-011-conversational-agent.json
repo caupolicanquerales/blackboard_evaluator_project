@@ -1,0 +1,49 @@
+{
+  "id": "T2-011",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-011",
+    "T0-001",
+    "T2-001",
+    "T2-010"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/shared/ProgressStreamDelivery.java",
+  "export": "ProgressStreamDelivery",
+  "intent": "AC-02 incremental-progress-stream: a port returning Flux<ProgressEvent> (status events before execution, then chunks, then terminal) mapped to Flux<ServerSentEvent<ProgressEvent>> for a text/event-stream handler (Turn Orchestration's). Bounded onBackpressureBuffer(chat.stream.buffer-capacity, error), idle timeout from chat.stream.idle-timeout, never blocking the event loop, one terminal completion.",
+  "layer": "interface",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.shared",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ProgressEvent",
+        "task_id": "T2-010"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<ServerSentEvent<ProgressEvent>> deliver(Flux<ProgressEvent> events)",
+        "returns": "Flux<ServerSentEvent<ProgressEvent>>",
+        "semantics": "events non-null"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.stream.buffer-capacity",
+        "kind": "value",
+        "value": "${CHAT_STREAM_BUFFER_CAPACITY:64}"
+      },
+      {
+        "path": "chat.stream.idle-timeout",
+        "kind": "value",
+        "value": "${CHAT_STREAM_IDLE_TIMEOUT:60s}"
+      }
+    ]
+  }
+}

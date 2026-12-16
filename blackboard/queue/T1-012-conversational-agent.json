@@ -1,0 +1,48 @@
+{
+  "id": "T1-012",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-001",
+    "T1-010"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/shared/LoopGovernorTest.java",
+  "export": "LoopGovernorTest",
+  "intent": "LoopGovernorTest with a stub model call count and virtual time: 5 tool steps pass, a sixth is refused and the stream ends with one limit notice instead of the sixth execution; a source silent past 30 seconds ends with a limit notice; a short turn passes untouched with no notice.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.shared",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ProgressEvent",
+        "task_id": "T2-010"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<ProgressEvent> govern(Flux<ProgressEvent> turn)",
+        "returns": "Flux<ProgressEvent>",
+        "semantics": "turn non-null; each call gets fresh counters"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.turn.max-tool-calls",
+        "kind": "value",
+        "value": "5"
+      },
+      {
+        "path": "chat.turn.timeout",
+        "kind": "value",
+        "value": "30s"
+      }
+    ]
+  }
+}

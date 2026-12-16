@@ -1,0 +1,31 @@
+{
+  "id": "T1-023",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/sessionaccess/SessionAccessPortTest.java",
+  "export": "SessionAccessPortTest",
+  "intent": "Contract test of the SessionAccessPort through a fake: admits(...) emits true only for the owning pair, false otherwise.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.sessionaccess",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "Mono<Boolean> admits(String sessionId, String userId, String tenantId)",
+        "returns": "Mono<Boolean>",
+        "semantics": "no argument may be null; false when session unknown or owned by another user or tenant"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

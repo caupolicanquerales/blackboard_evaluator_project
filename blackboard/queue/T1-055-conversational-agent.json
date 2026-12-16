@@ -1,0 +1,51 @@
+{
+  "id": "T1-055",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-001",
+    "T1-033"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/contextwindow/SummaryRefreshQueueTest.java",
+  "export": "SummaryRefreshQueueTest",
+  "intent": "SummaryRefreshQueueTest proves PB-14 bounded-queue by queue-depth: duplicate TurnCompleted for one session coalesces to one pending refresh, depth never exceeds chat.summary.queue-capacity, an overflow offer is dropped and counted with the dropped outcome, and a drained session can be queued again.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.contextwindow",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "TurnCompleted",
+        "task_id": "T2-033"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "void onTurnCompleted(TurnCompleted event)",
+        "returns": ""
+      },
+      {
+        "signature": "Flux<String> drain()",
+        "returns": "Flux<String>"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.context.summary.updated",
+        "duty": "uses"
+      }
+    ],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.summary.queue-capacity",
+        "kind": "value",
+        "value": "${CHAT_SUMMARY_QUEUE_CAPACITY:128}"
+      }
+    ]
+  }
+}

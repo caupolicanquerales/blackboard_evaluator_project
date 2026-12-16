@@ -1,0 +1,61 @@
+{
+  "id": "T2-052",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-052",
+    "T0-001",
+    "T0-004",
+    "T2-001",
+    "T2-048",
+    "T2-051"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/contextwindow/R2dbcSummaryStore.java",
+  "export": "R2dbcSummaryStore",
+  "intent": "R2DBC adapter of SummaryStore on rolling_summaries. SI-05 owner-scoped-query: every read and upsert filters by the admitted session id bound as a DatabaseClient.bind parameter, never concatenated SQL. Summary text passes through the pinned AesGcmPayloadCipher before storage. PB-10 pool-limit: relies on the finite spring.r2dbc.pool.max-size.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.contextwindow",
+    "implements": [
+      "SummaryStore"
+    ],
+    "dependencies": [
+      {
+        "type": "SummaryStore",
+        "task_id": "T2-048"
+      },
+      {
+        "type": "AesGcmPayloadCipher",
+        "task_id": "T2-051"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<RollingSummary> find(String admittedSessionId)",
+        "returns": "Mono<RollingSummary>"
+      },
+      {
+        "signature": "Mono<RollingSummary> upsert(RollingSummary summary)",
+        "returns": "Mono<RollingSummary>"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "spring.r2dbc.pool.max-size",
+        "kind": "value",
+        "value": "${CHAT_DB_POOL_MAX:10}"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-05",
+        "capability": "owner-scoped-query"
+      }
+    ]
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "id": "T1-059",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006",
+    "T1-057"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/chathistory/HistoryReadPortTest.java",
+  "export": "HistoryReadPortTest",
+  "intent": "HistoryReadPortTest proves through a fake that page returns entries after a position in ascending order within the limit, recent returns the last N ascending, olderThan returns entries before a position ascending.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.chathistory",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "HistoryEntry",
+        "task_id": "T2-057"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<HistoryEntry> page(String sessionId, long afterPosition, int limit)",
+        "returns": "Flux<HistoryEntry>",
+        "semantics": "limit > 0 and clamped to the configured maximum"
+      },
+      {
+        "signature": "Flux<HistoryEntry> recent(String sessionId, int count)",
+        "returns": "Flux<HistoryEntry>",
+        "semantics": "count > 0; last count entries returned ascending"
+      },
+      {
+        "signature": "Flux<HistoryEntry> olderThan(String sessionId, long beforePosition, int limit)",
+        "returns": "Flux<HistoryEntry>",
+        "semantics": "limit > 0 and clamped to the configured maximum"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

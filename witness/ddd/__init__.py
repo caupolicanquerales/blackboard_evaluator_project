@@ -39,6 +39,7 @@ from ._digest import (
 from ._planning import (
     _duty_context,
     context_draft_order,
+    context_map_flows,
     context_stem,
     phase2_slice_path,
     strategy_slice_path,

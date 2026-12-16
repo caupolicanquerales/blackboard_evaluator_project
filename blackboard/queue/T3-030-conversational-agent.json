@@ -1,0 +1,15 @@
+{
+  "id": "T3-030",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+    "T2-030"
+  ],
+  "kind": "refactor",
+  "path": "src/main/java/com/blackboard/chatagent/sessionaccess/ChatSessionController.java",
+  "export": "ChatSessionController",
+  "intent": "Refactor ChatSessionController: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "interface",
+  "feature": null,
+  "project": "conversational-agent"
+}

@@ -1,0 +1,206 @@
+{
+  "task_id": "T1-019",
+  "status": "test_contract",
+  "exit_code": 0,
+  "context": {
+    "type": "ChatSession",
+    "constructors": [],
+    "static_calls": [
+      {
+        "method": "start",
+        "args": [
+          "\"s-1\"",
+          "\"user-1\"",
+          "\"tenant-1\"",
+          "CREATED"
+        ]
+      },
+      {
+        "method": "start",
+        "args": [
+          "null",
+          "\"user-1\"",
+          "\"tenant-1\"",
+          "CREATED"
+        ]
+      },
+      {
+        "method": "start",
+        "args": [
+          "\"s-1\"",
+          "null",
+          "\"tenant-1\"",
+          "CREATED"
+        ]
+      },
+      {
+        "method": "start",
+        "args": [
+          "\"s-1\"",
+          "\"user-1\"",
+          "null",
+          "CREATED"
+        ]
+      },
+      {
+        "method": "start",
+        "args": [
+          "\"s-1\"",
+          "\"user-1\"",
+          "\"tenant-1\"",
+          "null"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "receiver": "session",
+        "method": "sessionId",
+        "args": []
+      },
+      {
+        "receiver": "session",
+        "method": "userId",
+        "args": []
+      },
+      {
+        "receiver": "session",
+        "method": "tenantId",
+        "args": []
+      },
+      {
+        "receiver": "session",
+        "method": "createdAt",
+        "args": []
+      },
+      {
+        "receiver": "session",
+        "method": "version",
+        "args": []
+      }
+    ],
+    "verified": [],
+    "usage_lines": [
+      "private static ChatSession session() {",
+      "return ChatSession.start(\"s-1\", \"user-1\", \"tenant-1\", CREATED);",
+      "ChatSession session = session();",
+      "assertThat(session.sessionId()).isEqualTo(\"s-1\");",
+      "assertThat(session.userId()).isEqualTo(\"user-1\");",
+      "assertThat(session.tenantId()).isEqualTo(\"tenant-1\");",
+      "assertThat(session.createdAt()).isEqualTo(CREATED);",
+      "assertThat(session.version()).isZero();",
+      "assertThat(session().permits(\"user-1\", \"tenant-1\")).isTrue();",
+      "assertThat(session().permits(\"user-1\", \"tenant-2\")).isFalse();",
+      "assertThat(session().permits(\"user-2\", \"tenant-1\")).isFalse();",
+      "assertThat(session().permits(null, \"tenant-1\")).isFalse();",
+      "assertThat(session().permits(\"user-1\", null)).isFalse();",
+      "assertThatThrownBy(() -> ChatSession.start(null, \"user-1\", \"tenant-1\", CREATED)).isInstanceOf(RuntimeException.class);",
+      "assertThatThrownBy(() -> ChatSession.start(\"s-1\", null, \"tenant-1\", CREATED)).isInstanceOf(RuntimeException.class);",
+      "assertThatThrownBy(() -> ChatSession.start(\"s-1\", \"user-1\", null, CREATED)).isInstanceOf(RuntimeException.class);",
+      "assertThatThrownBy(() -> ChatSession.start(\"s-1\", \"user-1\", \"tenant-1\", null)).isInstanceOf(RuntimeException.class);"
+    ]
+  },
+  "test_contract": {
+    "type": "ChatSession",
+    "constructors": [],
+    "static_calls": [
+      {
+        "method": "start",
+        "args": [
+          "\"s-1\"",
+          "\"user-1\"",
+          "\"tenant-1\"",
+          "CREATED"
+        ]
+      },
+      {
+        "method": "start",
+        "args": [
+          "null",
+          "\"user-1\"",
+          "\"tenant-1\"",
+          "CREATED"
+        ]
+      },
+      {
+        "method": "start",
+        "args": [
+          "\"s-1\"",
+          "null",
+          "\"tenant-1\"",
+          "CREATED"
+        ]
+      },
+      {
+        "method": "start",
+        "args": [
+          "\"s-1\"",
+          "\"user-1\"",
+          "null",
+          "CREATED"
+        ]
+      },
+      {
+        "method": "start",
+        "args": [
+          "\"s-1\"",
+          "\"user-1\"",
+          "\"tenant-1\"",
+          "null"
+        ]
+      }
+    ],
+    "calls": [
+      {
+        "receiver": "session",
+        "method": "sessionId",
+        "args": []
+      },
+      {
+        "receiver": "session",
+        "method": "userId",
+        "args": []
+      },
+      {
+        "receiver": "session",
+        "method": "tenantId",
+        "args": []
+      },
+      {
+        "receiver": "session",
+        "method": "createdAt",
+        "args": []
+      },
+      {
+        "receiver": "session",
+        "method": "version",
+        "args": []
+      }
+    ],
+    "verified": [],
+    "usage_lines": [
+      "private static ChatSession session() {",
+      "return ChatSession.start(\"s-1\", \"user-1\", \"tenant-1\", CREATED);",
+      "ChatSession session = session();",
+      "assertThat(session.sessionId()).isEqualTo(\"s-1\");",
+      "assertThat(session.userId()).isEqualTo(\"user-1\");",
+      "assertThat(session.tenantId()).isEqualTo(\"tenant-1\");",
+      "assertThat(session.createdAt()).isEqualTo(CREATED);",
+      "assertThat(session.version()).isZero();",
+      "assertThat(session().permits(\"user-1\", \"tenant-1\")).isTrue();",
+      "assertThat(session().permits(\"user-1\", \"tenant-2\")).isFalse();",
+      "assertThat(session().permits(\"user-2\", \"tenant-1\")).isFalse();",
+      "assertThat(session().permits(null, \"tenant-1\")).isFalse();",
+      "assertThat(session().permits(\"user-1\", null)).isFalse();",
+      "assertThatThrownBy(() -> ChatSession.start(null, \"user-1\", \"tenant-1\", CREATED)).isInstanceOf(RuntimeException.class);",
+      "assertThatThrownBy(() -> ChatSession.start(\"s-1\", null, \"tenant-1\", CREATED)).isInstanceOf(RuntimeException.class);",
+      "assertThatThrownBy(() -> ChatSession.start(\"s-1\", \"user-1\", null, CREATED)).isInstanceOf(RuntimeException.class);",
+      "assertThatThrownBy(() -> ChatSession.start(\"s-1\", \"user-1\", \"tenant-1\", null)).isInstanceOf(RuntimeException.class);"
+    ]
+  },
+  "stderr": "",
+  "executed": true,
+  "inputs_sha": "bc7221ca7dcc75711956d282b392d0f62ecc1476f6295b2322fd9daa01d6e5a9",
+  "tool_sha": "2bc7dfae6f9b0c55",
+  "extracted_at": 1797453043
+}

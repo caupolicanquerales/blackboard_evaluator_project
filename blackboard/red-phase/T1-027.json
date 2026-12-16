@@ -1,0 +1,407 @@
+{
+  "verdict_version": 2,
+  "status": "compile_error",
+  "exit_code": 1,
+  "missing_symbols": [
+    "ChatSession",
+    "SessionStartRateLimiter",
+    "CorrelationWebFilter",
+    "ProgressEvent",
+    "RedactionPort",
+    "ToolPort",
+    "AesGcmPayloadCipher",
+    "OpaqueSessionIdGenerator",
+    "AuditEntry",
+    "TurnPermitGuard"
+  ],
+  "missing_packages": [],
+  "failures": [],
+  "counts": {},
+  "classes": {},
+  "blamed_files": [
+    "ChatSessionTest.java",
+    "SessionStartRateLimiterTest.java",
+    "CorrelationWebFilterTest.java",
+    "ProgressEventTest.java",
+    "RedactionPortTest.java",
+    "ToolPortTest.java",
+    "AesGcmPayloadCipherTest.java",
+    "OpaqueSessionIdGeneratorTest.java",
+    "AuditEntryTest.java",
+    "TurnPermitGuardTest.java"
+  ],
+  "unit_match": {
+    "selector": "SessionStartRateLimiterTest",
+    "class_key": null,
+    "candidates": 0
+  },
+  "member_demands": [
+    {
+      "member": "ChatSession",
+      "owner": "ChatSessionTest",
+      "kind": "class",
+      "context": "private static ChatSession session() {"
+    },
+    {
+      "member": "SessionStartRateLimiter",
+      "owner": "SessionStartRateLimiterTest",
+      "kind": "class",
+      "context": "private SessionStartRateLimiter limiter(Clock clock) {"
+    },
+    {
+      "member": "CorrelationWebFilter",
+      "owner": "CorrelationWebFilterTest",
+      "kind": "class",
+      "context": "private final CorrelationWebFilter filter = new CorrelationWebFilter();"
+    },
+    {
+      "member": "ProgressEvent",
+      "owner": "ProgressEventTest",
+      "kind": "class",
+      "context": "private static void assertRejectsNull(Function<String, ProgressEvent> factory) {"
+    },
+    {
+      "member": "RedactionPort",
+      "owner": "RedactionPortTest",
+      "kind": "class",
+      "context": "private final RedactionPort port = new FakeRedactionPort();"
+    },
+    {
+      "member": "ToolPort",
+      "owner": "ToolPortTest",
+      "kind": "class",
+      "context": "private static final class FakeToolPort implements ToolPort {"
+    },
+    {
+      "member": "AesGcmPayloadCipher",
+      "owner": "AesGcmPayloadCipherTest",
+      "kind": "class",
+      "context": ".withUserConfiguration(AesGcmPayloadCipher.class)"
+    },
+    {
+      "member": "OpaqueSessionIdGenerator",
+      "owner": "OpaqueSessionIdGeneratorTest",
+      "kind": "class",
+      "context": "OpaqueSessionIdGenerator generator = new OpaqueSessionIdGenerator();"
+    },
+    {
+      "member": "AuditEntry",
+      "owner": "AuditEntryTest",
+      "kind": "class",
+      "context": "AuditEntry entry = new AuditEntry(\"alice\", \"LOGIN\", \"SUCCESS\", NOW, \"req-1\");"
+    },
+    {
+      "member": "TurnPermitGuard",
+      "owner": "TurnPermitGuardTest",
+      "kind": "class",
+      "context": "TurnPermitGuard guard = new TurnPermitGuard(MAX_CONCURRENT);"
+    }
+  ],
+  "problem_kinds": [
+    {
+      "file": "ChatSessionTest.java",
+      "line": 13,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "SessionStartRateLimiterTest.java",
+      "line": 35,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "CorrelationWebFilterTest.java",
+      "line": 18,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "ProgressEventTest.java",
+      "line": 58,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "RedactionPortTest.java",
+      "line": 24,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "RedactionPortTest.java",
+      "line": 12,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "ToolPortTest.java",
+      "line": 13,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "AesGcmPayloadCipherTest.java",
+      "line": 14,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "AesGcmPayloadCipherTest.java",
+      "line": 20,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "AesGcmPayloadCipherTest.java",
+      "line": 28,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "AesGcmPayloadCipherTest.java",
+      "line": 36,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "AesGcmPayloadCipherTest.java",
+      "line": 44,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "AesGcmPayloadCipherTest.java",
+      "line": 55,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "ChatSessionTest.java",
+      "line": 14,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "ChatSessionTest.java",
+      "line": 19,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "ChatSessionTest.java",
+      "line": 55,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "ChatSessionTest.java",
+      "line": 61,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "ChatSessionTest.java",
+      "line": 67,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "ChatSessionTest.java",
+      "line": 73,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "OpaqueSessionIdGeneratorTest.java",
+      "line": 15,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "OpaqueSessionIdGeneratorTest.java",
+      "line": 24,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "OpaqueSessionIdGeneratorTest.java",
+      "line": 36,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "OpaqueSessionIdGeneratorTest.java",
+      "line": 37,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "OpaqueSessionIdGeneratorTest.java",
+      "line": 44,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "OpaqueSessionIdGeneratorTest.java",
+      "line": 55,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "OpaqueSessionIdGeneratorTest.java",
+      "line": 65,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "SessionStartRateLimiterTest.java",
+      "line": 36,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "SessionStartRateLimiterTest.java",
+      "line": 41,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "SessionStartRateLimiterTest.java",
+      "line": 49,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "SessionStartRateLimiterTest.java",
+      "line": 58,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "SessionStartRateLimiterTest.java",
+      "line": 69,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "SessionStartRateLimiterTest.java",
+      "line": 79,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "AuditEntryTest.java",
+      "line": 17,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "AuditEntryTest.java",
+      "line": 28,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "AuditEntryTest.java",
+      "line": 36,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "AuditEntryTest.java",
+      "line": 42,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "AuditEntryTest.java",
+      "line": 49,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "AuditEntryTest.java",
+      "line": 55,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "AuditEntryTest.java",
+      "line": 62,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "AuditEntryTest.java",
+      "line": 68,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "AuditEntryTest.java",
+      "line": 74,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "ProgressEventTest.java",
+      "line": 13,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "ProgressEventTest.java",
+      "line": 21,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "ProgressEventTest.java",
+      "line": 29,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "ProgressEventTest.java",
+      "line": 37,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "ProgressEventTest.java",
+      "line": 45,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "ProgressEventTest.java",
+      "line": 50,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "ProgressEventTest.java",
+      "line": 55,
+      "kind": "missing-symbol"
+    },
+    {
+      "file": "RedactionPortTest.java",
+      "line": 15,
+      "kind": "supertype",
+      "supertypes": [
+        "RedactionPort"
+      ]
+    },
+    {
+      "file": "ToolPortTest.java",
+      "line": 16,
+      "kind": "supertype",
+      "supertypes": [
+        "ToolPort"
+      ]
+    }
+  ],
+  "excerpt": [
+    "[ERROR] /home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/conversational-agent/src/test/java/com/blackboard/chatagent/shared/ToolPortTest.java:[56,9] cannot find symbol",
+    "[ERROR]   symbol:   class ToolPort",
+    "[ERROR]   location: class com.blackboard.chatagent.shared.ToolPortTest",
+    "[ERROR] /home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/conversational-agent/src/test/java/com/blackboard/chatagent/turnorchestration/TurnPermitGuardTest.java:[15,9] cannot find symbol",
+    "[ERROR]   symbol:   class TurnPermitGuard",
+    "[ERROR]   location: class com.blackboard.chatagent.turnorchestration.TurnPermitGuardTest",
+    "[ERROR] /home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/conversational-agent/src/test/java/com/blackboard/chatagent/turnorchestration/TurnPermitGuardTest.java:[15,37] cannot find symbol",
+    "[ERROR]   symbol:   class TurnPermitGuard",
+    "[ERROR]   location: class com.blackboard.chatagent.turnorchestration.TurnPermitGuardTest",
+    "[ERROR] /home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/conversational-agent/src/test/java/com/blackboard/chatagent/turnorchestration/TurnPermitGuardTest.java:[27,9] cannot find symbol",
+    "[ERROR]   symbol:   class TurnPermitGuard",
+    "[ERROR]   location: class com.blackboard.chatagent.turnorchestration.TurnPermitGuardTest",
+    "[ERROR] /home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/conversational-agent/src/test/java/com/blackboard/chatagent/turnorchestration/TurnPermitGuardTest.java:[27,37] cannot find symbol",
+    "[ERROR]   symbol:   class TurnPermitGuard",
+    "[ERROR]   location: class com.blackboard.chatagent.turnorchestration.TurnPermitGuardTest",
+    "[ERROR] /home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/conversational-agent/src/test/java/com/blackboard/chatagent/turnorchestration/TurnPermitGuardTest.java:[38,9] cannot find symbol",
+    "[ERROR]   symbol:   class TurnPermitGuard",
+    "[ERROR]   location: class com.blackboard.chatagent.turnorchestration.TurnPermitGuardTest",
+    "[ERROR] /home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/conversational-agent/src/test/java/com/blackboard/chatagent/turnorchestration/TurnPermitGuardTest.java:[38,37] cannot find symbol",
+    "[ERROR]   symbol:   class TurnPermitGuard",
+    "[ERROR]   location: class com.blackboard.chatagent.turnorchestration.TurnPermitGuardTest",
+    "[ERROR] /home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/conversational-agent/src/test/java/com/blackboard/chatagent/turnorchestration/TurnPermitGuardTest.java:[50,9] cannot find symbol",
+    "[ERROR]   symbol:   class TurnPermitGuard",
+    "[ERROR]   location: class com.blackboard.chatagent.turnorchestration.TurnPermitGuardTest",
+    "[ERROR] /home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/conversational-agent/src/test/java/com/blackboard/chatagent/turnorchestration/TurnPermitGuardTest.java:[50,37] cannot find symbol",
+    "[ERROR]   symbol:   class TurnPermitGuard",
+    "[ERROR]   location: class com.blackboard.chatagent.turnorchestration.TurnPermitGuardTest",
+    "[ERROR] /home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/conversational-agent/src/test/java/com/blackboard/chatagent/turnorchestration/TurnPermitGuardTest.java:[63,9] cannot find symbol",
+    "[ERROR]   symbol:   class TurnPermitGuard",
+    "[ERROR]   location: class com.blackboard.chatagent.turnorchestration.TurnPermitGuardTest",
+    "[ERROR] /home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/conversational-agent/src/test/java/com/blackboard/chatagent/turnorchestration/TurnPermitGuardTest.java:[63,37] cannot find symbol",
+    "[ERROR]   symbol:   class TurnPermitGuard",
+    "[ERROR]   location: class com.blackboard.chatagent.turnorchestration.TurnPermitGuardTest",
+    "[ERROR] -> [Help 1]",
+    "[ERROR] ",
+    "[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.",
+    "[ERROR] Re-run Maven using the -X switch to enable full debug logging.",
+    "[ERROR] ",
+    "[ERROR] For more information about the errors and possible solutions, please read the following articles:",
+    "[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException"
+  ],
+  "command": "./mvnw -Dtest=SessionStartRateLimiterTest test",
+  "task_id": "T1-027",
+  "executed": true,
+  "recorded_at": "2026-12-16T20:32:32.237988+00:00",
+  "engine_verified": true,
+  "test_path": "src/test/java/com/blackboard/chatagent/sessionaccess/SessionStartRateLimiterTest.java",
+  "test_sha256": "6f2901b213583b6259d8216189369bd1a225ca6b75a42c4fae94ca9ce182b49c"
+}

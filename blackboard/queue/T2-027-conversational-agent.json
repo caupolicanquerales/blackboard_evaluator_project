@@ -1,0 +1,39 @@
+{
+  "id": "T2-027",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-027",
+    "T0-001",
+    "T0-006",
+    "T2-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/sessionaccess/SessionStartRateLimiter.java",
+  "export": "SessionStartRateLimiter",
+  "intent": "PB-15 rate-limit (WB-01): rate-limit-policy, a plan-added per-user token-bucket permit guard sized by chat.rate.session-start-per-minute with a bounded key map; tryAcquire true grants the creation, false means the caller answers 429. No provider library.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.sessionaccess",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "Mono<Boolean> tryAcquire(String userId)",
+        "returns": "Mono<Boolean>",
+        "semantics": "userId must not be null"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.rate.session-start-per-minute",
+        "kind": "value",
+        "value": "${CHAT_RATE_SESSION_START:10}"
+      }
+    ]
+  }
+}

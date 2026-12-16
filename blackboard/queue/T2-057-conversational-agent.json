@@ -1,0 +1,32 @@
+{
+  "id": "T2-057",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-057",
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/chathistory/HistoryEntry.java",
+  "export": "HistoryEntry",
+  "intent": "Immutable history entry record: entry id, session id, position, role (user, tool or assistant), content, token count, created at. Never modified after creation (append-only). Compact constructor rejects blank session id/role and negative position or token count.",
+  "layer": "domain",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.chathistory",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "HistoryEntry(String entryId, String sessionId, long position, String role, String content, int tokenCount, java.time.Instant createdAt)",
+        "returns": "",
+        "semantics": "sessionId and role non-blank; position and tokenCount >= 0; content may be empty, never null"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

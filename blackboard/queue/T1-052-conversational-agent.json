@@ -1,0 +1,60 @@
+{
+  "id": "T1-052",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-004",
+    "T1-001",
+    "T1-048",
+    "T1-051"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/contextwindow/R2dbcSummaryStoreTest.java",
+  "export": "R2dbcSummaryStoreTest",
+  "intent": "R2dbcSummaryStoreTest runs the real V3 migration DDL on embedded H2: upsert twice then find returns the latest; the stored summary column is not the plaintext (SI-14); SI-05 cross-owner: another session's summary is never returned for the admitted session id; a token count above 16000 is refused by the CHECK; PB-10 pool-limit: the spring.r2dbc.pool.max-size key is set and finite.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.contextwindow",
+    "implements": [
+      "SummaryStore"
+    ],
+    "dependencies": [
+      {
+        "type": "SummaryStore",
+        "task_id": "T2-048"
+      },
+      {
+        "type": "AesGcmPayloadCipher",
+        "task_id": "T2-051"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<RollingSummary> find(String admittedSessionId)",
+        "returns": "Mono<RollingSummary>"
+      },
+      {
+        "signature": "Mono<RollingSummary> upsert(RollingSummary summary)",
+        "returns": "Mono<RollingSummary>"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "spring.r2dbc.pool.max-size",
+        "kind": "value",
+        "value": "${CHAT_DB_POOL_MAX:10}"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-05",
+        "capability": "owner-scoped-query"
+      }
+    ]
+  }
+}

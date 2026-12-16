@@ -127,6 +127,12 @@ def launch(agent, message, backend, timeout, profile=None, copilot_args=None,
         profile, reason = resolve_profile(agent, backend)
         if profile is None:
             return False, reason
+    veto = settings.model_veto(agent)
+    if veto:
+        # refused BEFORE argv, banner and billing: an EXPLICIT override naming a denied
+        # model never starts a session; an unset one is legitimate (the agent inherits the
+        # operator's chat-selected model).
+        return False, veto
     if budget is _UNSET:
         budget = settings.call_budget(agent, units)
     command = build_command(backend, agent, message, profile, copilot_args, auto_approve)

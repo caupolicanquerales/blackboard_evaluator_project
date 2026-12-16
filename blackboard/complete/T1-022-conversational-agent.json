@@ -1,0 +1,42 @@
+{
+  "id": "T1-022",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006",
+    "T1-019"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/sessionaccess/ChatSessionStoreTest.java",
+  "export": "ChatSessionStoreTest",
+  "intent": "Contract test of the ChatSessionStore port through a fake: save then byIdAndTenant returns the session for its tenant; a different tenant yields empty Mono.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.sessionaccess",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatSession",
+        "task_id": "T2-019"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<ChatSession> save(ChatSession session)",
+        "returns": "Mono<ChatSession>",
+        "semantics": "session must not be null"
+      },
+      {
+        "signature": "Mono<ChatSession> byIdAndTenant(String sessionId, String tenantId)",
+        "returns": "Mono<ChatSession>",
+        "semantics": "empty when no session of that id belongs to that tenant"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

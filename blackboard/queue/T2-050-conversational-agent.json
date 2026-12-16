@@ -1,0 +1,38 @@
+{
+  "id": "T2-050",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-050",
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/contextwindow/SummaryCompletionParser.java",
+  "export": "SummaryCompletionParser",
+  "intent": "SI-08 typed-deserialization: parses the summary model completion into a private typed DTO parameter record (no Map/Object body); the ObjectMapper keeps activateDefaultTyping OFF. Valid completion emits the summary text; malformed, missing or blank summary errors.",
+  "layer": "interface",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.contextwindow",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "Mono<String> parse(String completion)",
+        "returns": "Mono<String>",
+        "semantics": "completion non-null"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-08",
+        "capability": "typed-deserialization"
+      }
+    ]
+  }
+}

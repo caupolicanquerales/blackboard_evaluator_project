@@ -1,0 +1,32 @@
+{
+  "id": "T2-045",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-045",
+    "T0-001",
+    "T0-006"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/contextwindow/RollingSummary.java",
+  "export": "RollingSummary",
+  "intent": "Immutable Rolling Summary value keyed by session id: summary text, covered up to position (only messages older than the last 12), token count, optimistic version. Null session id or text and negative token count are rejected; version starts at 0.",
+  "layer": "domain",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.contextwindow",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "RollingSummary(String sessionId, String summaryText, long coveredUpToPosition, int tokenCount, int version)",
+        "returns": "",
+        "semantics": "sessionId and summaryText non-null; tokenCount >= 0; version >= 0"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

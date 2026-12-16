@@ -1,0 +1,43 @@
+{
+  "id": "T2-022",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-022",
+    "T0-001",
+    "T0-006",
+    "T2-019"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/sessionaccess/ChatSessionStore.java",
+  "export": "ChatSessionStore",
+  "intent": "Port for Chat Session persistence: save a new session; byIdAndTenant is the ownership lookup, a foreign tenant's session yields an empty Mono. Reactive Mono contracts only.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.sessionaccess",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatSession",
+        "task_id": "T2-019"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<ChatSession> save(ChatSession session)",
+        "returns": "Mono<ChatSession>",
+        "semantics": "session must not be null"
+      },
+      {
+        "signature": "Mono<ChatSession> byIdAndTenant(String sessionId, String tenantId)",
+        "returns": "Mono<ChatSession>",
+        "semantics": "empty when no session of that id belongs to that tenant"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

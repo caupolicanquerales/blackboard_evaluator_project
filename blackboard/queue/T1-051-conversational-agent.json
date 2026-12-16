@@ -1,0 +1,48 @@
+{
+  "id": "T1-051",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-001"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/chatagent/contextwindow/AesGcmPayloadCipherTest.java",
+  "export": "AesGcmPayloadCipherTest",
+  "intent": "AesGcmPayloadCipherTest proves SI-14 envelope-encryption: encrypt output differs from the plaintext, decrypt restores it, two encryptions of the same text differ (fresh nonce), a tampered ciphertext fails, and the key is read through the configured bundle name.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.contextwindow",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "String encrypt(String plaintext)",
+        "returns": "String",
+        "semantics": "plaintext non-null"
+      },
+      {
+        "signature": "String decrypt(String ciphertext)",
+        "returns": "String",
+        "semantics": "ciphertext non-null"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.encryption.bundle-name",
+        "kind": "value",
+        "value": "${CHAT_ENCRYPTION_BUNDLE:chatcontent}"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-14",
+        "capability": "envelope-encryption"
+      }
+    ]
+  }
+}

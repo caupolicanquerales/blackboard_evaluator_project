@@ -1,0 +1,92 @@
+{
+  "task_id": "T1-020",
+  "status": "test_contract",
+  "exit_code": 0,
+  "context": {
+    "type": "CallerIdentity",
+    "constructors": [
+      [
+        "\"user123\"",
+        "\"tenant456\""
+      ],
+      [
+        "blankUserId",
+        "\"tenant456\""
+      ],
+      [
+        "null",
+        "\"tenant456\""
+      ],
+      [
+        "\"user123\"",
+        "blankTenantId"
+      ],
+      [
+        "\"user123\"",
+        "null"
+      ],
+      [
+        "\"myUser\"",
+        "\"myTenant\""
+      ]
+    ],
+    "static_calls": [],
+    "calls": [],
+    "verified": [],
+    "usage_lines": [
+      "var identity = new CallerIdentity(\"user123\", \"tenant456\");",
+      "assertThatThrownBy(() -> new CallerIdentity(blankUserId, \"tenant456\")).isInstanceOf(IllegalArgumentException.class);",
+      "assertThatThrownBy(() -> new CallerIdentity(null, \"tenant456\")).isInstanceOf(IllegalArgumentException.class);",
+      "assertThatThrownBy(() -> new CallerIdentity(\"user123\", blankTenantId)).isInstanceOf(IllegalArgumentException.class);",
+      "assertThatThrownBy(() -> new CallerIdentity(\"user123\", null)).isInstanceOf(IllegalArgumentException.class);",
+      "var identity = new CallerIdentity(\"myUser\", \"myTenant\");",
+      "var identity = new CallerIdentity(\"myUser\", \"myTenant\");"
+    ]
+  },
+  "test_contract": {
+    "type": "CallerIdentity",
+    "constructors": [
+      [
+        "\"user123\"",
+        "\"tenant456\""
+      ],
+      [
+        "blankUserId",
+        "\"tenant456\""
+      ],
+      [
+        "null",
+        "\"tenant456\""
+      ],
+      [
+        "\"user123\"",
+        "blankTenantId"
+      ],
+      [
+        "\"user123\"",
+        "null"
+      ],
+      [
+        "\"myUser\"",
+        "\"myTenant\""
+      ]
+    ],
+    "static_calls": [],
+    "calls": [],
+    "verified": [],
+    "usage_lines": [
+      "var identity = new CallerIdentity(\"user123\", \"tenant456\");",
+      "assertThatThrownBy(() -> new CallerIdentity(blankUserId, \"tenant456\")).isInstanceOf(IllegalArgumentException.class);",
+      "assertThatThrownBy(() -> new CallerIdentity(null, \"tenant456\")).isInstanceOf(IllegalArgumentException.class);",
+      "assertThatThrownBy(() -> new CallerIdentity(\"user123\", blankTenantId)).isInstanceOf(IllegalArgumentException.class);",
+      "assertThatThrownBy(() -> new CallerIdentity(\"user123\", null)).isInstanceOf(IllegalArgumentException.class);",
+      "var identity = new CallerIdentity(\"myUser\", \"myTenant\");",
+      "var identity = new CallerIdentity(\"myUser\", \"myTenant\");"
+    ]
+  },
+  "stderr": "",
+  "executed": true,
+  "inputs_sha": "1bd5948dd201b0e0da577b3c0d293d26f887ba8b73354f42186f6147a0e6326d",
+  "tool_sha": "2bc7dfae6f9b0c55",
+  "extracted_at": 1797454701
+}

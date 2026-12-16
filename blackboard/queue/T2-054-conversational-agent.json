@@ -1,0 +1,69 @@
+{
+  "id": "T2-054",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-054",
+    "T0-001",
+    "T2-001",
+    "T2-047",
+    "T2-048",
+    "T2-059"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/chatagent/contextwindow/ContextWindowBuilder.java",
+  "export": "ContextWindowBuilder",
+  "intent": "Builds the ContextWindow for Turn Orchestration: last chat.window.recent-messages (12) from the Chat History read-only query port in full plus the pinned SummaryStore summary (stale tolerated). PB-05 payload-limit: the chat.window.token-limit (16000) ceiling is enforced at read time on every build, always winning - oldest of the 12 are dropped until it fits. Counts chat.context.window.built (outcome) and logs the step.",
+  "layer": "application",
+  "feature": null,
+  "project": "conversational-agent",
+  "ast_hints": {
+    "package": "com.blackboard.chatagent.contextwindow",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "SummaryStore",
+        "task_id": "T2-048"
+      },
+      {
+        "type": "ContextWindow",
+        "task_id": "T2-047"
+      },
+      {
+        "type": "HistoryReadPort",
+        "task_id": "T2-059"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<ContextWindow> build(String admittedSessionId)",
+        "returns": "Mono<ContextWindow>",
+        "semantics": "admittedSessionId non-null"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.context.window.built",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.window.recent-messages",
+        "kind": "value",
+        "value": "12"
+      },
+      {
+        "path": "chat.window.token-limit",
+        "kind": "value",
+        "value": "16000"
+      }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "context window built"
+    ]
+  }
+}

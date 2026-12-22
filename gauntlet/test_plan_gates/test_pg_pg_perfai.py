@@ -24,7 +24,7 @@ def test_pg_perf_ai_phases_a(engine_world):
     W = engine_world
     ROOT = W.ROOT
     check = W.check
-    # --- PG. the performance and AI phases (2026-11-19): two more stack-agnostic spec gates
+    # --- PG. the performance and AI phases: two more stack-agnostic spec gates
     #     cloned from the security contract - verbatim keying to phase 1, closed measurement
     #     kinds (the R5 lesson: deterministic or unclaimed), duty closure, leak refusal - and
     #     the AI directive, the mirror of the security waiver with flipped polarity.
@@ -67,7 +67,7 @@ def test_pg_perf_ai_phases_b(engine_world):
     check = W.check
     _check_tokens = ddd._performance_capability_tokens()
     check("PG5c the closed set is PARSED LIVE from the performance-strategy skill (not a second "
-          "list to drift): the parser yields a non-empty set, contains the v4 anchor tokens, and "
+          "list to drift): the parser yields a non-empty set, contains the anchor tokens, and "
           "every family word is lowercase-kebab (the 17-name list is NOT restated - restating it "
           "made this a second copy of the vocabulary)",
           bool(_check_tokens)
@@ -81,7 +81,7 @@ def test_pg_perf_ai_phases_b(engine_world):
                     "SKILL.md").read_text()
     _missing = sorted(tok for tok in _check_tokens if tok not in _table_text)
     check("PG5d the ACTIVE stack table keys every closed token in its first column - a skill token "
-          "with no row is the gap that sent v4's planner to the closest row (digest gaps list "
+          "with no row is a gap that sends the planner to the closest row (digest gaps list "
           "would fire, but the refusal belongs to the spec, not the plan)",
           not _missing, f"rows missing for {_missing}")
     (settings.COMPLETE_DIR / f"execution-strategy-{AIS}.json").write_text(json.dumps({
@@ -140,7 +140,7 @@ def test_pg_perf_ai_phases_c(engine_world):
           "floating AI behavior is invented behavior", "the chat thing" in
           str(ddd.validate_ai_spec(AIS)), str(ddd.validate_ai_spec(AIS))[:200])
     ai_spec()
-    # PG14: the multi-agent trio (operator review 2026-11-19): topology, termination, human
+    # PG14: the multi-agent trio: topology, termination, human
     # custody, role bindings - and the spec_ref restriction the schema's "SAME closed token"
     # clause demanded (AR-/AA- rows carry no capability; a duty citing them was undefined law).
     check("PG14 a lawful multi-agent spec passes: handoff over declared roles, its termination "
@@ -197,7 +197,7 @@ def test_pg_perf_ai_phases_d(engine_world):
     (settings.COMPLETE_DIR / f"ai-spec-{AIS}.json").write_text(json.dumps(_ma))
     check("PG14g the same binding law covers the INVARIANT rows: a loop-budget-cap naming an "
           "agent the plan never declared is refused - the cycle it caps involves a ghost "
-          "(roles bind on capability AND invariant rows, schema 2026-11-19 alignment)",
+          "(roles bind on capability AND invariant rows)",
           "AR-77" in str(ddd.validate_ai_spec(AIS))
           and "model_roles" in str(ddd.validate_ai_spec(AIS)),
           str(ddd.validate_ai_spec(AIS))[:180])
@@ -210,7 +210,8 @@ def test_pg_perf_ai_phases_d(engine_world):
                          "assertion": "N chunk events precede the terminal completion event"}})
     _ma["duties"].append(
         {"spec_ref": "AC-09", "obligation": "the port emits chunk events then completion",
-         "capability": "incremental-progress-stream", "unit_kind": "stream-delivery"})
+         "capability": "incremental-progress-stream", "unit_kind": "stream-delivery",
+         "owner_context": "Ask"})
     (settings.COMPLETE_DIR / f"ai-spec-{AIS}.json").write_text(json.dumps(_ma))
     check("PG15 the DELIVERY-SHAPE token passes the whole gate: closed vocabulary, deterministic "
           "measurement, role binding, duty on a rule row - the spec can now tell phase 2 "
@@ -225,7 +226,7 @@ def test_pg_perf_ai_phases_d(engine_world):
           "SSE" in str(ddd.validate_ai_spec(AIS)) and "TRANSPORT" in str(ddd.validate_ai_spec(AIS)),
           str(ddd.validate_ai_spec(AIS))[:200])
     ai_spec()
-    # PG17-PG19: memory tier & technique laws (2026-11-19 operator review): the tier is decided
+    # PG17-PG19: memory tier & technique laws: the tier is decided
     # by triggers, three of them machine-checked; the technique is required with any memory.
     _ma = ma_spec()
     del _ma["model_roles"][0]["memory_technique"]
@@ -239,7 +240,7 @@ def test_pg_perf_ai_phases_d(engine_world):
 def clm_perf_seed():
     """The claim-channel plan the PG9/PG10 pair judges: strategy + performance spec on
     the board, the stage-2 unit carrying its step-log claim, and the queue cleared. Both
-    halves of the section seed from here (2026-12-03), so _f judges the ACCEPT because the
+    halves of the section seed from here, so _f judges the ACCEPT because the
     claim was spelled - not because _e happened to run first."""
     ai_spec()
     # PG9/PG10: the claim channel - performance duties must be claimed at emit, (y1)-form.
@@ -314,7 +315,8 @@ def test_pg_perf_ai_phases_e(engine_world):
                          "assertion": "a foreign-scope query returns nothing"}})
     _ma["duties"].append(
         {"spec_ref": "AC-09", "obligation": "the store re-checks permits before hydrating recall",
-         "capability": "retrieval-scope-guard", "unit_kind": "retrieval-adapter"})
+         "capability": "retrieval-scope-guard", "unit_kind": "retrieval-adapter",
+         "owner_context": "Ask"})
     (settings.COMPLETE_DIR / f"ai-spec-{AIS}.json").write_text(json.dumps(_ma))
     check("PG19c the lawful semantic memory ACCEPTS: durable role + semantic-episodic + "
           "retrieval-scope-guard capability + a duty on the rule row - all four memory laws "

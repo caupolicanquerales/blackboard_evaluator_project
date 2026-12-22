@@ -12,6 +12,7 @@ import assembly
 import dispatchers
 import refactor_audit
 import settings
+import stacks
 import task_queue
 import test_gate
 import tasks
@@ -67,15 +68,12 @@ def _resolvable_types(project, exclude_id):
 def _package_demand_map(result):
     """{symbol: {packages}} for classes missing from packages that RESOLVE.
 
-    (O1 2026-11-25) This used to be a javac pairing scan over the excerpt text; the
-    tool now normalizes `symbol:` + `location: package` into package_symbol_demands,
-    and the engine reads the field. javac prints `location: package X` ONLY when X
-    RESOLVES - the package exists on the classpath and merely lacks the class. That
+    The tool normalizes `symbol:` + `location: package` into package_symbol_demands,
+    and the engine reads the field. The compiler reports the package ONLY when it
+    RESOLVES - it exists on the classpath and merely lacks the class. That
     is a payload defect of the importing file: no planner can schedule a unit that
     exports a class into someone else's library, and the importing unit's own gate
-    must bounce its coder (2026-11-18 live: a coder wrote import
-    org.springframework.r2dbc.core.Parameters; the classification read the bare token
-    as a scheduling hole and aborted a healthy domain at task 8 of ~110).
+    must bounce its coder.
     """
     out = {}
     for d in (result.get("package_symbol_demands") or []):
@@ -91,22 +89,21 @@ def _unresolvable_missing(result, task):
     """Missing symbols no queued task exports and no source on disk declares.
 
     These are scheduling holes, not code defects: deferring on them livelocks the
-    domain (the owner may be quarantined, or may never have existed). The orchestrator
+    domain (the owner may be quarantined, or may never have existed). The engine
     aborts loudly instead of spinning, and names the remedy.
     """
     if not isinstance(result, dict):
         return []
-    # Fully qualified JDK names inside javac method signatures (the arity description of
-    # `cannot find symbol: method of(java.lang.String,java.time.Instant,double)`) tokenize
-    # into bare type names: strip them, then subtract the known JDK short names, or a
+    # Fully qualified runtime-library names inside method signatures (arity descriptions)
+    # tokenize into bare type names: strip them, then subtract the known short names, or a
     # contract-arity defect reads as a scheduling hole and aborts a healthy run.
     raw = " ".join(str(item) for item in (result.get("missing_symbols") or []))
-    raw = re.sub(r"\b(?:java|javax|jakarta)\.[\w.]*", "", raw)
-    # Only TYPE-shaped symbols can be scheduling holes. Lowercase tokens are javac
+    raw = stacks.strip_builtin_references(raw)
+    # Only TYPE-shaped symbols can be scheduling holes. Lowercase tokens are
     # method/variable mismatches between woven units: real code defects the normal
-    # retry loop fixes with the javac log, not aborts.
+    # retry loop fixes with the compiler log, not aborts.
     tokens = {t for t in _identifier_tokens(raw) if t[:1].isupper() and tasks.is_type_shape(t)}
-    tokens -= test_gate.java_lang_names() | set(test_gate.JDK_TYPES)
+    tokens -= stacks.builtin_type_names()
     if not tokens:
         return []
     resolvable = _resolvable_types(task.get("project", ""), task["id"])
@@ -180,18 +177,16 @@ def _sibling_holds(task):
 def _sibling_payloads_pending(task):
     """Ids of same-domain stage-2 tasks still without a woven payload.
 
-    Surefire compiles every test source of the module, so a gate run while a sibling unit is
+    The build compiles every test source of the module, so a gate run while a sibling unit is
     still un-implemented can only fail on that sibling's symbols. Weaving is cheap and the
-    gate is not: the orchestrator defers the gate until every payload of the domain exists,
+    gate is not: the engine defers the gate until every payload of the domain exists,
     then one wave of gates decides the units. Without this, a pass costs one full build per
     unit and the domain never converges, because each unit's failure belongs to a peer that
     was never run.
 
     A QUARANTINED sibling with its payload DISCARDED counts too: its class is absent from
     the tree exactly like an unwoven one, and the restore loop gives it a re-emit attempt -
-    charging peers for the hole in the meantime is the storm the ledger then feeds (measured
-    live 2026-11-12: three mutually-referencing units cycled restore -> 3 blind charges ->
-    discard -> repeat, while every bystander's gate ran against the partial tree).
+    charging peers for the hole in the meantime is the storm the ledger then feeds.
     """
     return [pid for pid, _state in _sibling_holds(task)]
 

@@ -22,7 +22,7 @@ def test_dg_duty_digest(engine_world):
     W = engine_world
     ROOT = W.ROOT
     check = W.check
-    # --- DG. the phase-2 duty digest (2026-11-20): the engine must join duties to their rule
+    # --- DG. the phase-2 duty digest: the engine must join duties to their rule
     #     rows BEFORE the architect session, so one read replaces three specs + three tables.
     #     Uses the SEC fixture plus a throwaway strategy (deleted after): the join is what the
     #     architect pays turns for, and a digest that misses a join is a silent recall invitation.
@@ -34,6 +34,7 @@ def test_dg_duty_digest(engine_world):
     _dg_strategy.write_text(json.dumps({
         "schema_version": "1.0", "report_type": "execution-strategy", "slug": SEC_SLUG,
         "bounded_contexts": _dg_ctx,
+        "tech_stack": {"language": "Java 21", "framework": "Spring Boot 3 WebFlux"},
         "surfaces": [{"name": r["surface"], "kind": "http", "context": _dg_ctx[0],
                       "operations": ["post"], "traced_from": "sec", "method": "POST", "path": "/x"}
                      for r in _sec_data["authorization_matrix"] if r.get("surface")],
@@ -69,8 +70,8 @@ def test_dg_duty_digest(engine_world):
               "pipeline stops on it before billing an architect session that would hunt files",
               _dg2problems and "no readable execution strategy" in " ".join(_dg2problems))
 
-        # DG3-DG5: the 2026-11-20 split made the digest PER-CONTEXT and made the MECHANISM
-        # TRAVEL with the duty - the planner copies a row, it does not read a table.
+        # DG3-DG5: the digest is PER-CONTEXT and the MECHANISM
+        # TRAVELS with the duty - the planner copies a row, it does not read a table.
         _dg_duties = _dg.get("duties") or []
         check("DG3 every duty arrives pre-joined to its matched mapping-table row (the cells "
               "the intent copies - identifier + config key), the honest None marks exactly the "
@@ -95,9 +96,9 @@ def test_dg_duty_digest(engine_world):
         _sl = json.loads(_sl_path.read_text(encoding="utf-8")) if _sl_path else {}
         _sl_other = ddd.write_phase2_digest_slice(SEC_SLUG, _dg.get("draft_order")[-1])[0]
         _sl_other_d = json.loads(_sl_other.read_text(encoding="utf-8")) if _sl_other else {}
-        check("DG4 the per-context digest slice is PURE ACTIONABLE RECORDS (2026-11-20 audit "
-              "round 2: the slice carried a 5.2KB rules map duplicating what the duties already "
-              "joined, plus observability/data_model bytes that belong to the strategy slice): "
+        check("DG4 the per-context digest slice is PURE ACTIONABLE RECORDS (no rules "
+              "map duplicating what the duties already joined, no observability/data_model "
+              "bytes that belong to the strategy slice): "
               "every duty arrives with its join keys ON the duty (surface/test_duty/measurement "
               "merged off the rule row), duty keys stay inside the declared set, table_rows are "
               "cells-only, mechanisms carry no rows array, and the slice holds NO rules, "
@@ -143,8 +144,8 @@ def test_dg_duty_digest(engine_world):
               "store (this fixture declares none - the slice says null instead of shipping "
               "Flyway lines the streaming context never plans against); the operator-facing "
               "phase-1 output (risks, build_order) is not planning input and stays out "
-              "(2026-11-20 audit: the full 8.6KB strategy, other contexts included, rode every "
-              "per-context session's every turn)",
+              "(the full strategy, other contexts included, must not ride every "
+              "per-context session's turns)",
               all(str(s.get("context", "")).strip() == _dg_first for s in _ss.get("surfaces") or [])
               and list((_ss.get("observability") or {}).get("step_logs") or {}) == [_dg_first]
               and _ss.get("persistence") is None
@@ -154,9 +155,9 @@ def test_dg_duty_digest(engine_world):
                                       "module_layout", "surfaces", "contexts_without_inbound",
                                       "persistence", "observability",
                                       "composition_root_surfaces", "rules"}
-              # 2026-11-24: the root tables ride WHOLE on purpose - an entry-wide admission unit
-              # decides every route of the composition root (the gateway chain's "rest denied"
-              # sealed a stream route the filtered view had dropped), and the strategy's rule
+              # the root tables ride WHOLE on purpose - an entry-wide admission unit
+              # decides every route of the composition root (a gateway chain's "rest denied"
+              # would seal a route a filtered view dropped), and the strategy's rule
               # values are the planner's only copy of the description's literals.
               and len(_ss.get("composition_root_surfaces") or []) == len(_dg.get("surfaces") or [])
               and {str(s.get("context", "")).strip()
@@ -171,7 +172,7 @@ def test_dg_duty_digest(engine_world):
               sorted(_order) == sorted(_dg.get("bounded_contexts") or [])
               and ddd.context_draft_order("no-such-domain") == [])
 
-        # BC. the build_coordinates edge (2026-11-24 operator review): the key the planner brief
+        # BC. the build_coordinates edge: the key the planner brief
         # promises must be UNCONDITIONAL (a key that sometimes exists is a field every session
         # pays to hunt and disprove), EMPTY lawful on stacks that ship no external manifest, and
         # never filled with another stack's coordinates by the table resolution.
@@ -225,12 +226,12 @@ def test_dg_duty_digest(engine_world):
             _py_p, _py_sp, _pfull, _pslice = _bc_results["bcpy"]
             _lg_p, _lg_sp, _lfull, _lslice = _bc_results["bclegacy"]
             check("BC1 build_coordinates is UNCONDITIONAL on both the whole digest and every "
-                  "per-context slice (2026-11-24: the brief promises the key; a digest that "
+                  "per-context slice (the brief promises the key; a digest that "
                   "omitted it on a stack with no mapping table would send the planner hunting a "
                   "field it cannot prove absent) - Java keeps its table's coordinates, the "
                   "Python-shaped plan gets the key PRESENT AS EMPTY plus table:null plus every "
                   "duty under unmapped_duties (never Spring rows copied into a non-Java plan), "
-                  "and a strategy with no tech_stack keeps the historical default map",
+                  "and a strategy with no tech_stack gets no stack's table either",
                   _bj_p == [] and _py_p == [] and _lg_p == [] and _bj_sp == [] and _py_sp == []
                   and "build_coordinates" in _bfull and _bfull["build_coordinates"].get("security", {})
                   and "build_coordinates" in _bslice and _bslice["build_coordinates"].get("security")
@@ -239,7 +240,8 @@ def test_dg_duty_digest(engine_world):
                   and _pfull["mechanisms"]["security"]["table"] is None
                   and _pslice["mechanisms"]["security"]["unmapped_duties"]
                   and "spring" not in json.dumps(_pslice).lower()
-                  and "build_coordinates" in _lslice and _lslice["build_coordinates"].get("security"))
+                  and "build_coordinates" in _lslice and _lslice["build_coordinates"] == {}
+                  and "spring" not in json.dumps(_lslice).lower())
 
         finally:
             for _bcf in _bc_files:
@@ -251,7 +253,7 @@ def test_dg_duty_digest(engine_world):
                         _f.unlink(missing_ok=True)
 
 
-        # EXP/CTX/TOOL. the 2026-11-24 planner performance pass: compact-unit expansion is
+        # EXP/CTX/TOOL. planner performance: compact-unit expansion is
         # deterministic, the session context arrives pre-concatenated, and the profile grants
         # no search tools the brief already forbids.
         _ex_units = [
@@ -268,7 +270,7 @@ def test_dg_duty_digest(engine_world):
              "code": {"path": "src/main/java/d/U.java", "export": "U", "intent": "u2"}}]
         _ex_tasks, _ex_errs = task_queue.expand_unit_draft(_ex_units)
         _ex_by = {str(t.get("id")): t for t in _ex_tasks}
-        check("EXP1 the compact UNIT form expands DETERMINISTICALLY (2026-11-24 performance pass):"
+        check("EXP1 the compact UNIT form expands DETERMINISTICALLY:"
               " 2 units -> 6 canonical records; stage/agent/kind derived (tester/test, coder/code,"
               " evaluator/refactor); the ONE ast_hints lands byte-identical on T1 and T2 (z4 by"
               " construction); T2 dependsOn prepends its own T1 before the listed producers; T3"
@@ -301,7 +303,7 @@ def test_dg_duty_digest(engine_world):
         _ex_flat = task_queue.expand_unit_draft([_ex_unit(["T0-001", "T0-006"])])[0][:2]
         _ex_testonly = task_queue.expand_unit_draft(
             [_ex_unit({"test": ["T0-001", "T1-001"], "code": ["T2-002"]})])[0][:2]
-        check("EXP2 stage-0 bootstrap ids are UNIT facts, not side facts (2026-11-24 edge case):"
+        check("EXP2 stage-0 bootstrap ids are UNIT facts, not side facts:"
               " a build-manifest or scaffold id listed only under code propagates to the TEST"
               " record too (the tester's first red compiles against the same classpath - the"
               " manifest-precedes-compile law survives compact dependsOn), a test-only T0 id"
@@ -429,7 +431,7 @@ def test_dg_duty_digest(engine_world):
               and all(v.startswith(f"{k}-") for k, v in _sp_syms["next_free"].items())
               and len(_sp_syms["units"]) == 4)
 
-        # SP5/SP6: the stage-0 family law for the split (2026-11-20 operator edge case).
+        # SP5/SP6: the stage-0 family law for the split.
         # Every context's session shares ONE build file; two contexts may each notice a
         # missing coordinate. The domain ships ONE scaffold and ONE build-manifest - the
         # linter and the batch emit refuse the twin naming the first, and the symbol table
@@ -465,7 +467,7 @@ def test_dg_duty_digest(engine_world):
         check("SP5 the ONE-stage-0-family law is machine-enforced at BOTH tiers: the first "
               "build-manifest drafts and emits clean, a second context's manifest is refused at "
               "lint naming the FIRST task, a twin inside one file is refused too, and the batch "
-              "emit carries the same refusal (2026-11-20 edge: the split shares one build file "
+              "emit carries the same refusal (the split shares one build file "
               "across sessions - without this gate both manifests run and last-write-wins picks "
               "the delivered pom while the first duty silently vanishes)",
           _sp_l_eps.startswith("LINT-CLEAN")
@@ -488,7 +490,7 @@ def test_dg_duty_digest(engine_world):
           and "spring-boot-starter-security" in _sp_syms2["build_manifest"][0]["intent"]
           and {u["stage"] for u in _sp_syms2["units"]} == {2})
 
-        # SP7 (PHASE 1.5, 2026-11-25 root restructure): the ONE stage-0 build manifest is
+        # SP7 (PHASE 1.5): the ONE stage-0 build manifest is
         # ENGINE data. plan_build_manifest reads the digest's build_coordinates rows (the
         # stack table's machine rows), filters conditional SCOPE cells against the PLANNED
         # capability set, and queues the single task before any session runs - the first-
@@ -543,8 +545,8 @@ def test_dg_duty_digest(engine_world):
                   "queued record byte-exact and names it (resume idempotence), an empty "
                   "row set schedules NOTHING with a disclosed note, and rows with no "
                   "scaffold on the board STOP naming phase 1 - no session ever schedules "
-                  "or patches the manifest again (2026-11-25: before this move 'whichever "
-                  "context drafts first' owned it and siblings patched through gaps files)",
+                  "or patches the manifest again ('whichever context drafts first' must not "
+                  "own it, with siblings patching through gaps files)",
               _sp7_probs == [] and _sp7_id is not None
               and _sp7_rec["export"] == "build-manifest" and _sp7_rec["path"] == "pom.xml"
               and _sp7_rec["stage"] == 0
@@ -571,11 +573,10 @@ def test_dg_duty_digest(engine_world):
               "still holds an old .gaps.json can neither ghost-patch nor ghost-refuse",
           _sp7_legacy == ([], []))
 
-        # SP8 (2026-11-20 resume economics; RE-HOMED 2026-11-25 to CONTENT HASHES - R2;
-        # FACT/LAW SPLIT 2026-11-26): freshness is a FACT contract - strategy + specs.
+        # SP8 (resume economics, CONTENT HASHES - R2; FACT/LAW split): freshness is a FACT
+        # contract - strategy + specs.
         # The contract SKILL.md is LAW prose and is deliberately NOT hashed: a prose edit
-        # must never re-bill compliant drafts (live 2026-11-26: two SKILL.md edits rotated
-        # every sidecar and re-drafted 8 billed sessions). Law moves ride the explicit
+        # must never re-bill compliant drafts. Law moves ride the explicit
         # LAW_VERSION constant and only trigger FREE re-validation (draft_state ->
         # "unjudged" -> the claim gate), never a re-draft by construction.
         import os as _os
@@ -595,7 +596,7 @@ def test_dg_duty_digest(engine_world):
         _sp8_rehashed_back = task_queue.draft_state(_SP8b_SLUG, "Alpha") == "fresh"
         _sp8_draft.unlink()
         _sp8_missing = task_queue.draft_state(_SP8b_SLUG, "Alpha") != "absent"
-        # the map/contract hierarchy (2026-11-26): NEITHER QUICKREF nor SKILL.md is a hashed
+        # the map/contract hierarchy: NEITHER QUICKREF nor SKILL.md is a hashed
         # FACT - a wording or law-prose edit re-bills NOTHING; a LAW change that alters
         # verdicts is an explicit LAW_VERSION bump, and the state machine maps it to
         # "unjudged": free re-validation at the claim gate, escalation only on refusal.
@@ -624,7 +625,7 @@ def test_dg_duty_digest(engine_world):
               "draft whose fact hashes match is kept, a rewritten strategy flips it and "
               "re-writing the old bytes back re-heals it (hashes, not clocks), NEITHER a "
               "QUICKREF nor a SKILL.md content edit re-bills anything (prose is not a fact - "
-              "the coupling that burned 8 sessions on 2026-11-26 is refused by construction), "
+              "that coupling is refused by construction), "
               "a LAW_VERSION move re-VALIDATES for free ('unjudged', never a session), an "
               "absent draft is 'absent', and the loop clears ONLY stale/broken bytes while "
               "kept drafts are claimed without spawning a session",
@@ -635,8 +636,8 @@ def test_dg_duty_digest(engine_world):
           f"map={_sp8_map_edit} contract={_sp8_contract_edit} law={_sp8_law_move} rest={_sp8_restored}")
         _sp8_strategy.unlink(missing_ok=True)
 
-        # SP9 the symbol-table fold (2026-11-20 context audit: 46K of symbols for one
-        # provider context = 57 entries carrying 23 tables three times each; the T1/T2 pair
+        # SP9 the symbol-table fold (repeating each table per entry bloats a provider
+        # context; the T1/T2 pair
         # is IDENTICAL by law (z4), so the pair's table rides ONCE on the stage-2 entry and
         # the twin becomes a pointer):
         _SP9_SLUG = "spfk"
@@ -680,7 +681,7 @@ def test_dg_duty_digest(engine_world):
           and _sp9_by_id["T3-960"].get("table_of") == "T2-960"
           and "ast_hints" not in json.dumps(_sp9_by_id["T1-960"])
           and {"T1-960", "T2-960", "T3-960"} <= {u["id"] for u in _sp9["units"]})
-        # SP10 (2026-11-20 root fix, AS15's prose law promoted to the machine tier): a
+        # SP10 (AS15's prose law at the machine tier): a
         # scheduled build-manifest adds coordinates to the module's build file, and a module
         # test compile pulls the WHOLE module classpath in every stack (Maven, Gradle, npm,
         # pip alike) - so EVERY stage-1/2 task of the project must reach the manifest
@@ -703,8 +704,11 @@ def test_dg_duty_digest(engine_world):
                                   "meters": [], "routes": [], "config": []}}
 
         _sp10_m = task_queue.next_task_id(0)
-        _sp10_t1 = task_queue.next_task_id(1)
-        _sp10_t2 = task_queue.next_task_id(2)
+        # the test and its code unit are ONE unit (the twin invariant a real board honors:
+        # T1-<n> and T2-<n> share the family number), so the product-identity join counts
+        # them as one family, not two owners of the product name "G".
+        _sp10_t1 = "T1-910"
+        _sp10_t2 = "T2-910"
         _sp10_manifest = {"id": _sp10_m, "targetAgent": "agent-container", "stage": 0,
                           "dependsOn": [], "path": "pom.xml", "kind": "bootstrap",
                           "layer": "root", "feature": None, "export": "build-manifest",
@@ -715,10 +719,13 @@ def test_dg_duty_digest(engine_world):
             _sp10_task(_sp10_t1, 1, []),
             _sp10_task(_sp10_t2, 2, [_sp10_t1])]), encoding="utf-8")
         _sp10_rej = task_queue.emit_tasks([str(_sp10_draft)])
-        # 2026-11-24 tier split: the BATCH emit wires the missing manifest edge mechanically
+        # tier split: the BATCH emit wires the missing manifest edge mechanically
         # (a manifest scheduled by a LATER context could never be pinned by the first draft -
         # refusing billed a repair session to type an id into a list), and the emitted record
-        # carries the edge; single-file lint still refuses the same shape at drafting time.
+        # carries the edge. LINT does not refuse it either: the wiring is bookkeeping, not
+        # judgment, and refusing here forced a full-draft rewrite for something the engine
+        # injects anyway. So the law's teeth live at the batch authority, and the session's
+        # budget is spent on real shape decisions, not on hand-typing ids the wire owns.
         _sp10_wired = None
         for _p in settings.QUEUE_DIR.glob(f"*-{_SP10_SLUG}.json"):
             _rec = json.loads(_p.read_text())
@@ -738,21 +745,16 @@ def test_dg_duty_digest(engine_world):
         for _q in list(settings.QUEUE_DIR.glob("*-spo.json")) + \
                   list(settings.COMPLETE_DIR.glob("*-spo.json")):
             _q.unlink()
-        check("SP10 the manifest-precedes-compile gate is machine-enforced, each tier with the "
-              "remedy its actor can execute (2026-11-20 law; 2026-11-24 tier split): a single-file "
-              "lint BEFORE the batch REFUSES a stage-2 with no path to the scheduled "
-              "build-manifest naming both ids (drafting-time hygiene the session fixes itself), "
-              "while the BATCH emit WIRES the edge mechanically and accepts - the emitted unit "
-              "now dependsOn the manifest (the manifest may arrive with a LATER context, so the "
-              "first draft could never pin it; the 2026-11-24 batch refused 46 objects into a "
-              "billed repair pass to type ids into lists); transitive reach counts (the T2 "
-              "reaching the manifest through its T1 accepts), and a project without a manifest "
-              "is never touched - the law is board structure, identical for Maven, Gradle, npm "
-              "and pip, with no annotation or artifact name anywhere in the check",
+        check("SP10 the manifest-precedes-compile law is machine-enforced at the batch authority "
+              "where the engine WIRES it; it is NOT refused at lint (the wiring is bookkeeping, "
+              "not judgment, and refusing a mechanical id at lint would force a full-draft "
+              "rewrite for a step the engine owns, or a billed repair pass to type ids into "
+              "lists)",
           _sp10_rej is None and _sp10_wired
-          and _sp10_lint.startswith("ERR") and "build-manifest" in _sp10_lint
+          and _sp10_lint.startswith("LINT-CLEAN")
+          and "build-manifest" not in _sp10_lint
           and _sp10_ok is None)
-        # SP11 (2026-11-25, PHASE 1.5 coverage wire): the ONE configuration-artifact unit
+        # SP11 (PHASE 1.5 coverage wire): the ONE configuration-artifact unit
         # is scheduled by the ROOT pass and its table is COMPLETED by the engine: every
         # path any stage-2 unit of the project tables is copied VERBATIM from the binder
         # into the config unit's ast_hints.config at the batch emit (values included), so
@@ -839,13 +841,10 @@ def test_dg_duty_digest(engine_world):
           f"emit={str(_sp11_emit)[:200]} paths={_sp11_paths} "
           f"orphan={_sp11n_refused[:160]} vals={_sp11c_refused[:200]}")
 
-        # SP12 (2026-11-25 bleeding stop, v6 live): the batch is ONE unit of truth - a
-        # record in the FIRST file of the batch may pin an id the LAST file defines. Staging
-        # used to validate file-by-file as it loaded, so the forward sibling read
-        # "dependsOn T2-038 not resolvable", the rejected record skipped `staged`, the z4
-        # mirror and coverage wires skipped IT, its twin then refused as a phantom
-        # "delivered" drift, and the repair session answered the ordering artifact by
-        # hand-inventing pins into other drafts. Batch-first indexing makes file order
+        # SP12: the batch is ONE unit of truth - a record in the FIRST file of the batch may
+        # pin an id the LAST file defines. File-by-file validation would reject the forward
+        # sibling as not resolvable, skip its z4 mirror and coverage wires, and refuse its
+        # twin as a phantom "delivered" drift. Batch-first indexing makes file order
         # incapable of manufacturing refusals.
         _SP12_SLUG = "spf"
         task_queue.clear_drafts(_SP12_SLUG)
@@ -885,7 +884,7 @@ def test_dg_duty_digest(engine_world):
           and (settings.QUEUE_DIR / f"T2-842-{_SP12_SLUG}.json").is_file(),
           str(_sp12_emit)[:260])
 
-        # SP13/SH8 (2026-11-25 task audit): the classes the batch structurally could not
+        # SP13/SH8: the classes the batch structurally could not
         # see - a pin without its dependsOn edge, a request-path slice naming no isolation
         # choice - are now a wire and a lint refusal, and the map + brief carry the law
         # sentence. SP13 pins the wire; SH8 pins the refusal; the carrier sentences are
@@ -908,7 +907,7 @@ def test_dg_duty_digest(engine_world):
                                   "meters": [], "routes": [], "config": []}}
 
         # Beta drafted FIRST in its file, pinning a producer that only Alpha's later file
-        # defines AND omitting the edge - the exact v7 T2-005 shape
+        # defines AND omitting the edge
         _sp13_beta.write_text(json.dumps([_sp13_rec("T2-851", "Consumer",
                                                     pins=[("Facade", "T2-850")])]),
                               encoding="utf-8")
@@ -918,8 +917,8 @@ def test_dg_duty_digest(engine_world):
         check("SP13 pin-edge closure is a WIRE: a stage-2 that pins a producer without the "
               "dependsOn edge gets the edge appended mechanically at the batch (and at claim), "
               "disclosed like every other mechanical join - the payload contract's 'the "
-              "producer must also be in dependsOn' survived three carriers and no gate, and "
-              "the v7 audit found the missed edge shipping (2026-11-25)",
+              "producer must also be in dependsOn' cannot rest on carriers alone, or the "
+              "missed edge ships",
           _sp13_reason is None and "T2-850" in [str(d) for d in _sp13_written["dependsOn"]],
           str(_sp13_reason)[:200])
         for _q in list(settings.QUEUE_DIR.glob(f"*-{_SP13_SLUG}.json")):
@@ -975,10 +974,8 @@ def test_dg_duty_digest(engine_world):
           and "UNIQUE" in _sh8_lint and _sh8_lint_ok.startswith("LINT-CLEAN")
           and _sh8_noname.startswith("ERR"), f"{_sh8_lint[:200]} | {_sh8_lint_ok[:120]}")
 
-        # SP14 (2026-11-25 bleeding stop): the engine injects the domain's REAL slug into
-        # the worked example. The static exemplar's fake `"project": "telemetry"` was
-        # copied faithfully by live sessions, each then burning sed/edit rounds (and a
-        # whole repair session) rewriting the field - a placeholder a session cannot know
+        # SP14: the engine injects the domain's REAL slug into the worked example. A static
+        # exemplar's fake project gets copied faithfully by sessions - a placeholder a session cannot know
         # belongs to the engine, printed exactly like every other concrete.
         _sp14_real = prompts._resolved_stack_skills
         _sp14_root = settings.ROOT
@@ -996,11 +993,9 @@ def test_dg_duty_digest(engine_world):
           '"project": "spexample"' in _sp14_out and '"project": "telemetry"' not in _sp14_out
           and _sp14_out.count('"n": 21') == 1 and _sp14_out.count('"n": 22') == 1,
           _sp14_out[:160])
-        # SP18 (2026-12-03 live deadlock): the strategy's stack table was read by three
-        # separate call sites, each tolerating its own spellings, and none accepted `stack` -
-        # the key the model actually wrote. The engine therefore saw NO stack on a strategy
-        # that named Java 21 / Spring Boot 3.4.0, the planner brief resolved no tech-stack
-        # skill, and the wave refused to draft. One accessor now; this pin holds both halves:
+        # SP18: the strategy's stack table is read through one accessor. Separate call sites
+        # tolerating their own spellings can see NO stack on a strategy that names one, so
+        # the wave refuses to draft; this pin holds both halves:
         # tolerant of spelling, and still empty when the plan really names no stack.
         _sp18 = {}
         for _stk_slug, _payload in (("stk1", {"tech_stack": {"language": "Java 21"}}),
@@ -1035,10 +1030,9 @@ def test_dg_duty_digest(engine_world):
           and _sp18["stk4"][1] == "typescript" and _sp18["stk4"][2]
           and _sp18["stk3"] == (None, "", False, False),
           str(_sp18)[:400])
-        # SP18b: the GATE and the READERS must agree (2026-12-03: a first version of the new
-        # strategy gate demanded a `tech_stack` TABLE while every reader still accepted the
-        # pre-split top-level `language` - it would have made legal plans unlawful and parked
-        # the wave on its own gate). One accessor, asserted from both ends.
+        # SP18b: the GATE and the READERS must agree: a strategy gate demanding a
+        # `tech_stack` TABLE while readers accept a top-level `language` would make legal
+        # plans unlawful and park the wave on its own gate. One accessor, asserted from both ends.
         _sp18b = {}
         for _stk_slug, _payload in (("stk5", {"language": "Java 21"}),
                                     ("stk6", {"tech_stack": {"language": "Kotlin 2"}}),
@@ -1075,7 +1069,7 @@ def test_dg_duty_digest(engine_world):
           str(_sp18b)[:300])
 
 
-        # SP15 (2026-11-25 robustness primitives R1/R2/R3/R4): the four behaviors that
+        # SP15 (robustness primitives R1/R2/R3/R4): the four behaviors that
         # make a fresh launch unable to die from LAST launch's damage, from clock luck,
         # from whole-domain repair churn, or from hand-typed boilerplate.
         _SP15_SLUG = "spq"
@@ -1087,6 +1081,7 @@ def test_dg_duty_digest(engine_world):
                                                 "context": "Alpha", "method": "POST",
                                                 "path": "/q", "operations": ["accept"]}],
                                  "observability": {"correlation_key": "c",
+                                                   "correlation": {"posture": "ambient"},
                                                    "step_logs": ["s"], "audit_trail": ["a"],
                                                    "metrics": [], "export": "file"},
                                  "rules": [], "contexts_without_inbound": []})
@@ -1158,8 +1153,8 @@ def test_dg_duty_digest(engine_world):
         _sp15_strategy.unlink(missing_ok=True)
         task_queue.clear_drafts(_SP15_SLUG)
         (settings.BLACKBOARD / "snapshots" / f"{_SP15_SLUG}-plan-inputs.json").unlink(missing_ok=True)
-        # SP16 (2026-11-25 verdict-contract redesign O1-O5): the orchestrator stopped
-        # being a semantic recovery layer. The law: every decision that can bill a token
+        # SP16 (verdict contract O1-O5): the orchestrator is not
+        #  a semantic recovery layer. The law: every decision that can bill a token
         # binds ONLY to typed verdict fields, registry lookups, or filesystem facts.
         # Prose survives for display (_blame_lines, coder feedback digest) - never blame.
 
@@ -1205,10 +1200,10 @@ def test_dg_duty_digest(engine_world):
           f"unversioned={_sp16_unversioned_dropped} versioned={_sp16_versioned_kept} "
           f"ambiguous={_sp16_ambiguous} calls={len(_sp16_calls)}")
 
-        # SP17 (2026-11-25 cold6 audit, DC closure): the security gate must PROVE that a
+        # SP17 (DC closure): the security gate must PROVE that a
         # PII data class whose masking posture promises work is discharged by a duty.
-        # The live board was lawful but UNCHECKED - duties closed every DC row through
-        # `covers` by convention; one spec regeneration that drops a covers list loses
+        # Duties closing every DC row through `covers` by convention are lawful but
+        # UNCHECKED; one spec regeneration that drops a covers list loses
         # a redaction obligation silently. Convention is not a contract.
         _sp17_orig = SEC_FILE.read_text(encoding="utf-8")
         try:
@@ -1249,11 +1244,10 @@ def test_dg_duty_digest(engine_world):
           and "DC-90" not in _sp17_none and _sp17_clean is None,
           f"unclaimed={'DC-90' in _sp17_unclaimed} claimed={'DC-90' not in _sp17_after} "
           f"none={'DC-90' not in _sp17_none} restored={_sp17_clean}")
-        # SP19 (2026-11-25 cold6 audit, z7 budget-assertion closure): the performance
+        # SP19 (z7 budget-assertion closure): the performance
         # spec's measurement blocks are machine-readable promises - kind + assertion
         # text per budget. Enforcement was joined to stage-2 units; the ASSERTION tier
-        # had no law, and the cold6 board proved two limits (PB-05 append batch,
-        # PB-06 page size) asserted by no frozen test at all. The join now refuses that
+        # needs a law too, or a limit is asserted by no frozen test at all. The join refuses that
         # at both tiers: inside the drafting session (lint, named by the enforcing unit)
         # and at the batch.
         _sp19_slug = "spn"
@@ -1284,9 +1278,9 @@ def test_dg_duty_digest(engine_world):
                            "path": "pom.xml", "intent": "Generate the spn root",
                            "dependsOn": []}]
         _sp19_scaffold_index = {r["id"]: r for r in _sp19_scaffold}
-        # 2026-12-03: the emit tier lacked the lint tier's "nothing enforces it yet" guard, so
-        # a stage-0-only batch was refused for a test only the planner can schedule - the
-        # strategy architect could never mint T0 and the board deadlocked at stage 0.
+        # the emit tier needs the lint tier's "nothing enforces it yet" guard, else a
+        # stage-0-only batch is refused for a test only the planner can schedule and the
+        # board deadlocks at stage 0.
         _sp19_stage0 = task_queue._perf_budget_closure_errors(
             _sp19_slug, _sp19_scaffold, _sp19_scaffold_index)
         _sp19_after = task_queue._perf_budget_closure_errors(
@@ -1306,7 +1300,7 @@ def test_dg_duty_digest(engine_world):
         (settings.COMPLETE_DIR / f"performance-spec-{_sp19_slug}.json").unlink()
 
 
-        # SH (2026-11-25 bottleneck pass): the HYDRATE tier - sessions REFERENCE shared
+        # SH: the HYDRATE tier - sessions REFERENCE shared
         # facts (uses_meters / uses_routes / uses_config / claims_steps / root_gate) and the
         # engine tables the canonical entries at claim; an unresolvable reference dies at
         # lint naming the closest tabled spelling, never in a billed repair guess.
@@ -1446,7 +1440,7 @@ def test_dg_duty_digest(engine_world):
           _sh2_lint[:300])
         check("SH3 ONE GATE PER ROOT is machine-checked by the marker: a second root_gate "
               "unit is refused naming the first, so no session can install two root-wide "
-              "admissions (the v4 fatal, closed by the data path rather than by prose)",
+              "admissions (closed by the data path rather than by prose)",
           any("root gate" in str(p) and "T2-736" in str(p) for p in _sh3_problems),
           str(_sh3_problems)[:300])
 

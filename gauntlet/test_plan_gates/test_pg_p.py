@@ -14,7 +14,7 @@ def test_p_shape_refusal(engine_world):
     W = engine_world
     ROOT = W.ROOT
     check = W.check
-    # --- P. prose-vs-table SHAPE refusal (inspection 2026-11-13 F2: the T2-014 pair) ----
+    # --- P. prose-vs-table SHAPE refusal ----
     UTILITY_TABLE = {"package": "com.demo.obs", "implements": [], "dependencies": [],
                      "methods": [{"signature": "String contextKey()", "returns": "String"},
                                  {"signature": "String headerName()", "returns": "String"}]}
@@ -24,7 +24,7 @@ def test_p_shape_refusal(engine_world):
                    ast_hints=UTILITY_TABLE)
     rc_p = tasks_mod.validate(utility, {}, planning=True)
     check("G21 prose pins a private constructor while the table binds instance members "
-          "REJECTED at planning (seed-002 F2 impossible pair)", bool(rc_p) and "UNCONSTRUCTIBLE" in rc_p,
+          "REJECTED at planning (impossible pair)", bool(rc_p) and "UNCONSTRUCTIBLE" in rc_p,
           str(rc_p))
     utility_static = dict(utility)
     utility_static["ast_hints"] = {**UTILITY_TABLE, "methods": [
@@ -35,8 +35,8 @@ def test_p_shape_refusal(engine_world):
           str(tasks_mod.validate(utility_static, {}, planning=True)))
     # cross-unit half: consumer prose in static form vs producer's instance table
     draft_p = settings.ROOT / "blackboard" / "draft-p.json"
-    # SELF-SEEDED producer (2026-12-03): this section used to borrow T2-704 from the G0
-    # section's queue record, so `pytest -k test_p_shape_refusal` refused on an
+    # SELF-SEEDED producer: borrowing T2-704 from the G0
+    # section's queue record would make `pytest -k test_p_shape_refusal` refuse on an
     # unresolvable dependsOn instead of judging the shape law it exists to judge.
     _p_provider = gtask("T2-770", "Cfg", 2, project="p",
                         intent="Configuration holder exposing the correlation window to "

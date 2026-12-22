@@ -40,7 +40,8 @@ If the server rejects `javaVersion` as an unknown parameter, the running image p
 # AFTER Step 4 on the final pom - the generated 4.x tree is intentionally pre-repin)
 `mcp_workspace/projects/<name>/pom.xml`:
 1. `<java.version>` EQUALS the language pin (`21` matches "Java 21"; a `17` under any pin is drift).
-2. `<parent><version>` starts with the framework pin's major (pin 3 => `3.x.x`; `4.` under a 3-pin is drift).
+2. `<parent><version>` matches the framework pin at its stated precision (pin 3 => `3.x.x`; `4.`
+   under a 3-pin is drift; a full `x.y.z` pin must be equal - pass it whole to `--major`).
 3. EVERY intent-named artifact appears in the pom (starter artifactIds + `spring-boot-starter-test`
    + `reactor-test` when named) - map each sent id back to its artifactId before checking.
 4. `mcp_workspace/projects/<name>/mvn-build.log` contains `BUILD SUCCESS` - generation is not trusted
@@ -110,14 +111,24 @@ and STOP: an unproven pin must not enter the board.
 BUILD-MANIFEST AUGMENTATION (a duty of its own, not the REPIN CASE): when the task is an
 engine-queued build manifest - its `path` names an ALREADY-DELIVERED build file and its
 `build_coordinates` rows list `coordinate` + `scope` - the existing manifest is the TARGET:
-run this same script ON THE DELIVERED TREE (its `<project-root>`, not a fresh generation) with
-one `--add groupId:artifactId[:scope]` per owed row (the rows are the caller's plan data; the
-script names no library, appends them version-less as parent/BOM-managed, is idempotent on
-present artifacts, verifies `test-compile`, and reverts on any failure). Regenerating the tree
-to carry the rows is FORBIDDEN (it would discard delivered code); stopping because a manifest
-already exists governs only the scaffold-generation duty - never this one. `changed[]` +
-`verified: true` over the owed rows => delivered; status error => report verbatim and STOP. The script also maps known 4.x-only starters
+run this same script ON THE DELIVERED TREE (its `<project-root>`, not a fresh generation). Route
+each owed row by its scope - the script names no library, the rows are the caller's plan data:
+- a `compile|test|runtime|provided` row -> `--add groupId:artifactId[:scope]` (version-less, the
+  parent/BOM owns it);
+- a row whose scope is `import` (a BOM the Boot parent does NOT manage, e.g. the AI layer) ->
+  `--bom groupId:artifactId:major` (repeatable): the script resolves the newest STABLE release on
+  that line live from Central (same mechanism as the parent and the companion - a milestone/RC/beta/
+  snapshot pin is REFUSED, so the pom never carries a demo version) and writes a
+  `<dependencyManagement>` `scope=import` block, creating it when absent. This is the ONLY sanctioned
+  way to bring in a non-Boot-managed BOM; `--add` with scope `import` is rejected by design.
+The script is idempotent on present artifacts, verifies `test-compile`, and reverts on any failure.
+Regenerating the tree to carry the rows is FORBIDDEN (it would discard delivered code); stopping
+because a manifest already exists governs only the scaffold-generation duty - never this one.
+`changed[]` + `verified: true` over the owed rows => delivered; status error => report verbatim and STOP.
+The script also maps known 4.x-only starters
 to their 3.x equivalents (built-in proven table: `spring-boot-starter-flyway` ->
-`flyway-core`, 4.x test-slices -> `spring-boot-starter-test`, h2console dropped); a gap outside
+`flyway-core`, `spring-boot-starter-security-oauth2-resource-server` ->
+`spring-boot-starter-oauth2-resource-server`, 4.x test-slices -> `spring-boot-starter-test`,
+h2console dropped); a gap outside
 that table fails verification, reverts itself, and must be added to the table by the operator -
 never improvised around.

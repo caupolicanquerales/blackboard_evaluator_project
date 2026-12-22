@@ -3,7 +3,7 @@
 Every assistant turn re-sends the whole transcript, so the price of a session is driven by its
 number of tool calls, not by the length of its prompt. This tool reads the local Copilot CLI
 session records and reports, per agent, the turns, the tool calls, the tokens and the calls that
-left the agent's own inputs (skill folder listings, orchestrator or AST-tool source reads, other
+left the agent's own inputs (skill folder listings, engine or AST-tool source reads, other
 tasks' records, `git`).
 
 Usage:
@@ -19,17 +19,16 @@ import os
 import re
 import time
 
-import settings  # the stage span and board paths come from the one registry (2026-12-04:
-                 # T[0-3] was a literal restatement of settings.ID_PATTERN's span - every
-                 # record of the assembly stage slipped the audit classification)
+import settings  # the stage span and board paths come from the one registry (never restate
+                 # settings.ID_PATTERN's span literally, or a stage slips classification)
 from pathlib import Path
 
 SESSION_GLOB = "~/.copilot/session-state/*/events.jsonl"
 
 BUDGETS = {
     "discovery": 10, "mapping": 10,
-    # 2026-11-20 architect split: "architect" stays the label of HISTORIC monolith
-    # sessions (13 was their per-phase shape); the two new carriers classify apart.
+    # "architect" stays the label of HISTORIC monolith
+    # sessions; the two new carriers classify apart.
     "architect": 13, "strategy": 12, "planner": 16, "planner_repair": 12,
     "database": 10, "security": 8, "performance": 8, "ai": 8,
     "container": 10, "tester": 8, "coder": 6, "evaluator": 12, "assembly": 12,
@@ -41,8 +40,8 @@ PATTERNS = (
     ("skills_folder_listing", re.compile(r"(?:^|[\s;&|])(ls|find|glob|tree|echo \*)\s[^\n]*skills/?")),
     ("tooling_source_read", re.compile(r"(?:^|[\s;&|])(grep|cat|sed|head|tail|awk)\s[^\n]*(witness/|ast_tools/|ast_weaver_tools/|code-weaver-dispatcher|ast-dispatcher)")),
     ("other_task_record", re.compile(rf"blackboard/(queue|complete|error)/T[{settings.STAGE_CLASS}]-")),
-    # board-wide listings: `ls blackboard/queue`, `ls blackboard/coder-changes` etc. were
-    # measured in tester and batch coder sessions; the enumeration re-sends on every
+    # board-wide listings: `ls blackboard/queue`, `ls blackboard/coder-changes` etc. -
+    # the enumeration re-sends on every
     # later turn. Only the folder as a DIRECT verb argument counts (flags allowed) -
     # a single-file read of the unit's own record is legitimate input, not a listing.
     # (A `find . -path '*coder-changes*'` dodge stays under this radar: accepted - the
@@ -51,7 +50,7 @@ PATTERNS = (
         r"(?:^|[\s;&|])(?:ls|find|tree|du)\s+(?:-\S+\s+)*(?:\S*/)?(?:queue|complete|error|coder-changes|ast-context|red-phase|attempts)(?![-\w])")),
     ("git", re.compile(r"\bgit (status|diff|log|show)\b")),
     ("agent_scratch", re.compile(r"\.copilot/session-state")),
-    ("src_full_read", re.compile(r"\bcat [^\n]*src/(main|test)/")),
+    ("src_full_read", re.compile(r"\bcat [^\n]*\b(?:src|app|backend|tests?)/")),
     ("writer_call", re.compile(r"write-(coder-changes|red-phase|evaluate-results|architect-file)\.py")),
 )
 
@@ -83,7 +82,7 @@ ROLE_MARKERS = (
     ("security", "you are the blackboard security architect"),
     ("performance", "you are the blackboard performance architect"),
     ("ai", "you are the blackboard ai architect"),
-    # 2026-11-20 architect split. Order matters: the repair brief is the more specific
+    # Order matters: the repair brief is the more specific
     # prefix of the planner phrase, so it must be tested first.
     ("planner_repair", "you are the blackboard planning architect for this repository. repair"),
     ("strategy", "you are the blackboard strategy architect"),
@@ -177,7 +176,7 @@ def calls_of_session(events_path):
 def latest_calls_since(start_ts, marker=None):
     """Tool calls of the session started at/after `start_ts`, read from the CLI's own records.
 
-    The Copilot JSON stream does not have to expose tool events, so the orchestrator measures
+    The Copilot JSON stream does not have to expose tool events, so the engine measures
     the budget from these records: the newest session file touched after the launch, optionally
     restricted to a prompt containing `marker`. Returns None when nothing matches yet.
     """
@@ -422,7 +421,7 @@ def main():
                              "session cost what it cost)")
     parser.add_argument("--role", default="architect",
                         help="which agent to attribute (default: architect; used with "
-                             "--burn-report). After the 2026-11-20 split the plan roles are "
+                             "--burn-report). The plan roles are "
                              "'strategy' (phase 1) and 'planner'/'planner_repair' (phase 2); "
                              "'architect' still matches HISTORIC monolith sessions.)")
     args = parser.parse_args()

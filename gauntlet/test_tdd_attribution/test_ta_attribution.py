@@ -90,7 +90,7 @@ def test_a_attribution_c(engine_world):
     check = W.check
     global BEANY, repo_task, validator_task
     port_file.unlink()
-    # A12-A14: context-boot bean demands (the live T2-012 deadlock): while a PENDING peer
+    # A12-A14: context-boot bean demands: while a PENDING peer
     # owns the demanded bean the booting unit defers (zero cost, payload stays woven - a
     # quarantine revert would hole the whole test tree); it is charged only when the bean
     # is its OWN export, or when no pending peer owns it (honest, capped surfacing).
@@ -111,7 +111,7 @@ def test_a_attribution_c(engine_world):
     check("A14 boot demand no pending peer owns CHARGES (surfacing, not deadlock)",
           tdd_engine._blocked_by_peers(BEANY, repo_task) is False)
     (ROOT / "blackboard" / "complete" / "T2-061-p.json").unlink()
-    # A15-A17: the quarantine revert policy (live T2-003 domain freeze): reverting a
+    # A15-A17: the quarantine revert policy: reverting a
     # payload the completed suite PROVED harmless deletes a type peers' files import and
     # holes the whole tree; reverting stays exactly for compile poison and unknown verdicts.
     keep_task = task(tid="T2-070", export="com.x.SampleValidator")
@@ -138,7 +138,7 @@ def test_a_attribution_d(engine_world):
     W = engine_world
     ROOT = W.ROOT
     check = W.check
-    # A18: the T2-003 domain freeze. The demanded class IS on the tree (woven by its
+    # A18: domain freeze. The demanded class IS on the tree (woven by its
     # producer, gate or no gate): what is missing is a REGISTRATION someone can write in
     # their own file - deferring every demanding unit (including the plan's wiring unit)
     # deadlocks the domain, so CHARGE; ledger caps bound the bystander churn.
@@ -150,9 +150,9 @@ def test_a_attribution_d(engine_world):
     (ROOT / "proj" / "src" / "main" / "java" / "x" / "SampleValidator.java").unlink()
     check("A18b same demand, class NOT materialized -> defer stays (waiting can resolve it)",
           tdd_engine._blocked_by_peers(BEANY, repo_task) is True)
-    # A19: attribution must read the FULL blame evidence. The wave digest's selector-filtered
-    # excerpt hid the peer-owned wiring file, and the demand-owner unit was billed 3 attempts
-    # for a call site it does not own (seed-002 rerun 14:03, T2-017).
+    # A19: attribution must read the FULL blame evidence. A selector-filtered digest
+    # excerpt can hide the peer-owned wiring file and bill the demand-owner unit for a
+    # call site it does not own.
     wiring = task(tid="T2-077", export="TelemetryWiringConfiguration")
     (ROOT / "blackboard" / "queue" / "T2-077-p.json").write_text(json.dumps(wiring))
     PEER_OWNED = {"verdict_version": 2, "status": "compile_error", "exit_code": 1,
@@ -160,7 +160,7 @@ def test_a_attribution_d(engine_world):
                   "member_demands": [{"member": "ReorderWindow(properties)", "owner": "ReorderWindow",
                                       "kind": "constructor"}],
                   "failures": [], "counts": {}, "excerpt": [],
-                  # O1 (2026-11-25): the tool positions every compile error and TYPES the
+                  # O1: the tool positions every compile error and TYPES the
                   # blame set; the excerpt prose that used to drive this decision is
                   # DISPLAY ONLY. Behavior pin unchanged: the peer-owned wiring file's
                   # owner defers while its call site is unadjudicated.
@@ -171,7 +171,7 @@ def test_a_attribution_d(engine_world):
     check("A19 every blamed MAIN file belongs to a queued peer -> demand owner DEFERS",
           tdd_engine._blocked_by_peers(PEER_OWNED, demanded) is True)
     (ROOT / "blackboard" / "queue" / "T2-077-p.json").unlink()
-    # A20: the partial-tree storm (2026-11-12 14:2x). A quarantined sibling whose payload
+    # A20: the partial-tree storm. A quarantined sibling whose payload
     # was DISCARDED leaves its class absent from the tree - every bystander gate would pay
     # 3 blind charges against that hole. It now holds the wave gate like an unwoven peer.
     (ROOT / "blackboard" / "error" / "T2-620-p.json").write_text(
@@ -193,7 +193,7 @@ def test_a_attribution_e(engine_world):
     check = W.check
     (ROOT / "blackboard" / "error" / "T2-620-p.json").unlink()
     (ROOT / "blackboard" / "error" / "T2-621-p.json").unlink()
-    # A23: the deferral CYCLE (14:58 live). The wiring unit's OWN file structurally broken
+    # A23: the deferral CYCLE. The wiring unit's OWN file structurally broken
     # ("constructor ... cannot be applied") while a peer class it must call is still pending:
     # deferring on the pending symbol while the class owner defers on the wiring file parks
     # BOTH forever. Own structural blame always charges - nothing defers it.
@@ -226,7 +226,7 @@ def test_a_attribution_e(engine_world):
     (ROOT / "blackboard" / "coder-changes" / "T2-630.json").unlink()
     check("A24 weaver shape-rejection returns 'weave-reject:' (bounce class, attempt-free)",
           bool(reason_24) and reason_24.startswith("weave-reject:"), str(reason_24))
-    # A25/A26: contract-regression reopen (live 17:04). A completed unit's OWN main file
+    # A25/A26: contract-regression reopen. A completed unit's OWN main file
     # stopped compiling when a later weave moved a binding it consumes: the file is the
     # root defect, but completed tasks are invisible to every deferral rule - live peers
     # wait forever and the drain can only stall. The owner goes back to the queue.

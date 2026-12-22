@@ -49,10 +49,9 @@ def _board(w, name):
 
     `_lib.set_board()` is the seam, and the environment is set to match: the in-process
     primitives and any watcher SUBPROCESS this world spawns must resolve the same board, or a
-    child writes the repository's live board while the assertions look elsewhere (2026-12-03:
-    assigning `_lib.PARKS` stopped having any effect once the paths resolve at access time, so
-    gauntlet parks landed in the real board - where the next live watcher reads them and goes
-    silent)."""
+    child writes the repository's live board while the assertions look elsewhere (assigning
+    `_lib.PARKS` has no effect because the paths resolve at access time, so parks would land
+    in the real board - where the next live watcher reads them and goes silent)."""
     import _lib
     board = w.ROOT / name
     base = board / "blackboard"          # the engine layout: the reader resolves

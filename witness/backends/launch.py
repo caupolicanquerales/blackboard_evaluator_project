@@ -1,10 +1,9 @@
 """launch - the ONE session launcher for both backends and both entry points.
 
 The swarm watcher (`watchers/_lib/_agent.py`) and the drain / planner wave (`copilot_backend`,
-`opencode_backend`) each used to own a private copy of "build the argv, arm a kill ceiling,
-run, log an overshoot, run the post-check". They drifted (2026-12-03: the watcher armed the raw
-budget and the pipeline the slacked one, so one role was allowed 24 calls through the drain and
-12 through its watcher). Everything that starts a billed session now goes through `launch()`:
+`opencode_backend`) share one "build the argv, arm a kill ceiling, run, log an overshoot,
+run the post-check" sequence, so entry points cannot drift. Everything that starts a billed
+session goes through `launch()`:
 
   * profile        resolved ONCE, from `agent_profiles.profiles()` (both trees, derived from
                    the filesystem), refusing with the exact path it tried BEFORE any billing;

@@ -47,11 +47,10 @@ def _peers_outstanding(task):
     project = task.get("project", "")
     return any(settings.QUEUE_DIR.glob(f"T2-*-{project}.json"))
 
-# Structural-compile phrases naming a SUPERTYPE signature conflict (javac:
-# "does not override or implement a method from a supertype"; tsc: "incorrectly
-# implements"). Generic text, like every other rule in this module.
+# Structural-compile phrases naming a SUPERTYPE signature conflict (each compiler words it
+# its own way). Generic text, like every other rule in this module.
 def _own_declared_supertypes(task, result):
-    """Supertype names the runner attributes to MY file (O1: the typed field is the
+    """Supertype names the runner attributes to MY file (the typed field is the
     ONLY source; the tool read the file's grammar, the engine never does)."""
     own = str(task.get("path", "")).split("/")[-1]
     return {str(s) for p in (result.get("problem_kinds") or [])
@@ -68,7 +67,7 @@ def _peer_supertype_materialized(task, result):
     declared = _own_declared_supertypes(task, result)
     if not declared:
         return False
-    # (O2/O3 2026-11-25) A port is materialized when a COMPLETED task declares a
+    # A port is materialized when a COMPLETED task declares a
     # path that exists on disk and exports the name (registry fact), or the file is
     # simply on the tree (filesystem fact). Neither answer reads text.
     project = task["project"]
@@ -89,17 +88,14 @@ def _peer_supertype_conflict(task, result):
     """True when a structural failure in MY file blames a supertype another QUEUED
     unit still owns. While the port's producing task has not passed its own gate, its
     method set can still move; no payload of this adapter converges on a moving
-    contract (observed once: seven paid sessions on one identical conflict). The remedy
+    contract. The remedy
     is the peer landing, not another coder session: defer.
 
-    The runner's `problem_kinds` field owns every toolchain grammar (O1 - the engine
-    decision input is typed; the prose fallback was deleted 2026-11-25 together with
-    the phrase tables, since caches no longer accept pre-schema verdicts).
+    The runner's `problem_kinds` field owns every toolchain grammar (the engine
+    decision input is typed; caches accept no pre-schema verdicts).
     """
-    # (O1 2026-11-25) The tool classified MY positioned compile errors and carried the
+    # The tool classified MY positioned compile errors and carried the
     # blamed file's declared supertypes; the engine intersects with pending exports.
-    # The message-phrase fallback is DELETED: memo/wave/verify caches refuse
-    # pre-schema verdicts, so no decision path can ever see untyped text again.
     declared = _own_declared_supertypes(task, result)
     if not declared:
         return False
@@ -108,8 +104,8 @@ def _peer_supertype_conflict(task, result):
 def _own_structural(result, own, locations=()):
     """A failure in MY file that is more than ripple from a foreign broken definition.
 
-    (O1 2026-11-25) ONLY the runner's typed `problem_kinds` decide - anything but
-    `missing-symbol` is structural. The cascade-shape prose table is deleted; the
+    ONLY the runner's typed `problem_kinds` decide - anything but
+    `missing-symbol` is structural. The
     `locations` parameter survives for call compatibility and is never read."""
     return any(p.get("file") == own and p.get("kind") != "missing-symbol"
                for p in (result.get("problem_kinds") or []) if isinstance(p, dict))
@@ -163,8 +159,7 @@ def _own_test_file(task):
 def _warn_unrevertable_poison(task):
     """A quarantined unit whose payload WAS spliced but has no weave baseline cannot be
     reverted - the tree keeps its code and every peer gate pays a full build to rediscover
-    the same mystery error (seed-002 rerun 13:42: four WOVEN-UNVERIFIED dependents of a
-    failed metrics unit stayed poisoned in silence). Log the state and the remedy loudly."""
+    the same mystery error. Log the state and the remedy loudly."""
     payload = settings.CODER_CHANGES_DIR / f"{task['id']}.json"
     weave_result = settings.WEAVE_RESULTS_DIR / f"{task['id']}.json"
     if payload.is_file() and weave_result.is_file():
@@ -179,9 +174,8 @@ def _payload_proven_harmless(task):
     status=assertion_failure means the whole module COMPILED and the suite RAN TO
     COMPLETION with this payload spliced in, and the unit's own test class was the
     one adjudicated red. Reverting such a payload deletes a type other units' files
-    import - it holes the shared tree and freezes every gate (the live T2-003
-    domain freeze: same-signature quarantine -> revert -> `missing=SampleValidator`
-    -> all 10 peers deferred, forever). A compile_error/not_run/timeout verdict (or
+    import - it holes the shared tree and freezes every gate (quarantine -> revert ->
+    missing type -> all peers deferred, forever). A compile_error/not_run/timeout verdict (or
     no fresh memo at all) keeps the classic revert: poison proven or unproven.
     """
     payload = settings.CODER_CHANGES_DIR / f"{task['id']}.json"
@@ -204,10 +198,9 @@ def _pending_bean_demand(result, task):
     auto-grant recharges this unit informed when the world moves). Charged instead
     when the demanded bean IS this unit's own exported type (making that type a bean
     is its contract's work), when the demanded CLASS is already materialized on the
-    tree (what is missing is REGISTRATION - a @Bean/@Component in someone's own file,
+    tree (what is missing is REGISTRATION in someone's own file,
     the plan's wiring unit; deferring every demanding unit deadlocks the domain on
-    one boot failure - observed live: 19 units blocked on SampleValidator while its
-    woven-but-locked class sat in the tree; the ledger caps bound bystander churn),
+    one boot failure; the ledger caps bound bystander churn),
     or when NO pending peer owns it at all (surfacing, not deadlock).
     """
     beans = result.get("bean_demands") if isinstance(result, dict) else None
@@ -229,11 +222,9 @@ def _pending_bean_demand(result, task):
 
 def _mock_impossible_owner(result, task):
     """The id of a FOREIGN unit whose exported type a frozen test can no longer stub
-    (`mock_impossible` = the runner's normalized Mockito sealed/final gap). The mocking
+    (`mock_impossible` = the runner's normalized sealed/final mocking gap). The mocking
     unit owns no editable surface for that fact - its test is frozen and the closure
-    lives in the collaborator's file - so the producer that closed the type is charged
-    (2026-11-16: an evaluator sealed an event interface and the CONSUMER's 7 stub-based
-    tests died; T2-023 burned its whole life budget on a file it must not touch).
+    lives in the collaborator's file - so the producer that closed the type is charged.
     None when the closed type IS this unit's own product: keeping a collaborator it
     itself ships stubbable is part of ITS contract, and it gets charged normally."""
     names = result.get("mock_impossible") if isinstance(result, dict) else None
@@ -249,13 +240,12 @@ def _mock_impossible_owner(result, task):
     return None
 
 def _owner_matches_export(owner, export):
-    """Does a javac demand-owner spell THIS unit's exported type?
+    """Does a compiler demand-owner spell THIS unit's exported type?
 
     `tasks.exported_product` is the SIMPLE name; the toolchains print owners as simple,
     package-qualified (`com.x.Color`), or the NESTED `OUTER.Inner` / `com.x.OUTER.Inner`
-    shape - the outer segment owns the surface. The old exact `owner != export` comparison
-    matched none of the qualified spellings, so demands on `TelemetryEvent.Type` charged
-    nobody and every unit of the domain deferred on it (observed live 2026-11-18 15:20).
+    shape - the outer segment owns the surface, so an exact `owner != export` comparison
+    matches none of the qualified spellings.
     """
     if not owner or not export:
         return False
@@ -269,9 +259,9 @@ def _owner_matches_export(owner, export):
     return len(o_parts) >= 2 and o_parts[-2] == e_simple and o_parts[-1][:1].isupper()
 
 def _unambiguous_member_demand(result, task):
-    """A javac-proven statement about THIS type's own surface, independent of any caller.
+    """A compiler-proven statement about THIS type's own surface, independent of any caller.
 
-    `symbol: variable LATE located in class ValidationStatus` cannot be repaired at the call
+    `symbol: variable LATE located in class Status` cannot be repaired at the call
     site - the constant either exists on the enum or it does not - so it does not need the
     peer-call-site adjudication the method demands wait for. Method/constructor demands stay
     guarded: their spelling is only proven by the callers' own-file attempts.
@@ -287,12 +277,9 @@ def _own_hallucinated_import(result, task, locations=()):
     """True when a symbol miss IN MY FILE names a class inside an EXISTING external package.
 
     Such an import references a type no task of this domain can ever produce and no peer edit
-    can conjure: javac proves it against the classpath, so it is structural to MY payload, not
+    can conjure: the compiler proves it against the classpath, so it is structural to MY payload, not
     a cascade. Without this edge the ANY-cascade rule defers the owner of the bad import as
-    long as some other blamed file belongs to a peer (2026-11-18 live:
-    import org.springframework.r2dbc.core.Parameters sat in line 13 of the repository's OWN
-    file while IngestPacketUseCase.java belonged to T2-017 - T2-019 never got charged,
-    consumed stayed 0, and the domain re-fatals on stuck passes forever).
+    long as some other blamed file belongs to a peer, and the unit is never charged.
     """
     own = str(task.get("path", "")).split("/")[-1]
     if own not in set(result.get("blamed_files") or []):
@@ -307,7 +294,7 @@ def _own_hallucinated_import(result, task, locations=()):
 def _blocked_by_peers(result, task):
     """True when a red stage-2 gate is NOT this unit's own fault.
 
-    Surefire compiles the whole source set: a missing peer (or a test that will
+    The build compiles the whole source set: a missing peer (or a test that will
     only compile once other tasks land) fails every task of the domain. The only
     compile failure worth retrying is one STRUCTURALLY located in this unit's own file
     (every toolchain prints "file:line: message"); a cascade of foreign symbol misses
@@ -323,14 +310,14 @@ def _blocked_by_peers(result, task):
         return False
     owners = _queued_main_file_owners(task.get("project", ""))
     own = str(task.get("path", "")).split("/")[-1]
-    blamed = set(result.get("blamed_files") or [])      # O1: typed, no text scan
+    blamed = set(result.get("blamed_files") or [])      # typed, no text scan
     main_names = blamed & set(owners)
     if own in main_names:
         # OWN FILE FIRST: a structural error in this unit's own file is always fixable
         # by its payload, no matter which peer symbols are missing - deferring on the
         # pending-peers rule while the own file is structurally broken forms a
         # two-node deferral CYCLE (wiring unit waits for the class, class owner waits
-        # for the wiring file - observed live 14:58, both sides provably idle).
+        # for the wiring file).
         # A "cannot find symbol" in the own file is still a cascade from a foreign
         # broken definition, which no payload of this unit can repair - defer.
         own_structural = _own_structural(result, own)
@@ -348,8 +335,7 @@ def _blocked_by_peers(result, task):
         # But when EVERY blamed main file belongs to another still-live queued unit
         # and my own file is not blamed at all, the "missing member" is proven only
         # through THEIR (unadjudicated, possibly malformed) call sites - charging the
-        # demand owner burned 3 attempts on T2-017 for the wiring unit's syntax while
-        # the wiring file itself stayed the true defect (seed-002 rerun 14:03).
+        # demand owner would burn its attempts on another unit's defect.
         # Let the peers' own-file attempts resolve their call sites first; if the gap
         # is genuinely mine, my frozen test will charge me afterwards.
         if main_names and all(owners.get(name) != task["id"] for name in main_names) \
@@ -368,8 +354,8 @@ def _blocked_by_peers(result, task):
         #    its payload must make the call its own contract shows compile - add the
         #    overload/factory the log names. "incompatible types" pair defects land here
         #    for the service unit, not for the units whose types merely APPEAR in the
-        #    message (an earlier drain charged the argument type's owner for a call its
-        #    file does not declare).
+        #    message (charging the argument type's owner would be wrong: its file does not
+        #    declare the call).
         my_test = _own_test_file(task)
         if my_test and my_test in blamed:
             return False                   # my contract's own test file fails: real retry
@@ -383,7 +369,7 @@ def _blocked_by_peers(result, task):
             return True
         located = {str(d.get("owner") or "") for d in demands if str(d.get("owner") or "").strip()}
         named = {owner_id for name, owner_id in owners.items()
-                 if any(_owner_matches_export(owner, name.removesuffix(".java"))
+                 if any(_owner_matches_export(owner, name.rsplit(".", 1)[0])
                         or _owner_matches_export(owner, name) for owner in located)}
         if task["id"] in named:
             return False                   # the gap sits in MY exported type: real retry

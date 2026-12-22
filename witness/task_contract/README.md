@@ -1,8 +1,7 @@
 # task_contract — the tasks family (root: `tasks.py`)
 
-What a task record IS and what its text means. Extracted from the 1,149-line
-`tasks.py` (2026-11-26); `tasks.py` remains the root: `validate()` + the stable
-`tasks.X` re-export surface every caller already uses.
+What a task record IS and what its text means. `tasks.py` is the root:
+`validate()` + the stable `tasks.X` re-export surface every caller uses.
 
 | Module | One-line failure home |
 |---|---|

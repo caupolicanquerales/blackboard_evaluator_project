@@ -54,6 +54,14 @@ Per bounded context: every entrant, asset and surface traces to an input file.
 - Elevation, delegation and impersonation are rows, never implied by a role name.
 - Credentials state lifetime, renewal, revocation, clock-skew tolerance; revocation fails closed.
 - Never weaken a control to fit an implementation: record the conflict as a risk.
+- **Operational parameters are yours to decide, not to defer.** Where the description is silent on a
+  value that changes only HOW/WHEN a control behaves (a retention/deletion window, a credential
+  rotation/renewal cadence, a backup cadence), DECIDE a concrete, reversible posture and record it in
+  the artifact (the classification's `retention`/`deletion` value, the credential's lifetime) with a
+  one-line assumption that the operator may override - that is a decision on the board, not a fiction.
+  Do NOT park the plan by filing such a value in `open_questions`. `open_questions` is reserved for a
+  genuine SCOPE gap - a decision that would add/remove a capability or contradict the description -
+  which is rare; an engineer-decidable default never is one.
 
 # Matrix row contract
 | Question | Field |
@@ -90,7 +98,9 @@ it also answers, `unit_kind` the shape from the reference file.
 
 - ONE duty per unique (`capability`, `unit_kind`, `owner_context`): a rule sharing all
   three joins its `covers` - a repeated triple is refused. The same capability and shape
-  in TWO contexts is TWO duties, each naming its `owner_context` (omit only when spanning).
+  in TWO contexts is TWO duties, each naming its `owner_context`. `owner_context` is REQUIRED:
+  an unowned duty reaches no context slice - it falls to the root pass, the one serial session
+  that carries the domain's singletons - so name the owner or split the duty per context.
 - Every `authorization_matrix` row, invariant, in-row principal
   `credential_capability`, and PII `data_classification` row with masking
   other than `none` is discharged by at least one duty (`spec_ref` or

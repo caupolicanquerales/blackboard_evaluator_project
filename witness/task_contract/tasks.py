@@ -1,19 +1,19 @@
 """tasks - the task-record contract, top layer: validate() plus the stable
-re-export surface. The heavy content lives in three cohesive modules
-(2026-11-26 split): task_identity (what a record is), task_signals (what its
-prose says), task_rules (what the plan must guarantee). Every historical
-``tasks.X`` caller keeps working unchanged."""
+re-export surface. The content lives in three modules: task_identity (what a
+record is), task_signals (what its prose says), task_rules (what the plan must
+guarantee). ``tasks.X`` callers work unchanged."""
 
 from pathlib import Path
 import json
 import workspace
 import re
 import settings
+from law_policy import text_signal
 
-# stable public API across the split (2026-11-26)
+# stable public API
 from task_identity import CAMEL_TYPE_RE, STATIC_CALL_RE, UNCONSTRUCTIBLE_RE, _instance_members, _is_static, _member_name, _returns_publisher, _returns_signal, _simple_return_type, _table_signatures, depends_transitively, exported_product, is_database_task, is_type_shape, produced_types, step_log_entries, task_file_name, task_sort_key, validate_ast_hints
 from task_signals import CONFIG_TRIGGER_RE, CONSTRUCTOR_CLAIM_RE, FAIL_OUTCOME_RE, INTENT_WORD_CEILING, INTENT_WORD_TARGET, METER_CLAIM_RE, NULL_REJECT_RE, STEP_STOP_TOKENS, _mechanism_claimed, _meter_pairs, _path_is_config_artifact, _signature_parameters, _step_tokens, _surface_norm, per_record_signal_problems
-from task_rules import APPEND_CHAIN_RE, ARRAY_BODY_RE, BOUNDARY_MARKER_RE, CORRECTION_RE, DML_CLAIM_RE, GENERIC_SELF_REGISTRATION_RE, INBOUND_RE, INTEGRATION_MARK_RE, REAL_SUBSTRATE_RE, STREAM_BODY_RE, _strategy_text, plan_consistency, strategy_language, strategy_layers
+from task_rules import APPEND_CHAIN_RE, floor_presence_problems, floor_step_meter_problems, strategy_floor_problems, ARRAY_BODY_RE, BOUNDARY_MARKER_RE, CORRECTION_RE, DML_CLAIM_RE, GENERIC_SELF_REGISTRATION_RE, INBOUND_RE, INTEGRATION_MARK_RE, layout_problem, REAL_SUBSTRATE_RE, STREAM_BODY_RE, _strategy_text, plan_consistency, strategy_language, strategy_layers
 
 
 
@@ -23,8 +23,8 @@ def validate(task, index, planning=False):
 
     planning=True (task emission) additionally demands the API contract table for
     stages 1-2: those freeze the unit's public surface, and a tester left without the
-    table improvises signatures from prose - which froze two contradictory contracts
-    against each other in seed 002 and deadlocked the whole domain behind them.
+    table improvises signatures from prose, freezing contradictory contracts that
+    deadlock the domain.
     Resume validation (planning=False) only shape-checks: older boards stay readable.
 
     EVERY problem of the record rides ONE message - the same law the batch judge
@@ -127,6 +127,10 @@ def validate(task, index, planning=False):
             if hints["implements"] and not hints["methods"]:
                 problems.append("ast_hints.methods must spell the surface of every implemented "
                         "supertype (implements is non-empty but methods is empty)")
+            if planning:
+                layout = layout_problem(task)
+                if layout:
+                    problems.append(layout)
     if "observability" in task:
         obs = task["observability"]
         if (not isinstance(obs, dict) or set(obs) != {"step_logs"}
@@ -156,12 +160,12 @@ def validate(task, index, planning=False):
                 methods = (task["ast_hints"] or {}).get("methods") or []
                 unmarked = [m for m in methods if not str(m.get("semantics") or "").strip()]
                 if unmarked:
-                    problems.append("intent pins a null-rejecting surface but "
+                    text_signal(problems, "intent pins a null-rejecting surface but "
                             f"{len(unmarked)}/{len(methods)} ast_hints.methods entries carry no "
                             "`semantics` note: state the initial-state encoding (a named constant "
                             "the producing unit ships, or the nullable alternative) - a mandatory "
                             "field that rejects null with no legal way to represent its pre-use "
-                            "state froze two contradictory contracts (seed-002 D1)")
+                            "state freezes contradictory contracts", about=str(task.get("id")))
             claims = CONSTRUCTOR_CLAIM_RE.findall(str(task["intent"]))
             if claims and task.get("stage") in (1, 2):
                 product = (exported_product(task) or "").strip()
@@ -169,21 +173,19 @@ def validate(task, index, planning=False):
                              if isinstance(m, dict)
                              and str(m.get("signature", "")).startswith(product + "(")), None)
                 if ctor is not None and not str(ctor.get("semantics") or "").strip():
-                    problems.append(f"intent states constructor invariants on {sorted(set(claims))} but "
+                    text_signal(problems, f"intent states constructor invariants on {sorted(set(claims))} but "
                             f"the '{product}' constructor table entry carries no `semantics`: "
                             "consumer units' testers receive ONLY the collaborator table - spell "
                             "the valid-argument ranges and the sanctioned construction (factory, "
                             "initial value) into that entry's `semantics`, or the next unit's "
-                            "fixture guesses an illegal literal and dies on this record "
-                            "(seed-002 2026-11-16: revision (>=1) lived only in prose; four "
-                            "consumer tests fabricated 0)")
+                            "fixture guesses an illegal literal and dies on this record",
+                            about=str(task.get("id")))
             if (task["ast_hints"] or {}).get("methods") and \
                     UNCONSTRUCTIBLE_RE.search(str(task["intent"])) and \
                     _instance_members(task["ast_hints"], exported_product(task) or ""):
-                problems.append("intent asserts an UNCONSTRUCTIBLE shape (private constructor / utility "
+                text_signal(problems, "intent asserts an UNCONSTRUCTIBLE shape (private constructor / utility "
                         "class / non-instantiable) while ast_hints.methods binds INSTANCE members: "
                         "no caller can ever reach them and no payload satisfies both - bind the "
                         "members `static` in the table, or drop the constructor claim and let the "
-                        "unit be instantiated/injected (seed-002 rerun F2 froze the whole domain "
-                        "behind exactly this pair)")
+                        "unit be instantiated/injected", about=str(task.get("id")))
     return "\n".join(problems) or None

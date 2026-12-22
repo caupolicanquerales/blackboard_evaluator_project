@@ -11,10 +11,24 @@ try:
     _c_blocked = agents["container"].wake()
     _ver.docker_access = lambda *a, **k: (True, "gauntlet: generator image reachable")
     (_root / "pom.xml").parent.mkdir(parents=True, exist_ok=True)
-    _coords = [c for _t in _tq.load_index().values()
-               if str(_t.get("export", "")) == settings.BUILD_MANIFEST_EXPORT
-               for c in __import__("sys").modules[agents["container"].__module__]._manifest_coordinates(_t)]
-    (_root / "pom.xml").write_text("<project/>\n" + "\n".join(_coords), encoding="utf-8")
+    _container = __import__("sys").modules[agents["container"].__module__]
+    _rows = [r for _t in _tq.load_index().values()
+             if str(_t.get("export", "")) == settings.BUILD_MANIFEST_EXPORT
+             for r in _container._manifest_rows(_t)]
+
+    def _deps(rows):
+        return "<dependencies>" + "".join(
+            "<dependency><groupId>%s</groupId><artifactId>%s</artifactId><scope>%s</scope>"
+            "</dependency>" % (*c.split(":")[:2], s) for c, s in rows) + "</dependencies>"
+
+    _boms = [r for r in _rows if r[1] == "import"]
+    (_root / "pom.xml").write_text(
+        "<project><dependencyManagement>" + _deps(_rows) + "</dependencyManagement></project>",
+        encoding="utf-8")
+    _c_managed_only = _container._all_declared(_rows, _root / "pom.xml")
+    (_root / "pom.xml").write_text(
+        "<project><dependencyManagement>" + _deps(_boms) + "</dependencyManagement>"
+        + _deps([r for r in _rows if r[1] != "import"]) + "</project>", encoding="utf-8")
     _c_done = agents["container"].wake()
     _p_before = agents["planner"].wake()
     for _tid, _task in sorted(_tq.load_index().items()):
@@ -27,10 +41,8 @@ finally:
     _ver.docker_access = _real_docker
 check("M0 this suite's working set is CLOSED: the board, the scratch channel and the "
       "generated-project root all resolve inside its own TMP - so no wake assertion below "
-      "can be answered by another module's tree. (2026-12-03: the project root was the one "
-      "path this suite never redirected, and in a combined run a foreign world's delivered "
-      "migration SQL silenced the 'storage not delivered' blocker, so the planner appeared "
-      "to wake early. Isolated runs could not show it.)",
+      "can be answered by another module's tree (an unredirected project root would let "
+      "foreign delivered SQL silence the 'storage not delivered' blocker)",
       all(_under(_p, TMP)
           for _p in (settings.COMPLETE_DIR, settings.DOMAIN_DIR, settings.PROJECTS_DIR,
                      settings.TMP_BASE, _ws_isolate.project_root_for("probe")))
@@ -43,6 +55,7 @@ check("W0 the execution-side pair wakes on data, not on hope: the container wake
       "the planner stays asleep while the strategy's drivers have no delivered storage "
       "files, waking the moment the plan is ready",
       _c_wake == [_FIX_SLUG] and _c_blocked == [] and _c_done == []
+      and not (_c_managed_only and any(s != "import" for _c, s in _rows))
       and _p_before == [] and _p_ready == [_FIX_SLUG],
       f"{_c_wake} blocked={_c_blocked} after={_c_done} "
       f"planner(before={_p_before}, ready={_p_ready})")

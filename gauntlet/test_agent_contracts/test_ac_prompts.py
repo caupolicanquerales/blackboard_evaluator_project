@@ -74,8 +74,8 @@ def test_rendered_prompts_have_no_unresolved_placeholders(engine_world, monkeypa
     if "python3 watchers/board.py --lint" not in repair:
         problems.append("repair slip lost the lint command the session must run")
     # The repair round must be handed the rows it is ordered to copy - a round that hunts
-    # them through a 74 KB digest exhausts its call budget and changes no byte (live
-    # 2026-12-03). Generic: any cited id token, resolved from whichever artifact holds it.
+    # them through a large digest exhausts its call budget and changes no byte.
+    # Generic: any cited id token, resolved from whichever artifact holds it.
     _spec_dir = board / "complete"
     monkeypatch.setattr(settings, "COMPLETE_DIR", _spec_dir)
     _cite_problems = (

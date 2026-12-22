@@ -1,0 +1,17 @@
+{
+ "parked_at": 1797975430.7751095,
+ "facts": {
+  "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard/complete/execution-strategy-ai-chat-agent.json": "sha256:d953c44aa5c4a0e0cdf1ec6a50b3c648db0af4acb8a7931e0e3038e00dc701aa",
+  "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard/domain/domain-boundary-ai-chat-agent.json": "sha256:0e459059bda9c7651ba6f815915722431ab003ebbc0d022543e67da61839f7c0",
+  "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard/context-map/context-map-ai-chat-agent.json": "sha256:80269e43f80af9bdd69c3ba9df0933db88014a5e4770e4e8c3900564269ffde5",
+  "spec:ai": "sha256:b14da1e7fc2135e965c2e2de5f58b79850b8ad28e2574a36758b06f6a9ab1f97",
+  "spec:performance": "sha256:e188b0db85a68cf76324931c269ce34d1b50ee9f03e6b9810d65e8d9c30da25f",
+  "spec:security": "sha256:30f899ac282a32bb48bb7d5acc34a0a803a5c83e6ba6eec3d44c5602f47f1e87",
+  "queue:ai-chat-agent": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+ },
+ "await": [],
+ "reason": "stale-lock-crashes: 3 earlier sessions died before recording an outcome",
+ "law_fp": "2852d96c40ba3b1d948eec4641e745d96c266c5fa63523c14b43ea0a06a37c37",
+ "released": 0,
+ "max_attempts": 2
+}

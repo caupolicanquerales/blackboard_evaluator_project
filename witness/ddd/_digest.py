@@ -28,22 +28,21 @@ _SIB = {
 
 
 def phase2_stack_tables(slug):
-    """Map each spec phase to the PLANNED stack's mapping table (2026-11-24): reading
-    PHASE2_TABLES unconditionally injects Spring rows and Spring build_coordinates into a
-    Python/TypeScript digest - wrong-stack facts wearing plan-fact clothes, exactly what the
+    """Map each spec phase to the PLANNED stack's mapping table: reading
+    PHASE2_TABLES unconditionally injects one stack's rows and build_coordinates into
+    another stack's digest - wrong-stack facts wearing plan-fact clothes, which the
     planner then copies VERBATIM into intents. Resolution mirrors the brief's stack-skill
     law: an architect directory `<token>-<phase>-architect` whose token shares a prefix with
     the strategy's framework (or language) family. A stack without mapping tables resolves
     to None per phase - the digest then states the honest shape (no table, every duty
     listed under `unmapped_duties`, `build_coordinates` EMPTY, never absent: a key that
     sometimes exists is a field every session must hunt to disprove). A strategy with no
-    tech_stack at all (legacy boards, pre-split fixtures) keeps today's default map."""
-    default = {p: PHASE2_TABLES.get(p) for p in _spec_phase_prefixes()}
-    stack = stack_table(strategy_for(slug) or {})
-    fw = re.findall(r"[a-z]+", str(stack.get("framework") or "").strip().lower())
-    lg = re.findall(r"[a-z]+", str(stack.get("language") or "").strip().lower())
+    tech_stack names no stack, so it gets no table either."""
+    language, framework = stack_terms(strategy_for(slug) or {})
+    fw = re.findall(r"[a-z]+", framework.lower())
+    lg = re.findall(r"[a-z]+", language.lower())
     if not fw and not lg:
-        return default
+        return {p: None for p in _spec_phase_prefixes()}
     arch = settings.SKILLS_DIR / "tech-stack-architect"
     stems = sorted(d.name for d in arch.iterdir() if d.is_dir()) if arch.is_dir() else []
     _arch_rel = f"{settings.SKILLS_REL}/tech-stack-architect"
@@ -66,9 +65,7 @@ def phase2_stack_tables(slug):
 def _spec_phase_prefixes():
     """The spec phases are the CONTRACT REGISTRY's keys (one home): a fourth spec
     role registers a contract and immediately gets its table resolution, its digest
-    row and its gaps list - no second list to update, no silent omission (2026-12-04
-    audit: the loop iterated a spring-path dict, so the phase set was a by-product
-    of the default map rather than the law that defines it). Lazy import:
+    row and its gaps list - no second list to update, no silent omission. Lazy import:
     spec_contracts imports ddd."""
     import spec_contracts
     return [f"{c.artifact_prefix}-" for c in spec_contracts.iter_contracts()]
@@ -107,7 +104,7 @@ def _digest_table_rows(table_path, wanted_tokens, wanted_kinds):
     module's repository root, so a rebased settings.ROOT (gauntlet sandbox) cannot starve
     the digest - the specs it joins remain board paths.
 
-    Each kept row carries its own token/kind sets (2026-11-20): the digest attaches the
+    Each kept row carries its own token/kind sets: the digest attaches the
     MATCHED row to the duty that asked for it, so the planner copies a mechanism without
     ever opening the table - the reading is Python's, the mapping stays the architect's."""
     repo_base = Path(__file__).resolve().parents[2]
@@ -153,10 +150,7 @@ def _digest_duty_row(table_info, duty):
     """The one mapping-table row a duty claims: the FIRST kept row whose TOKEN set
     contains the duty's capability. Kind never matches: a shape (policy-adapter, validator)
     is shared by many rows, so a shape-match borrows some other duty's mechanism - the
-    planner is then FAITHFULLY copying poison the digest manufactured (2026-11-24 seed-002
-    v2: SI-03 `append-only-write`, unit_kind policy-adapter, was handed the `scope-check`
-    row's `hasAuthority("SCOPE_...")` mechanism because the shape matched; the security
-    chain task shipped claiming append-only with an authorization mechanism). None is
+    planner is then FAITHFULLY copying poison the digest manufactured. None is
     honest - the duty appears in `unmapped_duties` and only THAT sends the architect to
     the raw table, where an absent token is a reported flow defect."""
     if table_info is None:
@@ -168,7 +162,7 @@ def _digest_duty_row(table_info, duty):
     return None
 
 def _digest_build_coordinates(table_path):
-    """The table's Build-coordinates pipe rows, extracted ONCE per spec phase (2026-11-20):
+    """The table's Build-coordinates pipe rows, extracted ONCE per spec phase:
     a coordinate the scaffold lacks becomes the ONE lawful stage-0 manifest task, and the
     planner must be able to schedule it without opening the table - the coordinates are
     plan inputs, not prose. [] when the table has no such section or is unreadable."""
@@ -232,7 +226,7 @@ def write_phase2_digest(slug):
         table = _digest_table_rows(table_path, wanted_tokens, wanted_kinds) if table_path else None
         gaps = []
         if table_path is None:
-            # no mapping table exists for the PLANNED stack (2026-11-24): every duty of this
+            # no mapping table exists for the PLANNED stack: every duty of this
             # phase is an honest unmapped gap rather than another stack's rows copied into
             # this plan; not a digest problem - the planner reports the flow defect per its
             # brief ("no tables listed => reported gap for phase 1").
@@ -280,14 +274,14 @@ def write_phase2_digest(slug):
                            "unit_kind": duty.get("unit_kind"),
                            "owner_context": duty.get("owner_context") or None,
                            "covers": covered,
-                           # 2026-11-20: the mechanism travels WITH the duty - the planner
+                           # The mechanism travels WITH the duty - the planner
                            # copies cells[3]/cells[4] (identifier, key) from here and never
                            # opens the table unless this duty is listed under unmapped_duties.
                            "table_row": {"header": (table or {}).get("header"),
                                          "cells": (row or {}).get("cells")} if row else None})
     persistence = strategy.get("persistence") or {}
     contexts = strategy_contexts(slug)
-    # COMMITMENTS channel (2026-11-26): the strategy's risk lines split by VOICE.
+    # COMMITMENTS channel: the strategy's risk lines split by VOICE.
     # "accepted:" lines are exposures the plan chose to live with - documentation,
     # never work. Every other line is a COMMITMENT the map adjudicated and phase 1
     # accepted (an ordering, a fallback, a serialization): decomposition must land it
@@ -315,9 +309,8 @@ def write_phase2_digest(slug):
         path.write_text(json.dumps(digest, indent=1), encoding="utf-8")
     except OSError as exc:
         problems.append(f"digest write failed: {exc}")
-    # stale slices of SUPERSEDED context names must not linger (2026-11-20 audit: /tmp
-    # held slices of two contexts this board no longer has - a wrong-path read could
-    # have loaded a dead generation's duties)
+    # stale slices of SUPERSEDED context names must not linger: a wrong-path read could
+    # load a dead generation's duties
     keep = {context_stem(c) for c in digest["draft_order"]} | {context_stem(ROOT_CONTEXT)}
     for prefix in (PHASE2_SLICE_PREFIX, STRATEGY_SLICE_PREFIX):
         for stale_slice in tmp_base().glob(f"{prefix}{slug}-*.json"):

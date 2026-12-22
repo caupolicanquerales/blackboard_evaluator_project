@@ -3,9 +3,7 @@
 Backend modules render these messages and hand them to their agent CLI.
 The `{runner}` placeholder carries the board-writer CLI PATH (settings.BOARD_CLI).
 The interpreter token belongs to the template, never to the caller: a call site that
-also prefixes it renders `python3 python3 ...` - a LINT line the session cannot run
-(2026-12-09: every planner and repair brief carried the doubled command, the root
-draft spent its lint budget on it, and the wasted turns billed a repair round).
+also prefixes it renders `python3 python3 ...` - a LINT line the session cannot run.
 """
 import json
 import re
@@ -17,13 +15,28 @@ import stacks
 import task_queue
 import workspace
 
+# Engine-convention section headings. ONE definition each, referenced by every site, so a skill
+# that renames its own heading and the planner that reads it can never drift apart. These are
+# section NAMES in the engine's own documents (the contract quickref, the stack-skill example) -
+# they carry no framework vocabulary; a stack skill supplies the CONTENT under the heading, not
+# the heading name.
+WORKED_EXAMPLE_HEADING = "# Worked draft example"
+STACK_SKILL_SECTION_PREFIX = "STACK SKILL:"
+# A top-level heading carrying this mark is omitted from the PLANNER bundle (the section is read by
+# a later tier - the coder or tester - not by the planning session). The engine knows ONLY the mark
+# string, never which section it tags: a skill opts its own coder-tier content out, so no framework
+# vocabulary enters the law. Headings WITHOUT the mark are ALWAYS kept (a skill that never uses the
+# tag is bundled whole - zero regression), and the worked example is the one always-omitted section
+# because the engine delivers it separately (the prompt's {worked_example}) rather than tagging it.
+PLANNER_SKIP_MARK = "{planner-skip}"
+
 
 
 
 
 def _resolved_stack_skills(slug):
-    """STACK-SKILL RESOLUTION (2026-11-24 agnosticism fix): the planner profile must not
-    name Java, Spring or any other stack - the strategy already spells the planned stack,
+    """STACK-SKILL RESOLUTION: the planner profile must not
+    name any stack - the strategy already spells the planned stack,
     so the engine maps the strategy's language/framework tokens onto the skill tree by
     NAME PATTERN and the brief hands the session the exact paths. Data-driven, so a new
     stack needs only directories following the repo's naming law:
@@ -64,11 +77,9 @@ SKILL_TIERS = (("tech-stack", "the language/framework spelling source: version p
 def skill_tier_map():
     """Every skill tier and the directories it actually contains, read from the tree.
 
-    WHY (2026-12-03 live run): `java-springboot` lives in the assembly tier while
-    `java-springboot3` is the tech-stack one, and `python-fastapi` / `typescript-nestjs`
-    exist under BOTH tiers. The strategy session - which is the role that DECIDES the stack,
-    so nothing can resolve it for it - discovered that by trial: 15 `skill`, 5 `glob` and 14
-    `bash` calls of hunting, killed at its call budget before writing a byte. The tree is the
+    WHY: a skill tier's directory names are not guessable and the same name may exist under
+    several tiers, so the session that DECIDES the stack burns its call budget hunting.
+    The tree is the
     only source of truth here: this prints what exists, so no name, tier or stack is
     hardcoded and a new stack directory appears on its own."""
     base = settings.SKILLS_DIR
@@ -104,8 +115,32 @@ def build_stack_skills_line(slug):
     return "; ".join(parts)
 
 
+def _is_skip_heading(line):
+    """A top-level heading the planner bundle omits: the worked example (delivered separately by
+    the engine) or any heading the skill author marked with the planner-skip convention."""
+    return line.startswith(WORKED_EXAMPLE_HEADING) or PLANNER_SKIP_MARK in line
+
+
+def _without_planner_skip_sections(text):
+    """Drop from a bundled stack-skill file every planner-omitted section (see `_is_skip_heading`):
+    the `# Worked draft example` (delivered separately as `{worked_example}`, so re-embedding it
+    makes the largest block ride EVERY turn a second time) plus any section the skill marked
+    `{planner-skip}` (coder/tester-tier content a planning session never reads). Generic and
+    lossless for the planner: the omitted bytes reach the session that needs them through its own
+    prompt, never the planning transcript. Untagged sections are always kept, so a skill that does
+    not use the convention is bundled whole."""
+    lines = str(text or "").split("\n")
+    keep, skip = [], False
+    for ln in lines:
+        if ln.startswith("# "):
+            skip = _is_skip_heading(ln)
+        if not skip:
+            keep.append(ln)
+    return "\n".join(keep)
+
+
 def write_planner_context(slug, context, strategy_slice_path, slice_path, symbols_path):
-    """ONE read instead of four round-trips (2026-11-24 planner performance pass): the
+    """ONE read instead of four round-trips: the
     engine concatenates the session's whole input - strategy slice, digest slice, symbol
     table (when any), contract quickref - into one marked file at prompt-build time, so
     the first turn is a single read of bytes already chosen for it. Section banners are
@@ -117,7 +152,7 @@ def write_planner_context(slug, context, strategy_slice_path, slice_path, symbol
         "task-decomposition-dag" / "QUICKREF.md"
     stem = ddd.context_stem(context)
     path = ddd.tmp_base() / f"planner-context-{slug}-{stem}.md"
-    # (2026-11-26 call-budget root fix) the two ALWAYS-read stack skills ride the same
+    # The two ALWAYS-read stack skills ride the same
     # file: the engine resolves their paths deterministically, so making the session
     # open them separately only multiplies windowed reads of bytes already chosen.
     stack_docs, counterpart, _tables = _resolved_stack_skills(slug)
@@ -127,7 +162,7 @@ def write_planner_context(slug, context, strategy_slice_path, slice_path, symbol
                 ("CROSS-BOUNDARY FLOWS", flows),
                 ("SYMBOL TABLE", _P(symbols_path) if symbols_path else None),
                 ("CONTRACT QUICKREF", quickref)]
-    sections += [(f"STACK SKILL: {_P(rel).parts[-2]}", root / rel)
+    sections += [(f"{STACK_SKILL_SECTION_PREFIX} {_P(rel).parts[-2]}", root / rel)
                  for rel in [*stack_docs, *counterpart]]
     parts = [f"# Planner session context - {slug} / {context}\n"]
     for label, p in sections:
@@ -136,9 +171,18 @@ def write_planner_context(slug, context, strategy_slice_path, slice_path, symbol
             parts.append(p)
             continue
         try:
-            parts.append(p.read_text(encoding="utf-8") if p else "(absent)")
+            text = p.read_text(encoding="utf-8") if p else "(absent)"
         except OSError as exc:
             parts.append(f"(unreadable: {exc})")
+            continue
+        # The planner never writes code: a stack skill's coder/tester-tier sections would ride the
+        # planning transcript for nothing. The worked example is delivered separately (the prompt's
+        # {worked_example}), and any section a skill marks {planner-skip} is read only by a later
+        # tier, so both are dropped from the bundle. Untagged sections are always kept, so a skill
+        # with no {planner-skip} heading - and the engine with no stack vocabulary - loses nothing.
+        if label.startswith(STACK_SKILL_SECTION_PREFIX):
+            text = _without_planner_skip_sections(text)
+        parts.append(text)
     try:
         path.write_text("".join(parts), encoding="utf-8")
     except OSError:
@@ -147,54 +191,79 @@ def write_planner_context(slug, context, strategy_slice_path, slice_path, symbol
 
 
 def _flows_text(slug, context):
-    """The context map's cross-boundary flows naming this context, rendered as data:
-    the product each participant PROVIDES and consumes is stated in the description's
-    own vocabulary, and that is the only source a session has for a parallel sibling's
-    product name. Empty map/flows print their absence, never a hunt path."""
-    flows = ddd.context_map_flows(slug, context)
-    if not flows:
-        return ("(none: the context map names no cross-boundary flow for this context - "
-                "a sibling product you cannot name is REPORTED as a gap, never guessed)")
-    out = []
-    for flow in flows:
-        if not isinstance(flow, dict):
+    """The authoritative cross-boundary CONTRACT for this context, rendered from the
+    context map's provider -> consumer relationships (`context_map_relations`): each line
+    names the PRODUCTS one party publishes verbatim, exactly as the map states them.
+
+    This is the single source that makes a parallel sibling's product name knowable. The
+    map already declares who publishes what; showing only the narrative
+    `cross_boundary_flows` would HIDE that contract, so each side would guess the name. Showing the
+    authoritative names to BOTH sides is what lets the sibling anchor bind by construction.
+    The narrative flows ride below as process/consistency context, never as the vocabulary."""
+    name = str(context or "").strip()
+    rels = ddd.context_map_relations(slug)
+    provides, consumes = [], []
+    for r in rels:
+        up = str(r.get("upstream") or "").strip()
+        down = str(r.get("downstream") or "").strip()
+        info = " ".join(str(r.get("exchanged_information") or "").split())
+        prods = ddd.relationship_products(r)   # authoritative identifiers (or prose-scraped)
+        if not info and not prods:
             continue
-        out.append(
-            "- process: {p}\n"
-            "  contexts: {c}\n"
-            "  consistency: {k}\n"
-            "  notes: {n}\n".format(
-                p=str(flow.get("business_process") or "").strip(),
-                c=", ".join(str(x).strip() for x in (flow.get("contexts_involved") or [])),
-                k=str(flow.get("consistency_expectation") or "").strip(),
-                n=str(flow.get("notes") or "").strip()))
-    return "".join(out) or "(none)"
+        ids = f" [{', '.join(prods)}]" if prods else ""
+        if up == name:
+            provides.append(f"- you PUBLISH{ids} to {down}: {info}")
+        elif down == name:
+            if up == "external":
+                consumes.append(f"- external supplies{ids} (the boundary/identity source, NOT "
+                                f"a sibling unit to anchor): {info}")
+            else:
+                consumes.append(f"- {up} PUBLISHES{ids} (anchor one of these names verbatim): {info}")
+
+    out = []
+    if provides:
+        out.append("YOU PUBLISH (schedule a unit that IS each product name below - a "
+                   "consumer anchors it by exactly this spelling):\n" + "\n".join(provides))
+    if consumes:
+        out.append("PROVIDERS PUBLISH TO YOU (anchor {\"type\": <name>, \"context\": "
+                   "<provider>} with this exact name; the engine binds the id):\n"
+                   + "\n".join(consumes))
+    narrative = ddd.context_map_flows(slug, context)
+    if narrative:
+        notes = "\n".join(
+            "- process: {p} | consistency: {k}".format(
+                p=str(f.get("business_process") or "").strip(),
+                k=str(f.get("consistency_expectation") or "").strip())
+            for f in narrative if isinstance(f, dict))
+        out.append("BUSINESS PROCESS (context, not vocabulary):\n" + notes)
+    if not out:
+        return ("(none: the context map declares no provider->product relationship or flow "
+                "naming this context - a sibling product you cannot name is REPORTED as a "
+                "gap, never guessed)")
+    return "\n\n".join(out)
 
 
 def worked_draft_example(slug):
-    """STACK-SOURCED exemplar (2026-11-24 agnosticism fix): the planner's concrete
+    """STACK-SOURCED exemplar: the planner's concrete
     example is the ACTIVE tech-stack skill's `# Worked draft example` section, lifted
     verbatim into the per-domain brief. Profiles and the contract skill teach the
     SHAPE and name no stack; the flavor lives where the stack vocabulary is allowed.
     A stack skill without the section prints its absence - the shape above still
-    governs, and no Java bytes leak back into a Python plan."""
+    governs, and no other stack's bytes leak into the plan."""
     stack_docs, _c, _t = _resolved_stack_skills(slug)
     for rel in stack_docs:
         try:
             text = (settings.ROOT / rel).read_text(encoding="utf-8")
         except OSError:
             continue
-        i = text.find("# Worked draft example")
+        i = text.find(WORKED_EXAMPLE_HEADING)
         if i < 0:
             continue
         fence = re.search(r"```json\n(.*?)\n```", text[i:], re.S)
         if fence:
             body = fence.group(1)
-            # (2026-11-25 bleeding stop) the example's `project` is a placeholder -
-            # sessions copy the exemplar faithfully, and the static `"telemetry"`
-            # taught three drafts a fake slug each one then had to sed/edit away
-            # (the repair tier later sed'd it AGAIN). The engine prints the domain's
-            # real slug into the example exactly as it prints every other concrete.
+            # The example's `project` is a placeholder sessions would copy faithfully:
+            # the engine prints the domain's real slug into it like every other concrete.
             try:
                 units = json.loads(body)
                 for u in units if isinstance(units, list) else [units]:
@@ -216,8 +285,8 @@ def worked_draft_example(slug):
 def build_planner_prompt(project_root, runner, slug, context, draft, slice_path,
                          symbols_path, next_free, undrafted, gaps_path=None,
                          strategy_slice_path=None, siblings=None):
-    """Phase 2 brief for ONE bounded context (2026-11-20 architect split) or, since the
-    2026-11-25 root restructure, for the reserved ROOT pass that owns the domain-wide
+    """Phase 2 brief for ONE bounded context (the split architect) or,
+    for the reserved ROOT pass that owns the domain-wide
     singletons. Every path the session reads or writes is computed by the engine and
     spelled here in full: the transcript of a short per-context session must contain
     decisions, not hunting. `gaps_path` is a DEAD parameter kept only so old callers
@@ -255,7 +324,7 @@ def build_planner_prompt(project_root, runner, slug, context, draft, slice_path,
                       "You draft the LAST context of this domain: every other context is "
                       "already in the symbol table.")
     if siblings:
-        # (2026-11-26 parallel plan) the sibling wave: ids cannot be known (claim mints
+        # The sibling wave: ids cannot be known (claim mints
         # them), but (type, owning context) IS a fact this session holds - so the pin is
         # an ANCHOR and the engine binds it to the real id before the batch emit.
         undrafted_line = (
@@ -264,11 +333,12 @@ def build_planner_prompt(project_root, runner, slug, context, draft, slice_path,
             "claim renumbers ids and theirs are not minted yet. To consume a sibling unit, "
             "add the anchor entry {\"type\": <the product the sibling provides>, \"context\": "
             "\"<exact sibling context name>\"} to ast_hints.dependencies with NO task_id: "
-            "the type is the PRODUCT NAME the CROSS-BOUNDARY FLOWS section states for that "
-            "sibling, spelled as its exported type name. The engine binds the concrete id "
-            "and the mirrored test-side edge at the batch - a name matching the sibling's "
-            "only product binds itself, anything else is refused WITH that context's "
-            "candidate contracts for the bounded repair to choose from. "
+            "the type is the PRODUCT NAME the CROSS-BOUNDARY FLOWS section states verbatim "
+            "for that sibling (the context map's authoritative provider->product contract - "
+            "the same names your own PROVIDES line shows, so both sides spell one product "
+            "one way). The engine binds the concrete id and the mirrored test-side edge at "
+            "the batch. A provider publishes what its line names; a consumer pins exactly "
+            "that name - neither invents the other's spelling. "
             "dependsOn still cites ONLY symbol-table ids, queued/complete ids, and ids "
             "inside this file; a sibling id typed anyway is a refusal, not a hope.")
     context_path = write_planner_context(slug, context, str(strategy_slice_path),
@@ -317,10 +387,9 @@ def cited_rows(slug, problems, max_rows=40, budget=6000, per_artifact_rows=14):
     THE ROOT CAUSE THIS REMOVES: the repair round is instructed to discharge a duty by
     spelling its `spec_ref` + `capability` beside the mechanism copied from `table_row`, and
     to carry the row's `test_duty` into the pair test - and then it is handed the refusal
-    text, a file list and a digest PATH. Re-finding a dozen rows in a 74 KB digest plus three
+    text, a file list and a digest PATH. Re-finding a dozen rows in a large digest plus three
     specs costs the round most of its call budget, and a bucket that runs out changes no
-    byte: the engine correctly starves it and reports 'exhausted without progress' (observed
-    live 2026-12-03: 7 security duty/row claims outstanding after 3 repair rounds).
+    byte: the engine correctly starves it and reports 'exhausted without progress'.
 
     The rows are the engine's own data, already joined and validated - so the engine passes
     them. Nothing here names a rule letter's meaning, a stack, or a domain: any id token that
@@ -389,7 +458,7 @@ def build_planner_repair_prompt(runner, slug, problems, drafts, digest_path):
 
     `cited_rows` is why this round can finish at all: the laws command the session to carry a
     duty's `spec_ref` + `capability` and the row's `test_duty` VERBATIM, and a round that must
-    hunt those rows through a 74 KB digest burns its bounded calls and changes no byte."""
+    hunt those rows through a large digest burns its bounded calls and changes no byte."""
     return (
         ARCHITECT_PLANNER_REPAIR_PROMPT.replace("{slug}", slug)
         .replace("{problems}", problems.strip()[:8000])
@@ -412,10 +481,7 @@ def spec_state_lines(slug, name):
     Facts, not law: the profiles already require a lawful, question-free spec. What no
     profile can know is whether the file exists yet, whether it validates, and WHICH
     questions remain - and a session that has to answer one open question while its brief
-    implies a blank page spends its whole call budget re-reading the domain. (2026-12-03
-    live run: two security attempts died at 9 calls against a cap of 8, with a single
-    open question left; the strategy role went from three parked attempts to one DONE
-    once the same three lines were in its brief.)
+    implies a blank page spends its whole call budget re-reading the domain.
 
     `name` is the registry key (security | performance | ai) and resolves the ddd trio by
     the established naming law, so a new spec role needs no change here."""
@@ -443,7 +509,7 @@ def _coder_contract(task_ids):
     """The only accepted coder output, spelled out with absolute paths.
 
     A batch session that improvises its own draft folder produces nothing the
-    orchestrator can read (the weaver looks only at blackboard/coder-changes), so the
+    engine can read (the weaver looks only at blackboard/coder-changes), so the
     whole session is paid for and thrown away. The command below is what lands.
     """
     ids = ", ".join(task_ids)
@@ -452,7 +518,7 @@ def _coder_contract(task_ids):
         f"  python3 {settings.CODER_WRITER} --root {settings.ROOT} --task-id <id> "
         "--input <draft.json>\n"
         "The accepted result is blackboard/coder-changes/<id>.json; a draft written anywhere "
-        f"else (including any agent scratch or session folder) is invisible to the orchestrator. "
+        f"else (including any agent scratch or session folder) is invisible to the engine. "
         f"Task ids of this session: {ids}. Run the writer for every one of them before finishing.\n"
         "WEAVER SHAPE (do not go read the weaver to discover it): `kind` is class|interface|enum|"
         "record|exception. A generic type declares its type parameters inside `export`, spelled "
@@ -469,7 +535,7 @@ def _coder_contract(task_ids):
         "is then REDECLARED from that text: modifiers, type parameters and return type all "
         "ride the text, existing annotations are kept; no new field is needed for a shape "
         "nobody predicted. For a record, `members` is an array with ONE entry per part: every "
-        "component its own element (`\"String deviceId\"`, `\"Instant tDevice\"`) and every body "
+        "component its own element (`\"String orderId\"`, `\"Instant createdAt\"`) and every body "
         "member (compact constructor, factory, extra method) another element - NEVER one joined "
         "string like \"String a, int b\": the weaver parses each element alone and rejects the "
         "joined form. The weaver routes the bare components to the header and the rest to the "
@@ -485,8 +551,8 @@ def _coder_contract(task_ids):
 def _collaborator_tables(task):
     """Pinned collaborators inlined in the tester's own message: name, producing task,
     package, supertypes and method table. The engine already holds these records; making
-    the agent hunt for `blackboard/queue/<id>-<project>.json` by trial wasted tool calls
-    and produced bogus 'records not found' blocks (T1-018). An unsatisfied pin is
+    the agent hunt for `blackboard/queue/<id>-<project>.json` by trial wastes tool calls
+    and produces bogus 'records not found' blocks. An unsatisfied pin is
     surfaced explicitly so the agent reports the plan hole instead of guessing."""
     hints = task.get("ast_hints") or {}
     deps = [d for d in (hints.get("dependencies") or []) if isinstance(d, dict)]
@@ -534,9 +600,7 @@ def _collaborator_tables(task):
 def _tester_tool_paths():
     """The EXACT commands the tester must run, spelled by the engine (the same principle as
     _collaborator_tables and _coder_contract: the message carries every fact the session
-    needs, so searching the tooling costs zero calls instead of blowing the budget).
-    Measured 2026-11-12: batch testers burned 20+ calls guessing these paths while SCOPE
-    forbade listing the skill folders that contain them."""
+    needs, so searching the tooling costs zero calls instead of blowing the budget)."""
     run_tool = settings.RUN_TEST_TOOL
     writer = settings.RED_PHASE_WRITER
     keys = sorted(p.name for p in settings.SKILLS_DIR.joinpath("tester-framework").iterdir()
@@ -545,7 +609,7 @@ def _tester_tool_paths():
         "\nORACLE: this task's `intent` + `ast_hints` tables as QUEUED (methods, meters, routes, "
         "config) are the ONLY source of asserted names - the delivered implementation beside them "
         "in the tree is NOT the oracle. A reopened or regenerated test that copies what shipped "
-        "launders the implementation's drift into frozen contract (2026-11-19 R1). A name your "
+        "launders the implementation's drift into frozen contract. A name your "
         "test must assert that the tables do not carry is a PLAN HOLE: report it, never harvest "
         "it from sources.\n"
         "\nTOOL PATHS (use these EXACT paths; do not search for scripts or list skill folders):\n"
@@ -554,7 +618,7 @@ def _tester_tool_paths():
         "--cmd \"<same argv>\"  (pipe the run-test-tool JSON into its stdin)\n"
         f"  tester skill:  {settings.SKILLS_DIR}/tester-framework/<key>/SKILL.md - available keys: "
         f"{', '.join(keys) if keys else 'NONE'}; pick the one matching this unit's language and "
-        "test framework (a Java/JUnit unit uses java-junit5); no key fits => report and stop.\n")
+        "test framework; no key fits => report and stop.\n")
 
 
 def _evaluator_tool_paths():
@@ -615,20 +679,14 @@ def _unit_brief(task, t1_id):
     t1 = task_queue.load_index().get(t1_id) or {}
     test_path = root / str(t1.get("path", ""))
     try:
-        text = test_path.read_text(encoding="utf-8", errors="ignore")
-        own_pkg = ".".join(re.search(stacks.PACKAGE_REGEX, text).group(1).split(".")[:4])
-        imps = sorted({m.split(".")[-1] for m in re.findall(
-            r"import (?:static )?([" + re.escape(own_pkg) + r"\w.]*\.[A-Z][\w]*[\w.]*);", text)})
+        imps = stacks.test_imports(test_path.read_text(encoding="utf-8", errors="ignore"))
         if imps:
             parts.append("test_imports=" + ",".join(imps[:10]))
-    except (OSError, AttributeError):
+    except OSError:
         pass
-    main_root = root / "src" / "main"
-    count = len(list(main_root.rglob("*.java"))) if main_root.is_dir() else 0
-    if not count:
-        import test_gate
-        count = len([f for f in test_gate.source_files(root)
-                     if "test" not in f.parts and "tests" not in f.parts])
+    import test_gate
+    count = len([f for f in test_gate.source_files(root)
+                 if not {"test", "tests"} & set(f.relative_to(root).parts)])
     parts.append(f"main_sources_present={count}")
     parts.append("write the payload from these facts plus your unit's blackboard/ast-context "
                  "<T1-id>.json (the exact constructors/calls/returns the test demands); "
@@ -871,8 +929,8 @@ Previous attempt FAILED verification. Do not edit the file at `{path}`: re-emit 
 Same budget as before: one draft write plus one writer call.
 Rules for reading the log: the gate compiles the WHOLE module, so the failure may be attributed to
 your unit even when the blamed file is a frozen test of another unit. If the log names a missing
-constructor, method or accessor ON THE TYPE YOUR TASK EXPORTS (task `export`) - e.g.
-`no suitable constructor`, `cannot find symbol: method x() location: class YourType` - your payload
+constructor, method or accessor ON THE TYPE YOUR TASK EXPORTS (task `export`) - e.g. a missing
+constructor overload or an unresolved method on your type - your payload
 must ADD that member to your type as a delegating overload or accessor matching the exact call
 shown; other units' frozen tests are part of your contract surface. Fix EVERY demand the log
 attributes to your type in ONE re-emit (all `MUST PROVIDE` entries and all blamed lines of your

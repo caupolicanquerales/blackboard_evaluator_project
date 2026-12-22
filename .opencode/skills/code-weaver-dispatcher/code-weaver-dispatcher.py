@@ -227,6 +227,7 @@ class Options:
     framework: str | None
     timeout: int
     builders_dir: Path
+    document_artifact: bool = False
 
 
 def dispatch(options: Options) -> dict:
@@ -249,6 +250,34 @@ def dispatch(options: Options) -> dict:
         return result
     result["target_file"] = str(target_file)
 
+    changes_path = (_bb(root) / "coder-changes" / f"{task_id}.json").resolve()
+    previous = _cached_success(root, task_id, project_root, changes, changes_path)
+    if previous is not None:
+        previous["result_file"] = str(previous.pop("_result_file"))
+        return previous
+
+    if options.document_artifact:
+        # A profile-declared configuration artifact carries a document, not a source
+        # structure: there is no AST to merge, so the payload body applies VERBATIM -
+        # the file IS the unit. Routing a document through a source weaver demands a
+        # payload shape no lawful coder can emit (the tool refuses the target itself),
+        # and the gate then charges the unit for a defect that lives in the dispatch.
+        # The frozen test stays the only judge of the bytes. Document-ness is decided
+        # by the engine from the profile's own data; this script never re-derives it.
+        body = changes.get("body")
+        if not isinstance(body, str) or not body.strip():
+            result["status"] = "error"
+            result["reason"] = "a document payload must carry the whole file text in body"
+            result["result_file"] = str(write_weave_result(root, task_id, result))
+            return result
+        target_file.parent.mkdir(parents=True, exist_ok=True)
+        target_file.write_text(body if body.endswith("\n") else body + "\n", encoding="utf-8")
+        result.update({"status": "ok", "exit_code": 0, "stdout": "", "stderr": "",
+                       "command": ["weave:document-verbatim"], "framework": None,
+                       "weave": {"outcome": "applied", "mode": "document"}})
+        result["result_file"] = str(write_weave_result(root, task_id, result))
+        return result
+
     payload_language = changes.get("language")
     language = (options.language
                 or (payload_language.strip().lower() if isinstance(payload_language, str) else None)
@@ -262,12 +291,6 @@ def dispatch(options: Options) -> dict:
         return result
     result["language"] = builder.language
     result["framework"] = framework
-
-    changes_path = (_bb(root) / "coder-changes" / f"{task_id}.json").resolve()
-    previous = _cached_success(root, task_id, project_root, changes, changes_path)
-    if previous is not None:
-        previous["result_file"] = str(previous.pop("_result_file"))
-        return previous
 
     try:
         argv = builder.build(project_root, changes, changes_path, options.tool_root)
@@ -309,6 +332,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--framework", help="Override the detected framework")
     parser.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT_SECONDS, help="Run timeout in seconds")
     parser.add_argument("--builders-dir", type=Path, default=BUILDERS_DIR, help="Folder with builder modules")
+    parser.add_argument("--document-artifact", action="store_true",
+                        help="The task's target is a profile-declared configuration artifact: "
+                             "the payload body is the whole document and applies verbatim "
+                             "(set by the engine, which owns the profile join)")
     parser.add_argument("--list-builders", action="store_true", help="Print registered builders and exit")
     args = parser.parse_args(argv)
     if not args.list_builders and (not args.root or not args.task_id):
@@ -346,6 +373,7 @@ def main() -> int:
         framework=args.framework,
         timeout=args.timeout,
         builders_dir=args.builders_dir.resolve(),
+        document_artifact=bool(args.document_artifact),
     )
     result = dispatch(options)
     print(json.dumps(result, indent=2))

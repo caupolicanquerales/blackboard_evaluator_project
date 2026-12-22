@@ -4,12 +4,10 @@ BOARD_CLI single home).
 
 Behaviour, not source: the section drives the real `plan_wave._plan_domain_tasks` with a
 capturing fake backend on a self-seeded fixture board, and judges the messages EXACTLY
-as a session would receive them. The defect that bred this law (2026-12-09 live): the
-prompt templates own the literal `python3 {runner}` while the flow's three call sites
-passed `f"python3 {settings.BOARD_CLI}"` - every planner draft brief AND both repair
-briefs rendered `python3 python3 watchers/board.py --lint ...`, the root session spent
-its whole lint budget on the unfounded command, and the unfixed draft billed a repair
-round. A pinned composition seam (call sites + template), invisible to a test that
+as a session would receive them. The pinned behaviour: the
+prompt templates own the literal `python3 {runner}`, so a call site that passes
+`f"python3 {settings.BOARD_CLI}"` renders `python3 python3 watchers/board.py --lint ...`
+in the draft and repair briefs. A composition seam (call sites + template), invisible to a test that
 renders a builder with its own runner argument (the CTX1 shape) - so the wave ITSELF is
 driven here, stubbed only at the backend, which is where no token is billed."""
 from ._shared import (
@@ -115,7 +113,7 @@ def test_plw_wave_messages_carry_runnable_commands(engine_world):
         plan_wave._plan_domain_tasks(Namespace(replan=False, parallel=1), be_a,
                                      "ai-chat-agent")
         # ---- RUN B: claimable drafts whose CROSS-CONTEXT pin the batch emit refuses ->
-        #      the BATCH-REPAIR seam (the exact 2026-12-09 live shape: guessed sibling
+        #      the BATCH-REPAIR seam (guessed sibling
         #      names refused only at the batch).
         be_b = PlwBackend("clean")
         plan_wave._plan_domain_tasks(Namespace(replan=False, parallel=1), be_b,
@@ -125,8 +123,8 @@ def test_plw_wave_messages_carry_runnable_commands(engine_world):
               "driving plan_wave itself (claim-refusal AND batch-refusal waves, fake backend, "
               "zero tokens) shows both LINT templates composed with the flow's own call-site "
               "value render `python3 <settings.BOARD_CLI> --lint ...` with exactly ONE "
-              "interpreter token - the doubled `python3 python3` brief that made the 2026-12-09 "
-              "root session spend its lint budget on an unfounded command cannot recur "
+              "interpreter token - the doubled `python3 python3` brief "
+              "cannot recur "
               "silently",
               len(be_a.messages) >= 2 and len(be_b.messages) >= 2
               and any(seam == "repair" for seam, _ in be_a.messages)

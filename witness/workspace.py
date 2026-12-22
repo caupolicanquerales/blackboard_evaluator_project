@@ -1,6 +1,6 @@
 """Seed and project-root resolution (the mutable part of the layout).
 
-``PROJECT_ROOT`` is the generated project folder chosen once per orchestrator run;
+``PROJECT_ROOT`` is the generated project folder chosen once per engine run;
 domain projects live under ``<PROJECT_ROOT>/<PROJECTS_SUBDIR>/<slug>``.
 """
 import json
@@ -87,8 +87,8 @@ def restore_project_root(value):
 def get_project_root():
     """Where generated projects live, resolved AT ACCESS TIME.
 
-    This used to be `_PROJECT_ROOT = settings.ROOT` computed at import, which meant the value
-    froze to whichever settings object existed when the module was first imported. A harness
+    Computing it at import would freeze the value to whichever settings object existed when
+    the module was first imported. A harness
     (or a rerun) that moves `settings.ROOT` to a sandbox then keeps writing - and reading -
     the ORIGINAL tree: gates ask for files in a world they are not in, and the real repo
     absorbs writes nobody directed there. Following `settings.ROOT` unless an operator pinned
@@ -165,7 +165,10 @@ def root_adoption_conflict(root, slugs):
         for a different description whose title happened to slug to the same root;
       * the tree carries domain folders this board has no slice for - leftovers of an
         earlier run sharing the root name, which would ship beside this run's projects
-        as a second, sourceless application nobody planned or gates.
+        as a second, sourceless application nobody planned or gates. A domain folder is
+        one that BUILDS (it carries a build marker of its own): a generator's scratch
+        tree or a tool cache beside the real projects is not an application, and refusing
+        one would block a run that owns its whole tree.
     A fresh root (absent) and the repo fallback (no pinned fact yet) are never conflicts.
     The remedy is operator-side and reversible: retire_tree() moves a foreign tree to
     projects/_retired/, or the run is relaunched with a root it owns."""
@@ -186,13 +189,30 @@ def root_adoption_conflict(root, slugs):
     base = root / settings.PROJECTS_SUBDIR
     if base.is_dir():
         orphans = sorted(d.name for d in base.iterdir()
-                         if d.is_dir() and d.name[:1] not in "._" and d.name not in slugs)
+                         if d.is_dir() and d.name[:1] not in "._" and d.name not in slugs
+                         and _is_application(d))
         if orphans:
             return (f"{root}: the tree carries domain projects this board has no slice "
                     f"for ({', '.join(orphans)}) - leftovers of an earlier run sharing "
                     "the root name; retire them (retire_tree -> projects/_retired/) or "
                     "relaunch with a root this run owns")
     return None
+
+
+def _is_application(folder):
+    """A directory under the domain root that IS a deliverable application: it carries a
+    build marker of its own. The join is a filesystem fact from the engine's toolchain table
+    (stacks.BUILD_MARKERS - the same markers the stage-0 gates and the assembly entry scan
+    use), never a name list: a generator's scratch tree, a tool cache or an unpacked working
+    directory sits beside the real projects on every ecosystem, and calling one an orphan
+    application refuses a run that owns its whole tree. A directory with a marker but no
+    board slice is exactly what the adoption law exists to catch."""
+    import stacks
+    markers = getattr(stacks, "BUILD_MARKERS", ()) or ()
+    try:
+        return any((folder / name).is_file() for name in markers)
+    except OSError:
+        return False
 
 
 def foreign_trees():
@@ -231,16 +251,14 @@ def project_root_for(project):
 
 
 def task_path(project, path):
-    """ONE resolver for a task record's `path` coordinate (2026-12-04).
+    """ONE resolver for a task record's `path` coordinate.
 
     The law: a task `path` is PROJECT-relative - the same coordinate the engine joins
     against everywhere (tdd_engine, the stage-0 gates, plan_gates' migration join) and
-    the same one the gauntlet fixtures carry. A live defect: the database carrier names
-    the runtime script directory in repo spelling (`services/<slug>/src/...`), a writer
-    copied that string into `path`, and the join resolved `services/<slug>/services/<slug>/
-    ...` - a file that can never exist, blocking the planner forever on a silent false
-    negative. This is the `stack_terms` class (a field with no single accessor): every
-    consumer now asks HERE.
+    the same one the gauntlet fixtures carry. A repo-spelled path (`services/<slug>/...`)
+    copied into `path` would double the prefix, naming a file that can never exist and
+    blocking the planner on a silent false negative: every
+    consumer asks HERE.
 
     Normalization is proven arithmetic, never invention: the repo-spelled prefix is
     stripped only when it is exactly the project's own directory relative to a known

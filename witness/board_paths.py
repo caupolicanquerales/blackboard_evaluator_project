@@ -41,7 +41,7 @@ BOARD_SUBDIRS = {
 def board_root():
     """The board this process reads and writes, resolved AT ACCESS TIME: an operator who
     exports the board after launching a watcher, or several test worlds in one process,
-    each get the board they named. An EMPTY value is unset (it used to mean the cwd)."""
+    each get the board they named. An EMPTY value is unset."""
     return Path(os.environ.get("SWARM_BOARD_DIR") or str(ROOT / "blackboard"))
 
 

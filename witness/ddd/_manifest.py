@@ -96,11 +96,9 @@ def plan_build_manifest(slug):
     if scaffold is None:
         return None, [], [f"{slug}: no stage-0 scaffold task on the board - the manifest "
                           "patches the scaffold's build file, so phase 1 must land first"]
-    # (2026-11-26 collision fix) the set previously stored RAW numbers ("001") while the
-    # loop compared against FULL ids ("T0-001"): it never advanced, and the manifest was
-    # written OVER the strategy's scaffold task at T0-001 - the board lost its only
-    # project-root bootstrap. One format on both sides, and a last-line guard: the
-    # engine's stage-0 prepass may queue, never overwrite.
+    # Both sides must use the FULL id format ("T0-001"), or the counter never advances and
+    # the manifest overwrites the scaffold task. Last-line guard: the engine's stage-0
+    # prepass may queue, never overwrite.
     used = {f"T0-{f.name.split('-')[1]}" for folder in (settings.QUEUE_DIR, settings.COMPLETE_DIR,
                                                         settings.ERROR_DIR)
             for f in folder.glob(f"T0-*-{slug}.json")}

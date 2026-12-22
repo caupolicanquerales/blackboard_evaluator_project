@@ -2,8 +2,8 @@
 context, engine-side claim, routed bounded repair, ONE batch emit, the
 post-amendment shape gate. Sessions decide, Python joins and judges.
 
-(Extracted from the old pipeline, 2026-11-26. It lives in task_creation/ because it is the
-engine side of the planner role: `watchers/agent-planner-architect.py` drives it.)"""
+It lives in task_creation/ because it is the engine side of the planner role:
+`watchers/agent-planner-architect.py` drives it."""
 from pathlib import Path
 
 import settings
@@ -11,26 +11,29 @@ import ddd
 import prompts
 import task_queue
 import workspace
+from plan_migrate import migrate_typed
 from plan_wiring import bind_cross_owner_test_rows, resolve_sibling_anchors
 
 
 
-PLANNER_REPAIR_ROUNDS = 2  # engine-side refusals are ROUTED (R3): every guilty bucket
+WAVE_TYPED_FIELDS = ("pairs", "kind", "test_rows", "security", "installs")
+# The prose claims the batch tier itself reads, bound at the emit for free. `files` is
+# excluded on purpose (see the binding pass in _batch): its law demands an owning record,
+# and an artifact an earlier phase already delivered has none.
+
+PLANNER_REPAIR_ROUNDS = 2  # engine-side refusals are ROUTED: every guilty bucket
 # gets TWO bounded repair passes over ITS OWN lines; a third pass over the same ERR text is
-# the retry-storm shape the drain pays for in sessions; the operator's --replan is the
-# lawful third try. The bucket fingerprint guard additionally starves any bucket whose
+# a retry storm; --replan is the lawful third try. The bucket fingerprint guard additionally starves any bucket whose
 # repair changed no byte, so a round is only ever billed on a bucket that can move.
 
 
 def _plan_domain_tasks(args, backend, slug):
-    """The 2026-11-20 architect split in one function: ONE planner session per bounded
-    context, the ENGINE emitting the batch.
+    """ONE planner session per bounded context, the ENGINE emitting the batch.
 
     The session sees only what it needs - the strategy, ITS digest slice (duties with
     their rule rows and matched mechanism rows pre-attached), and the symbol table of
     already-drafted contexts - so the draft of context N never rides the turns of
-    context N+1 (the per-turn transcript re-send is what made the monolith burn: one
-    40,442-token single turn measured 2026-11-16). The batch laws survive untouched:
+    context N+1 (per-turn transcript re-sends are expensive). The batch laws survive:
     claims, provider closure and cross-context pins still see every file at once,
     because the batch `--emit` is a Python call, not an agent turn. Id arithmetic,
     collisions and dangling joins are repaired by Python first (claim_draft); only a
@@ -42,13 +45,11 @@ def _plan_domain_tasks(args, backend, slug):
         return False, ("the phase-2 digest refused - a duty or covers id resolves to no "
                        "rule row; relaunch with --replan " + slug)
     print(f"[digst] {slug}: {digest.name} carries duties, joined rules, matched table rows")
-    # R1: snapshot the binding inputs BEFORE any session can touch them
+    # snapshot the binding inputs BEFORE any session can touch them
     task_queue.snapshot_plan_inputs(slug)
-    # PHASE 1.5 (2026-11-25 root restructure): the ONE stage-0 build-manifest is ENGINE
-    # data - the stack table's Build coordinates rows filtered against the PLANNED
-    # capability set - queued deterministically before any session. The first-drafter
-    # bootstrap and the missing_coordinates channel are deleted; every context sees the
-    # same scheduled manifest in the stage-0 summary and reaches it mechanically.
+    # PHASE 1.5: the ONE stage-0 build-manifest is ENGINE data (the stack table's Build
+    # coordinates filtered by the planned capabilities), queued before any session so
+    # every context sees the same manifest.
     manifest_id, manifest_notes, manifest_problems = ddd.plan_build_manifest(slug)
     for line in manifest_notes:
         print(f"[wire  ] {slug}: {line}")
@@ -60,35 +61,28 @@ def _plan_domain_tasks(args, backend, slug):
     contexts = [ddd.ROOT_CONTEXT] + ddd.context_draft_order(slug)
     if len(contexts) == 1:
         return False, f"{slug}: the strategy declares no bounded contexts to plan"
-    # selective clear (2026-11-20 resume economics): drafts newer than every plan input
-    # are the previous (crashed or budget-killed) run's RESULT and are claimed without a
-    # session; only stale bytes - written before a spec/strategy rewrite - are dropped.
+    # selective clear: drafts newer than every plan input are a previous (crashed or
+    # budget-killed) run's RESULT and cost no session; only stale bytes are dropped.
     removed = []
     for context in contexts:
         path = task_queue.draft_path(slug, context)
         state = task_queue.draft_state(slug, context)
-        # selective clear (2026-11-20 resume economics; 2026-11-26 unjudged kept):
-        # drafts newer than every plan input are the previous (crashed or budget-killed)
-        # run's RESULT - an UNJUDGED draft (no sidecar yet) never re-bills a session, it
-        # goes to the claim gate below; only stale bytes - written before a spec/strategy
-        # rewrite - and damaged files are dropped.
+        # an UNJUDGED draft (no sidecar) goes to the claim gate; only stale or damaged
+        # files are dropped.
         if path.is_file() and state in ("broken", "stale"):
             path.unlink()
             removed.append(path.name)
             task_queue.draft_meta_path(slug, context).unlink(missing_ok=True)
-        # (PHASE 1.5) the .gaps.json channel is deleted; a lingering file from an old
-        # board is stale noise and goes with its draft
+        # a lingering legacy .gaps.json is stale noise and goes with its draft
         legacy = str(path)[:-len(".json")] + ".gaps.json"
         if Path(legacy).is_file():
             Path(legacy).unlink()
     if removed:
         print(f"[draft ] {slug}: cleared stale drafts {', '.join(removed)}")
     drafted = []
-    # (2026-11-26 parallel plan) slice preparation first for EVERY context: it is pure
-    # Python (digest joins) and a refusal there must not be discovered after sessions
-    # were billed. The per-context loop then keeps its original order when
-    # settings.PLAN_PARALLEL <= 1 - the serial path is byte-identical to the flow that
-    # produced today's green plan; the parallel path only changes WHEN sessions run.
+    # Slice preparation first for EVERY context: it is pure Python and a refusal must not
+    # surface after sessions were billed. PLAN_PARALLEL <= 1 keeps serial order; the
+    # parallel path only changes WHEN sessions run.
     slices = {}
     for context in contexts:
         slice_path, slice_problems = ddd.write_phase2_digest_slice(slug, context)
@@ -106,7 +100,7 @@ def _plan_domain_tasks(args, backend, slug):
         if state == "unjudged":
             # no sidecar (killed run), a LAW bump, or a pre-verdict stamp: the claim gate
             # re-VALIDATES these bytes for free - a session is billed only when the law
-            # actually refuses them (fact/law split, 2026-11-26).
+            # actually refuses them.
             print(f"[draft ] {slug}/{ddd.context_stem(context)}: not validated against the "
                   "current law/facts yet - the claim gate re-validates it free")
             return True, False, ""
@@ -140,13 +134,15 @@ def _plan_domain_tasks(args, backend, slug):
             symbols_path, next_free if next_free is not None else _next_free_for(slug),
             [c for c in contexts if c not in drafted and c != context],
             siblings=siblings)
+        refused = task_queue.refusal_reasons(slug, context)
+        if refused:
+            message += ("\n\nA previous draft of this context was REFUSED. The file is still at "
+                        f"{task_queue.draft_path(slug, context)}; fix exactly these lines:\n"
+                        + "\n".join(refused))
         ok, reason = backend.run_planner(args, slug, context, message)
         if not ok:
-            # the hard-kill guard protects the transcript, not the draft (2026-11-26:
-            # a compliant session was killed at the cap ONE lint round from done and
-            # its finished draft was thrown away): a failed session that left bytes
-            # loses nothing until the claim gate says so - only total absence of a
-            # draft re-plans, and refusals ride the repair rounds below.
+            # a failed (e.g. budget-killed) session that left bytes keeps its draft for the
+            # claim gate; only total absence of a draft re-plans.
             if task_queue.draft_state(slug, context) == "absent":
                 return False, f"{slug}/{context}: {reason}"
             print(f"[draft ] {slug}/{ddd.context_stem(context)}: the session failed "
@@ -198,8 +194,7 @@ def _plan_domain_tasks(args, backend, slug):
             if not ok:
                 return False, why
     else:
-        # PHASE P: the billed part of planning is model DECODE of a 40-90KB draft; the
-        # pin law used to serialize it context by context. The root pass stays first
+        # PHASE P: drafting dominates planning time. The root pass stays first
         # (the symbol table every sibling pins its gate/config ids from), then bounded
         # contexts draft CONCURRENTLY - each writes only its own draft file, and each
         # lint runs on its own file: sessions share no writable state. Claims stay
@@ -256,22 +251,22 @@ def _plan_domain_tasks(args, backend, slug):
             ok, why = _claim_and_repair(context)
             if not ok:
                 return False, why
-    # (PHASE 1.5 2026-11-25) the X11 gap consumption lived here; the channels are
-    # gone - the manifest is engine-queued and config coverage is wired at the emit.
-    # (R3 2026-11-25) refusals are ROUTED: an `ERR [id]` pointer knows its owner, and
-    # the owner is exactly one context file. A one-unit defect dragged every draft file
-    # and the whole digest into each billed whole-domain repair round - the shape the
-    # plan bled on. Each bucket now gets its lines, its files, and its own rounds;
-    # genuinely cross-context lines ("domain" bucket) keep the whole-batch treatment.
-    # (2026-11-26 parallel plan) the batch judgment FIRST binds sibling anchors: an
-    # unresolvable pin is a refusal with the consumer's id pointer, so it routes to
-    # the same bounded repair rounds; resolvable ones become concrete pair edges.
+    # Refusals are ROUTED: an `ERR [id]` pointer names one context file, so each bucket
+    # gets its own lines, files and rounds; only cross-context lines ("domain") repair
+    # the whole batch. The batch judgment first binds sibling anchors: unresolvable
+    # pins refuse to the consumer, resolvable ones become pair edges.
     def _batch():
         problems, bound = resolve_sibling_anchors(slug, drafted)
         for note in bound:
             print(f"[wire  ] {slug}: {note} (engine binding - sibling anchor)")
-        if problems:
-            return "\n".join(problems)
+        # ONE verdict per pass: anchor refusals used to SHORT-CIRCUIT the
+        # batch laws below, so consecutive passes counted different LAYERS (36 -> 2 -> 33):
+        # a repair that re-spelled a broken pin as a bad anchor billed a whole extra round
+        # just to reveal what the previous pass had never measured. The batch laws now run
+        # on every pass and the anchor lines ride in FRONT of its verdict. Nothing unsafe:
+        # an anchor line forces the refusal, emit writes nothing on a refusal, so an unbound
+        # context pin can never ship; the cross-owner bind degrades honestly while anchors
+        # stay unbound (its edge is wired the round the anchor resolves).
         # The y3 remedy the security law itself names is fully specified, so it is bound
         # HERE, not billed: rows Python can add never reach a repair round - unbound, they
         # would bill one session per enforcement pair per round and starve the emit.
@@ -279,7 +274,23 @@ def _plan_domain_tasks(args, backend, slug):
         # needs sibling pins resolved, so the seed sees the batch as emit will.
         for note in bind_cross_owner_test_rows(slug, drafted, task_queue.load_index()):
             print(f"[wire  ] {slug}: {note} (engine binding - cross-owner test row)")
-        return task_queue.emit_draft_batch(slug, drafted)
+        # What a session proved in prose, the engine types. The batch laws read the TYPED
+        # field first, so a claim that never lands in the table is a claim the emit judges
+        # twice under two spellings - and `schema_gen` says gen-2 while half the board is
+        # still prose. Every value here is derived from the record's own words and the specs
+        # the gates already consulted (plan_migrate), written only on dirty files, never
+        # overwriting a field a session typed: bookkeeping, not judgment, so it never bills.
+        # `files` is deliberately NOT bound here: the file-duty law refuses a typed artifact
+        # no record's path owns, and an artifact an earlier stage already delivered has no
+        # record to receive that duty - binding it at the emit would manufacture a refusal
+        # the repair ladder cannot answer. The whole-board verb keeps that field.
+        for context_name, changes in sorted(migrate_typed(slug, apply=True,
+                                                          fields=WAVE_TYPED_FIELDS).items()):
+            for task_id in sorted(changes):
+                print(f"[wire  ] {slug}/{context_name}: {task_id} += "
+                      f"{', '.join(sorted(changes[task_id]))} "
+                      "(engine binding - prose claim typed from the record's own words)")
+        return task_queue.emit_draft_batch(slug, drafted, problems)
 
     # A strategy that is already unlawful would have its whole batch emitted against it and
     # then fail the post-emit shape gate, leaving tasks on a board nobody can finish. Judged
@@ -290,14 +301,9 @@ def _plan_domain_tasks(args, backend, slug):
                        f"nothing was emitted; relaunch with --replan {slug} if the schema "
                        "itself must change")
     reason = _batch()
-    # (2026-11-26 calibration fix, measured live): the global cap predates R3's bucket
-    # routing - it was sized for TWO whole-batch passes, when one repair session touched
-    # every draft. With routed buckets one sweep bills a session PER GUILTY BUCKET: four
-    # buckets spent the entire 4-round budget in the first pass and the loop died before
-    # any bucket could take its promised second round - fatal, every repair billed on
-    # progress, one line from convergence. The honest bound: each bucket (drafted
-    # contexts + the "domain" bucket) may burn its own rounds; the per-bucket cap and the
-    # fingerprint starvation stay the real storm guards.
+    # A sweep bills one session PER GUILTY BUCKET, so the global cap scales with the
+    # bucket count (contexts + "domain"); the per-bucket cap and fingerprint starvation
+    # are the real storm guards.
     total_rounds, max_rounds = 0, PLANNER_REPAIR_ROUNDS * (len(drafted) + 1)
     bucket_rounds = {}
     stuck = {}
@@ -311,7 +317,7 @@ def _plan_domain_tasks(args, backend, slug):
             print(f"[emit  ]   {line[:240]}")
         progress = False
         for bucket, lines in sorted(buckets.items()):
-            # (2026-11-26 speed fix) a domain repair reads ONLY the files its lines name
+            # a domain repair reads ONLY the files its lines name
             # unless a line names none of them - the whole-board reading is for true
             # whole-board laws, not for a join that spans two contexts.
             files = ((scope.get("domain") or drafted) if bucket == "domain" else [bucket])
@@ -328,7 +334,7 @@ def _plan_domain_tasks(args, backend, slug):
                     # a routed repair reads its OWN context's slice of the digest -
                     # the duties it is accountable for, not the whole domain's
                     ddd.phase2_slice_path(slug, bucket)))
-            # R1: a repair may amend strategy TEXT lawfully; restructuring is
+            # a repair may amend strategy TEXT lawfully; restructuring is
             # rolled back at the boundary, never carried to the next launch
             restored, amended = task_queue.verify_plan_inputs(slug)
             for name in restored:
@@ -337,19 +343,18 @@ def _plan_domain_tasks(args, backend, slug):
             for name in amended:
                 print(f"[warn  ] {slug}: {name} carries a lawful rule (t)/(k) text "
                       "amendment; phase-1 bytes stay snapshotted")
+            if amended:
+                for context_name in drafted:
+                    task_queue.restamp_inputs(slug, context_name)
             if _repair_fingerprint(slug, files) == before:
-                # (2026-11-25 cold5 starvation fix) A no-op is the guilty BUCKET's
-                # verdict, not the domain's: exhaust that bucket so its next round is
-                # NOT billed, and let the other buckets take their turns. The old
-                # code returned False HERE - one unroutable line in the validation
-                # bucket fatals the batch and starves a perfectly fixable
-                # distribution error behind it (the very whole-domain blindness R3
-                # exists to end, re-entering through the guard).
+                # A no-op is the guilty BUCKET's verdict, not the domain's: exhaust that
+                # bucket (no more billing) and let the others take their turns, so one
+                # unroutable line cannot starve fixable errors.
                 bucket_rounds[bucket] = PLANNER_REPAIR_ROUNDS
                 stuck[bucket] = lines
                 print(f"[emit  ] {slug}: {bucket} changed no draft byte - the bucket "
                       "is exhausted and its lines ride to the final verdict; other "
-                      "buckets keep their rounds (2026-11-24 live guard, per bucket)")
+                      "buckets keep their rounds")
                 continue
             progress = True
         if not progress:
@@ -358,9 +363,7 @@ def _plan_domain_tasks(args, backend, slug):
     if reason:
         # the verdict carries ITS LINES whatever shape the refusing rule wrote them in:
         # filtering for an "ERR " prefix silently dropped verdicts whose rule phrases
-        # differently, and the park recorded "relaunch with --replan - " with nothing
-        # after the dash (2026-12-09 live: the reach law's message form vanished from
-        # the park that quoted it). The pointer format is for ROUTING; the record shows.
+        # differently. The pointer format is for ROUTING; the record shows every line.
         first = [line for line in reason.splitlines() if line.strip()][:5]
         starved = "; exhausted without progress: " + ", ".join(sorted(stuck)) if stuck else ""
         return False, ("the batch still refuses after "
@@ -369,11 +372,8 @@ def _plan_domain_tasks(args, backend, slug):
     if not any((match := settings.ID_PATTERN.match(task_id)) and int(match.group(1)) >= 1
                for task_id in task_queue.load_index()):
         return False, f"{slug}: the planner queued no application tasks"
-    # post-amendment shape gate (2026-11-25): sessions hold ONE strategy-amendment
-    # authority (rule (t)); a desperate repair abused it and added an out-of-process KEY
-    # no gate reads, and the next launch died at the pre-session shape gate after a
-    # full paid plan. Re-validating here fails the SAME launch that made the damage,
-    # zero extra sessions, pointing at the phase that owns the schema.
+    # post-amendment shape gate: sessions may amend strategy text (rule (t)) but not its
+    # shape; re-validating here fails the same launch that made the damage.
     reason = ddd.validate_strategy(slug)
     if reason:
         return False, (f"strategy {slug} no longer satisfies its shape after the planning "
@@ -387,19 +387,17 @@ def _plan_domain_tasks(args, backend, slug):
 
 
 def _repair_fingerprint(slug, contexts):
-    """Digest of every draft + gap file a repair session could lawfully change (2026-11-24
-    operator incident: the first repair round died mid-start, the engine re-ran the batch
-    against UNCHANGED bytes, refused identically, and billed the second round anyway).
-    A repair that changes nothing cannot change the next emit's verdict - stop and hand
-    the operator the refusal instead of another session."""
+    """Digest of every draft + input file a repair session could lawfully change. A repair
+    that changes nothing cannot change the next emit's verdict, so no further session
+    is billed."""
     import hashlib
     h = hashlib.sha256()
-    for context in contexts:
-        for path in (task_queue.draft_path(slug, context),):
-            try:
-                h.update(path.read_bytes())
-            except OSError:
-                h.update(b"<absent>")
+    for path in ([task_queue.draft_path(slug, c) for c in contexts]
+                 + task_queue._plan_input_paths(slug)):
+        try:
+            h.update(path.read_bytes())
+        except OSError:
+            h.update(b"<absent>")
     return h.hexdigest()
 
 
@@ -411,9 +409,8 @@ def _next_free_for(slug):
     numbers; stating them in the brief is the one id rule the session must see early)."""
     world = task_queue.draft_world(slug)
     stages = {}
-    # stage 0 included (2026-11-24): the ONE build-manifest bootstrap a planner may
-    # schedule needs the next-free T0 printed in its brief, not guessed at - a hand-picked
-    # id either collides (claim renumbers, fine) or leaves gaps the operator reads as loss.
+    # stage 0 included: a planner needs the next-free T0 printed rather than guessed
+    # (a hand-picked id leaves confusing gaps).
     for stage in (0, 1, 2, 3):
         numbers = [int(m.group(2)) for tid in world
                    if (m := settings.ID_PATTERN.match(tid)) and int(m.group(1)) == stage]

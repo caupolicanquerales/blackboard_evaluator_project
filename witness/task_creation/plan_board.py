@@ -45,8 +45,8 @@ def load_index(include_error=False):
 
     include_error is for PRODUCER lookups only: a type whose producing task sits
     quarantined in error/ awaiting --retry HAS an owner; closure-style gap scans that
-    miss it fabricate duplicate producers (the W4/WindowQuery class of incident) and
-    abort healthy restarts with the wrong remedy. Consumers that must see only
+    miss it fabricate duplicate producers and abort healthy restarts with the wrong
+    remedy. Consumers that must see only
     live work (emit-duplicate checks, --retry membership, id allocation) keep the
     default and treat error/ as absent, which is exactly the queue's semantics.
     """
@@ -115,15 +115,11 @@ def scaffold_task_id(slug):
 
 
 def recover_lost_scaffold(slug):
-    """Heal a manifest-without-scaffold stage-0 board from the phase-1 draft, zero sessions
-    (2026-11-26: the manifest prepass had an id-collision bug - it built its `used` set
-    from raw numbers while comparing full ids, never advanced past T0-001, and OVERWROTE
-    the strategy's scaffold task with the manifest record. A board whose manifest is on
-    disk, whose scaffold marker is gone, and whose scaffold draft the phase-1 session
-    emitted is exactly that damage). The draft is the agent's own record, restored with a
-    direct renumbered queue write and the manifest re-pointed behind it; a board this
-    cannot heal returns None and the gap gate re-runs phase 1 as always - recovery never
-    guesses."""
+    """Heal a manifest-without-scaffold stage-0 board from the phase-1 draft, zero sessions.
+
+    The draft is the agent's own record, restored with a renumbered queue write and the
+    manifest re-pointed behind it. A board this cannot heal returns None and phase 1
+    re-runs; recovery never guesses."""
     manifest = ddd.build_manifest_state(slug)
     if not manifest or not manifest.get("id"):
         return None  # no manifest yet: the prepass will queue behind the existing scaffold
@@ -309,7 +305,7 @@ def retry_error_tasks(patterns=(), override_budget=False):
     """Move quarantined task files from blackboard/error back into the queue.
 
     A restore is metered by the lifecycle ledger: an EXHAUSTED task, or one already restored
-    MAX_RESTORES times, is refused unless `override_budget` is the operator's explicit grant of
+    MAX_RESTORES times, is refused unless `override_budget` is an explicit grant of
     a fresh budget (recorded in the ledger). Cascade quarantines ("dependsOn ...") were never
     charged and are exempt.
 
@@ -376,9 +372,7 @@ def retask_domain(slug):
     stage-0 stay) so the planner re-emits the domain under the CURRENT law.
 
     The state that needs it and no other rung heals: a batch EMITTED clean under the gates
-    of its day, which a later root fix proves defective (2026-12-09: the wiring-derived
-    dependency cycle and the prose-meter claim passed the old emit and are refused by the
-    new one). Re-planning from the top would re-bill lawful upstream sessions to
+    of its day, which a later fix proves defective. Re-planning from the top would re-bill lawful upstream sessions to
     regenerate artifacts the board already holds; hand-editing queue records is the
     forbidden one. So the narrowest honest rung: archive the emitted tasks and let the
     wave resume the DRAFTS (kept, unlike a full replan - they are the substrate the claim
@@ -461,11 +455,9 @@ def draft_symbol_table(slug, contexts, path):
     already-drafted contexts, plus the next-free ids. Small by construction - ids,
     signatures, and the shared-literal tables (meters/routes/config), never prose.
 
-    The table-pair fold (2026-11-20 context audit: 46K symbols file for one provider
-    context, because 57 drafted units meant 57 COPIES of 23 tables): the T1/T2 pair
-    carries the IDENTICAL ast_hints by law (z4), so a non-stage-2 unit whose table
-    equals its same-suffix stage-2 task's is listed as a POINTER ("table_of"), and the
-    tables themselves become lists of strings, not objects. A session still resolves
+    Table-pair fold, to keep the file small: T1/T2 carry identical ast_hints (z4), so a
+    non-stage-2 unit whose table equals its same-suffix stage-2 task's is listed as a
+    POINTER ("table_of"), and tables become lists of strings. A session still resolves
     every id, export, signature, owned meter, served route and config path it may pin."""
     units, drafted = [], []
     build_manifest, scaffolds = [], []
@@ -525,7 +517,7 @@ def draft_symbol_table(slug, contexts, path):
                        if isinstance(r, dict) and r.get("duty") == "serves"],
             "config": [str(c.get("path")) for c in (hints.get("config") or [])
                        if isinstance(c, dict)],
-            # 2026-11-25 hydration facts the NEXT context must be able to reference:
+            # hydration facts the NEXT context must be able to reference:
             # which floor strings this unit already claims, and whether a root gate
             # exists (a later context pins it - never marks a second one)
             "steps": [str(s) for s in
@@ -553,7 +545,7 @@ def draft_symbol_table(slug, contexts, path):
 
 
 # ---------------------------------------------------------------------------
-# THE TASK-CREATION CONTRACT (2026-11-26): three axes, one state machine.
+# THE TASK-CREATION CONTRACT: three axes, one state machine.
 #
 #   FACT   - strategy + specs. Hashed into the sidecar. A draft whose FACTS moved
 #            is invalid BY NATURE: only a session can produce units for a plan
@@ -562,18 +554,14 @@ def draft_symbol_table(slug, contexts, path):
 #            its explicit fingerprint. A law change re-VALIDATES drafts for free
 #            (claim re-runs the checks; the batch stays the authority) and only
 #            escalates to repair/re-draft when the new law ACTUALLY refuses the
-#            bytes. SKILL.md is NOT hashed and never was law: prose edit cost, real
-#            law change was free - inverted; that coupling re-billed whole planning
-#            passes on documentation days (live 2026-11-26, twice) and hid nothing
-#            when the checks themselves changed. Bump LAW_VERSION whenever a law
-#            check's VERDICTS change (new refusal, removed refusal, tier move);
-#            never for wording, comments, or skill prose.
+#            bytes. SKILL.md is not law and is not hashed: prose edits must not
+#            re-bill planning. Bump LAW_VERSION whenever a check's VERDICTS change
+#            (new/removed refusal, tier move), never for wording or comments.
 #   VERDICT- claim records what the gate concluded about THESE bytes (clean /
 #            rejected / broken) plus re-draft attempts. The ladder:
 #            unjudged -> claim -> (refused) bounded repair -> (exhausted) rejected
-#            -> one re-draft -> ... -> MAX_REDRAFTS -> loud operator stop. Every rung
-#            is bounded; the queue can no longer replay a refusal storm across
-#            launches, and no relaunch can launder a rejected draft as fresh.
+#            -> one re-draft -> ... -> MAX_REDRAFTS -> loud stop. Every rung is
+#            bounded, and no relaunch can launder a rejected draft as fresh.
 # ---------------------------------------------------------------------------
 
 
@@ -581,9 +569,8 @@ class ScaffoldUnresolved(RuntimeError):
     """A queued task depends on a stage-0 task that sits QUARANTINED in error/.
 
     The scaffold is the root of the whole domain: every tester/coder/evaluator dangles
-    behind it, and letting the per-file quarantine loop scatter that fact produced 124
-    error records for ONE failed container session. Fail fast with the scaffold's own
-    reason instead - it is the only line an operator needs.
+    behind it, and the per-file quarantine loop would scatter one failure into many
+    error records. Fail fast with the scaffold's own reason instead.
     """
 
 

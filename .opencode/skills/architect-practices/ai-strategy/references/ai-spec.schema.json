@@ -50,7 +50,8 @@
       "spec_ref": "AC-01|AM-01 (ONLY rule rows - roles and assumptions carry no capability to match; cite AR-/AA- inside the obligation text, never as the duty target)",
       "obligation": "<one sentence: what a unit must hold>",
       "capability": "<the SAME closed token as the rule it discharges>",
-      "unit_kind": "model-port-adapter|prompt-contract|output-validator|context-budget|fallback-policy|retrieval-adapter|tool-guard|eval-harness|memory-adapter|offline-stub|orchestration-router|loop-governor|approval-gate|stream-delivery"
+      "unit_kind": "model-port-adapter|prompt-contract|output-validator|context-budget|fallback-policy|retrieval-adapter|tool-guard|eval-harness|memory-adapter|offline-stub|orchestration-router|loop-governor|approval-gate|stream-delivery",
+      "owner_context": "<the strategy bounded_contexts name that owns the mechanism, spelled exactly; REQUIRED - the digest routes the duty to that context's slice, an unowned duty falls to the serial root pass, and a capability two contexts need is two duties>"
     }
   ],
   "risks": [

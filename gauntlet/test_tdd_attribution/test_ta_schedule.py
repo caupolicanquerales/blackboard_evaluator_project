@@ -71,12 +71,12 @@ def test_u_double_defect(engine_world):
     W = engine_world
     ROOT = W.ROOT
     check = W.check
-    # --- U. the 13:51 double-defect: path-guard over assembly moves + zombie records ---
+    # --- U. path-guard over assembly moves + zombie records ---
     moved = dict(task(tid="T4-785", export="App", deps=(), stage=4, targetAgent="agent-assembly",
                       kind="assembly", layer="root",
                       path="src/main/java/com/x/gone/TelemetryApp.java"))
     check("U1 assembly is judged ONLY by its boot gate: a legitimate composition-root move "
-          "no longer quarantines as 'was not created' (13:51 false-positive)",
+          "does not quarantine as 'was not created' (false positive)",
           tdd_engine._missing_artifact_problem(moved, True) is None,
           str(tdd_engine._missing_artifact_problem(moved, True)))
     late_tester = dict(task(tid="T1-786", export="GhostTest", deps=(), stage=1,

@@ -16,7 +16,7 @@ def test_sd_token_budget_a(engine_world, monkeypatch):
     W = engine_world
     ROOT = W.ROOT
     check = W.check
-    # --- SD. the plan phase is a token budget: the batch shape and the intent wall (2026-11-18 audit).
+    # --- SD. the plan phase is a token budget: the batch shape and the intent wall.
     def sd_hints(pkg, methods=None, deps=None):
         return {"package": pkg, "implements": [], "dependencies": deps or [],
                 "methods": methods or [{"signature": "go()", "returns": "void",
@@ -119,10 +119,10 @@ def test_sd_token_budget_a(engine_world, monkeypatch):
     _mp2 = test_gate.external_type_index = _orig_ext
     monkeypatch.setattr(test_gate, 'external_type_index', _mp2)
     check("SD8 a class located INSIDE an existing classpath package is a payload defect of the "
-          "importing unit, never a scheduling hole (2026-11-18 live: a coder wrote import "
-          "org.springframework.r2dbc.core.Parameters; javac located the symbol in a RESOLVABLE "
-          "package - no task can export classes into someone else's library - yet the classifier "
-          "aborted a healthy domain at task 8 of ~110 telling the operator to run closure.py; "
+          "importing unit, never a scheduling hole (a coder writes import "
+          "org.springframework.r2dbc.core.Parameters; javac locates the symbol in a RESOLVABLE "
+          "package - no task can export classes into someone else's library - so the domain "
+          "must not abort; "
           "with the symbol discarded the established all-foreign-blame rule defers the bystander "
           "and charges the guilty unit's own gate), while a package the classpath never provides "
           "stays a possible hole, conservatively",
@@ -165,9 +165,8 @@ def test_sd_token_budget_a(engine_world, monkeypatch):
         _stale.unlink()
     check("SD12 the own-file import of a class that an EXISTING library package does not provide "
           "is charged to the file's owner even while a peer's blamed file keeps the cascade rule "
-          "true (2026-11-18 live: Parameters at line 13 of R2dbcTelemetryRecordRepository.java - "
-          "T2-019's own file - was starved by the ANY-foreign defer because IngestPacketUseCase "
-          "belonged to T2-017; consumed stayed 0 and the domain stuck forever on 75 blocked); a "
+          "true (a file must not be starved by the ANY-foreign defer "
+          "because another file belongs to a different task, or the domain sticks forever); a "
           "package the classpath never provides does not prove a hallucinated import and keeps the "
           "classic defer",
           _sd12_charged is False and _sd12_deferred is True)
@@ -185,7 +184,7 @@ def test_sd_token_budget_b(engine_world):
     _sd13_detected = test_gate._fork_boot_corruption(_sd13_root)
     _sd13_dump.unlink()
     _sd13_clean = test_gate._fork_boot_corruption(_sd13_root)
-    # (2026-11-25 review fix) the SAME wound in the other stacks: a Gradle fork crash
+    # (the SAME wound in the other stacks) a Gradle fork crash
     # reports under build/test-results, and a killed tsc build leaves a TRUNCATED
     # .tsbuildinfo that poisons every later run before any test exists
     (_sd13_root / "build" / "test-results").mkdir(parents=True)
@@ -200,15 +199,15 @@ def test_sd_token_budget_b(engine_world):
     _sd13_after_heal = test_gate._fork_boot_corruption(_sd13_root)
     shutil.rmtree(_sd13_root, ignore_errors=True)
     check("SD13 the engine recognizes a FORK BOOT death on corrupted build output as a tooling "
-          "wound, not a verdict (2026-11-18 live: an operator SIGTERM during an mvn build left a "
+          "wound, not a verdict (a SIGTERM during an mvn build leaves a "
           "truncated .class; every forked JVM then died before running a single test - status=error, "
           "tests=0 - and the wave/memo/ledger machinery laundered that empty verdict into a tree-wide "
           "fact, charging units and closing 'informed' replays on a failure nobody's code caused): "
           "the detector reads the surefire dumpstreams and distinguishes wound from clean; "
           "the SAME wound via Gradle's build/test-results dumps or a truncated TypeScript "
           "incremental cache is recognized too, and heal_interrupted_build deletes every "
-          "regenerable output that exists (2026-11-25 review fix - the recovery was "
-          "Maven-only, a SIGTERM inside a gradle/tsc build became a phantom board-wide "
+          "regenerable output that exists (recovery must not be "
+          "Maven-only, or a SIGTERM inside a gradle/tsc build becomes a phantom board-wide "
           "defect)",
           _sd13_detected and not _sd13_clean
           and _sd13_gradle_detected and _sd13_tsc_detected
@@ -224,8 +223,8 @@ def test_sd_token_budget_b(engine_world):
     _sd14_err.unlink()
     check("SD14 a cascade-quarantined dependent keeps its woven payload unless the BLOCKER's "
           "own evidence proves tree-breaking poison: a WOVEN-CLEAN behavioral failure and a "
-          "scheduling-cascade line are NOT poison, a real compile break is (2026-11-18: every "
-          "revert of a cascade victim re-poisoned the compile - one quarantine became forty "
+          "scheduling-cascade line are NOT poison, a real compile break is (reverting "
+          "a cascade victim re-poisons the compile and multiplies one quarantine into many "
           "blocked units; judged on the function's verdicts, not on source greps of the caller)",
           not _sd14_behavioral and not _sd14_cascade and _sd14_real_poison,
           f"behavioral={_sd14_behavioral} cascade={_sd14_cascade} real={_sd14_real_poison}")
@@ -264,7 +263,7 @@ def test_sd_token_budget_b(engine_world):
     check("SD9 a javac-proven MEMBER (variable/property) demanded on this unit's own exported "
           "type is charged to the type's owner even when every blamed file is a peer's call site "
           "(the constant cannot be repaired at the caller - deferring the owner while the caller "
-          "also defers is the cycle that blocked all 75 units live 2026-11-18), while a METHOD "
-          "demand keeps the seed-002 rule (its spelling is proven only by the callers' own-file "
+          "also defers is a deadlock cycle), while a METHOD "
+          "demand keeps the own-file rule (its spelling is proven only by the callers' own-file "
           "attempts, so the callee still waits)",
           _sd9_blocked_const is False and _sd9_blocked_method is True)

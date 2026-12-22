@@ -71,9 +71,15 @@ REQUIRED_ARTIFACTS = {  # plan-side name -> (groupId, artifactId) written withou
 # 4.x-only coordinates -> Boot-3 equivalents, PROVEN live against start.spring.io (2026-11)
 # with a green `test-compile`. None = no 3.x equivalent; the feature is carried by an
 # artifact the generated pom already keeps (h2console: autoconfig + com.h2database:h2).
+# Boot 4 grouped the OAuth2 starters under the `security-` namespace; Boot 3 spells them
+# without it (the per-starter `-test` slices are collapsed by rule 2 before this table runs).
 CATALOG_MAP_4_TO_3 = {
     "spring-boot-starter-flyway": ("org.flywaydb", "flyway-core"),
     "spring-boot-h2console": None,
+    "spring-boot-starter-security-oauth2-resource-server":
+        ("org.springframework.boot", "spring-boot-starter-oauth2-resource-server"),
+    "spring-boot-starter-security-oauth2-client":
+        ("org.springframework.boot", "spring-boot-starter-oauth2-client"),
 }
 
 
@@ -111,8 +117,20 @@ def newest_companion(group: str, artifact: str, major: str) -> str:
     return _newest_on_line(_central_versions(group, artifact), major)
 
 
+# Sections that may hold a <dependency> or <dependencies> without putting it on the classpath.
+_NOT_PROJECT_DEPS = re.compile(r"<!--.*?-->|<dependencyManagement>.*?</dependencyManagement>|"
+                               r"<build>.*?</build>|<profiles>.*?</profiles>|"
+                               r"<reporting>.*?</reporting>", re.S)
+
+
+def _project_view(text: str) -> str:
+    """The pom with those sections blanked; same length, so match offsets stay valid."""
+    return _NOT_PROJECT_DEPS.sub(lambda m: " " * len(m.group(0)), text)
+
+
 def _has(text: str, artifact: str) -> bool:
-    return re.search(rf"<artifactId>\s*{re.escape(artifact)}\s*</artifactId>", text) is not None
+    return re.search(rf"<artifactId>\s*{re.escape(artifact)}\s*</artifactId>",
+                     _project_view(text)) is not None
 
 
 def _set_property(text: str, name: str, value: str) -> tuple:
@@ -136,12 +154,11 @@ def _dependency_block(group: str, artifact: str, scope: str) -> str:
 
 
 def _append_dependency(text: str, group: str, artifact: str, scope: str) -> str:
-    deps = re.search(r"<dependencies>.*?</dependencies>", text, re.S)
+    deps = re.search(r"<dependencies>.*?</dependencies>", _project_view(text), re.S)
     if not deps:
-        raise ValueError("pom has no <dependencies> block")
-    block = deps.group(0)
-    addition = _dependency_block(group, artifact, scope)
-    return text.replace(block, block[:-len("</dependencies>")] + addition + "\t</dependencies>", 1)
+        raise ValueError("pom has no project <dependencies> block")
+    close = deps.end() - len("</dependencies>")
+    return text[:close] + _dependency_block(group, artifact, scope) + "\n\t" + text[close:]
 
 
 def parse_add_entry(entry: str) -> tuple:
@@ -157,9 +174,54 @@ def parse_add_entry(entry: str) -> tuple:
     return parts[0], parts[1], scope
 
 
+def _append_bom_import(text: str, group: str, artifact: str, version: str) -> str:
+    """Insert a `dependencyManagement` BOM import (type=pom, scope=import), creating the block if
+    the pom lacks one. `version` is a caller-resolved STABLE release (enforced by parse_bom_entry /
+    newest_companion - never a milestone/RC/snapshot); the block is inert text, Maven Central is not
+    consulted here. Idempotent: a BOM already imported is never duplicated."""
+    block = ("\n\t\t\t\t<dependency>\n\t\t\t\t\t<groupId>" + group + "</groupId>\n"
+             "\t\t\t\t\t<artifactId>" + artifact + "</artifactId>\n"
+             "\t\t\t\t\t<version>" + version + "</version>\n"
+             "\t\t\t\t\t<type>pom</type>\n\t\t\t\t\t<scope>import</scope>\n"
+             "\t\t\t\t</dependency>")
+    dm = re.search(r"<dependencyManagement>\s*<dependencies>(.*?)</dependencies>\s*"
+                   r"</dependencyManagement>", text, re.S)
+    if dm:
+        close = dm.end(1)
+        return text[:close] + block + "\n\t\t\t\t" + text[close:]
+    full = ("\n\t<dependencyManagement>\n\t\t<dependencies>" + block +
+            "\n\t\t\t\t</dependencies>\n\t</dependencyManagement>\n")
+    parent = re.search(r"</parent>\n", text)
+    if parent:
+        return text[:parent.end()] + full + text[parent.end():]
+    deps = re.search(r"<dependencies>", text)
+    if deps:
+        return text[:deps.start()] + full + text[deps.start():]
+    raise ValueError("pom has no <parent> or <dependencies> to anchor a BOM import")
+
+
+def parse_bom_entry(entry: str) -> tuple:
+    """`groupId:artifactId:version` -> (group, artifact, version). The version MUST be a plain
+    STABLE release (`x.y.z`) or a bare major (`N`, which the caller resolves live to the newest
+    stable on that line). A milestone/RC/beta/snapshot - any suffix on the number - is REFUSED:
+    the generated pom may only carry official, framework-compatible releases, never a demo
+    version (they break against the pinned Boot BOM). Generic: the caller states the coordinates,
+    the script validates SHAPE only, naming no library."""
+    parts = [p.strip() for p in str(entry).split(":")]
+    if len(parts) != 3 or not all(parts) or not all(re.fullmatch(r"[\w.\-]+", p) for p in parts):
+        raise ValueError(f"bad BOM {entry!r}; expected groupId:artifactId:x.y.z-or-major")
+    version = parts[2]
+    if version.isdigit():                       # bare major -> caller resolves the newest stable
+        return parts[0], parts[1], version
+    if not RELEASE_RE.fullmatch(version):       # an explicit pin must be a plain stable release
+        raise ValueError(f"BOM version {version!r} is not a stable release; use x.y.z or a bare "
+                         f"major to resolve the newest stable (no -M/-RC/-SNAPSHOT/-beta)")
+    return parts[0], parts[1], version
+
+
 def transform(text: str, target_version: str, requires: list,
               surefire_timeout: int = 0, companion_versions: dict = None,
-              additions: list = None) -> tuple:
+              additions: list = None, boms: list = None) -> tuple:
     """Returns (new_text, changed[]) - pure, testable, no I/O."""
     changed = []
     cross_4_to_3 = False
@@ -187,6 +249,10 @@ def transform(text: str, target_version: str, requires: list,
         if not _has(text, artifact):
             text = _append_dependency(text, group, artifact, "test")
             changed.append(f"added test-scope {group}:{artifact}")
+    for group, artifact, version in (boms or []):
+        if not re.search(rf"<artifactId>\s*{re.escape(artifact)}\s*</artifactId>", text):
+            text = _append_bom_import(text, group, artifact, version)
+            changed.append(f"bom import {group}:{artifact}:{version}")
     for group, artifact, scope in (additions or []):
         if not _has(text, artifact):
             text = _append_dependency(text, group, artifact, scope)
@@ -257,7 +323,8 @@ def _add_surefire_timeout(text: str, timeout: int) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--project-root", required=True)
-    ap.add_argument("--major", required=True, help="planned framework major, e.g. 3")
+    ap.add_argument("--major", required=True, help="planned framework pin: a major (3) resolves"
+                                                  " to its newest release, x.y.z is exact")
     ap.add_argument("--require", default="", help="comma list of test artifacts the plan names"
                                                   " but the generator catalog may lack"
                                                   " (test, reactor-test, spring-security-test)")
@@ -277,6 +344,14 @@ def main() -> int:
                          " verification and reverts). Repeatable, idempotent. Use for a"
                          " build-manifest augmentation duty: the task's build_coordinates rows"
                          " are the caller; the script names no library.")
+    ap.add_argument("--bom", action="append", default=[],
+                    help="import a dependencyManagement BOM the plan owes (a library the Boot"
+                         " parent/BOM does not manage - e.g. the AI layer): groupId:artifactId:"
+                         "version, where version is a bare major (resolved live to the newest"
+                         " STABLE release on that line) or a plain x.y.z. A milestone/RC/beta/"
+                         "snapshot version is REFUSED - the pom carries only official, compatible"
+                         " releases. Repeatable, idempotent; creates <dependencyManagement> if"
+                         " absent. The caller states the coordinates; the script names no library.")
     ap.add_argument("--surefire-timeout", type=int, default=0,
                     help="seconds for maven-surefire forkedProcessTimeoutInSeconds (the"
                          " scaffold-intent test-run guardrail); 0 = leave the pom untouched")
@@ -292,7 +367,8 @@ def main() -> int:
         return 1
     original = pom.read_text(encoding="utf-8")
     try:
-        target = newest_release(args.major)
+        # a full x.y.z pin is exact; a bare major means the newest release on that line
+        target = args.major if RELEASE_RE.match(args.major) else newest_release(args.major)
     except (OSError, ValueError, ET.ParseError) as exc:
         out["reason"] = f"central metadata lookup failed: {exc}"
         print(json.dumps(out))
@@ -324,11 +400,27 @@ def main() -> int:
             out["reason"] = f"companion {name.strip()} central lookup failed: {exc}"
             print(json.dumps(out))
             return 1
+    boms = []
+    for entry in args.bom:
+        try:
+            group, artifact, version = parse_bom_entry(entry)     # refuses a pre-release pin
+        except ValueError as exc:
+            out["reason"] = str(exc)
+            print(json.dumps(out))
+            return 1
+        if version.isdigit():                                     # bare major -> newest STABLE
+            try:
+                version = newest_companion(group, artifact, version)
+            except (OSError, ValueError, ET.ParseError) as exc:
+                out["reason"] = f"bom {artifact} central lookup failed: {exc}"
+                print(json.dumps(out))
+                return 1
+        boms.append((group, artifact, version))
     try:
         new_text, changed = transform(original, target, requires,
                                       surefire_timeout=args.surefire_timeout,
                                       companion_versions=companion_versions,
-                                      additions=additions)
+                                      additions=additions, boms=boms)
     except ValueError as exc:
         out["reason"] = str(exc)
         print(json.dumps(out))

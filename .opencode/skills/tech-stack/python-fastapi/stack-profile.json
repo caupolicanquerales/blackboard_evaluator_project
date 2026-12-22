@@ -1,100 +1,102 @@
 {
- "schema_version": "1.0",
- "skill": "python-fastapi",
- "languages": [
-  "python"
- ],
- "language_aliases": [
-  "py",
-  "python3"
- ],
- "writable_suffixes": [
-  ".toml",
-  ".ini",
-  ".cfg"
- ],
- "writable_hint": "configuration documents (settings.py/config.py/.env/.toml/.ini/.cfg)",
- "migration_dir_segments": [
-  "migration",
-  "migrations",
-  "alembic"
- ],
- "declared_absent": [
-  "handler.surface_pattern",
-  "handler.marker_hint",
-  "packaged_schema.cwd_relative_location_pattern",
-  "packaged_schema.packaged_location_prefix",
-  "packaged_schema.packaged_location_hint"
- ],
- "packaged_schema": {
-  "script_name_pattern": "^[0-9a-f]{6,}_[A-Za-z0-9_-]+\\.py$",
-  "runner_vocabulary_pattern": "alembic|version_locations|script_location"
- },
- "self_registration_pattern": "router registration|registered dependency|self[- ]?registers?",
- "reserved_name_segments": [
-  "False",
-  "None",
-  "True",
-  "and",
-  "as",
-  "assert",
-  "async",
-  "await",
-  "break",
-  "class",
-  "continue",
-  "def",
-  "del",
-  "elif",
-  "else",
-  "except",
-  "finally",
-  "for",
-  "from",
-  "global",
-  "if",
-  "import",
-  "in",
-  "is",
-  "lambda",
-  "match",
-  "nonlocal",
-  "not",
-  "or",
-  "pass",
-  "raise",
-  "return",
-  "try",
-  "while",
-  "with",
-  "yield"
- ],
- "request_stream_types": [
-  "AsyncGenerator",
-  "AsyncIterable",
-  "StreamingResponse"
- ],
- "request_array_types": [
-  "list[",
-  "List[",
-  "Sequence["
- ],
- "substrate_pattern": "sqlite",
- "type_name_pattern": "^[A-Z][A-Za-z0-9_]*$",
- "config_file_tails": [
-  "settings.py",
-  "config.py",
-  ".env"
- ],
- "config_trigger_pattern": "BaseSettings|pydantic[- ]settings|getenv",
- "publisher_forms": [
-  "AsyncGenerator",
-  "AsyncIterator",
-  "AsyncIterable"
- ],
- "signal_forms": [
-  "bool"
- ],
+  "schema_version": "1.0",
+  "skill": "python-fastapi",
+  "languages": [
+    "python"
+  ],
+  "language_aliases": [
+    "py",
+    "python3"
+  ],
+  "writable_suffixes": [
+    ".toml",
+    ".ini",
+    ".cfg"
+  ],
+  "writable_hint": "configuration documents (settings.py/config.py/.env/.toml/.ini/.cfg)",
+  "migration_dir_segments": [
+    "migration",
+    "migrations",
+    "alembic"
+  ],
+  "declared_absent": [
+    "handler.surface_pattern",
+    "handler.marker_hint",
+    "packaged_schema.cwd_relative_location_pattern",
+    "packaged_schema.packaged_location_prefix",
+    "packaged_schema.packaged_location_hint",
+    "source_roots",
+    "config_roots"
+  ],
+  "packaged_schema": {
+    "script_name_pattern": "^[0-9a-f]{6,}_[A-Za-z0-9_-]+\\.py$",
+    "runner_vocabulary_pattern": "alembic|version_locations|script_location"
+  },
+  "self_registration_pattern": "router registration|registered dependency|self[- ]?registers?",
+  "reserved_name_segments": [
+    "False",
+    "None",
+    "True",
+    "and",
+    "as",
+    "assert",
+    "async",
+    "await",
+    "break",
+    "class",
+    "continue",
+    "def",
+    "del",
+    "elif",
+    "else",
+    "except",
+    "finally",
+    "for",
+    "from",
+    "global",
+    "if",
+    "import",
+    "in",
+    "is",
+    "lambda",
+    "match",
+    "nonlocal",
+    "not",
+    "or",
+    "pass",
+    "raise",
+    "return",
+    "try",
+    "while",
+    "with",
+    "yield"
+  ],
+  "request_stream_types": [
+    "AsyncGenerator",
+    "AsyncIterable",
+    "StreamingResponse"
+  ],
+  "request_array_types": [
+    "list[",
+    "List[",
+    "Sequence["
+  ],
+  "substrate_pattern": "sqlite",
+  "type_name_pattern": "^[A-Z][A-Za-z0-9_]*$",
+  "config_file_tails": [
+    "settings.py",
+    "config.py",
+    ".env"
+  ],
+  "config_trigger_pattern": "BaseSettings|pydantic[- ]settings|getenv",
+  "publisher_forms": [
+    "AsyncGenerator",
+    "AsyncIterator",
+    "AsyncIterable"
+  ],
+  "signal_forms": [
+    "bool"
+  ],
   "assembly": {
     "framework": "python-fastapi",
     "skill": "assembly-framework/python-fastapi/SKILL.md",

@@ -9,12 +9,11 @@ from ._shared import (
 
 
 def test_pc_task_path_coordinates(engine_world):
-    """PC: the 2026-12-04 coordinate law. Task `path` is PROJECT-relative through ONE
+    """PC: the coordinate law. Task `path` is PROJECT-relative through ONE
     accessor (workspace.task_path); a repo-spelled copy is normalized by provable
-    prefix arithmetic only; emit queues canonically. The live defect: the database
-    carrier names the runtime directory in repo spelling, a session copied it into a
-    stage-0 record, and every join resolved services/<slug>/services/<slug>/... - a
-    file that can never exist, silently blocking the planner's migration gate forever.
+    prefix arithmetic only; emit queues canonically. A repo-spelled path copied into a
+    stage-0 record would resolve as services/<slug>/services/<slug>/... - a
+    file that can never exist, silently blocking the planner's migration gate.
     This section EXECUTES the seam (emit + reload), never greps it."""
     W = engine_world
     check = W.check

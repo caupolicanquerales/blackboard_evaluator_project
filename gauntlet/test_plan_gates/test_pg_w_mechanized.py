@@ -16,9 +16,8 @@ def test_w_mechanized_rules_a(engine_world):
     W = engine_world
     ROOT = W.ROOT
     check = W.check
-    # --- W. the MECHANIZED plan rules (k)/(m)/(n): the machine half of the 2026-11-16
-    #    artifact findings (orphaned rule service F1, discarded boolean signal F2,
-    #    double registration duty F8). Fixtures use the exact incident shapes.
+    # --- W. the MECHANIZED plan rules (k)/(m)/(n): orphaned rule service, discarded
+    #    boolean signal, double registration duty.
     wl_hints = {"package": "com.w", "implements": [], "dependencies": [],
                 "methods": [{"signature": "Flux<Event> out()", "returns": "Flux<Event>"}]}
     island = gtask("T2-900", "Feeder", 2, project="wl", path="src/main/java/w/Feeder.java",
@@ -33,9 +32,9 @@ def test_w_mechanized_rules_a(engine_world):
         "methods": [{"signature": "Mono<ResponseEntity<Flux<Event>>> stream()",
                      "returns": "Mono<ResponseEntity<Flux<Event>>>"}]})
     rc_w = emit([envelope])
-    check("W1e the ENVELOPED publisher is caught too (2026-11-24 seed-002: an SSE endpoint "
-          "wrapped as Mono<ResponseEntity<Flux<...>>> hid from the start-of-type match and "
-          "passed the unconsumed-source gate - the repair pass called it a workaround): the "
+    check("W1e the ENVELOPED publisher is caught too (an SSE endpoint "
+          "wrapped as Mono<ResponseEntity<Flux<...>>> must not hide from the start-of-type "
+          "match and pass the unconsumed-source gate): the "
           "stream type counts ANYWHERE in the return, so an envelope is no escape",
           bool(rc_w) and "PUBLISHES a stream" in str(rc_w), str(rc_w)[:200])
     consumer_hints = {"package": "com.w", "implements": [],
@@ -122,9 +121,9 @@ def test_w_mechanized_rules_b(engine_world):
     rc_w = emit([owner8b, maker8b])
     check("W5b ONE registration mechanism (factory only) is the accepted shape",
           rc_w is None, str(rc_w)[:200])
-    # W6: range-claim -> constructor semantics (2026-11-16: `revision (>=1)` lived only in
-    # the producer's intent prose; the collaborator TABLE is what consumer testers receive,
-    # and four frozen fixtures fabricated revision=0 and died on a test nobody could edit).
+    # W6: range-claim -> constructor semantics: if `revision (>=1)` lives only in
+    # the producer's intent prose while the collaborator TABLE is what consumer testers receive,
+    # frozen fixtures fabricate revision=0 and die on a test nobody can edit.
     ctor_hints = {"package": "com.w", "implements": [], "dependencies": [],
                   "methods": [{"signature": "Sample6(int revision)", "returns": ""}]}
     claim = gtask("T2-922", "Sample6", 2, project="ws",
@@ -152,9 +151,9 @@ def test_w_mechanized_rules_c(engine_world, monkeypatch):
     W = engine_world
     ROOT = W.ROOT
     check = W.check
-    # W7: the MOCKABILITY gap (2026-11-16 15:17: an evaluator sealed an event interface and
-    # the CONSUMER's seven stub-based tests died - the consumer burned its whole life budget
-    # on a file it must not touch). Runner normalizes `mock_impossible`/failure.mock_type;
+    # W7: the MOCKABILITY gap: sealing an event interface kills
+    # the CONSUMER's stub-based tests and charges it for
+    # a file it must not touch. Runner normalizes `mock_impossible`/failure.mock_type;
     # the engine charges the producer that CLOSED the type, never the mocking victim, and an
     # own-product closure stays the unit's own fault.
     (settings.ROOT / "blackboard" / "complete" / "T2-930-wt.json").write_text(json.dumps(

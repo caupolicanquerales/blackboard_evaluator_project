@@ -41,12 +41,8 @@ def preflight(args):
 def hard_kill_ceiling(budget):
     """ONE kill policy for both launch paths.
 
-    The pipeline armed `max(budget + SLACK, budget * FACTOR)`; the swarm path
-    (`watchers/_lib.Agent._session`) armed the raw `max_calls` instead - so the same role
-    was allowed 24 calls through `drain_*.py` and 12 through its watcher. Every watcher
-    session on 2026-12-03 died 'one call past the cap' (database 13/12, container 11/10,
-    security 9/8) with the work unfinished: the agent was killed while writing, not while
-    looping. A guard that differs per entry point is not a guard."""
+    Every entry path must share it: a guard that differs per entry point is not a guard,
+    and too tight a cap kills an agent while it is writing, not while looping."""
     if budget is None:
         return None
     return max(budget + settings.BUDGET_HARD_KILL_SLACK,
@@ -85,8 +81,7 @@ def profile_deny_rules(agent_id, profile_file=None):
     WHY: `.opencode/agents/<id>.md` carries a machine-readable permission map (scalar `deny`
     entries, plus a shell allow-list) that the opencode harness ENFORCES - which is why `git`
     is ungrantable there. The copilot path passes `--allow-all-tools`, so on that backend the
-    same contract was advice rather than enforcement: a live 2026-12-03 session ran
-    `git diff --stat` and self-reported the break. Deny rules beat every allow in copilot, so
+    same contract would be advice rather than enforcement. Deny rules beat every allow in copilot, so
     mirroring them is strictly subtractive - it can never remove a capability the grants give.
 
     Returns [] when no grant file can be found: a missing file must not invent restrictions,
@@ -106,15 +101,15 @@ def profile_deny_rules(agent_id, profile_file=None):
     # denying it here would strip the reader/queue commands the grants give.
     tools = [t for t, decision in agent_profiles.scalars(text).items()
              if decision == "deny" and t not in ("edit", "skill")]
-    # bare name = the whole tool (the CLI rejects `name()` - probed 2026-12-03)
+    # bare name = the whole tool (the CLI rejects `name()`)
     rules = list(tools)
     # The shared scope law's single command ban - declared in prose today, never run `git`:
     # promoted to data so the backend that ignores profile grants still enforces it.
     rules += [f"shell({c}:*)" for c in getattr(settings, "CLI_DENY_SHELL_COMMANDS", ())]
     rules += [f"shell({c}:*)" for c in getattr(settings, "AGENT_DENY_SHELL", {}).get(agent_id, ())]
     # NOT included: path-scoped rules like `glob(.opencode/skills)`. The CLI
-    # ACCEPTS that syntax (rc=0) and then does not enforce it - probed live 2026-12-03
-    # (`GLOB=allowed`). A rule that only looks enforced is worse than none: the argv
+    # ACCEPTS that syntax (rc=0) and then does not enforce it. A rule that only looks
+    # enforced is worse than none: the argv
     # and the operator's confidence both lie. Skill hunting is instead removed at the
     # source - the brief now prints the engine-resolved tier map, so there is nothing
     # to search for.
@@ -131,9 +126,8 @@ def build_copilot_command(args, profile, message, add_project_root=True, agent=N
         "--add-dir", str(settings.ROOT),
     ]
     # The model is an operator decision (SWARM_SUPERVISOR_MODEL / SWARM_MODEL), keyed on the
-    # AGENT ID, and it must reach BOTH backends: on 2026-12-03 a live github run billed
-    # 1,707,649 input tokens because copilot_backend never passed --model and the CLI
-    # silently chose its own default. Empty env => no flag => the pre-flag argv exactly.
+    # AGENT ID, and it must reach BOTH backends: without --model the CLI silently chooses
+    # its own default. Empty env => no flag.
     model = settings.model_for(agent or _agent_id_of(profile))
     if model:
         command += ["--model", model]
@@ -181,11 +175,8 @@ def _agent_name(command):
 
 
 def _heartbeat(result, what):
-    """Liveness line for a session mid-run (2026-11-25 supervision fix: a planner's
-    DRAFTING turn generates a 60KB write inside ONE turn for minutes - between the
-    session-start line and the [tokens] line the log was silent, and a healthy long
-    turn was indistinguishable from a stall. The engine already watched every call
-    to arm the hard kill; showing what it watches costs zero and ends the guesswork."""
+    """Liveness line for a session mid-run: one long drafting turn would otherwise be
+    indistinguishable from a stall."""
     elapsed = time.time() - (result.get("_t0") or time.time())
     label = result.get("_label") or "session"
     print(f"[live  ] {label}: {what} at {int(elapsed // 60)}m{int(elapsed % 60):02d}s")

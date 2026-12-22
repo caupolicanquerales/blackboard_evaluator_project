@@ -262,8 +262,15 @@ def test_s8_the_coder_session_only_writes_a_payload_and_unchanged_resubmits_are_
     assert not (settings.WEAVE_RESULTS_DIR / "T2-960.json").exists(), "the coder never weaves"
     assert coder.wake() == [], "the weaver's turn"
     sha = tdd_stage2.payload_sha("T2-960")
+    refused = {"payload_sha": sha, "outcome": "payload_invalid", "reason": "export must be a type name"}
+    (settings.WEAVE_RESULTS_DIR / "T2-960.json").write_text(json.dumps({**refused, "weaver_sha": "older"}))
+    assert coder.wake() == [], "the weaver changed: it re-judges the same bytes before any coder charge"
+    (settings.GREEN_VERDICTS_DIR).mkdir(parents=True, exist_ok=True)
+    (settings.GREEN_VERDICTS_DIR / "T2-960.json").write_text(json.dumps({"payload_sha": sha, "status": "red"}))
+    tdd_stage2.discard_stale_verdict("T2-960")
+    assert tdd_stage2.verdict("T2-960") == {}, "the stale refusal's verdict must not hide the re-weave"
     (settings.WEAVE_RESULTS_DIR / "T2-960.json").write_text(json.dumps(
-        {"payload_sha": sha, "outcome": "payload_invalid", "reason": "export must be a type name"}))
+        {**refused, "weaver_sha": tdd_stage2.weaver_identity()}))
     assert coder.wake() == ["T2-960"]
     assert coder.run_once(verbose=False) == [("T2-960", "done")]
     assert calls[-1] == "export must be a type name", "the weaver's diagnostics ride as feedback"

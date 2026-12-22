@@ -2,8 +2,7 @@
 and the ledger (`swarm.jsonl`).
 
 `witness/status.py` (the operator's cumulative counters) and `watchers/doctor.py` (the
-X-ray) used to read different slices of the same directories, so two tools asked about one
-board could print different truths. Both now render from here, so their park/lock counts
+X-ray) both render from here, so their park/lock counts
 cannot differ. Every function resolves the board AT CALL TIME (`board_paths`) and writes
 nothing.
 """

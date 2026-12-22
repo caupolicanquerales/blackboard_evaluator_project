@@ -36,11 +36,10 @@ def write_strategy_slice(slug, context):
     phase-1 output for the OPERATOR, never a planning input, and drop. persistence stays
     in full: one domain ships one schema, and a context that reads what another wrote is
     the normal shape - null-ing it out would delete the store law the repository units
-    need, so the honest slice keeps it and drops only the prose. (2026-11-20 audit: the
-    full strategy rode every per-context session; this file is ~half of it.)
-    Two fields stay WHOLE on purpose (2026-11-24 seed-002): `composition_root_surfaces` -
+    need, so the honest slice keeps it and drops only the prose.
+    Two fields stay WHOLE on purpose: `composition_root_surfaces` -
     a unit that installs the entry-wide gate (chain, filter list, router) decides which
-    routes of the WHOLE root live, and a per-context surface list hid the sibling's stream
+    routes of the WHOLE root live, and a per-context surface list would hide a sibling's
     route behind a "rest denied" clause; and `rules` - the description's numeric bounds,
     windows and status names ride phase 1's table, because every later phase reads the
     strategy and the digest, never the seed."""
@@ -70,7 +69,7 @@ def write_strategy_slice(slug, context):
         }
         root_path = strategy_slice_path(slug, ROOT_CONTEXT)
         try:
-            root_path.write_text(json.dumps(root_payload, indent=1), encoding="utf-8")
+            root_path.write_text(json.dumps(root_payload, separators=(",", ":")), encoding="utf-8")
         except OSError as exc:
             return None, [f"strategy root-slice write failed: {exc}"]
         return root_path, []
@@ -93,7 +92,7 @@ def write_strategy_slice(slug, context):
         "layers": strategy.get("layers"),
         "module_layout": module_layout,
         "surfaces": surfaces,
-        # WHOLE composition root, not just this context (2026-11-24 seed-002): a root-wide
+        # WHOLE composition root, not just this context: a root-wide
         # admission unit (chain/filter/router) must see every route it governs, including a
         # sibling context's, or its terminal deny closes a surface this session never sees.
         "composition_root_surfaces": [
@@ -111,7 +110,7 @@ def write_strategy_slice(slug, context):
     }
     path = strategy_slice_path(slug, context)
     try:
-        path.write_text(json.dumps(payload, indent=1), encoding="utf-8")
+        path.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
     except OSError as exc:
         return None, [f"strategy slice write failed: {exc}"]
     return path, []
@@ -122,6 +121,82 @@ def context_stem(context):
 
 def phase2_slice_path(slug, context):
     return tmp_base() / f"{PHASE2_SLICE_PREFIX}{slug}-{context_stem(context)}.json"
+
+def context_map_relations(slug):
+    """The map's provider -> consumer boundary records: the ONE authoritative source of
+    who publishes WHAT across a context boundary (`upstream`, `downstream`,
+    `exchanged_information` names the products verbatim). Pure reader; [] when absent.
+    This is the cross-boundary CONTRACT the planner brief must show both sides so their
+    product names agree by construction - the sibling anchor and the product-identity
+    joins were only ever compensating for hiding this list from the session. Nothing is
+    decided here: the relationships are phase-1.5's own records, read whole."""
+    report = _read_json(context_map_path(slug)) or {}
+    return [r for r in (report.get("context_map") or []) if isinstance(r, dict)]
+
+
+_TYPE_TOKEN = re.compile(r"\b[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]+)+\b")
+
+
+def _to_identifier(term):
+    """One boundary product, reduced to a CODE IDENTIFIER. A map edge may state a product in the
+    description's own business language ('Order Request', 'Price Quote'); the unit
+    that PUBLISHES it is a type, which cannot contain a space. This is the single deterministic
+    projection every phase uses so producer and consumer meet on ONE spelling: capitalize each word
+    and join - 'Order Request' -> 'OrderRequest', 'Price Quote' -> 'PriceQuote', an already-typed
+    'OrderPlaced' unchanged. Shape only: it names no stack and invents no product."""
+    parts = [p for p in re.split(r"[^0-9A-Za-z]+", str(term or "").strip()) if p]
+    return "".join(p[:1].upper() + p[1:] for p in parts) if parts else ""
+
+
+def canonical_product(name):
+    """The join key for a product name: identifier form, case-folded, separators removed - so an
+    anchor spelled 'Order Request' binds to a unit exported 'OrderRequest'. Shared by the sibling-anchor
+    resolver and the producer export-obligation check so a business term and its type never diverge."""
+    return re.sub(r"[^0-9a-z]", "", _to_identifier(name).lower())
+
+
+def relationship_products(relationship):
+    """The boundary identifiers one relationship declares, each in CODE-IDENTIFIER form. Prefers the
+    structured `products` field (the published language the map POSTS); falls back to the type-shaped
+    tokens inside the prose `exchanged_information` for maps that predate the field. Pure reader - it
+    never invents an identifier the map does not carry."""
+    if not isinstance(relationship, dict):
+        return []
+    raw = relationship.get("products")
+    names = ([str(p).strip() for p in raw if str(p).strip()]
+             if isinstance(raw, list) and any(str(p).strip() for p in raw)
+             else _TYPE_TOKEN.findall(str(relationship.get("exchanged_information") or "")))
+    out, seen = [], set()
+    for n in names:
+        ident = _to_identifier(n)
+        if ident and ident.lower() not in seen:
+            seen.add(ident.lower()); out.append(ident)
+    return out
+
+
+def boundary_products(slug):
+    """{provider_context: [identifiers]} - the cross-boundary published vocabulary of a domain,
+    derived from its context map, each name in CODE-IDENTIFIER form. Every consumer of the boundary
+    contract reads THIS one function, so the producer's export obligation, the consumer's anchor and
+    the sibling-anchor resolver see the same identifiers off the same posted fact. Provider edges to
+    `external` are skipped (nothing drafted on this board exports them)."""
+    out = {}
+    for r in context_map_relations(slug):
+        provider = str(r.get("upstream") or "").strip()
+        if not provider or provider.strip().lower() == "external":
+            continue
+        out.setdefault(provider, set()).update(relationship_products(r))
+    return {k: sorted(v) for k, v in out.items() if v}
+
+
+def published_products_for_stem(slug, stem):
+    """Same obligation, keyed by the DRAFT FILE's context stem (what `lint_draft` knows). Matches a
+    provider whose context_stem equals `stem`, so a single file is judged against the map alone."""
+    for provider, products in boundary_products(slug).items():
+        if context_stem(provider) == str(stem or ""):
+            return sorted(products)
+    return []
+
 
 def context_map_flows(slug, context):
     """The map's cross-boundary flows naming THIS context: the pre-decided contract

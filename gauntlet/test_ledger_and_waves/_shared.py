@@ -1,6 +1,6 @@
 """test_ledger_and_waves - the ATTEMPT boundary: budgets, grants, wave state.
 
-Ported from the monolithic gauntlet (layer split, 2026-12-03): decisive verdicts
+Ported from the monolithic gauntlet: decisive verdicts
 cost one build per shared gate state, the attempt ledger with its granted
 informed attempts, and auto-grant selection with the storm guards intact.
 Judgment runs through attempt_ledger and tdd_engine over the session board."""
@@ -27,7 +27,7 @@ import test_gate
 
 # --- shared builders and plan-shaped constants (module scope on purpose:
 
-#     the sections are one chained incident suite; promoting the vocabulary
+#     the sections are one chained suite; promoting the vocabulary
 
 #     makes every chunk independently runnable and kills the duplicate defs
 

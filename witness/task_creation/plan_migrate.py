@@ -26,10 +26,10 @@ import ddd
 import plan_drafts
 import typed_fields
 from plan_laws import SECURITY_REF_RE
-from task_rules import (INTEGRATION_MARK_RE, REAL_SUBSTRATE_RE, _strategy_doc)
+from task_rules import (INTEGRATION_MARK_RE, REAL_SUBSTRATE_RE, _strategy_doc, correlation_mechanism)
 from task_signals import _mechanism_claimed
 
-# The GEN-1 prose readers live HERE and nowhere else (M5 deleted them from the gates): they
+# The GEN-1 prose readers live HERE and nowhere else: they
 # are how a prose-only draft is upgraded to typed fields, never how a gate judges one.
 _GEN1_CROSS_OWNER = re.compile(
     r"cross[- ]owner|other tenant|another tenant|foreign (?:tenant|owner)"
@@ -68,9 +68,7 @@ def _spec_capabilities(slug):
 
 def _mechanisms(slug):
     doc = _strategy_doc(slug)
-    obs = doc.get("observability")
-    corr = obs.get("correlation") if isinstance(obs, dict) else None
-    typed = str(corr.get("mechanism") or "").strip() if isinstance(corr, dict) else ""
+    typed = correlation_mechanism(doc)   # canonical: sibling OR nested-in-key carrier
     if typed:
         return [typed]
     out = []
@@ -82,22 +80,27 @@ def _mechanisms(slug):
     return out
 
 
-def _upgrade(task, by_suffix_t1, caps, mechanisms):
-    """Typed fields this record can lawfully gain, as {field: value} (never overwrites)."""
+def _upgrade(task, by_suffix_t1, caps, mechanisms, fields=None):
+    """Typed fields this record can lawfully gain, as {field: value} (never overwrites).
+    `fields` narrows the binding to named fields (dotted and bare spellings both match an
+    `ast_hints.` key): the same derivation, a chosen scope - the wave binds what its own
+    emit can answer for, the CLI verb upgrades a whole board."""
+    def _wanted(name):
+        return fields is None or name in fields or f"ast_hints.{name}" in fields
     added = {}
     intent = str(task.get("intent", ""))
     stage = int(task.get("stage") or 0)
     hints = task.get("ast_hints") if isinstance(task.get("ast_hints"), dict) else None
-    if stage in (2, 3) and not task.get("pairs"):
+    if stage in (2, 3) and not task.get("pairs") and _wanted("pairs"):
         twin = by_suffix_t1.get(str(task.get("id", "")).rsplit("-", 1)[-1])
         if twin:
             added["pairs"] = twin
-    if stage == 1 and task.get("kind") == "test" and (
+    if _wanted("kind") and stage == 1 and task.get("kind") == "test" and (
             INTEGRATION_MARK_RE.search(intent) or REAL_SUBSTRATE_RE.search(intent)):
         added["kind"] = "integration"
     if hints is None:
         return added
-    if "files" not in hints:
+    if _wanted("files") and "files" not in hints:
         files = []
         for match in _GEN1_FILE.finditer(intent):
             if match.group(0) not in files:
@@ -105,22 +108,28 @@ def _upgrade(task, by_suffix_t1, caps, mechanisms):
         if files:
             added["ast_hints.files"] = files
     refs = sorted(set(SECURITY_REF_RE.findall(intent)))
-    if stage == 1 and "test_rows" not in hints and refs and _GEN1_CROSS_OWNER.search(intent):
+    if _wanted("test_rows") and stage == 1 and "test_rows" not in hints and refs \
+            and _GEN1_CROSS_OWNER.search(intent):
         added["ast_hints.test_rows"] = [{"ref": r, "case": "cross-owner"} for r in refs]
-    if stage == 2 and "security" not in hints and refs:
+    if _wanted("security") and stage == 2 and "security" not in hints and refs:
         claims = [{"ref": r, "capability": caps[r]} for r in refs
                   if caps.get(r) and caps[r].lower() in intent.lower()]
         if claims:
             added["ast_hints.security"] = claims
-    if stage == 2 and "installs" not in hints:
+    if _wanted("installs") and stage == 2 and "installs" not in hints:
         installs = [m for m in mechanisms if _mechanism_claimed(m, [intent])]
         if installs:
             added["ast_hints.installs"] = installs
     return added
 
 
-def migrate_typed(slug, apply=False):
-    """{path: {task id: {field: value}}} of what was (or would be) added."""
+def migrate_typed(slug, apply=False, fields=None):
+    """{path: {task id: {field: value}}} of what was (or would be) added.
+
+    `fields` (a tuple of field names, dotted or bare) binds a SUBSET: the same derivation
+    from the same prose, scoped to what the caller can answer for. The planning wave uses
+    it to land the fields its own emit law reads; the whole-board upgrade stays the
+    CLI verb."""
     contexts = [ddd.ROOT_CONTEXT] + ddd.context_draft_order(slug)
     drafts = {}
     for context in contexts:
@@ -145,7 +154,7 @@ def migrate_typed(slug, apply=False):
         for task in batch:
             if not isinstance(task, dict):
                 continue
-            added = _upgrade(task, by_suffix_t1, caps, mechanisms)
+            added = _upgrade(task, by_suffix_t1, caps, mechanisms, fields)
             if added:
                 changes[str(task.get("id"))] = added
                 if apply:

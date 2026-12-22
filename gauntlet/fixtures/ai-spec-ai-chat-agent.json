@@ -192,79 +192,92 @@
       "spec_ref": "AC-01",
       "obligation": "Deliver AR-01 output as incremental chunk and tool-status events followed by one terminal completion without blocking on full completion.",
       "capability": "incremental-progress-stream",
-      "unit_kind": "stream-delivery"
+      "unit_kind": "stream-delivery",
+      "owner_context": "Agent Turn Execution"
     },
     {
       "spec_ref": "AC-02",
       "obligation": "Hold the turn prompt as a versioned source type whose table carries version, role identity, input placeholders, output-schema reference and refusal text.",
       "capability": "prompt-contract",
-      "unit_kind": "prompt-contract"
+      "unit_kind": "prompt-contract",
+      "owner_context": "Agent Turn Execution"
     },
     {
       "spec_ref": "AC-03",
       "obligation": "Run the versioned golden set offline against the stub port and assert each expected property.",
       "capability": "eval-golden-set",
-      "unit_kind": "eval-harness"
+      "unit_kind": "eval-harness",
+      "owner_context": "Agent Turn Execution"
     },
     {
       "spec_ref": "AC-04",
       "obligation": "Admit each AR-01 tool request only if it is an enumerated operation and the session ownership check allows it.",
       "capability": "tool-call-guard",
-      "unit_kind": "tool-guard"
+      "unit_kind": "tool-guard",
+      "owner_context": "Agent Turn Execution"
     },
     {
       "spec_ref": "AC-05",
       "obligation": "Route model, tool and timeout failures of AR-01 to the clean-stop message with its declared trigger.",
       "capability": "fallback-model-route",
-      "unit_kind": "fallback-policy"
+      "unit_kind": "fallback-policy",
+      "owner_context": "Agent Turn Execution"
     },
     {
       "spec_ref": "AC-06",
       "obligation": "Provide the model ports for AR-01 and AR-02 with domain-owned context types and the adapter kept outside the port.",
       "capability": "offline-model-port",
-      "unit_kind": "model-port-adapter"
+      "unit_kind": "model-port-adapter",
+      "owner_context": "Agent Turn Execution"
     },
     {
       "spec_ref": "AC-07",
       "obligation": "Enforce the configured per-turn token budget with the clean-stop over-budget behavior.",
       "capability": "token-cost-cap",
-      "unit_kind": "context-budget"
+      "unit_kind": "context-budget",
+      "owner_context": "Agent Turn Execution"
     },
     {
       "spec_ref": "AC-08",
       "obligation": "Assemble the Context Window from the last 12 messages and the rolling summary under the 16,000-token bound.",
       "capability": "context-budget-cap",
-      "unit_kind": "context-budget"
+      "unit_kind": "context-budget",
+      "owner_context": "Conversation Memory"
     },
     {
       "spec_ref": "AC-09",
       "obligation": "Hold the AR-01 durable rolling-summary memory per Chat Session and rebuild it from persisted history after restart.",
       "capability": "memory-boundary",
-      "unit_kind": "memory-adapter"
+      "unit_kind": "memory-adapter",
+      "owner_context": "Conversation Memory"
     },
     {
       "spec_ref": "AC-10",
       "obligation": "Validate AR-02 summary output against its schema and length bound before replacing the stored summary.",
       "capability": "structured-output-guard",
-      "unit_kind": "output-validator"
+      "unit_kind": "output-validator",
+      "owner_context": "Conversation Memory"
     },
     {
       "spec_ref": "AC-11",
       "obligation": "Bound AR-02 compaction by a named token limit on the stored summary.",
       "capability": "memory-boundary",
-      "unit_kind": "memory-adapter"
+      "unit_kind": "memory-adapter",
+      "owner_context": "Conversation Memory"
     },
     {
       "spec_ref": "AM-01",
       "obligation": "Provide an offline stand-in for every model port that wins over the production adapter and fails any test that would reach a live endpoint.",
       "capability": "offline-model-port",
-      "unit_kind": "offline-stub"
+      "unit_kind": "offline-stub",
+      "owner_context": "Agent Turn Execution"
     },
     {
       "spec_ref": "AM-02",
       "obligation": "Govern the AR-01 tool cycle with a max-turns bound of 5 tool calls plus the timeout and a named clean-stop cycle-break outcome.",
       "capability": "loop-budget-cap",
-      "unit_kind": "loop-governor"
+      "unit_kind": "loop-governor",
+      "owner_context": "Agent Turn Execution"
     }
   ],
   "risks": [

@@ -1,0 +1,171 @@
+{
+  "schema_version": "1.0",
+  "report_type": "context-map",
+  "metadata": {
+    "generated_at": "2026-12-22T17:50:00-03:00",
+    "agent": "domain-context-mapping-specialist",
+    "source_report": "blackboard/domain"
+  },
+  "context_map": [
+    {
+      "upstream": "Chat Session Management",
+      "downstream": "Agent Turn Orchestration",
+      "relationship": "Customer-supplier",
+      "direction": "Chat Session Management -> Agent Turn Orchestration",
+      "exchanged_information": "Event Chat Session Created (asynchronous, eventual). Synchronous query for the access decision on a session, initiated by Agent Turn Orchestration before a Turn runs (immediate request/response). Source of truth for session ownership stays with Chat Session Management.",
+      "products": [
+        "Chat Session Created",
+        "Access decision"
+      ],
+      "boundary_protection": "Downstream receives only the access decision and session identifier; ownership internals (user, tenant records) do not leave Chat Session Management."
+    },
+    {
+      "upstream": "Agent Turn Orchestration",
+      "downstream": "Conversation Memory",
+      "relationship": "Customer-supplier",
+      "direction": "Agent Turn Orchestration -> Conversation Memory",
+      "exchanged_information": "Event Turn Completed (asynchronous, eventual), which Conversation Memory consumes to fold older messages into the Rolling Summary.",
+      "products": [
+        "Turn Completed"
+      ],
+      "boundary_protection": "Event carries turn outcome only; Conversation Memory does not reach into Turn execution state. Participates in the coupling cycle with the reverse query (see cross_boundary_flows)."
+    },
+    {
+      "upstream": "Conversation Memory",
+      "downstream": "Agent Turn Orchestration",
+      "relationship": "Customer-supplier",
+      "direction": "Conversation Memory -> Agent Turn Orchestration",
+      "exchanged_information": "Synchronous query for the current Context Window, initiated by Agent Turn Orchestration at the start of each Turn (immediate request/response). Context Window composition stays owned by Conversation Memory.",
+      "products": [
+        "Context Window"
+      ],
+      "boundary_protection": "Downstream receives the assembled Context Window only; the Rolling Summary and message store internals are not exposed. Read-after-event staleness posture is open (see cross_boundary_flows)."
+    },
+    {
+      "upstream": "Agent Turn Orchestration",
+      "downstream": "Chat History Log",
+      "relationship": "Customer-supplier",
+      "direction": "Agent Turn Orchestration -> Chat History Log",
+      "exchanged_information": "Events Turn Completed, Turn Cancelled, Turn Failed (asynchronous, eventual). Chat History Log appends a History Entry for each user message, Tool Call, and assistant reply with its token counts.",
+      "products": [
+        "Turn Completed",
+        "Turn Cancelled",
+        "Turn Failed"
+      ],
+      "boundary_protection": "Chat History Log is append-only and never edits entries from these events; it accepts only the outcome payload, not Turn internals."
+    },
+    {
+      "upstream": "Chat History Log",
+      "downstream": "Conversation Memory",
+      "relationship": "Customer-supplier",
+      "direction": "Chat History Log -> Conversation Memory",
+      "exchanged_information": "Synchronous query for the messages to summarize (immediate request/response). Chat History Log owns the History Entry log; Conversation Memory only reads it.",
+      "products": [
+        "History Entry"
+      ],
+      "boundary_protection": "Read-only access to History Entries; Conversation Memory never writes to or edits the log. Read-after-event staleness posture is open (see cross_boundary_flows)."
+    },
+    {
+      "upstream": "external",
+      "downstream": "Agent Turn Orchestration",
+      "relationship": "Anticorruption layer",
+      "direction": "external (AI model provider) -> Agent Turn Orchestration",
+      "exchanged_information": "The AI model provider, reached via Spring AI, supplies assistant replies and Tool Call requests, streamed back as the Token Stream.",
+      "products": [
+        "Assistant reply",
+        "Tool Call"
+      ],
+      "boundary_protection": "Agent Turn Orchestration translates provider responses into its own Turn, Tool Call and Token Stream language; provider model types do not cross into the context."
+    },
+    {
+      "upstream": "external",
+      "downstream": "Conversation Memory",
+      "relationship": "Anticorruption layer",
+      "direction": "external (AI model provider) -> Conversation Memory",
+      "exchanged_information": "The AI model provider, via Spring AI, supplies the summarization result that becomes the Rolling Summary.",
+      "products": [
+        "Rolling Summary"
+      ],
+      "boundary_protection": "Conversation Memory owns the Rolling Summary and translates provider output into its own summary representation before storing it."
+    },
+    {
+      "upstream": "external",
+      "downstream": "Agent Turn Orchestration",
+      "relationship": "Anticorruption layer",
+      "direction": "external (Backend tools) -> Agent Turn Orchestration",
+      "exchanged_information": "Backend tools (order status, account details, internal help documents), owned by other business domains, supply results to Tool Calls made during a Turn (immediate request/response, initiated by Agent Turn Orchestration).",
+      "products": [
+        "Tool Call"
+      ],
+      "boundary_protection": "Agent Turn Orchestration only invokes tools and receives results; tool business rules and data models stay with their owning domains and are translated on this side."
+    }
+  ],
+  "cross_boundary_flows": [
+    {
+      "business_process": "Creating a chat session and checking access before a Turn",
+      "contexts_involved": [
+        "Chat Session Management",
+        "Agent Turn Orchestration"
+      ],
+      "consistency_expectation": "Access decision: immediate (synchronous query). Chat Session Created: eventual.",
+      "notes": "Access check is a synchronous query initiated by Agent Turn Orchestration and answered by Chat Session Management (source of truth). Chat Session Created is consumed by Agent Turn Orchestration per its slice consumes list; the slices do not state what it is used for, so the event is wired but its purpose is unstated. Failure answer for a non-owner is 403 Forbidden per Chat Session Management invariant."
+    },
+    {
+      "business_process": "Assembling the Context Window for a Turn (read-after-event)",
+      "contexts_involved": [
+        "Conversation Memory",
+        "Agent Turn Orchestration",
+        "Chat History Log"
+      ],
+      "consistency_expectation": "Immediate query from Agent Turn Orchestration to Conversation Memory; Conversation Memory's Rolling Summary is refreshed asynchronously after Turn Completed, so the read can lag the write.",
+      "notes": "Staleness posture: OPEN DECISION, planning-blocking. No slice states which posture the design commits to. Candidate A: bounded-lag tolerance - the Context Window for the next Turn may omit the most recent completed Turn; cost is a possibly stale answer to the model. Candidate B: serialize - Agent Turn Orchestration waits until Conversation Memory has applied Turn Completed before the next Turn's query; cost is latency on the next Turn. Chat History Log -> Conversation Memory query carries the same lag: its History Entry append is asynchronous from Turn Completed. The Agent Turn Orchestration -> Conversation Memory event and the Conversation Memory -> Agent Turn Orchestration query form a coupling cycle between these two contexts; it is named and accepted, not removed."
+    },
+    {
+      "business_process": "Recording a Turn outcome",
+      "contexts_involved": [
+        "Agent Turn Orchestration",
+        "Chat History Log",
+        "Conversation Memory"
+      ],
+      "consistency_expectation": "Eventual. Turn Completed, Turn Cancelled and Turn Failed are published by Agent Turn Orchestration and consumed by Chat History Log; Turn Completed is also consumed by Conversation Memory.",
+      "notes": "Wiring closed from slice consumes lists: Chat History Log consumes Turn Completed, Turn Cancelled, Turn Failed; Conversation Memory consumes Turn Completed. Failure posture (retry, idempotency, duplicate handling) is not stated by the slices; the open identity question in the domain slice assumptions (retry identity for a sent user message) applies here and is not resolved by this map."
+    },
+    {
+      "business_process": "Running a Turn with AI model and backend tool calls",
+      "contexts_involved": [
+        "Agent Turn Orchestration",
+        "external"
+      ],
+      "consistency_expectation": "Immediate request/response, streamed to the client as Token Stream; Turn bounded by a 30-second timeout and at most 5 Tool Calls per message.",
+      "notes": "Two external providers are supplying upstream: the AI model provider (Spring AI) and backend tools. Both are wired through Anticorruption layer edges. Cancellation is immediate when the user stops the reply or closes the stream, and partial output is kept."
+    },
+    {
+      "business_process": "Folding older messages into the Rolling Summary",
+      "contexts_involved": [
+        "Chat History Log",
+        "Conversation Memory",
+        "external"
+      ],
+      "consistency_expectation": "Immediate query to Chat History Log for messages to summarize; immediate provider call for summarization; Rolling Summary refresh is asynchronous relative to Turn Completed.",
+      "notes": "Whether the Rolling Summary is recomputed per Turn or only when messages fall out of the last 12 is not stated by the slices; this changes read frequency on the Chat History Log query, not the boundary. Staleness posture follows the same OPEN DECISION as the Context Window flow above."
+    },
+    {
+      "business_process": "Rolling Summary Updated has no consumer (dangling publish)",
+      "contexts_involved": [
+        "Conversation Memory",
+        "Agent Turn Orchestration"
+      ],
+      "consistency_expectation": "Not determined; no consumer is wired.",
+      "notes": "Wiring: ADJUDICATED OPEN, planning-blocking. No slice consumes Rolling Summary Updated. Candidate A: no event consumer - Agent Turn Orchestration reads the Context Window only through the synchronous query, and the event is informational. Candidate B: Agent Turn Orchestration subscribes to Rolling Summary Updated to cache the Context Window, an async event (eventual) that would replace the synchronous query freshness rule. Choice A keeps the immediate query and the staleness decision above; choice B moves the freshness question into the subscriber and commits Agent Turn Orchestration to a cache."
+    },
+    {
+      "business_process": "History Entry Appended has no consumer (dangling publish)",
+      "contexts_involved": [
+        "Chat History Log",
+        "Conversation Memory"
+      ],
+      "consistency_expectation": "Not determined; no consumer is wired.",
+      "notes": "Wiring: ADJUDICATED OPEN, planning-blocking. No slice consumes History Entry Appended. Candidate A: no event consumer - Conversation Memory reads the log through the synchronous query and the event is informational. Candidate B: Conversation Memory subscribes to History Entry Appended to trigger summary refresh, an async event (eventual) that would be the refresh signal for the staleness posture above. The usage-tracking purpose is not named as a consumer in any slice."
+    }
+  ]
+}

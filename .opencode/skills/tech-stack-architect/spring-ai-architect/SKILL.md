@@ -26,8 +26,17 @@ default; MVC takes the blocking pair), never the coder. Bodies: `tech-stack/spri
 | loop-budget-cap | loop-governor | application | no framework mechanism: the plan's `LoopGovernor` counts turns and breaks at the bound with the named outcome; a reactive cycle bounds itself `Flux.take(n)` / `takeUntil(done)`, blocking hops per mode; proof = stub-call-count | the max-turns key |
 | human-approval-gate | approval-gate | app + interface | no framework mechanism: propose/approve/deny persisted, execution ONLY from approved (rule (n)), denial first-class; splits the `@Tool` effect | resume channel + retention keys |
 
-# Build coordinates (stage-0 manifest duty; BOM owns versions)
-`spring-ai-bom` (import) + `spring-ai-starter-model-<provider>` (compile) when a model-port adapter is emitted; an unlisted coordinate kills the first red compile.
+# Build coordinates (PHASE 1.5: the ENGINE queues the ONE stage-0 build-manifest task from
+# these rows before any planning session - conditional rows schedule when the capability they
+# name is planned. The container imports the BOM (`--bom`, dependencyManagement) and adds the
+# starter version-less (`--add`, the BOM owns the version). Resolve the BOM to the newest STABLE
+# release on the pinned line - NEVER a milestone/RC/beta/snapshot: a pre-release breaks against
+# the pinned Boot BOM and poisons every red compile the project depends on. An unlisted
+# coordinate kills the first red compile.)
+| coordinate | scope |
+|---|---|
+| `org.springframework.ai:spring-ai-bom` | **BOM import**, newest STABLE release on the pinned line (never a milestone/RC) - schedule when any model-port adapter is planned; without it the starter has no managed version |
+| `org.springframework.ai:spring-ai-starter-model-openai` | compile, ONLY when an OpenAI-compatible model-port adapter is planned; version owned by spring-ai-bom, so add it version-less |
 
 # The trap
 Stage-1 asserts the port's contract, not the model's wording; handoff without

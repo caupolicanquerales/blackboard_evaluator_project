@@ -1,4 +1,4 @@
-"""plan_laws._structural: _manifest_order_errors, _writable_channel_errors, _reserved_segment_errors, _stage0_family_errors"""
+"""plan_laws._structural: _manifest_order_errors, _writable_channel_errors, _reserved_segment_errors, _product_identity_errors, _stage0_family_errors"""
 import sys
 from importlib import import_module as _im
 import json
@@ -19,17 +19,13 @@ _SIB = {
 
 
 def _manifest_order_errors(staged, index):
-    """BUILD-MANIFEST PRECEDES EVERY RED COMPILE (2026-11-20 root fix - AS15's prose law
-    promoted to the machine tier): a stage-0 task whose export is `build-manifest` means
-    the plan ADDS coordinates the scaffold build file lacks, and a module's test compile
-    pulls the WHOLE module's classpath - the same fact in Maven, Gradle, npm and pip.
+    """BUILD-MANIFEST PRECEDES EVERY RED COMPILE: a stage-0 task whose export is
+    `build-manifest` means the plan ADDS coordinates the scaffold build file lacks, and a
+    module's test compile pulls the WHOLE module's classpath in any build system.
     So EVERY stage-1 and stage-2 task of that project must reach the manifest through
-    `dependsOn`, transitively: without the edge, the unit's first red gate is the D4
-    import storm (live 2026-11-18; repeated on the 2026-11-20 board, where T2-019's
-    chain never depended on T0-007). The rule reads ONLY structural board facts - the
+    `dependsOn`, transitively. The rule reads ONLY structural board facts - the
     export marker and the dependency closure - never an annotation, artifact or
-    framework name: the engine stays stack-agnostic, and the mapping table keeps its
-    monopoly on mechanism vocabulary."""
+    framework name."""
     world = dict(index)
     world.update({str(task.get("id")): task for task in staged
                   if isinstance(task, dict) and task.get("id")})
@@ -107,7 +103,7 @@ def _writable_channel_errors(staged):
             f"writes LANGUAGE SOURCES and {hint} "
             "only; no agent of this board authors template or text files. A unit planned "
             "there is a duty without a lawful channel: move the artifact INTO a source type "
-            "the weaver lands (an AI prompt contract is a Java type whose five members are "
+            "the weaver lands (e.g. an AI prompt contract is a source type whose five members are "
             "tabled in ast_hints: version, role identity, input placeholders, output-schema "
             "reference, refusal text), or onto the configuration document that owns the key "
             "- do not re-emit hoping for a writer that does not exist")
@@ -134,7 +130,8 @@ def _reserved_segment_errors(staged):
                 candidates.append(("export", export.split("."), export))
             path = str(task.get("path") or "")
             directories = [seg for seg in path.split("/")[:-1] if seg]
-            if directories:
+            # a folder name is an identifier only where the stack maps folders to namespaces
+            if directories and stack_profile.words(stack_profile.for_slug(slug), "source_roots"):
                 candidates.append(("path", directories, path))
             for field, segments, shown in candidates:
                 hits = [seg for seg in segments
@@ -145,16 +142,62 @@ def _reserved_segment_errors(staged):
                         f"{task.get('id')}: {field} '{shown}' uses segment(s) "
                         f"{sorted(set(hits))} - reserved words in {slug}'s planned "
                         f"language: no artifact can ever compile or weave under them. "
-                        "Rename the segment (a driver layer is 'api' or 'adapters', "
-                        "never 'interface') and re-emit once.")
+                        "Rename the segment (for a driver layer, e.g. 'api' or 'adapters') "
+                        "and re-emit once.")
     return errors
 
+def _product_identity_errors(staged, world=None):
+    """ONE PRODUCT, ONE NAME PER PROJECT TREE - the naming twin of the stage-0 family law.
+
+    A record's `export` is the type the pipeline later queries: the scoped test selector,
+    the red-phase attribution, a build's ownership demand and a sibling anchor all resolve a
+    unit BY SIMPLE NAME. Two files of one project carrying one name makes every one of those
+    joins answer twice for one question, and the answer it gives first is a coin toss: a
+    green gate can then prove the wrong unit, a deferred unit can wait on a peer that never
+    runs, and a repair pass renaming one half silently rewires a consumer.
+    Concurrent drafting manufactures exactly this - two contexts each meet one cross-cutting
+    need and each mint the obvious name, and neither session ever sees the other's table.
+    The batch is the first place both names exist together, so the join lives here, in
+    board facts only (id, stage, project, export): no language, no toolchain, no case.
+    """
+    seen = {}
+    for record in list((world or {}).values()) + list(staged):
+        if not isinstance(record, dict):
+            continue
+        if int(record.get("stage") or 0) not in (settings.TESTER_STAGE, settings.TDD_STAGE):
+            continue
+        name = tasks.exported_product(record)
+        if not name:
+            continue
+        key = (str(record.get("project", "")), name.lower())
+        entry = seen.setdefault(key, {})
+        entry.setdefault(_unit_family(record), {})[int(record["stage"])] = record
+    problems = []
+    for (project, name), families in sorted(seen.items()):
+        if len(families) < 2:
+            continue
+        holders = []
+        for family, sides in sorted(families.items()):
+            code = sides.get(settings.TDD_STAGE) or next(iter(sides.values()))
+            holders.append(f"{code.get('id', '?')} ({code.get('path', '?')})")
+        ids = sorted(str(side.get("id", "?")) for sides in families.values() for side in sides.values())
+        problems.append(
+            f"ERR [{', '.join(ids)}]: the project '{project}' gives the product name "
+            f"'{name}' to {len(families)} different units - {', '.join(holders)}. One name "
+            "resolves one file: the drain selects and attributes units by that name, so a "
+            "plan with two owners of one name cannot say which unit a verdict belongs to. "
+            "Decide once: the capability is ONE unit that every consumer pins through the "
+            "symbol table (the context map's flow states its product name - a shared need "
+            "is a shared unit, not two copies), or each context's own product carries a "
+            "context-qualified name. Never leave both files on one tree under one name")
+    return problems
+
 def _stage0_family_errors(staged, world=None):
-    """ONE scaffold and ONE build-manifest per domain (2026-11-20 split edge): the
+    """ONE scaffold and ONE build-manifest per domain: the
     per-context sessions share a single build file, so a coordinate two contexts each
     notice would be scheduled twice and the container would mutate the same file in two
     stage-0 sessions - last writer wins, first duty silently lost. The families are
-    keyed by their export marker (never by path shape, the S16 lesson): a second task
+    keyed by their export marker (never by path shape): a second task
     with the same family export in the same project is refused naming the FIRST one,
     because the lawful remedy is to amend that task (a repair pass may edit it; a
     planning session may not touch another context's draft) - or to read the symbol
@@ -181,8 +224,6 @@ def _stage0_family_errors(staged, world=None):
                 "ONE task - never schedule a twin over the same file")
     return problems
 
-# _SIB is wired by the package __init__ AFTER every submodule exists: module
-# __getattr__ (PEP 562) does NOT intercept LOAD_GLOBAL inside a function, so the
-# names are bound into this module's globals at import completion - the exact
-# late-resolution semantics the flat file's single namespace had, without the
-# eager import cycle the two modules genuinely form.
+# _SIB names are bound by the package __init__ once every submodule exists: module
+# __getattr__ (PEP 562) does not intercept LOAD_GLOBAL inside a function, and a direct
+# import would form a cycle.

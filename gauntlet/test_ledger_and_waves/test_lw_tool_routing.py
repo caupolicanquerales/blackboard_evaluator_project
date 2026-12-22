@@ -155,3 +155,78 @@ def test_tr8_the_resolved_backend_reaches_the_launch(engine_world, monkeypatch):
     coder = getattr(importlib.import_module("agent-coder"), "Coder")()
     assert coder._args("T2-1", "opencode").backend == "opencode"
     assert coder._args("T2-1", "github").backend == "github"
+
+
+def test_tr_document_artifact_applies_verbatim(engine_world):
+    """A profile-declared configuration artifact carries a document, not a source
+    structure: the payload body must apply verbatim and record a normal applied weave.
+    Routing a document through the source splicer demands a payload shape no lawful
+    coder can emit - the unit livelocks while the gate charges it for the mismatch."""
+    import tempfile
+    script = _REPO / ".opencode" / "skills" / "code-weaver-dispatcher" / "code-weaver-dispatcher.py"
+    with tempfile.TemporaryDirectory(prefix="gauntlet-doc-") as td:
+        tmp = Path(td)
+        (tmp / "blackboard" / "coder-changes").mkdir(parents=True)
+        (tmp / "proj" / "src" / "main" / "resources").mkdir(parents=True)
+        payload = {"id": "T2-711", "targetFile": "src/main/resources/application.yml",
+                   "export": "RuntimeConfiguration", "method": "runtime", "language": "java",
+                   "body": "spring:\n  profiles:\n    activation:\n      default:\n        root-logging: info\n"}
+        (tmp / "blackboard" / "coder-changes" / "T2-711.json").write_text(json.dumps(payload))
+        base = [sys.executable, str(script), "--root", str(tmp), "--project-root", str(tmp / "proj")]
+        run = subprocess.run(base + ["--task-id", "T2-711", "--document-artifact"],
+                             capture_output=True, text=True, timeout=120)
+        assert run.returncode == 0, (run.stdout[-300:], run.stderr[-300:])
+        written = (tmp / "proj" / "src/main/resources/application.yml").read_text()
+        assert written.startswith("spring:") and "root-logging: info" in written
+        res = json.loads((tmp / "blackboard" / "weave-results" / "T2-711.json").read_text())
+        assert res["status"] == "ok" and res.get("executed"), res
+        assert (res.get("weave") or {}).get("mode") == "document"
+        # mutation: the same document WITHOUT the declared fact is not source-spliceable -
+        # the weaver tier must not report a phantom applied (the gate may only see the
+        # frozen test's verdict, never a silent success)
+        (tmp / "blackboard" / "coder-changes" / "T2-712.json").write_text(json.dumps(
+            {**payload, "id": "T2-712"}))
+        run2 = subprocess.run(base + ["--task-id", "T2-712"],
+                              capture_output=True, text=True, timeout=180)
+        res2_path = tmp / "blackboard" / "weave-results" / "T2-712.json"
+        res2 = json.loads(res2_path.read_text()) if res2_path.is_file() else {}
+        assert not (run2.returncode == 0 and res2.get("status") == "ok"), (
+            "a document reached the source weaver and came back applied - the livelock's "
+            "other face: a green verdict over bytes no tool claims to have written")
+
+
+def test_tr_engine_states_documentness_from_the_record_path(engine_world):
+    """The engine passes the flag ONLY for a target the profile declares a configuration
+    artifact (data-driven); a source path must never take the document branch, and a
+    config-declared path must never reach a source splicer."""
+    import tempfile
+    captured = []
+    orig_dispatch = dispatchers._dispatch
+    orig_pr = dispatchers.workspace.project_root_for
+
+    def fake(command, timeout, span_name, task_id, failure_reason, env=None):
+        captured.append(list(command))
+        return 0, json.dumps({"status": "ok", "weave": {"outcome": "applied"}}), None
+    with tempfile.TemporaryDirectory(prefix="gauntlet-flag-") as td:
+        tmp = Path(td)
+        (tmp / "resources").mkdir()
+        (tmp / "java").mkdir(parents=True)
+        settings.CODER_CHANGES_DIR.mkdir(parents=True, exist_ok=True)
+        for tid, rel in (("T2-713", "src/main/resources/application.yml"),
+                         ("T2-714", "src/main/java/com/x/Thing.java")):
+            (settings.CODER_CHANGES_DIR / f"{tid}.json").write_text(json.dumps(
+                {"id": tid, "targetFile": rel, "export": "E", "method": "m",
+                 "language": "java", "body": "x"}))
+        try:
+            dispatchers._dispatch = fake
+            dispatchers.workspace.project_root_for = lambda slug: tmp
+            dispatchers._run_code_weaver_dispatcher(
+                {"id": "T2-713", "project": "fw", "path": "src/main/resources/application.yml"})
+            dispatchers._run_code_weaver_dispatcher(
+                {"id": "T2-714", "project": "fw", "path": "src/main/java/com/x/Thing.java"})
+        finally:
+            dispatchers._dispatch = orig_dispatch
+            dispatchers.workspace.project_root_for = orig_pr
+    assert len(captured) == 2, captured
+    assert "--document-artifact" in captured[0], "the config-artifact target lost its flag"
+    assert "--document-artifact" not in captured[1], "a source target took the document branch"

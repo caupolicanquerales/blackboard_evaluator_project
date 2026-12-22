@@ -54,9 +54,8 @@ def validate_strategy_coverage():
     a missing strategy silently cancels that domain's database, SECURITY and decomposition phases.
 
     `validate_context_maps` already demands a map per slice; `database_slugs()` is derived from
-    `execution-strategy-*.json`, so until now a board with 4 slices and 3 strategies drained green with
-    one domain unplanned and its surfaces undefended - the escape hatch was never the waiver, it was a
-    phase that quietly wrote nothing."""
+    `execution-strategy-*.json`, so without this a board with N slices and N-1 strategies drains green
+    with one domain unplanned and its surfaces undefended."""
     missing = []
     for path in sorted(settings.DOMAIN_DIR.glob(DOMAIN_GLOB)):
         slug = path.stem.removeprefix(DOMAIN_PREFIX)

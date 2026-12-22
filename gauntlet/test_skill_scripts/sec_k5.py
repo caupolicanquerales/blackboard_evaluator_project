@@ -1,5 +1,5 @@
-# --- K5: the text writer accepts MULTI-document YAML (seed-002 rerun T2-001) ---
-# safe_load refused the profiled config the plan and the frozen test require;
+# --- K5: the text writer accepts MULTI-document YAML ---
+# safe_load would refuse a profiled config the plan and the frozen test require;
 # the write gate must validate the exact surface Spring/SnakeYAML parse: loadAll.
 text_exec = REPO / ".opencode/skills/code-weaver-dispatcher/builders/_text_write_exec.py"
 wroot = base / "wroot"; wroot.mkdir(parents=True, exist_ok=True)

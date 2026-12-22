@@ -10,6 +10,7 @@ import re
 import settings
 import stack_profile
 import typed_fields
+from law_policy import text_signal
 from task_identity import STATIC_CALL_RE, _instance_members, _returns_publisher, _simple_return_type, exported_product, step_log_entries
 from task_signals import CONFIG_TRIGGER_RE, FAIL_ANSWER_RE, FAIL_OUTCOME_RE, METER_CLAIM_RE, _mechanism_claimed, _meter_pairs, _path_is_config_artifact, _signature_parameters, _surface_norm, per_record_signal_problems
 
@@ -21,10 +22,9 @@ ARRAY_BODY_RE = re.compile(r"JSON array|array of\b|single array|array body|array
 STREAM_BODY_RE = re.compile(r"streamed (?:JSON )?documents|line[- ]delimited|ndjson|"
                             r"newline[- ]delimited|sequence of (?:JSON )?documents|stream body", re.I)
 
-# --- Mechanized plan rules (o)/(p)/(q): the machine half of the 2026-11-16 SECOND
-# drain findings (a mocked substrate hid a NOT NULL PK; a contextLoads-only boot;
-# retries minting revisions). Generic vocabulary only: intent phrases and the layer
-# field - never compiler output, never source reading.
+# --- Mechanized plan rules (o)/(p)/(q): mocked substrates hide schema faults, a
+# boot-only smoke proves no request path, and retries mint spurious revisions.
+# Generic vocabulary only (intent phrases, layer field); no source reading.
 DML_CLAIM_RE = re.compile(r"\b(?:INSERT INTO|UPDATE\s+\w+\s+SET|DELETE FROM|"
                           r"SELECT\b[^\n]*\bFROM\b)", re.I)
 # the demand for a REAL substrate is contract English; the stack's concrete substitute
@@ -37,45 +37,31 @@ REAL_SUBSTRATE_RE = re.compile(
 INTEGRATION_MARK_RE = re.compile(r"end[- ]to[- ]end|integration slice|request[- ]path", re.I)
 APPEND_CHAIN_RE = re.compile(r"revision|append[- ]only|supersedes", re.I)
 INBOUND_RE = re.compile(r"@(?:Post|Get|Put|Request)Mapping|/api/|\broutes?\b.*(?:POST|GET)|"
-                        r"POST\b[^\n]*(?:body|endpoint|packet)|inbound (?:http|request)", re.I)
+                        r"POST\b[^\n]*(?:body|endpoint|payload)|inbound (?:http|request)", re.I)
 # (r) PACKAGED-SCHEMA TRAVEL: a stack whose runner ships INSIDE the artifact must be
 # pointed at that packaged location - a CWD-relative one boots green over an empty
 # schema. Enforced at EMIT (the config unit's frozen test pins the location string, so
 # a delivered-time second opinion is an unsatisfiable pair). The law owns the shape;
 # the runner words, the script naming and the packaged prefix come from the ACTIVE
 # STACK'S PROFILE (witness/stack_profile.py) - no stack vocabulary lives here, and a
-# stack without the key is silent by declaration, never Java by default.
+# stack without the key is silent by declaration, never a language default.
 
-# --- Plan rules (s)/(t)/(u): the PART III (2026-11-16 evening) refusal classes.
-# (s) CORRECTION VS RETRY IS AN IDENTITY-AXIS DECISION (G2): rule (q) demands a dedup
-#     identity; it never demanded saying where the MUTABLE PAYLOAD lives relative to it.
-#     A natural identity that excludes the value turns a resent sample with a corrected
-#     value into a silent no-op "duplicate" - the seed's "corrections append revisions"
-#     dies while (q) is satisfied, every test is green and no gate sees the drop. The
-#     refusal is stack-neutral: it demands the plan SAY the axis decision (excluded +
-#     discriminator, or included) wherever the dedup sentence is spelled, never which
-#     database or schema syntax enforces it.
-# (t) A PROMISED MECHANISM IS A SCHEDULED DUTY (G3): the strategy promised correlation
-#     "propagated to log lines via <mechanism>"; no unit scheduled the dependency +
-#     wiring that INSTALLS that mechanism, so correlation stayed manual discipline and
-#     a future line silently loses the key. The rule carries the strategy's OWN token
-#     into the plan's duties - the concrete mechanism vocabulary belongs to the active
-#     tech-stack skill, never to this validator.
-# (u) NO AUDITED OUTCOME UNMETERED (G4): the floor gate checked that PROMISED meters
-#     are claimed, not that the floor covers every outcome the plan ACKNOWLEDGES. An
-#     error swallowed after a FAILED audit survives in the store but in no counter -
-#     ops sees a healthy stream while the pipeline loses events. Layer 1 pairs every
-#     step log with a metric (or an explicit uncounted_steps exemption); Layer 2 pairs
-#     every failure/drop vocabulary in tabled `semantics` with a counting meter (or a
-#     declared uncounted-failures posture). Meter NAMES stay abstract here; the stack
-#     skill names the registry.
+# --- Plan rules (s)/(t)/(u).
+# (s) CORRECTION VS RETRY: a dedup identity that excludes the mutable payload turns a
+#     corrected resend into a silent no-op, so the plan must state whether the value is
+#     in the identity (or excluded, with a discriminator).
+# (t) A PROMISED MECHANISM IS A SCHEDULED DUTY: some unit must install the mechanism the
+#     strategy names, or it stays manual discipline. Its vocabulary lives in the skills.
+# (u) NO AUDITED OUTCOME UNMETERED: every step log pairs with a metric (or an
+#     uncounted_steps exemption) and every failure/drop outcome in `semantics` pairs
+#     with a counting meter (or a declared uncounted posture), else losses are invisible.
 CORRECTION_RE = settings.CORRECTION_VOCAB_RE   # single source (settings) - the strategy
                                                 # schema gate reads the same pattern
 BOUNDARY_MARKER_RE = re.compile(r"out-of-process|external subscribers|"
                                 r"downstream subscribers", re.I)
 # the per-STACK stereotype vocabulary lives in the profiles (self_registration_pattern);
 # this generic clause catches the plan's own words ("registers itself") for ANY language,
-# so an unprofiled stack keeps the honesty half of the law without a Java default.
+# so an unprofiled stack keeps the honesty half of the law without a language default.
 GENERIC_SELF_REGISTRATION_RE = re.compile(r"self[- ]?registers?|registers? itself", re.I)
 
 
@@ -85,12 +71,8 @@ STACK_KEYS = ("tech_stack", "tech stack", "stack")
 def stack_table(strategy):
     """The strategy's stack table, under any spelling the plan used to write it.
 
-    One reader for one fact. Three call sites each re-implemented this lookup with their
-    own aliases and none of them accepted `stack` - the spelling a live model chose - so
-    the engine read an EMPTY stack on a strategy that plainly named Java 21 / Spring Boot
-    3.4.0. The planner brief then resolved no tech-stack skill and refused to draft (the
-    refusal was correct; the blindness was not). Tolerant of SPELLING, not of ABSENCE:
-    {} means the plan really did name no stack, and language-keyed rules skip as before."""
+    One reader for one fact, tolerant of SPELLING, not of ABSENCE: {} means the plan
+    named no stack, and language-keyed rules skip."""
     if not isinstance(strategy, dict):
         return {}
     for key in STACK_KEYS:
@@ -104,11 +86,8 @@ def stack_terms(strategy):
     """(language, framework) exactly as the readers resolve them - so the GATE can never be
     stricter or looser than the code it protects.
 
-    `tech_stack` is the current spelling; a top-level `language` is the pre-split one that
-    every reader still accepts (ddd's table map, prompts' skill resolution, the language-keyed
-    plan rules). A gate that demands the table while the readers accept either makes a legal
-    plan unlawful, which is how the 2026-12-03 wave parked: the strategy named Java 21 at the
-    top level, passed nothing, and the planner saw no stack."""
+    `tech_stack` is the current spelling; a top-level `language` is still accepted by every
+    reader. A gate demanding the table alone would refuse a legal plan."""
     table = stack_table(strategy)
     if not isinstance(strategy, dict):
         return "", ""
@@ -120,8 +99,8 @@ def stack_terms(strategy):
 
 
 def strategy_language(slug):
-    """The planned language, canonicalized through stack_profile.resolve ('Node.js 22' ->
-    'typescript', 'python3' -> 'python'); a language no profile names keeps the old
+    """The planned language, canonicalized through stack_profile.resolve (a runtime or
+    versioned spelling maps to its profile name); a language no profile names keeps the
     lowercase first token ("" with no strategy file or unknown shape - language-keyed
     rules then skip, legacy-safe)."""
     file = settings.COMPLETE_DIR / f"execution-strategy-{slug}.json"
@@ -135,11 +114,114 @@ def strategy_language(slug):
     return canonical or (language.lower().split() or [""])[0]
 
 
+def layout_problem(task):
+    """A TYPED NAMESPACE AND A FILE LOCATION ARE ONE FACT, WRITTEN TWICE.
+
+    A record states where its artifact lives (`path`) and, in its table, the namespace the
+    artifact declares (`ast_hints.package`). The writer takes the location and the session
+    takes the table - the profiles teach exactly that split - so when the two disagree the
+    artifact lands in one place and identifies as another. No other judge sees it: every
+    join reads ONE of the fields, the shape validators check only that each is well-formed,
+    and the contradiction surfaces as a toolchain complaint in a later stage, against a
+    frozen pair no session may restate.
+
+    The law is a JOIN, and the only vocabulary it consults is the planned stack's own: a
+    profile declares which source roots encode a namespace in their directories
+    (`source_roots`). A stack without that convention declares no roots and the law is
+    silent for it - by declaration, never by a Python default, and never by assuming the
+    tree looks like somebody else's project."""
+    project = str(task.get("project") or "")
+    roots = stack_profile.words(stack_profile.for_slug(project), "source_roots")
+    if not roots:
+        return ""
+    hints = task.get("ast_hints") if isinstance(task.get("ast_hints"), dict) else {}
+    declared = str(hints.get("package") or "").strip().rstrip(".")
+    if not declared:
+        return ""
+    path = str(task.get("path") or "").replace("\\", "/")
+    if not path:
+        return ""
+    segments = [seg for seg in path.split("/") if seg]
+    for root in roots:
+        prefix = [seg for seg in str(root).replace("\\", "/").split("/") if seg]
+        if not prefix:
+            continue
+        for start in range(len(segments) - len(prefix)):
+            if segments[start:start + len(prefix)] != prefix:
+                continue
+            directories = segments[start + len(prefix):-1]
+            if not directories:
+                continue          # a source directly at the root: no namespace to compare
+            actual = ".".join(directories)
+            if actual != declared:
+                return (
+                    f"ast_hints.package '{declared}' is not the namespace its own `path` "
+                    f"encodes: '{path}' sits at '{actual}' in this stack's source tree "
+                    f"(profile: source_roots). The writer takes the location, the session "
+                    "takes the table, and no later gate can tell which one the delivered "
+                    "artifact declared - state ONE: correct the package or move the path, "
+                    "and keep every sibling record of that directory on the same namespace")
+            return ""
+    return ""
+
+
+def floor_presence_problems(obs, name):
+    """THE OBSERVABILITY FLOOR IS FIVE NAMED SURFACES, spelled exactly.
+
+    A floor surface written under a near-miss name is an ABSENT surface. The batch-tier claim law
+    refuses it, a planner session may not add or rename a strategy key (the schema is phase 1's),
+    so the refusal is one nobody in the ladder can answer: it burns a repair round per attempt and
+    parks the domain. Presence of the floor is a PHASE-1 fact and belongs where the key is
+    authored - the same doctrine the delivery-posture and carrier obligations follow."""
+    obs = obs if isinstance(obs, dict) else {}
+    missing = [surface for surface in settings.OBSERVABILITY_SURFACES if not obs.get(surface)]
+    if not missing:
+        return []
+    return [f"{name}: the strategy's observability object is missing the mandatory floor "
+            f"surfaces {missing} - all five ({', '.join(settings.OBSERVABILITY_SURFACES)}) are "
+            "required under those exact spellings: an incomplete promise becomes incomplete "
+            "code, and a surface written under another name is a surface no later gate finds"]
+
+
+def floor_step_meter_problems(obs, name):
+    """EVERY STEP LOG THE FLOOR PROMISES IS COUNTED OR DECLARED UNCOUNTED. The pairing reads one
+    strategy document against itself and needs no task record, so it belongs to the same phase-1
+    gate: a planner session cannot invent a floor meter, only name one the floor already carries."""
+    obs = obs if isinstance(obs, dict) else {}
+    steps = step_log_entries(obs.get("step_logs"))
+    metrics = obs.get("metrics")
+    if not steps or not isinstance(metrics, list) or not metrics:
+        return []
+    exempt = set()
+    for entry in (obs.get("uncounted_steps") or []):
+        exempt.add(_surface_norm(entry if isinstance(entry, str)
+                                 else (entry or {}).get("step")))
+    out = []
+    for step in steps:
+        if (isinstance(step, str) and step.strip()
+                and _surface_norm(step) not in exempt
+                and not _meter_pairs(step, metrics)):
+            out.append(
+                f"{name}: strategy step log '{step}' marks a boundary nobody counts - no metric "
+                "name or tag pairs with it. Add a meter for that step (or group it under one "
+                "that counts it) or record an explicit `uncounted_steps` entry with its reason: "
+                "an uncounted outcome is visible only to whoever queries the store by hand")
+    return out
+
+
+def strategy_floor_problems(strategy, name):
+    """Both floor legs in one call, for the phases that gate a strategy before anything bills."""
+    obs = (strategy or {}).get("observability") if isinstance(strategy, dict) else None
+    if not isinstance(obs, dict) or not obs:
+        return [f"{name}: the execution strategy carries no `observability` object - the audit "
+                "+ step-log floor is UNCONDITIONAL for every executable context"]
+    return floor_presence_problems(obs, name) + floor_step_meter_problems(obs, name)
+
+
 def strategy_layers(slug):
     """The layer names the PLAN declares (strategy `layers`). The engine is strict on
     process and permissive on structure: a task's layer must be a name THE PLAN ITSELF
-    uses - hexagonal, flat, ports-adapters, kernel/plugins - the vocabulary belongs to
-    the seed, never to a Python tuple. Empty set = the strategy declares no vocabulary
+    uses - the vocabulary belongs to the plan, never to a Python tuple. Empty set = the strategy declares no vocabulary
     (legacy board), and the caller falls back to settings.LAYERS."""
     file = settings.COMPLETE_DIR / f"execution-strategy-{slug}.json"
     try:
@@ -184,8 +266,46 @@ def _strategy_doc(slug):
     return doc if isinstance(doc, dict) else {}
 
 
+def correlation_declaration(obs):
+    """`(correlation_key_name, carrier_object)` of a strategy observability floor, read from
+    EITHER lawful spelling of the same fact.
+
+    The carrier may be the sibling `observability.correlation{mechanism|posture}` (the shape the
+    floor teaching shows) or, the shape a session reaches for when it writes the key as an object,
+    nested inside `correlation_key`: `{name, correlation{...}}` or `{name, mechanism|posture}`.
+    This is ONE resolver so the strategy gate, the install-duty law (rule (t)) and the typed-field
+    binding all answer the same carrier. It tolerates WHERE the architect wrote the mechanism; it
+    never invents WHETHER one exists - a strategy that states no carrier anywhere resolves to a
+    `None` carrier and is still refused, and a key named without a carrier is still the
+    fiction-class the rule was written for. Returns ("", None) for absent/non-object input."""
+    if not isinstance(obs, dict):
+        return "", None
+    raw_key = obs.get("correlation_key")
+    carrier = obs.get("correlation") if isinstance(obs.get("correlation"), dict) else None
+    if isinstance(raw_key, dict):
+        key_name = str(raw_key.get("name") or "").strip()
+        if carrier is None:
+            nested = raw_key.get("correlation")
+            if isinstance(nested, dict):
+                carrier = nested
+            elif "mechanism" in raw_key or "posture" in raw_key:
+                carrier = {k: raw_key[k] for k in ("mechanism", "posture") if k in raw_key}
+        return key_name, carrier
+    return str(raw_key or "").strip(), carrier
+
+
+def correlation_mechanism(slug_or_doc):
+    """The declared carrier mechanism string of a strategy (``''`` when none). Canonical reader
+    for every consumer of `observability.correlation.mechanism`, so all of them resolve the
+    carrier through `correlation_declaration` and none of them re-reads the sibling path alone."""
+    doc = _strategy_doc(slug_or_doc) if isinstance(slug_or_doc, str) else slug_or_doc
+    obs = doc.get("observability") if isinstance(doc, dict) else None
+    _, carrier = correlation_declaration(obs)
+    return str((carrier or {}).get("mechanism") or "").strip()
+
+
 def _strategy_ingress(slug):
-    """The strategy's typed `ingress` object (v2), or {}."""
+    """The strategy's typed `ingress` object, or {}."""
     ingress = _strategy_doc(slug).get("ingress")
     return ingress if isinstance(ingress, dict) else {}
 
@@ -197,7 +317,7 @@ def _value_axis_decided(slug, _corpus=""):
 
 
 def plan_consistency(staged, index):
-    """Cross-unit emit checks (live seed-002 run, 2026-11: the three consistency roots).
+    """Cross-unit emit checks.
 
     Returns [error line]s; every rule is grounded in task records only - file
     artifacts, config duties, and the pinned request-parameter shape versus the
@@ -220,7 +340,7 @@ def plan_consistency(staged, index):
             # (a) every duty an intent assigns must be executable through an OWNED
             #     artifact: a named file that no task's path carries is unschedulable
             #     prose - a duty with no owner is decoration, not a plan.
-            # TYPED FIRST (M4): `ast_hints.files` names the artifacts this unit's duties
+            # TYPED FIRST: `ast_hints.files` names the artifacts this unit's duties
             # assign, and ownership is NORMALIZED PATH EQUALITY. Only a unit that carries no
             # typed list falls back to scanning its intent prose (`[legacy-prose]`).
             typed_files = typed_fields.typed_list(task, "files")
@@ -239,8 +359,6 @@ def plan_consistency(staged, index):
             # STRICT_TYPED_FIELDS: a file duty is stated as `ast_hints.files`; a file named only in
             # intent prose is no longer scraped (`watchers/board.py migrate-typed` upgrades drafts)
         # (b) a plan that speaks of externalized configuration must SCHEDULE the
-        #     config unit: operational values with nothing to bind are a plan hole.
-        # (b) a plan that speaks of externalized configuration must SCHEDULE the
         #     config unit (the trigger is contract English + the stack's own spellings).
         _cfg_trig = stack_profile.pattern(stack_profile.for_slug(project),
                                           "config_trigger_pattern")
@@ -248,7 +366,7 @@ def plan_consistency(staged, index):
                or (_cfg_trig and _cfg_trig.search(str(u.get("intent", ""))))
                for u in units):
             if not any(_path_is_config_artifact(u.get("path")) for u in units):
-                errors.append(
+                text_signal(errors,
                     f"project {project or '?'}: an intent assigns operational configuration "
                     "(the stack's configuration-properties holder / runtime config file / "
                     "externalized-config) but no unit targets the stack's runtime "
@@ -261,7 +379,7 @@ def plan_consistency(staged, index):
         #      same table carries no connection-URL path (last segment "url"), the enabled
         #      reader migrates an auto-detected throwaway store while the app writes
         #      elsewhere: the production schema is fiction and every per-unit gate stays
-        #      green (the F5 class). Stack-neutral: property-path segments only.
+        #      green. Stack-neutral: property-path segments only.
         for u in units:
             if not isinstance(u, dict) or u.get("stage") != 2 or not _path_is_config_artifact(u.get("path")):
                 continue
@@ -270,7 +388,7 @@ def plan_consistency(staged, index):
             segs = [p.split(".")[-1].strip().lower() for p in cfg_paths]
             if any(s in ("locations", "location") or s.endswith("_locations") for s in segs) \
                     and not any(s == "url" or s.endswith("_url") for s in segs):
-                errors.append(
+                text_signal(errors,
                     f"{u.get('id')}: the config table enables a reader with a LOCATIONS key "
                     "but tables NO connection-URL path in the same document (rule (h)): an "
                     "enabled reader without a configured datasource migrates the "
@@ -301,21 +419,18 @@ def plan_consistency(staged, index):
         params = " ".join(_signature_parameters(task.get("ast_hints")))
         test_intent = str(tester.get("intent", ""))
         if any(t in params for t in _stream_types) and ARRAY_BODY_RE.search(test_intent):
-            errors.append(
+            text_signal(errors,
                 f"{task['id']}/{tester['id']}: pinned request parameter is a streamed "
                 "collection while the test intent mandates an array body - pair the stack's "
                 "stream types with streamed-document wording, or pin its array/collection "
                 "type (a decoder can never satisfy both)")
         elif any(t in params for t in _array_types) and STREAM_BODY_RE.search(test_intent):
-            errors.append(
+            text_signal(errors,
                 f"{task['id']}/{tester['id']}: pinned request parameter is an array/collection "
                 "while the test intent mandates streamed documents - swap the parameter type or "
                 "the body encoding; they contradict at the decoder")
-    # (d) prose-vs-table CALL-SHAPE contradiction across the pair (seed-002 rerun F2,
-    #     second half): a unit's intent pins `Provider.member(` in static form while the
-    #     producer task's OWN table binds that member as an instance one. Each side's
-    #     tester writes what the text it reads says; the frozen pair then hangs the domain
-    #     on a type no payload can satisfy in both shapes. Refused at emit: zero sessions.
+    # (d) CALL-SHAPE contradiction: an intent calls `Provider.member(` statically while the
+    #     producer's table binds it as an instance member; no payload satisfies both.
     by_product = {}
     for record in list(index.values()) + list(staged):
         if isinstance(record, dict) and (product := exported_product(record)):
@@ -329,20 +444,15 @@ def plan_consistency(staged, index):
             if producer is None or str(producer.get("id", "")) == str(task.get("id", "")):
                 continue
             if member in _instance_members(producer.get("ast_hints"), receiver):
-                errors.append(
+                text_signal(errors,
                     f"{task['id']}: intent calls '{receiver}.{member}()' in STATIC form while "
                     f"{producer.get('id')}'s own table binds it as an INSTANCE member - one "
                     "shape must win at plan time: rewrite the prose against the injected "
                     f"collaborator, or bind `static` in {producer.get('id')}'s table; two "
-                    "frozen tests written from the two shapes can never both pass (F2)")
-    # (w) a stage-1 TEST task owns a TEST artifact, NEVER the file under test
-    #     (2026-11-17 drain: the architect emitted every tester task with the paired
-    #     production unit's path - the tester writes its test AT `path`, so @Test
-    #     classes landed under the main source root, test-scoped dependencies were
-    #     invisible to their compile classpath, and the import-closure guard killed
-    #     the drain on the first red close-out). One path cannot hold both the frozen
-    #     test and the woven implementation; the pair is refused at emit. Stage 3 may
-    #     share stage 2's path: the refactor targets the implementation file.
+                    "frozen tests written from the two shapes can never both pass")
+    # (w) a stage-1 TEST task owns a TEST artifact, never the file under test: the tester
+    #     writes AT `path`, so sharing it puts tests among production sources, outside the
+    #     test classpath. Stage 3 may share stage 2's path (it refactors that file).
     code_paths = {}
     for record in list(index.values()) + list(staged):
         if (isinstance(record, dict) and record.get("stage") in (2, 3)
@@ -361,8 +471,8 @@ def plan_consistency(staged, index):
                 "test artifact (every stack keeps tests in a separate file from the unit, "
                 "visible only to the test classpath)")
     # (x) a handler unit that forbids its stack's handler marker can never serve a
-    #     request (the 2026-11-17 drain shape: unmarked factory bean, green boot, 404 on
-    #     every route). The law owns the shape (inbound + forbids-marker = unservable);
+    #     request (green boot, every route unanswered). The law owns the shape
+    #     (inbound + forbids-marker = unservable);
     #     which units ARE handlers and which marker the stack routes through come from
     #     the ACTIVE STACK'S PROFILE - a stack without a handler section is silent by
     #     declaration. The forbid-phrases below are contract English, not stack vocabulary.
@@ -388,16 +498,14 @@ def plan_consistency(staged, index):
         if not _surface_re.search(surface):
             continue  # mapped handlers only: factory-built components are legal
         if INBOUND_RE.search(intent) and no_marker_re.search(intent):
-            errors.append(
+            text_signal(errors,
                 f"{task['id']}: an inbound handler unit whose intent FORBIDS the stack's "
                 "handler marker can never serve - " + (_hint or "this stack routes handlers "
                 "only through its declared marker") + ". Name ONE mechanism at plan time: "
                 "the handler carries the stack skill's handler marker (wiring still supplies "
                 "its collaborators), or the route is a functional endpoint owned by the "
                 "wiring unit")
-    # (k)/(m)/(n): the machine half of the 2026-11-16 findings - see the vocabulary
-    # block above for what each refusal class means and why the per-unit gates
-    # structurally cannot see them.
+    # (k)/(m)/(n): cross-unit classes per-unit gates cannot see (see task_identity).
     universe = {}
     for record in list(index.values()) + list(staged):
         if isinstance(record, dict) and record.get("id"):
@@ -416,9 +524,8 @@ def plan_consistency(staged, index):
             if u.get("stage") not in (1, 2):
                 continue
             # a pin from a unit whose OWN table returns that type is a PRODUCTION edge
-            # (wiring/factory), not a consumer: 2026-11-16's orphaned reordering service
-            # was exactly "registered by the config unit, called by nobody" - counting
-            # the factory's pin as consumption lets the F1 shape pass this gate.
+            # (wiring/factory), not a consumer: counting it would let a source that is
+            # registered but never called pass this gate.
             own_returns = {(_simple_return_type(m.get("returns")) or "").lower()
                            for m in ((u.get("ast_hints") or {}).get("methods") or [])
                            if isinstance(m, dict)}
@@ -473,14 +580,12 @@ def plan_consistency(staged, index):
                     or BOUNDARY_MARKER_RE.search(str(unit.get("intent", "")))
                     or boundary_named(*faces)):
                 continue
-            errors.append(
+            text_signal(errors,
                 f"{uid}: tabled method '{member.get('signature')}' PUBLISHES a stream "
                 f"({member.get('returns')}) but no unit pins this type as a collaborator - "
                 "the rule behind an unconsumed source executes zero times while its unit "
-                "tests and the boot gate stay green (2026-11-16: the reordering service "
-                "was a registered island; the seed's core rule never ran). Wrapping the "
-                "stream in a response envelope is the same publisher (an SSE surface hid "
-                "behind one to pass this check) "
+                "tests and the boot gate stay green. Wrapping the "
+                "stream in a response envelope is the same publisher "
                 "- the honest answers, in order of cheapness: name its "
                 "consumer unit in the DAG; route it in the wiring unit's duty list; "
                 "spell `out-of-process` / `external subscribers` / `downstream "
@@ -495,7 +600,7 @@ def plan_consistency(staged, index):
             if not self_reg.search(str(owner.get("intent", ""))):
                 continue
             for producer in producers:
-                errors.append(
+                text_signal(errors,
                     f"{producer.get('id')}/{owner.get('id')}: type '{ret}' is claimed by "
                     "TWO registration duties - a factory method in the wiring unit AND a "
                     "self-registration stereotype in its own intent. One mechanism per "
@@ -504,9 +609,7 @@ def plan_consistency(staged, index):
         # (o) PERSISTENCE ADAPTERS ARE TESTED AGAINST THE REAL SUBSTRATE, never a mock
         #     of the database client: the mock proves call SHAPE, never schema FIT -
         #     NOT NULL floors, CHECK bounds and PK population stay unproven until the
-        #     first production request (2026-11-16: mocked DatabaseClient hid an
-        #     unpopulated NOT NULL audit_id; EVERY audit write failed on the live path
-        #     while 186 tests stayed green).
+        #     first production request.
         by_id_live = {str(u.get("id", "")): u for u in live}
         by_num = {}
         for u in live:
@@ -526,22 +629,19 @@ def plan_consistency(staged, index):
                 continue                    # typed: the paired test IS the real-substrate slice
             if not (REAL_SUBSTRATE_RE.search(pair_intent)
                     or (_sub_re and _sub_re.search(pair_intent))):
-                errors.append(
+                text_signal(errors,
                     f"{u['id']}/{pair['id']}: the unit executes SQL/DML against a schema, "
                     "but its paired test intent never demands a REAL-SUBSTRATE run "
                     "(the embedded substitute executing the actual migration DDL) - a "
                     "client-mocked slice verifies call SHAPE, never schema fit: NOT NULL "
                     "floors, CHECK bounds and PK population stay unproven until the "
-                    "first production request (2026-11-16: mocked DatabaseClient hid an "
-                    "unpopulated NOT NULL audit_id; every audit write failed live with "
-                    "the whole suite green). Rewrite the test intent to run the real "
+                    "first production request. Rewrite the test intent to run the real "
                     "DDL against the substitute and assert the durable row; a mocked "
                     "client case may be EXTRA, never the only substrate test")
         # (p) INBOUND SURFACES SHIP A REQUEST-PATH SLICE: an entry adapter's unit tests
         #     construct the use case with `new`; the boot smoke loads a context without
         #     sending a request. Only an end-to-end slice - drive the entry, assert the
-        #     durable rows - makes the components agree with the real schema (2026-11-16
-        #     PART II N1: contextLoads passed over an adapter that failed every write).
+        #     durable rows - makes the components agree with the real schema.
         inbound = [u for u in live if u.get("stage") == 2
                    and (str(u.get("layer", "")) in ("interface", "api", "entry")
                         or INBOUND_RE.search(str(u.get("intent", ""))))]
@@ -556,7 +656,7 @@ def plan_consistency(staged, index):
             typed_fields.legacy_prose("request-path-slice", f"{project}: the slice is named "
                                       "in a stage-1 intent, not marked kind=integration")
         if inbound and not (_typed_slice or _prose_slice):
-            errors.append(
+            text_signal(errors,
                 f"{project}: {len(inbound)} inbound adapter unit(s) but NO end-to-end "
                 "request-path slice scheduled: unit tests build the use case with new, "
                 "the smoke test loads a context without a request - neither proves the "
@@ -564,13 +664,11 @@ def plan_consistency(staged, index):
                 "the inbound unit's OWN stage-1 intent names the end-to-end drive against "
                 "the embedded substitute with the durable effect asserted (valid AND "
                 "invalid payloads), or schedule the FULL triple with its support unit - "
-                "never a lone stage-1 task: the triple is atomic (2026-11-24: a repair "
-                "pass bought its peace with an unpaired integration test whose red had "
-                "no owner until the terminal suite)")
+                "never a lone stage-1 task: the triple is atomic (an unpaired test's "
+                "failure has no owner)")
         # (q) RETRYABLE INBOUND + APPEND-ONLY CHAIN = IDEMPOTENCY DUTY or an explicit
         #     at-most-once declaration: with a server-minted identity, a network retry
-        #     is indistinguishable from a correction and becomes a domain revision
-        #     (2026-11-16 PART II N4: overflow-then-retry minted spurious revisions).
+        #     is indistinguishable from a correction and becomes a domain revision.
         #     The duty must live ON THE INGRESS CHAIN - the same units that receive and
         #     append - not merely somewhere in the plan (an unrelated resubscribe
         #     idempotency note must not excuse a non-idempotent POST).
@@ -592,13 +690,13 @@ def plan_consistency(staged, index):
             strategy_exempt = True          # typed: the posture / dedup identity is declared
         if (APPEND_CHAIN_RE.search(chain_text) and INBOUND_RE.search(chain_text)
                 and not strategy_exempt):
-            errors.append(
+            text_signal(errors,
                 f"{project}: the ingress chain ({', '.join(sorted(chain_ids)[:5])}) is "
                 "at-least-once inbound over an append-only revision chain with NO "
                 "declared idempotency identity: the strategy must carry `ingress` with "
                 "`dedup_key` (the client-supplied key / natural identity) or "
                 "`delivery: at-most-once` - otherwise every network retry mints a revision "
-                "the device never sent twice")
+                "the client never intended")
         # (r) profile-driven (see the vocabulary note at the top of the module): the
         #     trigger is the stack's OWN script naming, the demand its OWN packaged form.
         _pp = stack_profile.for_slug(project)
@@ -617,7 +715,7 @@ def plan_consistency(staged, index):
                     if (_runner_re.search(cfg_intent)
                             and _cwdrel_re.search(cfg_intent)
                             and _packaged not in cfg_intent):
-                        errors.append(
+                        text_signal(errors,
                             f"{u['id']}: the runtime configuration pins migration locations "
                             f"CWD-relative while this stack packages its schema ({_packaged} is "
                             "the demanded form): " + str(stack_profile.text(
@@ -627,10 +725,8 @@ def plan_consistency(staged, index):
         # (s) CORRECTION VS RETRY ON A DEDUPED, APPEND-ONLY CHAIN: rule (q) is satisfied two
         #     ways and only ONE of them creates this question. A typed `dedup_key` means the
         #     chain HAS an identity - if the identity excludes the mutable payload and no
-        #     discriminator separates a retry from a correction, the seed's corrections
-        #     resolve as no-op duplicates (2026-11-16 PART III G2: UNIQUE(device, metric,
-        #     t_device) swallowed a resent sample with a corrected value; the dedup rule
-        #     stayed honored, the correction rule died undisclosed and untested).
+        #     discriminator separates a retry from a correction, corrections silently
+        #     resolve as no-op duplicates.
         #     `delivery: at-most-once` is the OTHER (q) exemption and it is itself the
         #     value-axis decision: a resent payload never arrives, so there is no correction
         #     to swallow - firing here would demand an answer to a question the declared
@@ -642,7 +738,7 @@ def plan_consistency(staged, index):
                 and APPEND_CHAIN_RE.search(axis_corpus)
                 and CORRECTION_RE.search(axis_corpus)
                 and not _value_axis_decided(project, axis_corpus)):
-            errors.append(
+            text_signal(errors,
                 f"{project}: the chain dedups an at-least-once inbound over an append-only "
                 "history that SPEAKS of corrections/backfills, but no contract states the "
                 "VALUE-AXIS decision: is the mutable payload part of the dedup identity, or "
@@ -653,44 +749,53 @@ def plan_consistency(staged, index):
                 "table BOTH resend classes as test duties (same-payload -> no-op; "
                 "changed-value -> revision)")
         # (t) PROMISED MECHANISM -> SCHEDULED INSTALL DUTY: carry the strategy's own
-        #     vocabulary into the plan (2026-11-16 PART III G3: 'propagated to log lines
-        #     via context-propagation' stayed a promise - no unit scheduled the
-        #     dependency + boot wiring, correlation survived only as hand-passed
-        #     arguments, and every gate stayed green because prose and code never get
-        #     compared).
+        #     vocabulary into the plan; prose and code are never otherwise compared.
         duty_texts = [str(u.get("intent", "")) for u in live if u.get("stage") == 2]
         # A batch with no stage-2 unit anywhere carries no prose to compare the promise
         # against. The strategy architect mints the scaffold task BEFORE the planner
-        # writes the units that install the mechanism, so judging the promise there is a
-        # wall, not a gate: it refuses the only record the phase is allowed to emit, and
-        # the watcher retries until its budget dies (2026-12-03 bench_live: three strategy
-        # attempts refused on 'Reactor Context and' with no stage-2 unit existing anywhere
-        # on the board). The plan is still graded the moment any stage-2 unit joins - from
-        # the batch or from the board - so the law loses nothing at the terminal state.
-        installs = {_surface_norm(tok).replace("_", "-")
-                    for u in live if u.get("stage") == 2
-                    for tok in typed_fields.typed_list(u, "installs")}
-        typed_mech = str(((_strategy_doc(project).get("observability") or {})
-                          .get("correlation") or {}).get("mechanism") or "").strip() \
-            if isinstance(_strategy_doc(project).get("observability"), dict) \
-            and isinstance(_strategy_doc(project)["observability"].get("correlation"), dict) \
-            else ""
-        if typed_mech and duty_texts and \
-                _surface_norm(typed_mech).replace("_", "-") not in installs:
-            errors.append(typed_fields.Refusal(
+        # writes the units that install the mechanism, so judging the promise there would
+        # refuse the only record that phase may emit. The plan is graded as soon as any
+        # stage-2 unit joins, so nothing is lost.
+        installs = set()
+        for u in live:
+            if u.get("stage") != 2:
+                continue
+            for tok in typed_fields.typed_list(u, "installs"):
+                raw = str(tok or "")
+                # the join reads the TOKEN, not the prose: an entry may annotate the
+                # token after its first delimiter (the row shape the remedy itself
+                # suggests - "token: what it wires"); both the whole entry and its
+                # leading fragment are candidates, an entry that names nothing the
+                # statement says still fails both, so the teeth are unchanged.
+                for frag in (raw, raw.split(":", 1)[0].split(";", 1)[0]):
+                    n = _surface_norm(frag).replace("_", "-")
+                    if n:
+                        installs.add(n)
+        typed_mech = correlation_mechanism(project)   # canonical: sibling OR nested-in-key carrier
+        # The join is CONTAINMENT, not identity: the strategy's carrier statement may name
+        # the mechanism inside a longer sentence, and a unit tables the mechanism as the
+        # short token the mapping row spells. Requiring the whole statement to equal one
+        # token asks a session to type a sentence into a vocabulary field - a demand it
+        # cannot lawfully meet, so the line would burn round after round. A unit that
+        # installs nothing the strategy named is still refused: the teeth are unchanged.
+        _mech = _surface_norm(typed_mech).replace("_", "-")
+        installed = any(tok and re.search(rf"(?<![\w\-]){re.escape(tok)}(?![\w\-])", _mech)
+                        for tok in installs)
+        if _mech and duty_texts and not installed:
+            text_signal(errors, typed_fields.Refusal(
                 f"{project}.observability.correlation.mechanism",
                 f"the strategy declares the mechanism '{typed_mech}' but NO stage-2 unit "
-                "INSTALLS the mechanism (list it in that unit's `ast_hints.installs` - dependency + "
-                "boot/wiring). Manual discipline "
+                "INSTALLS the mechanism (list the token this statement names in that unit's "
+                "`ast_hints.installs` - dependency + "
+                "boot/wiring; the join reads the leading token, so anything after a ':' "
+                "or ';' explains it and cannot break the match). Manual discipline "
                 "is not the declared mechanism; if the plan will not install it, amend the "
                 "strategy instead of emitting the mismatch"))
         # (u) THE FLOOR MUST COVER EVERY ACKNOWLEDGED OUTCOME: step logs pair with a
         #     metric (or an explicit uncounted_steps exemption), and failure/drop
         #     vocabulary tabled in `semantics` pairs with a counting meter (or a
-        #     declared uncounted-failures posture) - 2026-11-16 PART III G4: the
-        #     subscriber swallowed per-event errors after the FAILED audit; the failures
-        #     were durable in the store, invisible in the counters, and the floor was
-        #     'complete' because it only checked that promised meters were claimed.
+        #     declared uncounted-failures posture): checking only that promised meters
+        #     are claimed leaves acknowledged failures invisible in the counters.
         try:
             strat = json.loads(stext) if stext else {}
         except json.JSONDecodeError:
@@ -698,22 +803,7 @@ def plan_consistency(staged, index):
         obs = strat.get("observability") if isinstance(strat, dict) else None
         steps = step_log_entries((obs or {}).get("step_logs")) if isinstance(obs, dict) else []
         metrics = (obs or {}).get("metrics") if isinstance(obs, dict) else None
-        if steps and isinstance(metrics, list) and metrics:
-            exempt = set()
-            for entry in (obs.get("uncounted_steps") or []):
-                exempt.add(_surface_norm(entry if isinstance(entry, str)
-                                         else (entry or {}).get("step")))
-            for step in steps:
-                if (isinstance(step, str) and step.strip()
-                        and _surface_norm(step) not in exempt
-                        and not _meter_pairs(step, metrics)):
-                    errors.append(
-                        f"{project}: strategy step log '{step}' marks a boundary nobody "
-                        "counts - no metric name or tag pairs with it. Add a meter for "
-                        "that step (or group it under one that counts it) or record an "
-                        "explicit `uncounted_steps` entry with its reason: an uncounted "
-                        "outcome is visible only to whoever queries the store by hand "
-                        "(2026-11-16 G4: broadcast/windowed steps promised, never metered)")
+        errors.extend(floor_step_meter_problems(obs, project))
         # Layer 2: failure vocabulary TABLED IN `semantics` (the (m) contract surface)
         # must be answered by the floor: a metric entry whose name/tags spell the
         # failure class, an owning unit intent claiming the paired meter, or a declared
@@ -732,23 +822,19 @@ def plan_consistency(staged, index):
                         json.dumps(metrics) + str(obs.get("uncounted_failures", "")))
                     and not any(METER_CLAIM_RE.search(str(u.get("intent", "")))
                                 for u in live if u.get("stage") == 2)):
-                errors.append(
+                text_signal(errors,
                     f"{project}: the plan contracts failure/drop outcomes in tabled "
                     "`semantics` (dropped, failed, rejected, swallowed, overflowed paths) "
                     "but NO meter in the strategy floor counts them, no unit claims the "
                     "paired counter, and no posture declares failures intentionally "
                     "uncounted: an audited failure without a paired counter shows in the "
-                    "store yet stays invisible on every operational surface (2026-11-16 "
-                    "G4: the subscriber swallowed per-event errors after the FAILED audit "
-                    "- zero counters, a healthy-looking dashboard). Add a drop/rejection "
+                    "store yet stays invisible on every operational surface. Add a "
+                    "drop/rejection "
                     "counter to the floor and claim it in the owning unit, or record "
                     "`uncounted_failures` with its reason")
-    # KERNEL INTEGRITY - the derived graph must be a DAG (2026-12-09 audit). Wiring turns
-    # the pinned table into `dependsOn` mechanically (the drain schedules ONLY dependsOn),
-    # so a MUTUAL PIN is a scheduling deadlock even when every draft's own dependsOn is
-    # acyclic: per-record validation ran before the derived edge existed and could not see
-    # it. The check belongs where the derived graph lands - the batch - with no stack
-    # vocabulary and no role knowledge.
+    # The derived graph must be a DAG: wiring turns pins into `dependsOn` (the only edges
+    # the drain schedules), so a mutual pin deadlocks even when each draft is acyclic.
+    # Only the batch sees the derived graph.
     dag = {}
     for record in list(index.values()) + list(staged):
         if isinstance(record, dict) and record.get("id"):

@@ -64,8 +64,8 @@ def _ledger_note(task_id):
 
 
 def _held_by_siblings(queue):
-    """P1: queued stage-2 units the one-wave green gate is holding, and which sibling holds
-    each - the diagnostic that used to be invisible (the unit just looked stuck)."""
+    """Queued stage-2 units the one-wave green gate is holding, and which sibling holds
+    each - a diagnostic that is otherwise invisible (the unit just looks stuck)."""
     try:
         import tdd_engine
     except Exception:

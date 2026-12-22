@@ -1,7 +1,6 @@
-# --- W9: the gap route (2026-12-03 live deadlock: a lawful security spec asked for a
-#         retention rule the business description never states; the spec author may not
-#         edit the strategy, and the strategy role reported DONE - so nobody awake could
-#         answer and the board stalled politely). The route must wake the owner AND
+# --- W9: the gap route. A spec may ask for a rule the description never states; its
+#         author may not edit the strategy and the strategy role is done, so without a
+#         route the board deadlocks. The route must wake the owner AND
 #         silence itself once routed, or phase 1 would re-bill forever. Predicates and
 #         facts only: no session is started here.
 import spec_contracts as _sc

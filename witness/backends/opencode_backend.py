@@ -12,7 +12,7 @@ import tdd_engine
 def build_command(agent, message, auto_approve):
     # v2 CLI (>=2.x): `opencode run` has no --dir flag - the working directory comes from the
     # subprocess cwd, which run_agent() already sets to settings.ROOT. Passing --dir makes the
-    # CLI exit 1 ("Unrecognized flag") BEFORE any agent session starts (observed live 2026-11-18).
+    # CLI exit 1 ("Unrecognized flag") BEFORE any agent session starts.
     command = ["opencode", "run", "--agent", agent]
     model = settings.model_for(agent)
     if model:

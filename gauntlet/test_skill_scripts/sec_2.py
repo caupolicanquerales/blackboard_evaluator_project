@@ -10,8 +10,7 @@ def mocks_of(output):
 
 # Mockito sealed/final mock gap -> normalized `mock_impossible` simple type name.
 # The engine attributes such a red to whoever CLOSED the type, never to the mocking
-# unit whose frozen test it cannot edit (2026-11-16: sealed event interface died 7 of
-# a consumer's tests and its own unit was charged for a foreign file).
+# unit whose frozen test it cannot edit.
 _m_sealed = mocks_of(
     "org.mockito.exceptions.base.MockitoException: \n"
     "Mockito cannot mock this class: interface com.x.TelemetryIngestionEvent.\n"
@@ -20,7 +19,7 @@ check("R-mock: 'Mockito cannot mock this class: interface X' normalizes to [X]",
       _m_sealed == ["TelemetryIngestionEvent"], str(_m_sealed))
 
 # javac: symbol/method + location/class pair, with and without the [ERROR] prefix
-# (Maven's logger wraps some detail lines and not others - one incident each way).
+# (Maven's logger wraps some detail lines and not others).
 BOX = root / "Consumer.java"
 BOX.write_text("class Consumer {\n    void use(Channel c) { c.compute(new Object()); }\n}\n")
 JAVAC = (f"[ERROR] {BOX}:[2,30] cannot find symbol\n"
@@ -109,9 +108,8 @@ probs_tsc = runner.parse("src/Order.ts(7,3): error TS2420: Class 'Order' incorre
 check("G17 tsc implements phrasing normalizes to the same kind",
       probs_tsc and probs_tsc[0]["kind"] == "supertype", str(probs_tsc))
 check("G18 a missing enum CONSTANT on a foreign type normalizes to a variable demand, and a "
-      "nested type keeps its OUTER segment as the owner (the blanket `variable` exclusion hid "
-      "the gap from attribution 2026-11-18 live: LATE/TELEMETRY_VALIDATED charged nobody and "
-      "75 units deferred on one another), while the same variable line located in the FAILING "
+      "nested type keeps its OUTER segment as the owner (a blanket `variable` exclusion would "
+      "hide the gap from attribution and charge nobody), while the same variable line located in the FAILING "
       "FILE'S OWN type stays a file-internal defect, not a demand on another surface",
       {"member": "LATE", "owner": "ValidationStatus", "kind": "variable"} in demands_of(
           "[ERROR] x/IngestPacketUseCase.java:[71,99] cannot find symbol\n"
@@ -139,8 +137,7 @@ check("G18b context-boot bean demand normalized to simple name in bean_demands",
       beans == ["SampleValidator"], str(beans))
 
 # surefire CONSOLE summary style (`Class.method:line » Kind message`) must produce
-# NAMED failures: the live T2-003 pair-defect arrived as errors=3 with an EMPTY
-# message and coders iterated blind.
+# NAMED failures: an EMPTY message would leave coders iterating blind.
 console = runner.parse(
     "[ERROR] Tests run: 3, Failures: 0, Errors: 3, Skipped: 0\n"
     "[ERROR]   SampleValidatorTest.validate_sameInputTwice_isDeterministic:18 "

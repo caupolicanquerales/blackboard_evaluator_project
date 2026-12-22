@@ -22,9 +22,9 @@ def test_s_security_laws_a(engine_world):
     ROOT = W.ROOT
     check = W.check
     sec_spec()
-    # 2026-11-24 seed-002: the stream surface's principal carried credential_capability
-    # bearer-jwt-proof and NO duty discharged it - duty coverage stayed complete while no
-    # unit could ever authenticate the caller (the consumer chain was never scheduled).
+    # principal law: a surface principal whose credential_capability
+    # NO duty discharges leaves duty coverage complete while no
+    # unit can ever authenticate the caller.
     sec_spec(lambda s: s["duties"].pop(4))
     check("S1p an in-matrix principal whose credential_capability is discharged by no duty is "
           "REFUSED (a row addressed to a credential nothing establishes is a guard on an "
@@ -37,26 +37,24 @@ def test_s_security_laws_a(engine_world):
     check("S1w the closed security set is PARSED LIVE from the skill's family table (not a "
           "second list to drift): the parser yields a non-empty set, it contains the posture "
           "anchor the whole seed relies on (deny-by-default), and EVERY parsed token has a "
-          "row in the architect table - the closure the performance gate enforces since v4. "
+          "row in the architect table - the closure the performance gate enforces. "
           "The token list is NOT restated here: restating it is what made this check a third "
-          "copy of the vocabulary (2026-12-03 decoupling - the set is law in the skill, this "
+          "copy of the vocabulary (the set is law in the skill, this "
           "is a property of the parser)",
           bool(_sec_tokens) and "deny-by-default" in _sec_tokens
           and all(f"`{tok}`" in _sec_map for tok in _sec_tokens),
           str(sorted(_sec_tokens))[:220])
     sec_spec()
-    # S1q (2026-11-24 seed-002 v2, the mirror hole): P-04 mutual-tls-proof addressed NO row -
-    # the plan shipped a network identity with no route that ever admits it (SI-10 claimed on
-    # the device chain, x509/ssl configured nowhere). Entry law, machine-killed at the spec.
+    # S1q (the mirror hole): a principal addressed by NO row ships a network identity
+    # with no route that ever admits it. Entry law, machine-killed at the spec.
     sec_spec(lambda s: [r.update(principal_ids=[]) for r in s["authorization_matrix"]])
     check("S1q a principal with authentication 'required' addressing NO authorization_matrix "
           "row is REFUSED (the consumer-entry law: an identity no declared face admits has "
           "nothing to enforce - the dangling mutual-tls/SI-10 class)",
           "addresses NO authorization_matrix row" in str(ddd.validate_security_spec(SEC_SLUG)))
     sec_spec()
-    # DIG1 (2026-11-24 seed-002 v2): the digest matched an UNTABLED duty to a sibling row by
-    # unit_kind (SI-03 append-only-write, kind policy-adapter, got scope-check's hasAuthority
-    # mechanism) and the planner faithfully copied the manufactured poison. Row matching is
+    # DIG1: matching an UNTABLED duty to a sibling row by
+    # unit_kind would hand it another duty's mechanism, which the planner copies. Row matching is
     # TOKEN-only now; a shape says WHERE a duty lives, never WHICH mechanism holds it.
     sec_spec(lambda s: s["duties"][1].update(capability="invented-write"))
     _dig_strategy = settings.COMPLETE_DIR / f"execution-strategy-{SEC_SLUG}.json"
@@ -143,8 +141,8 @@ def test_sep_concerns(engine_world):
              lambda s: s["error_policy"].update(never_expose=["application.yml"]),
              "error_policy.never_expose[0]"),
             ("an assumption source citing an input FILE (the shape the reference itself used to "
-             "teach: 2026-11-18 live - the agent obeyed '<input file or baseline rule>' and the "
-             "gate refused it - only metadata.inputs may cite files)",
+             "teach: an agent obeying '<input file or baseline rule>' is refused by the "
+             "gate - only metadata.inputs may cite files)",
              lambda s: s["assumptions"][0].update(
                  source="domain-boundary-sec.json assumption: security required"),
              "assumptions[0].source"),
@@ -221,13 +219,12 @@ def test_sep_concerns(engine_world):
 
 
 def test_lv_layer_vocabulary_one_spelling(engine_world):
-    """LV: strategy `layers` has ONE spelling, decided by the accessor. Live defect
-    2026-12-04: the strategy wrote 'interface: WebFlux controllers and SSE endpoints,
+    """LV: strategy `layers` has ONE spelling, decided by the accessor. If the strategy
+    writes 'interface: WebFlux controllers and SSE endpoints,
     request/response mapping...' - a natural architect annotation - while every
-    consumer resolves bare names; the security decision_point join became UNFIXABLE
-    (the refusal told the spec role to 'name a declared layer', but no layer word
-    equals a paragraph). The same field/two-spelings disease as tech_stack and the
-    task path; the same cure: single accessor + producer law + pin from both ends."""
+    consumer resolves bare names, the security decision_point join becomes UNFIXABLE
+    (the refusal says to 'name a declared layer', but no layer word
+    equals a paragraph). The cure: single accessor + producer law + pin from both ends."""
     import task_rules
     W = engine_world
     check = W.check
@@ -239,7 +236,7 @@ def test_lv_layer_vocabulary_one_spelling(engine_world):
                    "composition root: the single app class and wiring"],
     }), encoding="utf-8")
     declared = task_rules.strategy_layers(slug)
-    check("LV1 a sentence entry resolves to its single-token head name (the live deadlock class)",
+    check("LV1 a sentence entry resolves to its single-token head name (the deadlock class)",
           "interface" in declared and "domain" in declared, str(sorted(declared)))
     check("LV2 a multi-token head is NOT chopped: normalization is delimiter arithmetic "
           "on name-shaped heads only, never a silent rename of an odd vocabulary",

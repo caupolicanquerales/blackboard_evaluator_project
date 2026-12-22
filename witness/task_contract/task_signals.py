@@ -15,27 +15,19 @@ CONFIG_TRIGGER_RE = re.compile(
     r"externalized[- ]config", re.I)
 NULL_REJECT_RE = re.compile(
     r"rejects?[^.;]*\bnull\b|null[- ]?(?:reject|intoler)|\bnon-null\b", re.I)
-# argument + comparison inside parentheses (or adjacent): "revision (>=1, ...)",
-# "window (> 0)", "capacity (<= 1000)" - the invariant-claim surface of an intent.
-# INTENT ECONOMY (2026-11-18 token audit of the plan phase): the emitted plan of one domain measured
-# 23,585 tokens, of which `intent` prose was 52%; the biggest single assistant output turn on record
-# was 40,442 tokens, and half the emit attempts bounced a refusal that used to demand a full rewrite.
-# Volume is therefore a plan defect, not a style preference - but the machine rule is a WALL, not a
-# target: only a document-sized intent is refused, and only while planning (a resumed board must stay
-# readable). What must go instead is the narration `ast_hints` already pins; every token the gates
-# demand (spec_ref + capability + mechanism, config literals, both signal branches) still stays.
+# INTENT ECONOMY: prose volume is paid on every turn, so a document-sized intent is
+# refused (planning only; resumed boards stay readable). Drop narration `ast_hints`
+# already pins; keep what the gates demand (spec_ref, capability, mechanism, config
+# literals, both signal branches).
 INTENT_WORD_TARGET = 80
 INTENT_WORD_CEILING = 180
 
+# invariant claims like "window (> 0)" or "capacity (<= 1000)"
 CONSTRUCTOR_CLAIM_RE = re.compile(r"\b(\w+)\s*\(\s*(?:>=|<=|>|<)\s*\d")
-# FAILURE-OUTCOME VOCABULARY - ONE home, TWO sides of the join (2026-12-09 live):
-# the TRIGGER is what a tabled `semantics` spells as a lost outcome (the strict,
-# original list); the ANSWER is every failure-outcome spelling the BOARD uses - a
-# floor meter named chat.session.denied or a step 'turn stopped by limit' ANSWERS a
-# rejected/dropped trigger even though those words never appear in it. One shared
-# list for both sides had made 'refused' its own trigger and refused lawful ACCEPT
-# fixtures (SF6/Z10/Z11 the first run proved); the old single narrow trigger plus a
-# floor matcher blind to denied/stopped was the wall that burned 9 repair rounds.
+# FAILURE-OUTCOME VOCABULARY, two sides of one join: the TRIGGER is the strict list a
+# tabled `semantics` uses for a lost outcome; the ANSWER is wider, so a meter like
+# <service>.<metric>.denied or a step 'stopped by limit' covers it. One shared list
+# would make answer words (e.g. 'refused') trigger on their own.
 FAIL_OUTCOME_RE = re.compile(r"\b(?:drop\w*|fail\w*|reject\w*|swallow\w*|overflow\w*)\b", re.I)
 FAIL_ANSWER_WORDS = (r"drop\w*|fail\w*|reject\w*|swallow\w*|overflow\w*|error\w*"
                      r"|deni\w*|refus\w*|unauthoriz\w*|stopp\w*|expir\w*|timeout\w*")
@@ -76,7 +68,7 @@ def _meter_pairs(step, metrics):
 def _mechanism_claimed(token, texts):
     """The strategy's mechanism phrase must appear as an INSTALL duty, adjacent and
     unnegated: 'no context-propagation library is used' is a divergence, not a duty -
-    the refusal class G3 was born from (the plan quietly un-promised the strategy)."""
+    a negated mention would quietly un-promise the strategy."""
     norm = _surface_norm(token).replace("_", "-")
     if not norm:
         return True
@@ -93,24 +85,26 @@ def _mechanism_claimed(token, texts):
             return True
     return False
 
-# Prose-vs-table shape (seed-002 rerun F2: the T2-014 pair that froze T2-020 and the
-# whole deferred cluster behind it). Two deterministic contradiction classes are emit-
-# refused because NO payload can ever satisfy both sides of the pair:
-#   (1) an intent asserting an UNCONSTRUCTIBLE shape (private constructor / utility
-#       class / non-instantiable) while its own table binds INSTANCE members;
-#   (2) an intent calling a pinned producer's member in STATIC form (`Type.member(`)
-#       while that producer's table binds it as an instance member.
-# Both are pure text comparisons of the task records - stack-neutral by construction;
-# yesterday's rules made the table win at WRITE time, this refuses the contradiction at
-# PLAN time so the two frozen tests of one type can never be written in two shapes again.
+# Prose-vs-table shape: refused at emit because no payload satisfies both sides:
+#   (1) intent asserts an unconstructible shape while its table binds instance members;
+#   (2) intent calls a producer member statically while the producer binds it as an
+#       instance member.
 
 
 def _path_is_config_artifact(path):
     # the tails live in the stack profiles (data, one home per skill); a configuration
     # document is a filesystem fact whatever the planned stack, so this joins the UNION
     p = str(path or "").replace("\\", "/").lower()
+    name = p.rsplit("/", 1)[-1]
     import stack_profile
-    return any(p.endswith(str(t).lower()) for t in stack_profile.all_words("config_file_tails"))
+    for tail in (str(t).lower() for t in stack_profile.all_words("config_file_tails")):
+        stem, dot, extension = tail.rpartition(".")
+        if p.endswith(tail) or (
+                # environment variants of a data document: application-prod.yml
+                stem and dot and extension in ("yml", "yaml", "properties", "toml", "json")
+                and name.startswith(stem + "-") and name.endswith("." + extension)):
+            return True
+    return False
 
 
 def _signature_parameters(hints):
@@ -123,9 +117,8 @@ def _signature_parameters(hints):
 
 def per_record_signal_problems(records):
     """(m)/(d) signal semantics - a PER-RECORD join: a tabled boolean/status return that
-    spells no encoding is a defect the record itself already admits. Extracted 2026-11-25
-    so LINT can say it inside the session's own budget; plan_consistency keeps calling it,
-    so the batch still refuses what a session talked past (one body, two tiers)."""
+    spells no encoding is a defect the record itself already admits. Runs at LINT and in
+    plan_consistency (one body, two tiers)."""
     errors = []
     for task in records:
         if not isinstance(task, dict) or task.get("stage") not in (1, 2):
@@ -139,6 +132,5 @@ def per_record_signal_problems(records):
                     "SIGNAL but carries no `semantics` - spell what TRUE and what FALSE "
                     "mean to the caller (accepted/rejected, inserted/duplicate, "
                     "written/dropped): a false the plan never describes is a false the "
-                    "coder discards, and the caller answers success anyway (2026-11-16: "
-                    "publish()->false silently dropped samples under burst, API lied 202)")
+                    "coder discards, and the caller answers success anyway")
     return errors

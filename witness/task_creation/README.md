@@ -1,8 +1,8 @@
 # task_creation — the task_queue family (root: `task_queue.py`)
 
 How tasks GET INTO THE QUEUE: claim, lint, batch emit, refusal routing.
-Extracted from the 3,239-line `task_queue.py` (2026-11-26); `task_queue.py`
-remains the root: the top flow + the stable `task_queue.X` re-export surface.
+`task_queue.py` is the root: the top flow + the stable `task_queue.X`
+re-export surface.
 
 | Module | One-line failure home |
 |---|---|

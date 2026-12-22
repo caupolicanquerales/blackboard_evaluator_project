@@ -34,12 +34,11 @@ def _safe_read(path):
         return None
 
 def terminal_suite_gate():
-    """TERMINAL SUITE gate (live 2026-11-16 10:52 shape). The stage-3 evaluator and the
+    """TERMINAL SUITE gate. The stage-3 evaluator and the
     stage-4 assembler edit production files AFTER the last wave gate ran: each is judged
     only by what it owns (the scoped final test, the boot smoke). When such an edit
-    breaks a PEER's frozen test no gate ever fires again - the board fell silent at
-    queue 0 while the delivered suite was red, the same exit-lie family as 2026-11-12's
-    "89/96 + boot green, tree does not compile". On a quiet board the pipeline runs the
+    breaks a PEER's frozen test no gate ever fires again - the board would fall silent at
+    queue 0 while the delivered suite is red. On a quiet board the pipeline runs the
     WHOLE frozen suite over the delivered tree (the wave's own memoized verdict, keyed
     by tree fingerprint: an unchanged tree costs zero builds), attributes every red
     class to its producing unit through the stage-1 pair (class stem == test file
@@ -50,8 +49,8 @@ def terminal_suite_gate():
     reopened = []
     # include_error: a red class whose OWNER is quarantined must read as "the
     # quarantine owns it" (deferred), not as "NO producing unit" - the owner map is
-    # built from twos, and excluding error records made the quarantined owner
-    # invisible, dressing a known quarantine up as an ownerless mystery (2026-11-16).
+    # built from twos, and excluding error records would make the quarantined owner
+    # invisible, dressing a known quarantine up as an ownerless mystery.
     index = task_queue.load_index(include_error=True)
     error_ids = {str(rec.get("id")) for f in settings.ERROR_DIR.glob("*.json")
                  if isinstance(rec := _safe_read(f), dict)}
@@ -75,7 +74,7 @@ def terminal_suite_gate():
         suite = test_gate._suite_command(command) if command else None
         if not suite:
             continue
-        fixed = test_gate.canonicalize_tree(root)   # O4 boundary
+        fixed = test_gate.canonicalize_tree(root)
         if fixed:
             print(f"[suite ] {slug}: repaired missing imports in {fixed} test file(s)")
         fp = test_gate._tree_fingerprint(root)
@@ -98,9 +97,7 @@ def terminal_suite_gate():
             # same refusal as the per-unit wave door: a fork that died on corrupted
             # build output is a tooling wound, not a verdict on the delivered tree
             cache_file.unlink(missing_ok=True)
-            # O4 boundary: ONE heal knows which derived outputs exist (maven target,
-            # gradle build, generic out, truncated .tsbuildinfo) - the terminal gate
-            # no longer hardcodes the Maven directory name
+            # ONE heal knows which derived outputs exist per stack
             test_gate.heal_interrupted_build(root)
             data = test_gate._run_suite_once(root, suite, stamp)
             if not isinstance(data, dict):
@@ -116,7 +113,7 @@ def terminal_suite_gate():
             for dep in rec.get("dependsOn") or []:
                 pair = index.get(str(dep))
                 if pair and int(pair.get("stage") or 0) == 1:
-                    # (O2 2026-11-25) The declared EXPORT is the join key first - it is
+                    # The declared EXPORT is the join key first - it is
                     # the class name the suite reports. The file stem stays as a second
                     # tier only because lint keeps stage-1 stem == export; a skill edit
                     # that renames files cannot desync an export-keyed join.
@@ -136,7 +133,7 @@ def terminal_suite_gate():
             mt = str((fl or {}).get("mock_type") or "")
             if mt not in mock_closed:
                 continue
-            # (O2) the tool types the failing class; the test-name tail is legacy shape
+            # the tool types the failing class; the test-name tail is legacy shape
             cls = str(fl.get("class") or "")
             base = (cls.split(".")[-1] if cls else
                     str(fl.get("test", "")).rsplit(".", 1)[0].split("$")[0].split(".")[-1]).lower()
@@ -156,11 +153,10 @@ def terminal_suite_gate():
             else:
                 mine.append((owner, key))
         # FILE blame over class blame when the evidence names a main file: a red test
-        # class is often poisoned by a COLLABORATOR's source (2026-11-16: an evaluator
-        # added a constructor guard to TelemetrySample.java; SampleValidatorTest - which
-        # legitimately builds invalid samples for the VALIDATOR to judge - went red, and
-        # the validator's owner T2-008 was charged for a file it must not touch).
-        # O1: the verdict's blamed_files field is the blame set; ownership is the
+        # class is often poisoned by a COLLABORATOR's source (e.g. a new constructor guard
+        # reds a test that builds invalid values on purpose), so the test's owner must not
+        # be charged for a file it may not touch.
+        # The verdict's blamed_files field is the blame set; ownership is the
         # task registry (declared path basename -> id), never a text scan.
         file_owner = {}
         for f in settings.COMPLETE_DIR.glob("T2-*.json"):
@@ -171,7 +167,7 @@ def terminal_suite_gate():
             if base:
                 file_owner[base] = str(rec.get("id", ""))
         for name in ((data.get("blamed_files") or [])
-                    + (data.get("stack_files") or [])):   # O1: compile + runtime blame, both typed
+                    + (data.get("stack_files") or [])):   # compile + runtime blame, both typed
             blame = file_owner.get(name)
             if blame and blame not in error_ids:
                 mine.append((blame, f"file:{name}"))
@@ -188,8 +184,7 @@ def terminal_suite_gate():
                 acted = True
         # Ownerless integration reds belong to STAGE 4: assembly is the only unit whose
         # contract is the WHOLE tree, and its boot gate ran at ITS moment - a later
-        # evaluator edit that breaks the boot had no owner left to charge (2026-11-16:
-        # the scaffold smoke class sat red with no producing unit while the board idled).
+        # evaluator edit that breaks the boot would otherwise have no owner to charge.
         if ownerless:
             for tid, rec in sorted(index.items()):
                 if (str(rec.get("project", "")) == slug
@@ -218,10 +213,9 @@ def terminal_suite_gate():
 
 def _dangling_main_consumers(task):
     """Main-source files that still reference the product of a unit whose payload is
-    being rolled back (seed-002 rerun F1: quarantine deleted DefaultIngestTelemetryUseCase.java
-    and left TelemetryWiringConfiguration.java - a COMPLETED unit's file - importing a type
-    that no longer exists; nothing re-adjudicates after the last verdict, so the DELIVERED
-    tree stopped compiling while the board still reported 89/96 + boot green).
+    being rolled back (a quarantine can delete a file a COMPLETED unit still imports;
+    nothing re-adjudicates after the last verdict, so the DELIVERED tree would stop
+    compiling while the board still reports green).
 
     Text-level and stack-neutral: word-boundary reference to the exported product name in
     any non-test source of the domain other than the unit's own file. The consumers are

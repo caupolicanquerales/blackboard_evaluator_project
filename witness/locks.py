@@ -107,7 +107,7 @@ def claim(role, key, ttl):
     """Atomic mutual exclusion: O_EXCL create wins; anything else means someone is
     working. A lock that `lock_verdict` calls stale is stolen only by the ONE process
     that wins the takeover marker for the exact token it observed, and only while the
-    file still carries that token: the old unlink-then-create sequence let two
+    file still carries that token: an unlink-then-create sequence would let two
     watchers that woke on the same stale lock delete EACH OTHER's fresh claim and
     both believe they hold it."""
     ld = locks_dir()

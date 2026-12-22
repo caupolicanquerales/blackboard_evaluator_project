@@ -8,11 +8,12 @@ fixture names. Either way the suites are plain pytest modules.
 `engine_world` is SESSION-scoped: one hermetic board per suite process (the
 law tree patches settings once; a second boot would double-patch import state).
 The `_section_guard` autouse fixture is what makes a recorded failed `check()`
-FAIL the test: the sections report through the recorder (incident-named PASS
-lines the operator reads), and the guard converts any failure inside a test's
+FAIL the test: the sections report through the recorder (rule-named PASS
+lines), and the guard converts any failure inside a test's
 span into an assertion on that test - so pytest's exit code and its per-test
 report stay truthful without rewriting hundreds of checks into bare asserts.
 """
+import os
 import sys
 import shutil
 from pathlib import Path
@@ -35,6 +36,8 @@ import gauntlet_lib                    # noqa: E402
 # the redirected settings, never the live repo. The fixture hands the same world
 # to every test (session scope - law modules cache module state once).
 _WORLD = gauntlet_lib.boot()
+# the existing pins exercise the text detectors; test_pt_text_policy pins the default
+os.environ.setdefault("SWARM_TEXT_LAWS", "enforce")
 
 
 @pytest.fixture(scope="session")
@@ -50,10 +53,10 @@ def law(engine_world):
 
 @pytest.fixture(autouse=True, scope="module")
 def _module_isolation():
-    """Module-scoped snapshot/restore of the orchestrator module attributes the deep
+    """Module-scoped snapshot/restore of the engine/law module attributes the deep
     suites monkeypatch (workspace.project_root_for / get_project_root, test_gate._tool_result
     / external_type_index, ddd.write_phase2_digest). FUNCTION scope broke the suite (the
-    chained incident sections rely on a patch surviving to the next section in the SAME
+    chained sections rely on a patch surviving to the next section in the SAME
     module); MODULE scope preserves those intra-module chains while guaranteeing a module
     that leaks a patch cannot poison a LATER module - which is what makes the run stable
     under --shuffle and pytest -n auto. It restores the session-boot values, never wipes

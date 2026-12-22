@@ -1,7 +1,5 @@
-# --- G5: the multi-file mechanics are policed STATICALLY (2026-12-04: the _lib
-#         split shipped one missing import - park() calling ensure_dirs - and
-#         NOTHING caught it until a smoke test walked the park path minutes later.
-#         An unresolved free name is a NameError with a timer attached; the class
+# --- G5: the multi-file mechanics are policed STATICALLY: a missing import must
+#         not wait for a runtime path to walk it. An unresolved free name is a NameError with a timer attached; the class
 #         is decidable without running anything, so it is decided that way. This
 #         check runs no role, imports no engine module, and reads only the
 #         watchers/ tree: pure structure, the same law-shape as every G case.

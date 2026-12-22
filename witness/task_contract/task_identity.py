@@ -10,19 +10,14 @@ import settings
 
 CAMEL_TYPE_RE = re.compile(r"\b[A-Z][A-Za-z0-9]{2,}\b")
 
-# Plan validity (live seed-002 run, 2026-11: the D1/D2/D3 root causes): duties without an
-# owning artifact, config-less runtime plans and request-encoding contradictions are
-# dead on arrival at the frozen-test gate, so the EMIT refuses them - zero agent
-# sessions spent. The tables are STACK-NEUTRAL: they match artifact tails and generic
-# type shapes, never a framework name; framework vocabulary lives in the skills.
+# Plan validity: duties without an owning artifact, config-less runtime plans and
+# request-encoding contradictions cannot pass a frozen test, so EMIT refuses them.
+# Framework vocabulary lives in the skills, not in these tables.
 
 
 def step_log_entries(value):
-    """The strategy spells its step-log floor in EITHER shape - a flat list, or the
-    per-context mapping {context: [logs]} the strategy carrier teaches. The claim law
-    and the meter pairing flatten BOTH: a dict-shaped floor was silently SKIPPING the
-    completeness gate (2026-11-20 board audit: 4 distribution step logs unowned, the
-    gate answered CLEAN - the 2026-11-13 class re-born in a new spelling)."""
+    """The step-log floor may be a flat list or a {context: [logs]} mapping; both are
+    flattened so neither spelling skips the completeness gate."""
     if isinstance(value, dict):
         out = []
         for logs in value.values():
@@ -34,24 +29,14 @@ UNCONSTRUCTIBLE_RE = re.compile(
     r"private\s+(?:final\s+)?constructor|utility\s+class|non[-\s]instantiable", re.I)
 STATIC_CALL_RE = re.compile(r"\b([A-Z][A-Za-z0-9]{2,})\.([a-z][A-Za-z0-9]*)\(")
 
-# --- Mechanized plan rules (k)/(m)/(n): the machine half of the 2026-11-16 findings.
-# (k) SOURCE CLOSURE (F1): a table method that RETURNS a stream/publisher makes its
-#     unit an egress source. A source nobody pins is a rule that executes zero times:
-#     its own tests are green (they call it directly), the context boots (it resolves),
-#     and the business rule never runs. Rule (i) proved streams-ports need consumers;
-#     F1 slipped through because the orphan exposed its stream as a plain method.
-# (m) SIGNALLING RETURN (F2): a method returning a boolean/status signal forces its
-#     `semantics` to state BOTH outcomes - a false the plan never describes is a false
-#     the coder will discard (publish() -> silently dropped sample under burst).
-# (n) REGISTRATION XOR (F8): a type the plan has a FACTORY produce (it appears as a
-#     wiring unit's method return) must not ALSO carry a self-registration duty; two
-#     registration claims per product is decided by container precedence, not the plan.
-# LEGACY fallback sets, DECLARED EXPIRING (stage 3): the classification hub feeds the
-# drain's frozen-pair checks at a depth that needs the structured-signature redesign.
-# A project whose planned stack declares publisher_forms / signal_forms is classified by
-# the PROFILE (Rust's impl Stream, Go's <-chan and (bool, error), a Python
-# Awaitable[bool]: data, not code); the constants below serve ONLY stacks with no
-# declaration, and each entry here is a spelling some live board already relies on.
+# --- Mechanized plan rules (k)/(m)/(n).
+# (k) SOURCE CLOSURE: a tabled method returning a stream/publisher needs a consumer;
+#     an unpinned source passes its own tests and boot yet never executes.
+# (m) SIGNALLING RETURN: a boolean/status return must state BOTH outcomes in
+#     `semantics`, or the coder discards the false branch.
+# (n) REGISTRATION XOR: a factory-produced type must not also self-register, or
+#     container precedence decides which definition wins.
+# The stack profile declares publisher_forms / signal_forms (data, not code).
 def _norm_forms(forms):
     return [str(f).strip().lower().replace(" ", "") for f in forms if str(f).strip()]
 
@@ -59,7 +44,7 @@ def _norm_forms(forms):
 def _publisher_forms(project=""):
     """The classification vocabulary: the planned stack's declared forms (stack-profile.json);
     with no project, the union over every installed profile. No profile = no forms: the law
-    is silent by declared absence, never a Java default."""
+    is silent by declared absence, never a language default."""
     import stack_profile
     profile = stack_profile.for_slug(str(project)) if project else {}
     if profile:
@@ -69,12 +54,8 @@ def _publisher_forms(project=""):
 
 def _returns_publisher(returns, project=""):
     text = str(returns or "").strip().lower().replace(" ", "")
-    # SUBSTRING, not startswith (2026-11-24 seed-002): a streaming endpoint wrapped as
-    # `Mono<ResponseEntity<Flux<ServerSentEvent<...>>>>` is STILL a publisher; a start-only
-    # test let the envelope hide the stream from the unconsumed-source check, so the SSE
-    # surface reported green while nothing in-tree subscribed to it. If a stream type
-    # appears ANYWHERE in the return, the source publishes and needs a consumer or a
-    # tabled out-of-process boundary.
+    # SUBSTRING, not startswith: a stream wrapped in a response envelope is still a
+    # publisher and needs a consumer or a tabled out-of-process boundary.
     return any(form in text for form in _publisher_forms(project))
 
 
@@ -92,7 +73,7 @@ def _returns_signal(returns, project=""):
 
 def _simple_return_type(returns):
     """The bare type name of a return spelling (generics/arrays/package stripped):
-    `Mono<Event>`, `Event[]`, `com.x.Event` -> Mono/Event/event."""
+    `Box<Item>`, `Item[]`, `pkg.Item` -> Box/Item/Item."""
     text = str(returns or "").strip()
     text = re.sub(r"<.*>", "", text).replace("[]", "").strip()
     return text.rsplit(".", 1)[-1]
@@ -129,7 +110,7 @@ def _instance_members(hints, product):
 def is_type_shape(name, project=""):
     """Type-shape test. With a PLANNED stack whose profile declares type_name_pattern,
     that declared pattern decides (shape policy is stack vocabulary); otherwise the
-    legacy heuristic: an ALL-CAPS token is a constant or a unit (BPM, RPM), anything
+    legacy heuristic: an ALL-CAPS token is a constant or a unit of measure, anything
     else may name a type."""
     if not name:
         return False
@@ -197,7 +178,7 @@ def depends_transitively(start, target, index, seen=None):
 
 
 def _typed_hint_problem(hints):
-    """Shape of the M4 typed keys (test_rows, files, security, installs); None when lawful."""
+    """Shape of the typed keys (test_rows, files, security, installs); None when lawful."""
     def _rows(key, fields):
         value = hints[key]
         if not isinstance(value, list) or not all(
@@ -250,12 +231,9 @@ def validate_ast_hints(hints):
         problems.append("ast_hints.dependencies must be a list of {type, task_id} or {type, context} objects")
     else:
         for dep in hints["dependencies"]:
-            # (2026-11-26 parallel plan) two lawful shapes: {type, task_id} pins a KNOWN id
-            # (root/queued/own-file/symbol-table), {type, context} pins a PARALLEL SIBLING by
-            # the context name - ids are renumbered at claim, so no drafting session can know
-            # a sibling's id; plan_wiring.resolve_sibling_anchors binds the anchor to the real
-            # id after every claim, before the batch emit. An anchor whose context never
-            # exports that type is refused as an unresolvable pin, never passed through.
+            # {type, task_id} pins a KNOWN id; {type, context} pins a parallel sibling whose
+            # id is unknown until claim (plan_wiring.resolve_sibling_anchors binds it and
+            # refuses an anchor no context exports).
             if not isinstance(dep, dict) or not isinstance(dep.get("type"), str) \
                     or not dep["type"].strip():
                 problems.append("each ast_hints.dependencies entry must be {type, task_id} or "
@@ -329,18 +307,11 @@ def validate_ast_hints(hints):
                             "config unit cites it VERBATIM (rule (z5))")
     return "\n".join(problems) or None
 def is_database_task(task, index=None):
-    """STAGE-0 DATABASE FAMILY membership (2026-11-24, seed-002 second run; third-run
-    revision): keyed on the runner's OWN vocabulary - a `migration`/`migrations` path
-    segment ANYWHERE in the tree (the packaged `src/main/resources/db/migration` and the
-    module-root `db/migrations` are both that word; the active tech-stack skill names
-    which), a versioned runner script name (`V<n>__description.ext`), OR the STRUCTURAL
-    hang: a stage-0 bootstrap task whose `dependsOn` names this domain's scaffold/manifest
-    (export-keyed, S16's law: families are keyed by export marker, never by path shape).
-    A path-only test refuses the database phase's OWN configuration and backup concerns
-    when they land outside the runner folder, leaving bytes on disk with no owning task.
-    NEVER a fixed folder LOCATION: a literal folder check quietly refuses a correctly
-    packaged schema - the gate-vs-skill twin of the N8/S16 pair this codebase keeps
-    relearning."""
+    """STAGE-0 DATABASE FAMILY membership: a migration path segment anywhere in the tree,
+    a versioned runner script name (per stack profile), or a stage-0 bootstrap task that
+    depends on this domain's scaffold/manifest (keyed by export marker, never by path
+    shape). Never a fixed folder location: the database phase's concerns may live outside
+    the runner folder and still need an owning task."""
     path = str((task or {}).get("path", "")).replace("\\", "/")
     parts = tuple(p.lower() for p in path.split("/") if p)
     import stack_profile

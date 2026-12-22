@@ -141,7 +141,7 @@ def test_contract_gates_are_data_not_prose(c, engine_world, monkeypatch):
     for stem in ("execution-strategy", "domain-boundary", "context-map"):
         if stem not in facts_keys:
             problems.append(f"facts() does not hash {stem} - dead-park shape returns")
-    # (7) replan archival is NOT re-asserted here (dedup 2026-12-03): Z15 (full plan
+    # (7) replan archival is NOT re-asserted here: Z15 (full plan
     #     archive: strategy+specs+stage1-3 records, stage-0 kept, /tmp state purged)
     #     and RV1-RV3 (bounded routing of the remedy) own that law in the deep layer.
     w.check(f"K8.{c.name} the whole spec law is gate data: sections by name, "

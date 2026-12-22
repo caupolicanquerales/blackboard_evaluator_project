@@ -1,6 +1,5 @@
-# --- M4c/M4d: the silent-skip fix (2026-12-04 live: the mapping watcher waited on a
-#         dead holder's ttl for 13 minutes with an EMPTY log - indistinguishable from
-#         a broken or hung process, because the generic busy path printed nothing).
+# --- M4c/M4d: no silent skip - a watcher waiting on a lock with an empty log is
+#         indistinguishable from a hung process.
 #         A lock wait is a waiting STATE: it announces itself once per reason and
 #         closes once on takeover, exactly like every other waiting line in the engine.
 class _Waiter(_lib.Agent):

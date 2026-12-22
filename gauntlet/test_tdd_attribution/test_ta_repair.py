@@ -45,7 +45,7 @@ def test_q_quarantine_rollback(engine_world):
     W = engine_world
     ROOT = W.ROOT
     check = W.check
-    # --- Q. quarantine rollback must not hole MAIN sources (inspection 2026-11-13 F1) ---
+    # --- Q. quarantine rollback must not hole MAIN sources ---
     (ROOT / "proj" / "src" / "main" / "java" / "x").mkdir(parents=True, exist_ok=True)
     holder_m = ROOT / "proj" / "src" / "main" / "java" / "x" / "WiredHolder.java"
     holder_m.write_text("package x;\nimport x.VanishedArtifact;\n"
@@ -91,7 +91,7 @@ def test_s_hollow_boot(engine_world):
         contract = assembly.detect(svc)
         return list((contract or {}).get("problems", []))
     check("S1 assembly gate refuses a composition root that cannot see the code packages "
-          "(green boot over an empty context is not boot, seed-002 F3)",
+          "(green boot over an empty context is not boot)",
           bool(hollow_problems()), str(assembly.detect(svc)["problems"]))
     app.write_text('package com.a;\n@SpringBootApplication(scanBasePackages = "com")\n'
                    "public class App {\n  public static void main(String[] a) {}\n}\n")
@@ -103,15 +103,15 @@ def test_s_hollow_boot(engine_world):
         "package com.a.deep;\npublic class Svc {}\n")
     check("S3 same tree accepted when every package sits under the entry root",
           not hollow_problems(), str(hollow_problems()))
-    # S4/S5 pin the 13:45 live class: scanBasePackages fixed the MAIN visibility but two
-    # slice units stayed red forever - package-upwards discovery ignores the marker.
+    # S4/S5: scanBasePackages fixes MAIN visibility, but slice tests stay red:
+    # package-upwards discovery ignores the marker.
     (svc / "src" / "test" / "java" / "com" / "other").mkdir(parents=True)
     (svc / "src" / "test" / "java" / "com" / "other" / "SliceCheckTest.java").write_text(
         "package com.other;\n@SpringBootTest\nclass SliceCheckTest {}\n")
     app.write_text('package com.a;\n@SpringBootApplication(scanBasePackages = "com")\n'
                    "public class App {\n  public static void main(String[] a) {}\n}\n")
     check("S4 a declared scan marker does NOT waive @SpringBootTest package-upwards discovery "
-          "(the exact 13:45 hollow-fix the gate accepted)",
+          "(a hollow fix the gate must not accept)",
           any("UPWARDS" in p for p in hollow_problems_all()), str(hollow_problems_all()))
     app.write_text("package com;\n@SpringBootApplication\npublic class App {\n"
                    "  public static void main(String[] a) {}\n}\n")

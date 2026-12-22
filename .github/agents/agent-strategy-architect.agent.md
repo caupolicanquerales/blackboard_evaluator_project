@@ -29,8 +29,9 @@ module_layout{base_package,packages,integration}; persistence{drivers,storage_pa
 data_model,queries,migration_plan,backup_recovery,open_questions} only for data-owning
 contexts - abstract, no vendors.
 - Version: a version the description names wins VERBATIM (re-read the title/stack line
-  before claiming "none named"); else the tech-stack skill's default. One exact number in
-  strategy, scaffold intent and build manifest - a floor is never a pin.
+  before claiming "none named"); else the tech-stack skill's default. Keep the precision
+  that source states: a major or release line ("N", "N.x") stays a line, and you NEVER
+  invent a patch number. The same pin goes in strategy, scaffold intent and build manifest.
 - `tech_stack{language,framework}`: the stack you chose by name above, WRITTEN IN THE FIELD.
   The planner resolves its tech-stack skill, the record-key vocabulary and the language-keyed
   rules from `language`, and the architect mapping tables from `framework`; a stack that lives
@@ -64,13 +65,22 @@ contexts - abstract, no vendors.
   file is the ONLY carrier of the description's numbers. A bound paraphrased away here
   ("HR 30-240" becoming "physiological limits") is a value no unit will ever assert.
 - OBSERVABILITY DESIGN DUTY: EVERY executable context gets a strategy `observability`
-  object UNCONDITIONALLY: step logs - ONLY step strings, a flat list or a per-context
-  {context: [steps]} mapping; correlation_key is a SIBLING top-level key, never an entry
-  inside step_logs and the list is never wrapped in an object; audit records
-  actor/action/outcome/timestamp; named metrics with bounded tags (abstract form -
-  mechanisms come from the tech-stack skill); an `export` entry (machine-readable
-  schema + local append-only sink; external tools read the sink, never the app - the boot
-  gate passes with them absent).
+  object UNCONDITIONALLY, carrying these FIVE keys under THESE spellings - they are the gate's
+  vocabulary, and a surface written under a near-miss name is an absent surface (the phase-1 gate
+  refuses it before any planner session is billed, because no later session may add the key):
+  `correlation_key`, `step_logs`, `audit_trail`, `metrics`, `export`.
+  `step_logs` - ONLY step strings, a flat list or a per-context {context: [steps]} mapping;
+  `correlation_key` is a SIBLING top-level key, never an entry inside step_logs, and the list is
+  never wrapped in an object; the key DECLARES ITS CARRIER - `correlation{mechanism}` names the
+  one mechanism that carries it across the plan's async boundaries (the plan-level duty law
+  schedules the install from THAT field, so a key with no carrier is a duty no unit can be graded
+  against), or `correlation{posture: ambient}` states the platform carries it with nothing to
+  install; `audit_trail` records actor/action/outcome/timestamp; `metrics` are named with bounded
+  tags (abstract form - mechanisms come from the tech-stack skill), and EVERY step log must pair
+  with a metric name or tag, or be listed in `uncounted_steps` with its reason - an uncounted
+  boundary is visible only to whoever queries the store by hand; `export` carries the
+  machine-readable schema + local append-only sink (external tools read the sink, never the app -
+  the boot gate passes with them absent).
 
 # The scaffold task
 ONE stage-0 bootstrap task per domain. The brief prints the run's values (the next free
@@ -120,15 +130,24 @@ the strategy is ONE whole-file write - replaced complete, never patched section 
 # Gaps routed back to phase 1
 Your brief may list `GAPS ROUTED BACK TO PHASE 1`: a downstream spec filed an
 `open_questions` entry for a fact its inputs never state, and that spec's author is not
-permitted to edit your strategy. Resolve each gap from the business description:
-- the description states it -> write the value into the field the question names
-  (`persistence.data_model`, `rules`, …), re-lint, leave every other byte identical;
-- the description does NOT state it -> never invent it, and never leave the board silent:
-  append one `assumptions_resolved` entry per gap, shaped `{"id": "GAP:<spec>",
-  "spec": "<spec>", "was": "<the question>", "decision": "<what you did, and that operator
-  input is required because the seed never stated it>"}`. That field already carries
-  planning-blocking ambiguities, and the strategy schema is closed - a new key is
-  schema-fatal and re-plans the domain.
-Recorded gaps are how the board says "an operator must decide this": the spec role parks
-loudly instead of re-billing, and your wake stops as soon as the entry exists. Never edit
-another domain's file, never touch the spec that asked.
+permitted to edit your strategy. Resolve each gap from the business description. Classify it first - this is the line between a
+design decision (yours) and a scope decision (the human's):
+- **A design decision** - the parameter the gap names changes HOW/WHEN the system behaves but not
+  WHAT it is or whether a capability exists (retention window, deletion trigger, backup cadence,
+  credential rotation/renewal cadence, timeout values, cache TTLs, page sizes, retry counts). The
+  description is allowed to leave these to engineering - a generic architect does not stall the
+  build waiting for them. DECIDE a concrete, reversible, defensible posture from the description's
+  own intent, write it into the field the question names (`persistence.data_model`,
+  `persistence.backup_recovery`, `rules`, …), and append an `assumptions_resolved` entry shaped
+  `{"id": "GAP:<spec>", "spec": "<spec>", "was": "<the question>", "decision": "<the posture you
+  chose + that it is an engineer's reversible default the operator may override, not a blocker>"}`
+  so the choice is ON THE BOARD and reviewable, never a silent fiction. Then the board is NOT
+  blocked: a recorded decision lets the spec finish and the plan proceed.
+- **A scope decision** - answering it would add/remove a capability or a domain concept, or
+  contradict the description (whether the feature exists at all). Only these stay operator-blocking:
+  record `decision: "operator input required because <what it changes>"`; the spec parks on it.
+
+Do not invent a value the description forbids or one that changes what is built - that is the scope
+case. Do not park the pipeline on a parameter that is yours to decide - that is the design case. The
+strategy schema is closed (a new key re-plans the domain): record decisions in `assumptions_resolved`.
+Never edit another domain's file; never touch the spec that asked.

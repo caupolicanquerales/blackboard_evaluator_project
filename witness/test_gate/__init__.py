@@ -4,7 +4,7 @@ Green-phase test gate: re-runs the tester's recorded test command.
 The tester (stage 1) executes the scoped test through the shared
 ``run-test-tool.py`` and persists its JSON (plus the exact command) to
 ``blackboard/red-phase/<id>.json``. After the code-weaver applies the coder's
-body, the orchestrator re-runs that same command: a deterministic gate, no LLM
+body, the engine re-runs that same command: a deterministic gate, no LLM
 in the loop. A non-passing status becomes retry feedback for the coder inside
 ``execute_with_tdd``; after MAX_TDD_RETRIES the task moves to the error folder.
 
@@ -22,7 +22,8 @@ import tasks
 import telemetry
 import workspace
 from . import _vocab  # noqa: F401
-from ._java import (
+from stacks.jvm.lang import JAVA_LANG_NAMES, JDK_TYPES, _JAVA_NON_CODE, _JLANG_PROBE, _REPAIR_STATE
+from stacks.jvm.imports import (
     _strip_non_code,
     java_lang_names,
     repair_test_imports,
@@ -72,18 +73,12 @@ from ._gate import (
 from ._green import (
     green_test_result,
 )
-JAVA_LANG_NAMES = _vocab.JAVA_LANG_NAMES
-JDK_TYPES = _vocab.JDK_TYPES
-_JLANG_PROBE = _vocab._JLANG_PROBE
-_REPAIR_STATE = _vocab._REPAIR_STATE
-_JAVA_NON_CODE = _vocab._JAVA_NON_CODE
 SOURCE_EXT = _vocab.SOURCE_EXT
 FILE_REFERENCE_RE = _vocab.FILE_REFERENCE_RE
 SOURCE_SUFFIXES = _vocab.SOURCE_SUFFIXES
 FINGERPRINT_SUFFIXES = _vocab.FINGERPRINT_SUFFIXES
 _RUNNER_MODULE = _vocab._RUNNER_MODULE
 _SKIP_DIRS = _vocab._SKIP_DIRS
-_EXT_INDEX_CACHE = _vocab._EXT_INDEX_CACHE
 _FP_CACHE = _vocab._FP_CACHE
 WAVE_GRAMMAR = _vocab.WAVE_GRAMMAR
 _CORRUPT_FORK_MARKS = _vocab._CORRUPT_FORK_MARKS
@@ -92,7 +87,7 @@ _BUILD_OUTPUT_DIRS = _vocab._BUILD_OUTPUT_DIRS
 
 import sys as _sys
 _SELF = _sys.modules[__name__]
-for _m in (['_java', '_verdict', '_index', '_gate', '_green']):
+for _m in (['_verdict', '_index', '_gate', '_green']):
     _mod = getattr(_SELF, _m, None) or _sys.modules[f"__name__.{_m}"]
     for _nm, _sib in getattr(_mod, "_SIB", {}).items():
         if _nm not in _mod.__dict__:

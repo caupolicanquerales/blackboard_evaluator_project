@@ -82,7 +82,7 @@ def test_z_surface_join_b(engine_world):
     z_spec(questions=[])
     rc_z = emit(z_board())
     check("Z9 (y2 REACH) an island guard - every duty claimed, the entry unit never pins it - is "
-          "REFUSED naming the surface and both units (2026-11-18 probe B1: this plan was accepted)",
+          "REFUSED naming the surface and both units",
           bool(rc_z) and "intake write" in str(rc_z) and "T2-672" in str(rc_z), str(rc_z)[:260])
     z_reset()
     rc_z = emit(z_board(entry_hints=Z_ENTRY_PINNED,
@@ -109,7 +109,7 @@ def test_z_surface_join_b(engine_world):
     permit = gtask("T2-674", "PermitGuard", 2, deps=("T0-671",),
                    intent=("Turn-permit guard for the intake write surface: denies the request "
                            "when the budget is exhausted"),
-                   project=Z_SLUG, path="src/main/java/surf/PermitGuard.java", hints=Z_PERMIT_HINTS)
+                   project=Z_SLUG, path="src/main/java/com/surf/permit/PermitGuard.java", hints=Z_PERMIT_HINTS)
     permit["layer"] = "application"
     for record in downstream:
         if record["id"] == "T2-672":
@@ -174,10 +174,10 @@ def test_z_surface_join_c(engine_world):
     (settings.ROOT / "blackboard" / "complete" / f"execution-strategy-{Z_SLUG}.json").write_text(
         json.dumps(_no_route))
     check("Z18 ROUTE JOIN AUTHORITY: an `http` surface with no tabled method+path is REFUSED at "
-          "phase 1 (2026-11-24 v4: the surfaces table named the streaming surface but no path, so "
-          "the first session GUESSED `GET /telemetry/stream` and the owning session served `GET "
-          "/telemetry/stream/windows` - the two guards then cited different literals and the "
-          "batch ping-ponged two repair sessions into a fatal; the route is a phase-1 PLAN fact, "
+          "phase 1 (with no tabled path, one session GUESSES `GET /telemetry/stream` while "
+          "the owning session serves `GET "
+          "/telemetry/stream/windows` - the two guards then cite different literals and the "
+          "batch ping-pongs repair sessions; the route is a phase-1 PLAN fact, "
           "not a per-session guess)",
           bool(ddd.validate_strategy(Z_SLUG)) and "method" in str(ddd.validate_strategy(Z_SLUG))
           and "path" in str(ddd.validate_strategy(Z_SLUG)),
@@ -193,9 +193,9 @@ def test_z_surface_join_c(engine_world):
                      project=Z_SLUG, path="src/main/java/surf/application/EventAdapter.java")
     _adapter["layer"] = "application"
     check("Z20 (y5) SURFACE ENTRY IS PER-KIND: the detector that enforces surface OWNERSHIP reads "
-          "an internal-call surface's ENTRY as the adapter that NAMES it - layer-neutral (2026-11-24 "
-          "v4: the batch demanded a controller-shaped entry for a route-less consumer, and the "
-          "repair answered by relabeling the consumer 'interface' while its package stayed "
+          "an internal-call surface's ENTRY as the adapter that NAMES it - layer-neutral (demanding "
+          "a controller-shaped entry for a route-less consumer invites relabeling the consumer "
+          "'interface' while its package stays "
           "/application/ - an HTTP-only law does not close the hole, it writes a layer lie)",
           _adapter not in _inbound_units([_adapter])
           and _adapter in _inbound_units([_adapter], ["consume events"]),
@@ -207,7 +207,7 @@ def test_z_surface_join_c(engine_world):
         z_board()[0]))
     (settings.QUEUE_DIR / f"T2-674-{Z_SLUG}.json").write_text(json.dumps(
         gtask("T2-674", "Reader", 2, deps=("T0-671",), intent="reads the stored rows back",
-              project=Z_SLUG, path="src/main/java/surf/Reader.java",
+              project=Z_SLUG, path="src/main/java/com/surf/reader/Reader.java",
               hints={"package": "com.surf.reader", "implements": [], "dependencies": [],
                      "methods": [{"signature": "rows()", "returns": "void"}]})))
     _gaps_z = task_queue.security_claim_gaps(Z_SLUG)
@@ -231,7 +231,7 @@ def test_z_surface_join_c(engine_world):
     check("Z15 --replan archives the PLAN (strategy, spec, stage 1-3 records) and nothing else: "
           "stage 0 stays so the domain keeps its project root, the phases re-run because their "
           "inputs are gone, and the scratch planning state (digest, slices, drafts, symbols) "
-          "is dropped with the plan it described (2026-11-20 split: those files number the next "
+          "is dropped with the plan it described (those files number the next "
           "plan's ids, and stale bytes would silently pre-number a fresh domain)",
           moved["strategy"] and moved["spec"] and moved["tasks"]
           and not (settings.COMPLETE_DIR / f"execution-strategy-{Z_SLUG}.json").is_file()
@@ -349,7 +349,7 @@ def test_sb_waiver_law(engine_world):
     W = engine_world
     ROOT = W.ROOT
     check = W.check
-    # --- SB. security is ALWAYS implemented, with exactly one lawful exception (2026-11-18).
+    # --- SB. security is ALWAYS implemented, with exactly one lawful exception.
     #     Review question: does the flow implement the security strategy everywhere, and omit it only when
     #     the business description says so? Enforcement was already unconditional (mandatory phase, fatal on
     #     absence, non-empty matrix/duties, claim coverage + (y1)/(y2)/(y3)); what was missing was (a) the

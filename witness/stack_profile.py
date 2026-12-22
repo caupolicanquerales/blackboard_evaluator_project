@@ -1,11 +1,8 @@
-"""Stack profiles: the VOCABULARY data of the plan laws (2026-12-09 de-hardcoding).
+"""Stack profiles: the VOCABULARY data of the plan laws.
 
 One principle, one mechanism: an engine law owns the SHAPE of a constraint; the
-active tech-stack skill owns the WORDS. Before this module the words lived in Python
-regexes - Flyway's V-name in an engine gate, WebFlux's annotation in an engine message,
-a `!= "java"` guard making the whole rule silently dormant on every other stack. That
-is the failure-signature class: each live incident appended a case to the judge, so
-the judge could only ever re-decide the case it had already seen.
+active tech-stack skill owns the WORDS. Words hardcoded in engine regexes or language
+guards make rules silently dormant on every other stack.
 
 The home is the skill folder (one physical tree; SKILLS_DIR is the constant the whole
 suite reads, mirroring prompts.skill_tier_map). The schema is intentionally open:
@@ -153,6 +150,8 @@ READ_KEYS = {
     "signal_forms": "list",
     "substrate_pattern": "regex",
     "type_name_pattern": "regex",
+    "source_roots": "list",
+    "config_roots": "list",
     "language_aliases": "list",
     "writable_suffixes": "list",
     "writable_hint": "str",

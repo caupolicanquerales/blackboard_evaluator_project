@@ -25,9 +25,9 @@ def test_x_substrate_gates_a(engine_world):
     W = engine_world
     ROOT = W.ROOT
     check = W.check
-    # --- X. the REAL-SUBSTRATE / REQUEST-PATH / IDEMPOTENCY plan gates (2026-11-16
-    #    second drain: mocked DatabaseClient hid an unpopulated NOT NULL PK while 186
-    #    tests and a contextLoads boot stayed green).
+    # --- X. the REAL-SUBSTRATE / REQUEST-PATH / IDEMPOTENCY plan gates (a mocked
+    #    DatabaseClient can hide an unpopulated NOT NULL PK while tests and a
+    #    contextLoads boot stay green).
     x_mockonly_t1 = gtask("T1-941", "com.x.AuditMock", 1, project="xu",
                           path="src/test/java/x/AuditMockTest.java",
                           intent="Test the audit adapter with a mocked database client.",
@@ -141,8 +141,8 @@ def test_x_substrate_gates_b(engine_world):
         "    assertThat(url).isEqualTo(\"r2dbc:h2:mem:///xsdb\");\n  }\n}\n")
     check("X5d the substitute probe goes SILENT when a delivered test pins the exact base "
           "value: the plan decided the embedded-default posture and the contract witnesses "
-          "it (2026-11-17: the assembler obeyed the probe, broke the config unit's frozen "
-          "test, and the terminal suite gate reopened the owner to undo it - the VALUE "
+          "it (obeying a probe here would break the config unit's frozen "
+          "test and force the terminal suite gate to reopen the owner - the VALUE "
           "twin of the N8 location collision)",
           not assembly._base_config_problems(xs, "java-springboot"))
     (xs / "src" / "test" / "java" / "com" / "a" / "ConfigPinTest.java").unlink()
@@ -163,7 +163,7 @@ def test_x_substrate_gates_c(engine_world, monkeypatch):
     (xs / "db" / "migrations" / "V1__x.sql").write_text("CREATE TABLE t (id INT);")
     check("X5c a delivered config whose locations token is filesystem: NO LONGER fails the "
           "assembly gate - that check collided with the config unit's own frozen test and "
-          "livelocked T4 (2026-11-16); portability of the SAME shape is refused at EMIT "
+          "livelocks T4; portability of the SAME shape is refused at EMIT "
           "instead, where the architect can still fix it",
           not assembly._base_config_problems(xs, "java-springboot"),
           str(assembly._base_config_problems(xs, "java-springboot"))[:200])
@@ -171,7 +171,7 @@ def test_x_substrate_gates_c(engine_world, monkeypatch):
     (_ROOT_proj / "V1__x.sql").write_text("CREATE TABLE t (id INT);")
     _mp1 = workspace.project_root_for = lambda slug: settings.ROOT / "proj"
     monkeypatch.setattr(workspace, 'project_root_for', _mp1)
-    # the (r) law is profile-driven since 2026-12-09: it judges the PLANNED stack, so the
+    # the (r) law is profile-driven: it judges the PLANNED stack, so the
     # fixture declares one - a minimal lawful strategy (the observability floor is
     # unconditional once a strategy exists; the pair step-log/meter keeps it self-consistent).
     # Without a profile the rule is silent BY DATA, which test_pg_k K1 pins directly.
@@ -199,14 +199,18 @@ def test_x_substrate_gates_c(engine_world, monkeypatch):
                      intent="runtime application.yml: spring.flyway.locations classpath:db/migration, "
                             "the scripts packaged under src/main/resources/db/migration",
                      hints={"package": "com.w", "implements": [], "dependencies": [],
+                            "config": [{"path": "spring.flyway.locations", "kind": "value",
+                                        "value": "classpath:db/migration"},
+                                       {"path": "spring.datasource.url", "kind": "value",
+                                        "value": "${DB_URL}"}],
                             "methods": []}))
     cfg_good["observability"] = {"step_logs": ["cfg applied"]}
     rc_x = emit([cfg_good])
     check("X6b the packaged classpath form ACCEPTS", rc_x is None, str(rc_x)[:200])
     (settings.COMPLETE_DIR / "execution-strategy-wh.json").unlink(missing_ok=True)
-    # X6c/X6d (2026-11-24 seed-002 v3): the (h) reader-connection leg went machine at emit -
-    # the live draft tabled spring.flyway.locations but no datasource URL path (the URLs lived
-    # only in an UNOWNED file the database agent wrote), the F5 fiction class reborn.
+    # X6c/X6d: the (h) reader-connection leg is machine-checked at emit -
+    # a draft may table spring.flyway.locations but no datasource URL path (URLs living
+    # only in an UNOWNED file).
     _cfg_loc = gtask("T2-961", "AppLoc", 2, project="wj",
                      path="src/main/resources/application.yml",
                      intent="runtime config document seeding the reader locations and ceilings",
@@ -230,8 +234,8 @@ def test_x_substrate_gates_c(engine_world, monkeypatch):
           "refuses the gap, not the style)", rc_x is None, str(rc_x)[:200])
     for _q in (settings.ROOT / "blackboard" / "queue").glob("*-wj.json"):
         _q.unlink()
-    check("X6e the planner brief's next-free numbers include T0 (2026-11-24: the manifest "
-          "bootstrap id was hand-guessed because only stages 1-3 were printed)",
+    check("X6e the planner brief's next-free numbers include T0 (else the manifest "
+          "bootstrap id must be hand-guessed because only stages 1-3 are printed)",
           set(plan_wave._next_free_for("anything")) == {"T0", "T1", "T2", "T3"})
 
 
@@ -269,8 +273,8 @@ def test_x_substrate_gates_d(engine_world, monkeypatch):
     monkeypatch.setattr(workspace, 'project_root_for', _mp2)
     # X8: plan rule (v) delivered machine half - structured config documents carry their
     # kind's NATIVE shape; flat dotted property keys inside a .yml are the properties
-    # vocabulary smuggled into YAML (2026-11-16 tree finding: boot-green, test-green,
-    # and reported as a bug by a human reader). FORMAT CARRIES NO VALUES, so the probe
+    # vocabulary smuggled into YAML (boot-green and test-green, yet a bug).
+    # FORMAT CARRIES NO VALUES, so the probe
     # demands re-serialization at the gate where the assembler can act - the argued
     # exception to (r)'s frozen-value doctrine.
     check("X8 the config-format probe keeps the nested-shape delivered document clean",

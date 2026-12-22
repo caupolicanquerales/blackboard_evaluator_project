@@ -1,8 +1,8 @@
 """task_queue - the task-creation engine top layer: claim, lint, batch emit,
-refusal routing. The heavy content lives in four cohesive modules (2026-11-26
-split): plan_drafts (state machine), plan_board (queue records),
-plan_wiring (deterministic rewrites), plan_laws (validators). This module keeps
-the public surface: every historical ``task_queue.X`` caller works unchanged.
+refusal routing. The content lives in four modules: plan_drafts (state
+machine), plan_board (queue records), plan_wiring (deterministic rewrites),
+plan_laws (validators). This module keeps the public surface: ``task_queue.X``
+callers work unchanged.
 """
 
 import json
@@ -16,32 +16,33 @@ import ddd
 import shutil
 import test_gate
 import workspace
+from law_policy import text_laws_enforced
 
-# stable public API across the split (2026-11-26)
-from plan_drafts import LAW_VERSION, draft_dir, MAX_REDRAFTS, PLAN_SNAPSHOT_VERSION, _INPUT_VALIDATORS, _input_hashes, _plan_input_paths, _shape, _snapshot_input_files, apply_coordinate_gaps, clear_drafts, draft_is_fresh, draft_meta_path, draft_path, draft_reason, draft_state, record_redraft_attempt, snapshot_plan_inputs, stamp_draft_meta, verify_plan_inputs
+# stable public API
+from plan_drafts import LAW_VERSION, draft_dir, MAX_REDRAFTS, PLAN_SNAPSHOT_VERSION, _INPUT_VALIDATORS, _input_hashes, _plan_input_paths, _shape, _snapshot_input_files, apply_coordinate_gaps, clear_drafts, draft_is_fresh, draft_meta_path, draft_path, draft_reason, draft_state, record_redraft_attempt, refusal_reasons, restamp_inputs, snapshot_plan_inputs, stamp_draft_meta, verify_plan_inputs
 from plan_board import BUILD_MANIFEST_EXPORT, BUILD_MANIFEST_EXPORT, DB_TASKS_SUFFIX, SCAFFOLD_EXPORT, ScaffoldUnresolved, _quarantined_scaffold_reasons, complete_task_ids, database_task_ids, draft_symbol_table, draft_world, load_index, load_valid_tasks, next_task_id, read_queue, recover_lost_scaffold, apply_reopen_requests, reopen_completed, request_reopen, replan_domain, retask_domain, retry_error_tasks, scaffold_task_id, send_to_error, stage_task_summary
-from plan_wiring import OBSERVABILITY_SURFACES, ROUTE_PROSE_RE, SHORTHAND_KEYS, _claim_norm, _closest_spelling, _config_canon, _config_entry_shape, _duty_context_probe, _route_key, _route_prose, _signature_param_text, _strategy_meter_floor, _unit_family, _wire_guard_visibility, _wire_manifest_edges, _z_has_table, _z_tables, complete_board_draft, enforcers_text, expand_unit_draft, hydrate_batch, mirror_pair_tables, synthesize_triples, wire_config_coverage, wire_pin_edges, wire_root_gate
-from plan_laws import SECURITY_REF_RE, SECURITY_TOKEN_SECTIONS, SECURITY_TRACE_FIELDS, _inbound_units, _manifest_order_errors, _perf_budget_closure_errors, _pins, _planning_claim_lines, _reserved_segment_errors, _security_claim_errors, _security_declared_ids, _security_reach_errors, _security_secret_inventory, _security_spec, _shared_literal_errors, _slice_coverage_errors, _slice_isolation_problems, _stage0_family_errors, _steplog_claim_errors, _strategy_language, _unit_text, _writable_channel_errors, _z3_prose_problems, planning_claim_gaps, security_claim_gaps
+from plan_wiring import OBSERVABILITY_SURFACES, ROUTE_PROSE_RE, SHORTHAND_KEYS, _claim_norm, _closest_spelling, _config_canon, _config_entry_shape, _duty_context_probe, _pin_simple, _route_key, _route_prose, _signature_param_text, _strategy_meter_floor, _unit_family, _wire_guard_visibility, _wire_manifest_edges, _z_has_table, _z_tables, complete_board_draft, enforcers_text, expand_unit_draft, hydrate_batch, mirror_pair_tables, pin_provider_errors, synthesize_triples, wire_config_coverage, wire_pin_edges, wire_root_gate
+from plan_laws import SECURITY_REF_RE, SECURITY_TOKEN_SECTIONS, SECURITY_TRACE_FIELDS, _config_claim_errors, _inbound_units, _manifest_order_errors, _perf_budget_closure_errors, _pins, _planning_claim_lines, _product_identity_errors, _reserved_segment_errors, _security_claim_errors, _security_declared_ids, _security_reach_errors, _security_secret_inventory, _security_spec, _shared_literal_errors, _slice_coverage_errors, _slice_isolation_problems, _stage0_family_errors, _steplog_claim_errors, _strategy_language, _unit_text, _writable_channel_errors, _z3_prose_problems, planning_claim_gaps, security_claim_gaps
 
 
 
 
-def emit_tasks(paths):
+def emit_tasks(paths, refusals=()):
     """Validate a batch of task files against the schema, then write them to the queue.
 
     A path may hold one task object or an array of them, and several paths may be passed at
-    once: the architect drafts one file per bounded context and emits them together, so the whole
-    plan is still validated as ONE batch (cross-context pins, provider closure and the security
-    reach law each see every file) while no single output turn has to carry a 57-unit document.
-    Every validation error is reported in ONE message - stopping at the first error makes the agent
-    re-emit, re-fail, re-emit, and every extra turn re-sends the whole transcript. The remedy the
-    message asks for is an EDIT pass over the named task objects: a measured 2026-11-18 drain
-    rewrote a whole domain plan (10-30k output tokens) where the fix was a few hundred.
+    once: one file per bounded context, validated as ONE batch (cross-context pins, provider
+    closure and the security reach law see every file) while no single output turn carries
+    the whole plan. Every validation error is reported in ONE message, and the remedy asked
+    for is an EDIT of the named task objects, never a rewrite of the plan.
+
+    `refusals` are errors the caller already found: they join this verdict, so nothing is
+    written.
     """
     index = load_index()
     board_ids = set(index)
     staged = []
-    errors = []
+    errors = list(refusals)
     with telemetry.span("blackboard.emit", {"tasks.requested": len(paths)}) as current:
         loaded_batches = []
         for raw in paths:
@@ -53,15 +54,8 @@ def emit_tasks(paths):
                 telemetry.mark_error(current, reason)
                 return reason
             loaded_batches.append((source, loaded if isinstance(loaded, list) else [loaded]))
-        # BATCH-FIRST INDEXING (2026-11-25 bleeding stop): the batch is validated as ONE
-        # unit - that is SP3's own contract - but staging used to interleave loading and
-        # validating, so a record in file 1 pinning file 3's ids failed tasks.validate on
-        # ordering alone. A rejected record never reaches `staged`, the z4 mirror and the
-        # coverage/gate wires skip it, and its siblings refuse cascade into phantom
-        # defects a premium repair session then "fixes" by hand-inventing pins (v6 live:
-        # ERR [T2-009] dependsOn T2-038 not resolvable - the id was real, the order was
-        # wrong; T1-009's "delivered twin" message was pure fallout). Pre-index every id
-        # the batch itself will define; file order can no longer manufacture refusals.
+        # BATCH-FIRST INDEXING: pre-index every id the batch defines, so file order cannot
+        # manufacture unresolvable-pin refusals (which cascade into phantom defects).
         batch_ids = {}
         for _source, batch in loaded_batches:
             for task in batch:
@@ -95,19 +89,15 @@ def emit_tasks(paths):
             for position, task in enumerate(batch, start=1):
                 # The POINTER is the label: a task id where one exists, else file[entry].
                 # The LLM does not have to memorize the contract to heal a plan: the
-                # refusal names the exact object and the field, and the remedy is an edit
-                # (2026-11-20: the profile stopped restating rules (a)-(z) for this).
+                # refusal names the exact object and field, and the remedy is an edit.
                 label = (task.get("id") if isinstance(task, dict) and task.get("id")
                          else f"{source.name}[{position}]")
                 if not isinstance(task, dict):
                     errors.append(f"{label}: task must be a JSON object")
                     continue
-                # PATH COORDINATE (2026-12-04): the record's `path` is PROJECT-relative -
-                # the single accessor is workspace.task_path, and every join in the engine
-                # uses it. A carrier that names a runtime directory in repo spelling can
-                # still be copied VERBATIM into a draft; queue it canonically instead of
-                # hanging the planner on a doubled `services/<slug>/services/<slug>/` join
-                # that no delivery can ever satisfy. Arithmetic only: the strip fires when
+                # PATH COORDINATE: the record's `path` is PROJECT-relative
+                # (workspace.task_path). A repo-spelled path copied into a draft would
+                # double the project directory in every join, so queue it canonically. Arithmetic only: the strip fires when
                 # the path opens with the project's OWN directory, never on lookalikes.
                 _raw_path = str(task.get("path") or "")
                 _canon = workspace.task_path(str(task.get("project", "")), _raw_path)
@@ -139,18 +129,16 @@ def emit_tasks(paths):
                     continue
                 seen_batch_ids.add(task["id"])
                 staged.append(task)
-        # z4 mirror FIRST (2026-11-25): a repair pass edits the code-side table and the
-        # twin follows - the drift the v5 run paid two rounds for cannot be manufactured
-        # at the batch any more. Silent, idempotent, mechanical.
+        # z4 mirror FIRST: a repair edits the code-side table and the twin follows.
         mirror_pair_tables(staged)
         pin_edge_notes = wire_pin_edges(staged, index)
-        # z6 closure is MECHANICAL (2026-11-25): wire the guard chains before the joins
+        # z6 closure is MECHANICAL: wire the guard chains before the joins
         # read the tables, exactly as the manifest edges are wired below
         root_gate_notes = wire_root_gate(staged, index)
         wiring_notes = _wire_guard_visibility(staged, index)
         # Cross-task completeness: a unit pinned by anyone as a collaborator must spell
         # the surface its consumers touch - an empty method table there forces two
-        # consumers to improvise the same type differently (the seed-002 pair-defect root).
+        # consumers to improvise the same type differently.
         producers: dict = {}
         for source in list(index.values()) + staged:
             if not isinstance(source, dict):
@@ -169,17 +157,30 @@ def emit_tasks(paths):
             if int(producer.get("stage") or 0) not in (1, 2):
                 continue
             if not (producer.get("ast_hints") or {}).get("methods"):
-                errors.append(
-                    f"{producer_id}: pinned as a collaborator by "
-                    f"{sorted(consumers)[:3]} but its ast_hints.methods is empty - "
-                    "spell the surface (accessors included) every consumer touches")
-        # Plan validity across units (seed-002 D1..D3): unowned file duties, config-less
-        # runtime plans and request-encoding contradictions die here, at zero sessions.
+                line = (f"{producer_id}: pinned as a collaborator by "
+                        f"{sorted(consumers)[:3]} but its ast_hints.methods is empty - "
+                        "spell the surface (accessors included) every consumer touches")
+                # DISCLOSE the dependent per-record law on the line that forces the edit:
+                # a null-rejecting intent demands a `semantics` note on every method entry,
+                # and that check is silent while the table is empty. Without this sentence
+                # the remedy for one verdict manufactures the refusal of another, and the
+                # same defect costs two billed repair rounds. Enforcement stays in ONE
+                # place (tasks.validate); the verdict merely projects it.
+                if (text_laws_enforced()
+                        and tasks.NULL_REJECT_RE.search(str(producer.get("intent") or ""))):
+                    line += ("; this unit's intent rejects null, so every entry you write "
+                             "also carries a required `semantics` note (the initial-state "
+                             "encoding) - write it in the same edit")
+                errors.append(line)
+        # Plan validity across units: unowned file duties, config-less runtime plans and
+        # request-encoding contradictions die here, at zero sessions.
         coverage_notes, coverage_errors = wire_config_coverage(staged, index)
         errors.extend(coverage_errors)
         errors.extend(tasks.plan_consistency(staged, index))
+        errors.extend(pin_provider_errors(staged, index))
         errors.extend(_steplog_claim_errors(staged, index))
-        errors.extend(_shared_literal_errors(staged, index))
+        errors.extend(_config_claim_errors(staged, index))
+        errors.extend(_shared_literal_errors(staged, index, board_ids=board_ids))
         errors.extend(_security_claim_errors(staged, index))
         _claim_index = dict(index)
         _claim_index.update({str(t.get("id")): t for t in staged if t.get("id")})
@@ -190,14 +191,19 @@ def emit_tasks(paths):
         errors.extend(_reserved_segment_errors(staged))
         errors.extend(_writable_channel_errors(staged))
         errors.extend(_stage0_family_errors([], index))
+        # One product, one name is judged at the batch authority: an `ERR [a, b]` line spans the
+        # two contexts that minted it, and route_refusals narrows the domain repair to BOTH
+        # files, so one session renames whichever copy it lawfully owns - the join is decided
+        # where an answerer can reach both sides (a single-file claim tier cannot).
+        errors.extend(_product_identity_errors(staged, index))
         manifest_notes = _wire_manifest_edges(staged, index)
         errors.extend(_manifest_order_errors(staged, index))
         if errors:
             reason = "\n".join([_format_error(e) for e in errors] + [
                 "Fix EVERY error above by EDITING the named task objects in the draft file that "
                 "holds them - never re-emit an unchanged file, never regenerate the whole plan "
-                "(one rewrite of a domain plan is 10-30k output tokens; the same fix as an edit is "
-                "a few hundred) - then re-emit the same files in ONE command."])
+                "(a rewrite of a domain plan costs far more than the same fix as an edit) - then "
+                "re-emit the same files in ONE command."])
             telemetry.mark_error(current, reason)
             return reason
         for note in (manifest_notes + pin_edge_notes + root_gate_notes
@@ -207,11 +213,8 @@ def emit_tasks(paths):
             destination = settings.QUEUE_DIR / tasks.task_file_name(task)
             # One id, one record across the whole board. A QUARANTINED sibling of the same
             # id is a zombie: producers keyed with include_error=True would resolve types
-            # to a task that is live in the queue, so its payload would be treated as
-            # pending-absent and every consumer would defer forever (seed-002 rerun 13:51
-            # left error/T4-001 beside the re-emitted queue record; a relaunch would hang
-            # the boot contract behind its own zombie). Re-issuing an id supersedes its old
-            # quarantine - the fresh record carries the CURRENT tree truth.
+            # to a task that is live in the queue, and every consumer would defer forever.
+            # Re-issuing an id supersedes its old quarantine.
             zombie = next(iter(settings.ERROR_DIR.glob(
                 f"{task['id']}-*.json")), None)
             if zombie is not None:
@@ -256,9 +259,8 @@ def _format_text_error(line):
 
 
 # ---------------------------------------------------------------------------
-# PER-CONTEXT PLANNING (2026-11-20 architect split). The planner agent now runs ONE
-# session per bounded context: it drafts exactly one file and lints it. The engine
-# owns the rest of the lifecycle it used to leave to the session's memory:
+# PER-CONTEXT PLANNING. The planner agent runs ONE session per bounded context: it
+# drafts exactly one file and lints it. The engine owns the rest of the lifecycle:
 #   claim_draft      - id-collision renumbering after each session (deterministic,
 #                      so a mis-numbered context never bills a repair turn)
 #   draft_symbol_table - the exported surface of the drafted contexts, the only
@@ -269,18 +271,13 @@ def _format_text_error(line):
 
 
 def route_refusals(reason, slug, contexts):
-    """(R3 2026-11-25) Batch refusals carry id pointers; id pointers carry blame.
-    Routes every `ERR` line to the ONE context file whose claimed bytes define its
-    first id; lines with no id, or whose ids span several files (the true
-    cross-context laws), route to "domain". A domain-wide repair read every draft
-    file and rewrote whole generations for a defect living in one unit - the
-    round-cost the plan phase bled on. Returns (buckets, files): buckets maps
-    {"domain": [lines], "<context>": [lines]} - empty lists omitted - and files
-    carries the repair scope for the domain bucket: the contexts the domain lines
-    actually name, or None when a line names none of them (whole-batch law, all
-    drafts). (2026-11-26 speed fix) before the scope existed, a two-context join
-    refusal billed a repair that read FOUR 60KB drafts and the whole digest for a
-    defect living in two files."""
+    """Route batch refusals by their id pointers.
+
+    Each `ERR` line goes to the ONE context file that defines its first id; lines with
+    no id, or ids spanning several files (cross-context laws), go to "domain".
+    Returns (buckets, files): buckets maps {"domain": [lines], "<context>": [lines]} -
+    empty lists omitted - and files scopes the domain repair to the contexts its lines
+    name, or None when a line names none (whole-batch law, all drafts)."""
     import collections
     if not isinstance(reason, str):
         # a list of structured `(pointer, message)` tuples / Refusals, or plain lines
@@ -325,12 +322,8 @@ def route_refusals(reason, slug, contexts):
             # follow-up detail lines belong to the last pointer's bucket
             buckets[bucket_for(current)].append(line)
         elif re.search(r"T\d-\d{3}", line):
-            # (2026-11-26 blind-fatal fix) a batch-JOIN refusal names its units but
-            # carries no ERR prefix ("slug: step log 'X' claimed by [T2-043, T2-058]"):
-            # routing ignored it, the loop saw no bucket, and the domain fatalled with
-            # "no routed lines" without ever billing the repair the text asked for.
-            # An id-bearing line IS a pointer; blame follows the ids (cross-context =>
-            # domain). Instruction boilerplate carries no ids and stays unrouted.
+            # a batch-JOIN refusal names its units without an ERR prefix; an id-bearing
+            # line IS a pointer. Instruction boilerplate has no ids and stays unrouted.
             buckets[bucket_for(line)].append(line)
         elif current is None and f"{slug}:" in line:
             # the join's zero-owner shape has no ids to follow - it is domain law by
@@ -343,13 +336,35 @@ def route_refusals(reason, slug, contexts):
     return {k: v for k, v in buckets.items() if v}, files
 
 
-# R1 (2026-11-25 cross-launch damage stop): the plan phase snapshots its binding
-# inputs before ANY session runs, re-validates them at every mutation boundary, and
-# RESTORES phase 1 bytes on unlawful mutation instead of letting the damage kill the
-# NEXT launch after a fully paid plan (live: a repair answered the (k) remedy by
-# adding an invented key to the strategy; the next cold launch died at the shape
-# gate with zero sessions run). A lawful amendment has the SAME schema shape and
+# The plan phase snapshots its binding inputs before ANY session, re-validates them at
+# every mutation boundary and RESTORES phase-1 bytes on unlawful mutation, so damage
+# never reaches the next launch. A lawful amendment keeps the SAME schema shape and
 # passes the input's own gate; restructuring is never an amendment.
+
+
+def _publish_obligation_errors(slug, stem, staged):
+    """A context that PUBLISHES a product on a map edge must EXPORT it. The map's provider edges
+    name the products (identifiers) consumers anchor; a draft that never exports one leaves that
+    anchor unbindable, and the only file that can add it is this one - so it is demanded HERE, at
+    the drafting session's own lint, where one edit answers it, not at the batch where a billed
+    cross-context repair would. Data read off the board (the map), never a hardcoded vocabulary;
+    matched on the canonical identifier so a business term and its type are one. Silence (no
+    provider edges) is legitimate - a pure consumer context."""
+    required = ddd.published_products_for_stem(slug, stem)
+    if not required:
+        return []
+    have = {ddd.canonical_product(tasks.exported_product(r) or "")
+            for r in staged if isinstance(r, dict) and int(r.get("stage") or 0) == 2}
+    have.discard("")
+    out = []
+    for prod in required:
+        if ddd.canonical_product(prod) not in have:
+            out.append(
+                f"the context map schedules {stem!r} to PUBLISH '{prod}', but no stage-2 unit here "
+                f"exports it - add the published-language type '{prod}' as a unit (a sibling "
+                "context anchors it by exactly this name; a class that merely uses it does not "
+                "satisfy the edge). The identifier is the map's, not yours to rename.")
+    return out
 
 
 def lint_draft(path):
@@ -371,13 +386,9 @@ def lint_draft(path):
     batch, expand_errors = expand_unit_draft(batch)
     errors = list(expand_errors)
     task = batch[0] if isinstance(loaded, dict) else None
-    # (2026-11-26 truncation fix) the slug is the RECORDS' project, not the filename's
-    # first dash-segment: every lawful project slug is hyphenated, and the old
-    # split("-",1)[0] read 'conversational-agent' as 'conversational' - the strategy and
-    # floor files then resolved to nothing and the meter/step prose laws silently
-    # degraded to empty sets INSIDE the session's own lint (the batch tier still refused:
-    # live 2026-11-26 a draft linted LINT-CLEAN and the emit refused the spelling lint had
-    # been built to catch). Filename only as the last resort.
+    # the slug is the RECORDS' project, not the filename's first dash-segment: project
+    # slugs are hyphenated, and a truncated slug silently empties the floor laws.
+    # Filename only as the last resort.
     slug = (str((task or {}).get("project") or "")
             or next((str(rec.get("project")) for rec in batch
                      if isinstance(rec, dict) and rec.get("project")), "")
@@ -387,7 +398,7 @@ def lint_draft(path):
     # deterministic refusal at lint, before any of it is ever billed to a repair pass
     hy_problems, _hy_notes = hydrate_batch(batch, slug, world)
     errors.extend(hy_problems)
-    # mechanical completion at BOTH tiers (R4): a board file may omit T1.ast_hints
+    # mechanical completion at BOTH tiers: a board file may omit T1.ast_hints
     # and omit T3 records entirely - lint judges the COMPLETED draft, exactly as claim
     # will persist it, so no session is refused for not typing boilerplate
     complete_board_draft(batch)
@@ -432,15 +443,21 @@ def lint_draft(path):
                     "depend on yours")
     errors.extend(_reserved_segment_errors(staged))
     errors.extend(_writable_channel_errors(staged))
+    errors.extend(_product_identity_errors(staged, world))
     errors.extend(_stage0_family_errors(staged, world))
-    errors.extend(_manifest_order_errors(staged, world))
+    # The build-manifest precedence edge is NOT refused here on purpose: `emit_tasks` WIRES it
+    # mechanically (`_wire_manifest_edges` runs before the same check at the authority), so a
+    # unit that omits the manifest id in its draft is completed for free at emit. Refusing it at
+    # lint forced the session to REWRITE its whole multi-unit draft to hand-type an id the engine
+    # injects anyway - a billed full-rewrite for bookkeeping. The law is unchanged at the batch
+    # authority; only the cheap in-session tier stops charging for it.
     stem = (source.name[len(slug) + 1:-len(".json")]
             if source.name.startswith(slug + "-") else "")
     if stem:
         errors.extend(_slice_coverage_errors(slug, stem, staged))
-    # per-record joins that need no sibling file (2026-11-25 bleeding stop): the batch
-    # caught them too, but a batch refusal costs a premium repair session - the same
-    # verdict at lint costs one edit inside the drafting session's own budget
+        errors.extend(_publish_obligation_errors(slug, stem, staged))
+    # per-record joins that need no sibling file: refusing at lint costs one edit, at the
+    # batch a repair session
     errors.extend(tasks.per_record_signal_problems(staged))
     errors.extend(_z3_prose_problems(staged, _strategy_meter_floor(slug)))
     errors.extend(_slice_isolation_problems(staged))
@@ -483,7 +500,7 @@ def claim_draft(slug, context):
     if expand_errors:
         stamp_draft_meta(slug, context, clean=False)
         return problems, {}
-    # 2026-11-25 hydration: references resolve in Python (see hydrate_batch); a refusal
+    # hydration: references resolve in Python (see hydrate_batch); a refusal
     # here is the same one the session already saw at lint - ids are never rewritten on
     # a draft that will not claim, so the bytes stay as the session left them
     hydrated = any(isinstance(t, dict) and any(k in t for k in SHORTHAND_KEYS)
@@ -497,9 +514,20 @@ def claim_draft(slug, context):
     mirrored, synthesized = complete_board_draft(batch)
     if synthesized:
         print(f"[wire  ] {slug}: {synthesized} stage-3 record(s) issued by the engine "
-              "(R4 triple completion - the refactor task is derived, never typed)")
+              "(triple completion - the refactor task is derived, never typed)")
     for note in wire_pin_edges(batch, world):
         print(f"[wire  ] {slug}: {note}")
+    # One product, one name is a CROSS-CONTEXT join, not a per-file fact: it compares this
+    # draft's exports against every sibling's, so the tier that can answer it is the one whose
+    # repair scope holds BOTH colliding files - the batch (route_refusals sends an id-spanning
+    # line to the domain bucket with both drafts open, exactly the sibling-anchor precedent).
+    # Judged HERE, a single context's claim hands its own-file repair a join against files it
+    # may not touch: one context minting several shared names (unavoidable when bounded
+    # contexts draft concurrently and each mints the obvious name for a cross-cutting duty) gets
+    # more collisions than one bounded budget can rename, the bucket exhausts, and the wave
+    # parks - the same class this file's lint note already defers to the emit. The law stands:
+    # it is judged at the lint tier for the cheap in-session rename and at the batch authority
+    # for every collision, so a colliding batch cannot be emitted, only the TIER moved.
     counters = {}
     originals = []  # (task, old id) recorded BEFORE any rename - the reference pass needs both spaces
     for task in batch:
@@ -549,20 +577,42 @@ def claim_draft(slug, context):
             if ref not in world and ref not in ids_here:
                 problems.append(f"ERR [{task.get('id')}].dependsOn: dangling reference {ref} "
                                 "- not in the queue, the drafted contexts, or this file")
-    # (R2) stamp regardless of rewrites: the hashes are the contract of what this
-    # draft was validated against; a changed input flips freshness deterministically.
-    # (2026-11-26 laundering fix) the stamp records the VERDICT too: a draft that was
-    # JUDGED and REJECTED must not relaunch as "fresh - claimed without a session",
-    # because re-claim + repair on identical bytes replays the same storm every launch.
-    # claim=clean is the only state that skips a session; claim=rejected escalates the
-    # context to a real drafting session next pass - the repair's sibling escape hatch.
-    stamp_draft_meta(slug, context, clean=not problems)
+    if not problems:
+        problems.extend(_single_file_errors(slug, context, batch, world))
+    # Stamp regardless of rewrites: a changed input flips freshness deterministically.
+    # The verdict is stamped too, so a REJECTED draft never relaunches as fresh (only
+    # claim=clean skips a session; rejected escalates to a re-draft).
+    stamp_draft_meta(slug, context, clean=not problems, reasons=problems)
     return problems, renames
 
 
-def emit_draft_batch(slug, contexts):
+def _single_file_errors(slug, context, batch, world):
+    """Every law one draft file can answer alone, so a draft is never stamped clean only to
+    be refused for it at the batch. Cross-file joins (product identity, sibling pins,
+    shared literals) stay with the emit, whose repair can open both files."""
+    index = dict(world)
+    for task in batch:
+        index.setdefault(str(task.get("id")), task)
+    staged = json.loads(json.dumps(batch))
+    errors = []
+    for task in staged:
+        reason = tasks.validate(task, index, planning=True)
+        if reason:
+            errors.append(f"{task.get('id')}: {reason}")
+    errors.extend(_reserved_segment_errors(staged))
+    errors.extend(_writable_channel_errors(staged))
+    errors.extend(_stage0_family_errors(staged, world))
+    stem = ddd.context_stem(context)
+    errors.extend(_slice_coverage_errors(slug, stem, staged))
+    errors.extend(_publish_obligation_errors(slug, stem, staged))
+    errors.extend(tasks.per_record_signal_problems(staged))
+    errors.extend(_perf_budget_closure_errors(slug, staged))
+    return [_format_error(e) for e in errors]
+
+
+def emit_draft_batch(slug, contexts, refusals=()):
     """The ONE batch emit, run by the ENGINE after every context file is drafted:
-    cross-context pins, provider closure and the claim law each see every file (the law
-    F1 kept), at zero sessions. Returns the emit_tasks reason (None on success)."""
+    cross-context pins, provider closure and the claim law each see every file, at zero
+    sessions. Returns the emit_tasks reason (None on success)."""
     paths = [draft_path(slug, context) for context in contexts]
-    return emit_tasks([str(p) for p in paths if p.is_file()])
+    return emit_tasks([str(p) for p in paths if p.is_file()], refusals)

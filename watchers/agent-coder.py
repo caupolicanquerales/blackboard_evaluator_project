@@ -46,6 +46,8 @@ class Coder(StageAgent):
         if sha is None:
             return tdd_stage2.informed_state(task)   # first session, or a restored unit's informed one
         weave = tdd_stage2.weave_result(task["id"])
+        if weave.get("payload_sha") == sha and tdd_stage2.rejection_is_stale(weave):
+            return None                              # the changed weaver re-judges these bytes first
         if weave.get("payload_sha") == sha and weave.get("outcome") == "payload_invalid":
             return ("session", weave.get("reason"))  # the weaver bounced the payload: free, capped
         verdict = tdd_stage2.verdict(task["id"])

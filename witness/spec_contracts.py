@@ -29,8 +29,7 @@ import ddd
 import settings
 import vocab_loader
 
-# the tree name, once (2026-12-04 audit: every consumer restated ".opencode/skills"
-# by hand - the relative form is root-independent, which is what makes it safe to
+# the tree name, once (the relative form is root-independent, which is what makes it safe to
 # compute at import: the value is the same under every world's settings.ROOT)
 _SKILL_REL = settings.SKILLS_REL
 
@@ -96,12 +95,6 @@ class SpecContract:
         """The versioned valid artifact the suite copies and mutates."""
         return FIXTURES / f"{self.artifact_prefix}-{slug or self.fixture_slug}.json"
 
-    @property
-    def replan_moved_key(self):
-        """plan_board.replan_domain's archival key for this artifact (security's is
-        the legacy "spec"; the phases added after it key by their own name)."""
-        return "spec" if self.name == "security" else self.name
-
     def installed(self, slug):
         """Place this contract's valid fixture as the domain's live artifact."""
         import shutil
@@ -148,7 +141,7 @@ AI = SpecContract(
     tokens_at=("capabilities", "capability"),
     # the AI gate bans two classes: the shared realization scan and, on top,
     # TRANSPORT names - the delivery SHAPE belongs to the spec, the protocol
-    # belongs to the architect's mapping table (2026-11-19 operator review)
+    # belongs to the architect's mapping table
     forbidden_realization_terms=("SSE",),
     leak_probe_at=("capabilities", "requirement"),
     leak_probe_expect="TRANSPORT",
@@ -175,9 +168,8 @@ def contract_for_role(role):
 # fact is NOT in its inputs: its own law says file a question, never invent a number.
 # So the answer belongs to the phase that produced those inputs - phase 1 - and the board
 # must carry the route, because the spec role is not permitted to edit phase 1's artifact.
-# Without this the gap had no awake owner: the spec role refused, parked, and the strategy
-# role reported DONE (2026-12-03 live run: "retention period ... needs the strategy input
-# that states it", and the description states no retention rule at all).
+# Without this the gap has no awake owner: the spec role refuses and parks while the strategy
+# role reports DONE.
 
 GAP_ID_PREFIX = "GAP:"
 GAP_KEYS = ("id", "spec", "was", "decision")
@@ -241,10 +233,8 @@ def gap_entry(spec_name, question, decision):
 
 # ------------------------------------------------- blocker routing (consumer -> producer)
 # A refusal that says only "wrote no draft file" reports a SYMPTOM. The board cannot join
-# on prose, so the party who owns the fix vanishes from the record: live 2026-12-03 the
-# planner stopped 4 times for one reason (phase 1 named no stack), the ledger read
-# "the planning session wrote no draft file", ZERO gaps were recorded, and phase 1's owner
-# woke only by its own cadence - never because of the refusal it should have received.
+# on prose, so the party who owns the fix vanishes from the record and its owner is never
+# woken by the refusal it should have received.
 #
 # The route below is DERIVED, never tabulated: the artifact comes from the refusal text, the
 # producer from each profile's own write grants plus the output declaration in its body

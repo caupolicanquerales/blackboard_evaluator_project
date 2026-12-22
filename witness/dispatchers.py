@@ -11,14 +11,14 @@ from pathlib import Path
 import agent_runners
 import lifecycle
 import settings
+import stacks
 import task_queue
 import telemetry
 import test_gate
 import workspace
 
 
-BUILD_MARKERS = ("pom.xml", "build.gradle", "build.gradle.kts", "package.json",
-                 "pyproject.toml", "go.mod", "requirements.txt", "Cargo.toml")
+BUILD_MARKERS = stacks.BUILD_MARKERS
 
 
 def red_phase_problem(task):
@@ -26,7 +26,7 @@ def red_phase_problem(task):
 
     The red-phase artifact lives on the repository-root blackboard (same root the
     queue writers use). `compile_error` and `assertion_failure` are VALID reds
-    (java-junit5 skill); only a pre-implementation pass is rejected.
+    (the testing skill); only a pre-implementation pass is rejected.
     """
     path = settings.RED_PHASE_DIR / f"{task['id']}.json"
     if not path.is_file():
@@ -49,9 +49,9 @@ def red_phase_problem(task):
 def record_missing_packages(record):
     """Absent packages/modules the tool normalized for ANY language: its structured field only.
 
-    Syntax parsing belongs to run-test-tool (it knows javac vs python vs tsc vs go phrasing);
-    re-parsing raw excerpts here would re-introduce the javac-only assumption into the
-    orchestrator. Legacy records without the field simply produce no candidates.
+    Syntax parsing belongs to run-test-tool (it knows each toolchain's phrasing);
+    re-parsing raw excerpts here would put a one-compiler assumption into the
+    engine. Legacy records without the field simply produce no candidates.
     """
     return {str(pkg) for pkg in (record.get("missing_packages") or []) if isinstance(pkg, str)}
 
@@ -59,9 +59,9 @@ def record_missing_packages(record):
 def _package_segments(pkg):
     """Directory-run candidates for one module/package path, in ANY ecosystem notation.
 
-    A path is tried twice: split on "/" only (TS filenames keep their dots: "user.service",
-    python relative "./greeter"), and split on "/" and "." (java/python dotted packages,
-    go repo-prefixed imports). Relative "." / ".." markers are dropped.
+    A path is tried twice: split on "/" only (filenames may keep their dots, relative
+    paths), and split on "/" and "." (dotted packages, repo-prefixed imports).
+    Relative "." / ".." markers are dropped.
     """
     raw = str(pkg).replace("\\", "/")
     slash = [s for s in raw.split("/") if s and s not in (".", "..")]
@@ -141,7 +141,7 @@ def _build_file_rewritten_since(project, record_path):
 def foreign_missing_packages(record, project, record_path, index=None):
     """Missing packages the project itself will NEVER declare: third-party deps the manifest lacks.
 
-    A manifest gap no agent may fix (stage 2 cannot edit build files), so the orchestrator
+    A manifest gap no agent may fix (stage 2 cannot edit build files), so the engine
     aborts loudly. Anything matching an internal directory run is the domain's own business
     (a producer task or closure --emit resolves it).
     """
@@ -249,7 +249,7 @@ def _dispatch(command, timeout, span_name, task_id, failure_reason, env=None):
 
     Returns (returncode, stdout, telemetry_reason_or_None). ``failure_reason``
     turns a non-zero exit into the reason recorded on the span. On expiry the WHOLE process
-    group is killed (the dispatcher's JVM child included) and the stdout slot carries
+    group is killed (the dispatcher's child processes included) and the stdout slot carries
     "timeout after Ns" with a None return code.
     """
     import os
@@ -284,20 +284,6 @@ def _unrunnable_fault(note):
     """Typed fault of a dispatcher that could not run: a timeout, else a missing interpreter/file."""
     return "tool_timeout" if str(note).startswith(_TIMEOUT_NOTE) else "dispatcher_unrunnable"
 
-
-def ast_context_problem(task):
-    """Return a reason string if the unit's AST contract is missing or empty, else None.
-
-    The coder writes the payload from the red-phase verdict plus this contract (constructors,
-    calls, stubbed returns). Without it the coder guesses signatures the weaver splices and
-    the green gate punishes with coder-retry sessions: the orchestrator enforces it exactly
-    like the red-phase record, so the hallucination guard can never be silently skipped.
-    """
-    tester_id = next((str(dep) for dep in task.get("dependsOn", [])
-                      if str(dep).startswith("T1-")), None)
-    if not tester_id:
-        return "stage-2 task has no stage-1 dependency: nothing defines its test contract"
-    return ast_file_problem(tester_id)
 
 
 def ast_file_problem(tester_id):
@@ -416,14 +402,11 @@ def _run_ast_dispatcher(task):
     return True
 
 
-# LEGACY fallback for weavers with no typed outcome (non-Java builders): reasons the WEAVER TOOL
+# LEGACY fallback for weavers with no typed outcome: reasons the WEAVER TOOL
 # produced from the payload itself. The unit's code never ran;
 # burning a TDD attempt on a tool rejection wastes a session and a full module build, so
 # the reason is prefixed and execute_with_tdd bounces it back without counting the attempt.
-# "not parseable" (yaml builder) and "cannot derive" (java type-name extraction from a
-# malformed export) are the same class: the TOOL refused the payload shape, the unit's
-# code never compiled at all - live 2026-11-12: "export: final CorrelationContext" was
-# charged as three unit failures while it was a re-emit-field fix.
+# Every marker names the same class: the TOOL refused the payload shape.
 _LEGACY_REJECT_MARKERS = ("does not parse", "no builder matched", "payload", "unsupported",
                            "not parseable", "cannot derive")
 
@@ -432,8 +415,8 @@ def _reset_stale_weave(task, project_root):
     """Restore the unit's file to its pre-first-weave state before a NEW payload re-weaves it.
 
     The weaver ADDS members: retry payloads merge onto the previous weave, accumulating
-    duplicate constructors, dropped class headers and vestigial methods (observed as the
-    WindowBufferService frankenstein file). The first weave snapshots the target as it was;
+    duplicate constructors, dropped class headers and vestigial methods.
+    The first weave snapshots the target as it was;
     every later weave undoes the old splice first, so each attempt sees a clean file.
     Cache hits (unchanged payload) never reach a re-weave, so they are untouched.
     """
@@ -502,7 +485,7 @@ def payloadless_t2_ids(project):
 
 
 def _weave_up_to_date(task, project_root, payload_file, result_file):
-    """Orchestrator-side mirror of the dispatcher's own `_cached_success`.
+    """Engine-side mirror of the dispatcher's own `_cached_success`.
 
     Checking it HERE avoids paying a python-startup subprocess (~140 ms) on every
     attempt of every pass just to be told 'nothing to apply' - the same answer for
@@ -534,7 +517,7 @@ def revert_weave(task, discard_payload=True):
     """Undo a unit's woven payload when the unit is quarantined (restores the baseline
     snapshotted by _reset_stale_weave, or deletes a file the unit created).
 
-    A quarantined stage-2 unit with its broken payload still spliced into src/main is the
+    A quarantined stage-2 unit with its broken payload still spliced into the source tree is the
     worst tree state there is: it never passes a gate again (the task is in error/), yet
     every other unit's module-wide compile keeps failing on it - the whole T2 wave hangs
     on the few poisoned files. Reverting makes the tree contain only units that passed;
@@ -577,9 +560,11 @@ def revert_weave(task, discard_payload=True):
 
 
 def run_code_weaver_dispatcher(task):
-    """The metered weave: the same payload bytes are not re-woven after the weaver failed on
-    them more than MAX_TOOL_RERUNS times (lifecycle ledger). Returns None or a reason."""
-    key = _input_hash(settings.CODER_CHANGES_DIR / f"{task['id']}.json")
+    """The metered weave: the same payload bytes are not re-woven after the SAME weaver failed
+    on them more than MAX_TOOL_RERUNS times (lifecycle ledger). Returns None or a reason."""
+    import tdd_stage2
+    payload = _input_hash(settings.CODER_CHANGES_DIR / f"{task['id']}.json")
+    key = f"{payload}:{tdd_stage2.weaver_identity()}"
     blocked = lifecycle.tool_block(task["id"], "weaver", key)
     if blocked:
         return f"tool-rerun cap: {blocked}"
@@ -613,6 +598,17 @@ def _run_code_weaver_dispatcher(task):
         "--task-id", task["id"],
         "--timeout", str(_tool_budget(settings.WEAVER_DISPATCH_TIMEOUT)),
     ]
+    # A unit whose target is a PROFILE-DECLARED configuration artifact carries a
+    # document, not a source structure: there is no AST to merge, and sending the
+    # document to a source weaver livelocks the drain (the tool refuses a shape no
+    # lawful payload can take, the gate charges the coder for a defect the coder
+    # cannot fix). The fact lives in the profile (config_file_tails, data not law);
+    # the engine states it to the dispatcher, which owns the tree write and the
+    # result envelope - the document applies verbatim, and the frozen test remains
+    # the only judge of its bytes.
+    from task_signals import _path_is_config_artifact
+    if _path_is_config_artifact(str(task.get("path") or "")):
+        command.append("--document-artifact")
     print(f"[weave] {task['id']} running code-weaver-dispatcher")
     env = None
     if settings.WEAVER_CLASSPATH:
@@ -637,18 +633,18 @@ def _run_code_weaver_dispatcher(task):
 def _route_weave_failure(output_text, fallback_reason):
     """Decide WHO answers for a failed weave, from the dispatcher's typed fields.
 
-    The weaver speaks `{errorCode, category, diagnostics}` (the Java jar's WeaveResult, parsed by
+    The weaver speaks `{errorCode, category, diagnostics}` (parsed by
     its builder into `weave`), and the dispatcher marks environment faults in `fault`:
 
     * PAYLOAD_INVALID, or GATE_FAILED about the rendered source -> `weave-reject:` (a free bounce
       back to the coder, capped by MAX_WEAVE_REJECT_BOUNCES);
     * GATE_FAILED semantic (the optional classpath gate) -> a plain failure: charged like any
       coder attempt;
-    * TARGET_UNPARSEABLE, IO_ERROR, USAGE_ERROR, INTERNAL_ERROR, GATE_FAILED environment (no JDK
+    * TARGET_UNPARSEABLE, IO_ERROR, USAGE_ERROR, INTERNAL_ERROR, GATE_FAILED environment (no
       compiler), or a dispatcher `fault` (tool missing / timeout / no builder) -> `tool-blocker:`,
       an infrastructure blocker nobody's unit caused: the drain parks, no coder attempt is charged.
 
-    Only a weaver that emits no typed outcome (the non-Java builders) falls back to the legacy
+    Only a weaver that emits no typed outcome falls back to the legacy
     prose markers.
     """
     try:

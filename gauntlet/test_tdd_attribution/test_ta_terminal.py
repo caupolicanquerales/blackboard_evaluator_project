@@ -20,10 +20,9 @@ def test_v13_terminal_suite(engine_world):
     W = engine_world
     ROOT = W.ROOT
     check = W.check
-    # --- V13. TERMINAL SUITE gate (live 2026-11-16 10:52): the T3-007 evaluator refactored
-    #    EventRevision and the T4 assembler rewrote flyway.url AFTER the last wave gate -
-    #    two peers' frozen tests broke with no gate left to notice, the board idled at
-    #    queue 0 on a red tree. The quiet-board suite must reopen the COMPLETED owners
+    # --- V13. TERMINAL SUITE gate: a refactor or late assembly edit AFTER the last wave
+    #    gate can break peers' frozen tests with no gate left to notice, leaving the board
+    #    idle on a red tree. The quiet-board suite must reopen the COMPLETED owners
     #    (T3 mirror rides along), leave quarantined owners alone, and NAME ownerless reds.
     for _n, _stage, _dep in (("T1-820", 1, None), ("T1-821", 1, None)):
         (ROOT / "blackboard" / "complete" / f"{_n}-ts.json").write_text(json.dumps(

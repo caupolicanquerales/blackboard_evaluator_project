@@ -29,6 +29,7 @@ def test_layer_law_is_plan_declared(engine_world):
         t["layer"] = layer
         t["ast_hints"] = {"package": "com.demo.ing", "implements": [], "dependencies": [],
                           "methods": [{"signature": "go()", "returns": "void"}]}
+        t["path"] = "src/main/java/com/demo/ing/" + t["path"].rsplit("/", 1)[-1]
         return t
 
     ok = tasks_mod.validate(unit("T2-780", "kernel", "layq"), {}, planning=True)

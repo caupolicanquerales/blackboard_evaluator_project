@@ -1,4 +1,4 @@
-"""Static layout and pipeline vocabulary shared by every orchestrator module.
+"""Static layout and pipeline vocabulary shared by every engine module.
 
 Roots and script locations derive from this file's position: the repository root
 is one level above the ``witness/`` folder. Backend and entry scripts import
@@ -18,10 +18,10 @@ ROOT = Path(__file__).resolve().parents[1]
 # The planning scratch channel: digests, per-context slices, drafts, symbol tables,
 # the planner context file. Live it is the machine temp dir the prompts name; an
 # isolated world (a test boot, a parallel worker) re-points it so two boots on one
-# machine cannot share a slug-keyed file - the channel was hardcoded in 6 modules
-# and keyed only by slug (2026-12-03 audit).
+# machine cannot share a slug-keyed file.
 TMP_BASE = Path(os.environ.get("BLACKBOARD_TMP_BASE") or "/tmp")
 import board_paths  # noqa: E402  (witness/ root: always importable beside settings)
+import stacks  # noqa: E402
 
 # BOARD paths (BLACKBOARD, QUEUE_DIR, COMPLETE_DIR, ERROR_DIR, ATTEMPTS_DIR, DOMAIN_DIR,
 # CONTEXT_MAP_DIR, CODER_CHANGES_DIR, WEAVE/EVALUATE_RESULTS_DIR, RED_PHASE_DIR,
@@ -69,10 +69,8 @@ PROJECTS_DIR = ROOT / "projects"
 SEED_DIR = ROOT / "seed"
 
 # CARRIER tree, not board state: computed from ROOT at import, so a gauntlet world
-# that redirects settings.ROOT afterwards still reads the REAL skill carriers here
-# (2026-12-04 audit: six sites restated ".opencode/skills/..." as literals and one
-# helper made the tree call-time - which would starve carriers inside a sandbox.
-# Board paths resolve at access; carrier paths are this constant, ONE home).
+# that redirects settings.ROOT afterwards still reads the REAL skill carriers here.
+# Board paths resolve at access; carrier paths are this constant, ONE home.
 SKILLS_DIR = ROOT / ".opencode" / "skills"
 SKILLS_REL = SKILLS_DIR.relative_to(ROOT).as_posix()
 READER_SCRIPT = SKILLS_DIR / "read-write-file-ddd" / "reader-file" / "scripts" / "reader_file.py"
@@ -100,7 +98,7 @@ DRAIN_MODE = os.environ.get("SWARM_DRAIN_MODE") or "watchers"
 
 DISCOVERY_AGENT = "domain-boundary-discovery-specialist"
 MAPPING_AGENT = "domain-context-mapping-specialist"
-# 2026-11-20 architect split: the monolithic planning agent became two carriers so each
+# Two planning carriers so each
 # phase starts with a clean, small context window. Phase 1 (strategy) and phase 2 (planner)
 # share no prompt bytes; the planner runs ONE session per bounded context.
 ARCHITECT_STRATEGY_AGENT = "agent-strategy-architect"
@@ -118,12 +116,11 @@ STAGE_AGENTS = {
     4: "agent-assembly",
 }
 # Sessions billed while NOTHING else can proceed are the plan phase's wall-clock:
-# decode-bound and, until 2026-11-26, serialized by a pin law that only existed because
-# ids are minted at claim. With {type, context} sibling anchors (plan_wiring resolves
+# decode-bound. With {type, context} sibling anchors (plan_wiring resolves
 # them before the batch), bounded-context sessions are independent work. This is the
 # concurrency of that wave: 1 restores the exact serial order; the root pass stays
 # serial in every mode (the symbol table is the siblings' only shared input).
-PLAN_PARALLEL = 3
+PLAN_PARALLEL = 4
 
 STAGE_KINDS = {
     0: ("bootstrap",),
@@ -133,7 +130,7 @@ STAGE_KINDS = {
     4: ("assembly",),
 }
 
-# Stage-0 family export markers (S16's lesson: families are keyed by EXPORT marker, never
+# Stage-0 family export markers (families are keyed by EXPORT marker, never
 # by path shape). task_queue re-exports these names; both trees read one source.
 SCAFFOLD_EXPORT = "project_scaffold"
 BUILD_MANIFEST_EXPORT = "build-manifest"
@@ -181,8 +178,8 @@ def model_veto(agent):
     An UNSET override is the normal, legitimate path: on the github backend the agent
     inherits whatever model the operator selected in the Copilot chat, and the engine must
     not fight that choice - so an empty value is never vetoed. The veto guards only an
-    EXPLICIT override (SWARM_MODEL / SWARM_SUPERVISOR_MODEL): the operator's "never select
-    claude-sonnet" rule, so an explicit id matching the deny list is refused before any
+    EXPLICIT override (SWARM_MODEL / SWARM_SUPERVISOR_MODEL): the operator's deny list, so
+    an explicit id matching it is refused before any
     billing. This gates BILLING only; the argv builders keep the '' = no-flag law intact."""
     model = model_for(agent)
     if not model:
@@ -196,10 +193,8 @@ def model_veto(agent):
 
 # The scope law's bans, machine-readable. `SCOPE_RULES` (appended to EVERY agent message)
 # says "never run `git`" and "do not list or search skill folders", yet the copilot path runs
-# with `--allow-all-tools` - so on that backend both sentences were advice: a live session ran
-# `git diff --stat` and self-reported it, and another burned 15 `skill` + 5 `glob` + 14 `bash`
-# calls hunting the skill-tier layout before its budget killed it without writing (2026-12-03).
-# Verified by probe: `shell(git:*)` IS denied live; path-scoped rules for other tools are
+# with `--allow-all-tools` - so on that backend both sentences would be advice only.
+# `shell(git:*)` IS denied; path-scoped rules for other tools are
 # accepted by the CLI but NOT enforced, so they are deliberately absent here.
 CLI_DENY_SHELL_COMMANDS = ("git",)
 
@@ -221,45 +216,25 @@ AGENT_DENY_SHELL = {
 # Tool calls per agent session. Every turn re-sends the whole transcript, so a session's cost is
 # its number of calls: these caps are stated in the prompt and checked again when the session ends.
 AGENT_CALL_BUDGETS = {
-    STAGE_AGENTS[0]: 14,   # 2026-12-04 recalibrated on two measured sessions: the live
-                           # Initializr catalog retired Boot 3.x, so EVERY compliant scaffold
-                           # now runs metadata-check + generate + surefire-inspect +
-                           # sanctioned repin-parent + profile-file + composition-root
-                           # relocation + test + move + emit inside one session. At 10 the
-                           # compliant attempt-1 died honestly mid-flow (calls ~10, marker
-                           # not yet moved); the planner-22 precedent applies: size the
-                           # budget to the work the law demands, then pin it.
+    STAGE_AGENTS[0]: 14,   # a compliant scaffold does metadata check, generation,
+                           # repins, profile file, composition-root relocation, test, move
+                           # and emit in one session: size the budget to the work the law demands.
     STAGE_AGENTS[1]: 8,
     STAGE_AGENTS[2]: 6,
     STAGE_AGENTS[3]: 12,
     STAGE_AGENTS[4]: 12,
     ARCHITECT_STRATEGY_AGENT: 16,  # phase 1: read 2 reports, write 1 strategy, emit 1 scaffold
-                                   # (2026-11-26 measured: three sessions took 14-15 calls even
-                                   # when the strategy already existed - the report reads plus
-                                   # the skill loads of a resuming run are not cheaper)
-                                   # task; the three strategy skills load once. The old 15 was
-                                   # sized for BOTH phases (2026-11-19); the split moves phase 2
-                                   # bytes out of this context entirely.
-    ARCHITECT_PLANNER_AGENT: 22,   # per BOUNDED CONTEXT session (2026-11-26 recalibrated
-                                   # on two measured sessions): reads 1-2 (the brief now
-                                   # carries EVERY section - strategy slice, digest, symbols,
-                                   # quickref, stack skills - in ONE file, read once in full;
-                                   # windowed `view` crawling cost a root session 10 reads),
-                                   # draft 1 create, lint <=3 (the brief caps the loop), fix
-                                   # passes ~8-12 EDIT CALLS - copilot counts parallel edits
-                                   # in one turn as separate calls, and a 9-unit draft with one
-                                   # repeated defect shape fixes in ~10. 16 + cap 32 killed a
-                                   # COMPLIANT session one lint round from done (measured: 33
-                                   # calls, draft complete, 7 ERRs of a single shape left).
-                                   # 22 + cap 44 leaves an honest loop room without arming a
-                                   # runaway: the [budget] line still logs every overshoot.
-    DATABASE_AGENT: 16,    # 2026-12-10 (seed 003: killed at 29 vs cap 28 while holding unwritten work); 2026-12-04: measured twice at 25/24 - the draft channel resumed
-                           # to done, but a compliant fix-pass loop (lint ERRs -> edit
-                           # passes -> emit) is the same shape the planner-22 note records.
-                           # One unit over cap on two consecutive waves is calibration, not
-                           # behaviour. (14 was needed ONLY because the profile had no exact skill
-                           # paths and the agent globbed tech-stack/** (A4, 2026-11-18);
-                           # with paths given, 12 is the honest ceiling and it is pinned
+                                   # task; the three strategy skills load once. A resuming run
+                                   # is not cheaper (report reads plus skill loads).
+    ARCHITECT_PLANNER_AGENT: 22,   # per BOUNDED CONTEXT session: reads 1-2 (the brief carries
+                                   # every section in ONE file, read once in full), draft 1
+                                   # create, lint <=3 (the brief caps the loop), fix passes of
+                                   # several EDIT CALLS (copilot counts parallel edits in one
+                                   # turn separately). Leaves an honest loop room without arming
+                                   # a runaway: the [budget] line still logs every overshoot.
+    DATABASE_AGENT: 16,    # a compliant fix-pass loop (lint ERRs -> edit passes -> emit) needs
+                           # the headroom; the profile must give exact skill paths or the
+                           # agent burns calls globbing for them.
     SECURITY_AGENT: 8,
     PERFORMANCE_AGENT: 8,
     AI_AGENT: 8,
@@ -281,7 +256,7 @@ PROFILE_REQUIRED_KEYS = {".github": ("name", "description", "tools"),
 
 
 def agent_profiles_problems(root=None):
-    """Launch preflight (2026-11-20 live-line stop): the Copilot CLI SILENTLY skips any
+    """Launch preflight: the Copilot CLI SILENTLY skips any
     agent profile whose YAML header does not parse - the failure then surfaces as
     'No such agent' mid-run, only at the first spawn of that carrier, after every prior
     planning session was already billed. The engine therefore parses both profile trees
@@ -378,7 +353,7 @@ OPTIONAL_KEYS = ("ast_hints", "observability", "root_gate", "pairs",
                  # build-manifest only: the ENGINE-adjudicated coordinates [{coordinate, scope, because}]
                  "build_coordinates")
 AST_HINT_KEYS = ("package", "implements", "dependencies", "methods")
-# THE SHARED-LITERAL VOCABULARY (rule (z), 2026-11-19 - R1/R2 roots): meter names and
+# THE SHARED-LITERAL VOCABULARY (rule (z)): meter names and
 # request-path routes are literals used by >= 2 units (owner, consumers, the frozen test
 # pair). While they lived ONLY in intent prose, two frozen contracts could spell one
 # meter or one route differently and every per-unit gate stayed green - a coder then died
@@ -398,9 +373,20 @@ OPTIONAL_AST_HINT_KEYS = AST_HINT_OPTIONAL_KEYS
 # per-UNIT typed claims: the T1/T2 twins share ONE interface table (mirror_pair_tables copies
 # the code side onto the test side) but each side keeps its own claims
 AST_HINT_SIDE_KEYS = ("test_rows", "files", "security", "installs")
+OBSERVABILITY_SURFACES = ("correlation_key", "step_logs", "audit_trail", "metrics", "export")
+# The strategy's observability floor, spelled as ONE closed list of key names: the phase-1 gate
+# requires the surfaces under exactly these spellings, and the batch-tier claim law reads the
+# same tuple. A surface written under a near-miss name is an absent surface, and only phase 1 may
+# write it - so it is refused where the key is authored, never billed to a planner repair round.
 TEST_ROW_CASES = ("cross-owner",)   # the closed vocabulary of a typed test row's `case`
 INGRESS_DELIVERIES = ("at-least-once", "at-most-once")
 INGRESS_CORRECTION_POLICIES = ("revision", "no-op", "reject")
+# How the correlation key crosses the plan's async boundaries, as a CLOSED posture vocabulary
+# (the mechanism's NAME stays the stack's word - the engine only sees that one was named):
+#  installed - a unit schedules the carrier (the plan-level duty law demands the install), or
+#  ambient   - the platform carries it with nothing to install (declared absence, so the duty
+#              law stays silent BY DATA instead of by a field nobody ever writes).
+CORRELATION_POSTURES = ("installed", "ambient")
 # The correction vocabulary (single source: the plan-level rule (s) AND the strategy schema
 # gate read the SAME pattern - one detection, one rule; a second copy would drift).
 CORRECTION_VOCAB_RE = re.compile(r"correct\w*|backfill\w*|supersed\w*", re.I)
@@ -408,30 +394,25 @@ STRATEGY_SCHEMA_VERSIONS = (1, 2)    # v1 = prose-only strategy, v2 adds ingress
 SCHEMA_GEN_PROSE, SCHEMA_GEN_TYPED = 1, 2   # draft sidecar `schema_gen`
 METER_DUTIES = ("owns", "uses")     # owns = this unit registers the name (exactly one per name)
 ROUTE_DUTIES = ("serves", "uses")   # serves = this unit answers the (method, path) (exactly one per pair)
-# z5 (2026-11-19, R4): a property path is a shared literal too. The seed-002 board carried
-# one prefix in two incompatible shapes - the binding record declared `devices` as a LIST of
-# (id, secret-hash, scope) entries while the config unit's contract seeded
-# `devices.secret-hash` as a SCALAR - and no document or gate could see the pair until two
-# frozen tests paid for it. kind is the shape; fields lists the element/entry keys of a
-# structured path (kebab or camel - relaxed binding canonicalizes both). The join: units
+# z5: a property path is a shared literal too. Two units can carry one prefix in
+# incompatible shapes (a LIST of entries in one, a SCALAR child in another) that no per-unit
+# gate sees until frozen tests pay for it. kind is the shape; fields lists the element/entry keys of a
+# structured path (kebab or camel). The join: units
 # table the SAME path with the SAME kind and fields, a value/map child of a list path is an
 # impossible shape, and once any unit tables a path, the config-artifact unit tables every
 # path its document seeds.
 CONFIG_KINDS = ("value", "list", "map")
-# The step-log CLAIM surface (2026-11-13): a task record that owns planned observability
+# The step-log CLAIM surface: a task record that owns planned observability
 # step logs declares them verbatim here; emit refuses strategies whose entries have no
 # owner. Optional on the schema: legacy boards carry neither key nor claim, and the
 # attempt-ledger digest ignores absent fields (continuity preserved).
 PROMPT_KEYS = ("id", "path", "kind", "layer", "feature", "export", "intent", "dependsOn",
                "project", "ast_hints", "observability")
 PROJECTS_SUBDIR = "projects"
-# ADR-002: the writer verbs have exactly one home, and the brief must PRINT that home.
-# 2026-12-04 live: the plan wave still passed the pre-ADR drain entry as {runner}, so every
-# planner session was told "python3 witness/drain_github.py --lint" - a flag the script
-# no longer accepts (exit: unrecognized arguments). The agent behaved honestly (drafted,
-# could not verify, refused to bypass) and the wave stalled on an instruction, not a model.
+# ADR-002: the writer verbs have exactly one home, and the brief must PRINT that home
+# (naming a command the script no longer accepts stalls the wave on an instruction).
 BOARD_CLI = "watchers/board.py"
-# FALLBACK ONLY (2026-12-03 boundary law: strict on process, permissive on
+# FALLBACK ONLY (strict on process, permissive on
 # structure): tasks.py accepts any layer the PLAN declares in its strategy
 # `layers`; this tuple serves solely for legacy plans that declare none.
 # Do NOT widen it for a new architecture - the architecture belongs to the seed.
@@ -439,15 +420,12 @@ LAYERS = ("root", "domain", "application", "infrastructure", "interface", "share
 # The build manifest of each supported stack. A stage-0 bootstrap task whose path names one of
 # these files is a BUILD-MANIFEST duty: it rewrites the classpath the red-phase gap check reads.
 # The resume gate defers such a project's fatal to the per-task close-out, which re-checks AFTER
-# stage 0 ran (heap order) - fataling on a gap the duty itself would fill is a deadlock
-# (2026-11-18 live: the manifest duty the security mapping owed could be emitted, but the gate
-# read the pre-duty pom on every relaunch and died before the drain could run it).
-# The scaffold-absent sentinel task_queue returns when a domain has no T0 record:
-# a literal restated at 4 sites was a rename waiting to happen (2026-12-04 audit).
+# stage 0 ran (heap order) - fataling on a gap the duty itself would fill is a deadlock.
+# The scaffold-absent sentinel task_queue returns when a domain has no T0 record
+# (one home for the literal).
 SCAFFOLD_NONE = "T0-000"
-BUILD_FILE_NAMES = ("pom.xml", "build.gradle", "build.gradle.kts", "package.json")
-STAGE_CLASS = "0-4"  # the drain's stage span, ONE home (session_audit used to
-                     # restate "T[0-3]" and silently missed every T4 record)
+BUILD_FILE_NAMES = stacks.BUILD_MARKERS
+STAGE_CLASS = "0-4"  # the drain's stage span, ONE home
 ID_PATTERN = re.compile(rf"^T([{STAGE_CLASS}])-(\d{{3}})$")
 
 VERIFY_MODES = ("none", "typecheck", "build")
@@ -456,8 +434,7 @@ MAX_TDD_RETRIES = 3
 # provably waiting on events only the OPERATOR can create (a --retry restore, a new
 # emitted producer, a source fix): the drain's own outcomes cannot change it. After
 # this many consecutive zero-progress blocked passes the watch loop stops loudly with
-# the remedy instead of re-running skip-agent + cached verdicts forever (measured:
-# 2,900+ passes after one root quarantine + cascade reverted the domain's classes).
+# the remedy instead of re-running skip-agent + cached verdicts forever.
 STUCK_PASSES_FATAL = 4
 # A quarantined unit whose LAST recorded failure was never shown to a coder session
 # (signature != fed) can still advance: the watch loop auto-restores such units for
@@ -482,10 +459,10 @@ TDD_STAGE = 2
 TESTER_STAGE = 1
 EVALUATOR_STAGE = 3
 ASSEMBLY_STAGE = 4
-# Both tools are sub-second JVM runs: a hung one must not hold the task lock and the per-project
+# Both tools are sub-second runs: a hung one must not hold the task lock and the per-project
 # `stage-project` lock for an hour. The dispatcher is also told this budget (minus a margin) and
-# the whole process group is killed on expiry, so no orphan JVM survives.
-# Optional semantic gate of the code-weaver (javac attribution of the woven file against this
+# the whole process group is killed on expiry, so no orphan child survives.
+# Optional semantic gate of the code-weaver (compiler attribution of the woven file against this
 # classpath, nothing emitted). Off by default: a TDD wave weaves units whose siblings do not exist
 # yet, so `warn` is the mode for a live wave and `fail` the mode for a delivery check.
 WEAVER_CLASSPATH = os.environ.get("SWARM_WEAVER_CLASSPATH", "")
@@ -498,7 +475,3 @@ WAVE_GATE_TIMEOUT = 1200
 # A batch session writes one payload per task, so it needs a budget that scales with the batch.
 BATCH_TIMEOUT_PER_TASK = 240
 
-
-def batch_timeout(single_timeout, count):
-    """Seconds allowed for one agent session that carries ``count`` tasks."""
-    return max(int(single_timeout), BATCH_TIMEOUT_PER_TASK * max(1, int(count)))

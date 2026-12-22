@@ -219,8 +219,7 @@ def test_schemas_validate_the_board_artifacts(engine_world):
 
 def test_session_command_is_the_cli_contract(engine_world, monkeypatch):
     """The argv is the ONLY interface a live session has. A wrong flag kills the run
-    before any agent exists (2026-11-18: passing --dir made `opencode run` exit 1 with
-    no session started), and the supervisor/executor model split rides that same argv -
+    before any agent exists (e.g. an unsupported flag starts no session), and the supervisor/executor model split rides that same argv -
     so both are judged as data, on the command a real CLI receives."""
     problems = []
     import opencode_backend
@@ -256,9 +255,8 @@ def test_session_command_is_the_cli_contract(engine_world, monkeypatch):
         problems.append("blank SWARM_MODEL still emitted --model")
     if "--model" in opencode_backend.build_command(settings.SECURITY_AGENT, "M", False):
         problems.append("blank SWARM_SUPERVISOR_MODEL still emitted --model")
-    # (d) the SAME split must reach the copilot CLI - the 2026-12-03 live run is the reason
-    #     this half exists: github billed 1,707,649 input tokens because copilot_backend
-    #     never passed --model, so the CLI silently chose its own (sonnet) for every call.
+    # (d) the SAME split must reach the copilot CLI - without --model the CLI silently
+    #     chooses its own model for every call.
     import copilot_backend
     from argparse import Namespace as _NS
     cargs = _NS(copilot_bin="copilot", allow_tool="read,write,shell")
@@ -294,8 +292,7 @@ def test_session_command_is_the_cli_contract(engine_world, monkeypatch):
         problems.append("copilot: the opencode-tree stem does not resolve to the agent id")
     # (e) the scope law must be ENFORCED on the github tree too. copilot is started with
     #     --allow-all-tools, so the profile's permission map - and its prose "never run git"
-    #     - would be advice: a live 2026-12-03 session ran `git diff --stat` and self-reported
-    #     the break. Deny rules beat every allow, so mirroring them is strictly subtractive.
+    #     - would be advice. Deny rules beat every allow, so mirroring them is strictly subtractive.
     denies = [cp_exec[i + 1] for i, v in enumerate(cp_exec) if v == "--deny-tool"]
     if "shell(git:*)" not in denies:
         problems.append(f"copilot argv carries no git deny rule: {denies}")
@@ -328,11 +325,9 @@ def test_session_command_is_the_cli_contract(engine_world, monkeypatch):
                        "appears",
                        not problems, "; ".join(problems)[:400])
 
-    # --- K14: NO IMPLICIT CONTRACT (2026-12-03). `tech_stack` was read by three engine
-    # consumers (skill resolution, the phase-2 table map, the language-keyed rules), refused
-    # by NOTHING, and named in NO profile and NO skill. So the strategy agent satisfied every
-    # gate it was shown while omitting a field it had never been told existed, the planner
-    # resolved no tech-stack skill, and the wave parked after 7 billed sessions. A gate that
+    # --- K14: NO IMPLICIT CONTRACT. A key read by engine consumers (e.g. `tech_stack`)
+    # but refused by nothing and named in no profile or skill lets an agent satisfy every
+    # gate while omitting it, and the wave parks. A gate that
     # fires on a rule no prompt carries is a trap, and the fix cannot be "hope the model
     # guesses": this proves the CLASS is closed, for every key the phase-1 gate demands, in
     # the profile of the role that OWNS the artifact, in BOTH harness mirrors. Ownership is

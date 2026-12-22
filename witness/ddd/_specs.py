@@ -41,11 +41,10 @@ _SIB = {
 def _performance_capability_tokens():
     """The CLOSED performance capability vocabulary, parsed live from the
     performance-strategy skill's Budgets paragraph (carrier, not board state - resolve
-    against the module repo root like _digest_table_rows does). 2026-11-24 v4: the skill
-    named the families but left page/payload/streaming tokens unnamed, the spec agent
-    coined `payload-limit`/`bounded-window`/`page-size-limit`, the table missed them, and
-    the planner "mapped each PB duty to the closest row" - nearest-row borrowing is how
-    SI-03 got poisoned with a foreign mechanism once already. The skill now NAMES every
+    against the module repo root like _digest_table_rows does). The skill
+    named the families but left some tokens unnamed, spec agents coined their own, the
+    table missed them, and "closest row" mapping poisoned duties with foreign
+    mechanisms. The skill NAMES every
     token; the engine refuses any token that paragraph does not name. If the paragraph
     cannot be parsed the check FAILS OPEN - the skill text stays the single source."""
     if _performance_capability_tokens.cache is None:
@@ -122,6 +121,43 @@ def _duty_closure_errors(spec, declared):
             problems.append(f"duty {ref or '?'}: capability {token!r} is not an abstract token "
                             "(lowercase kebab, one to four words)")
     return problems, claimed
+
+def duty_owner_errors(spec, slug):
+    """EVERY DUTY NAMES THE BOUNDED CONTEXT THAT OWNS ITS MECHANISM.
+
+    The digest assigns a duty by its `owner_context`, and an unassigned one falls to the
+    FIRST pass - the root pass, the one session that runs serially before every context and
+    drafts the domain's singletons. Left unnamed, the domain's cross-cutting capabilities
+    therefore pile into one session's single call budget and one draft file, the context
+    that actually holds the mechanism never sees the duty in its slice, and the plan's
+    longest serial step grows with the number of rows nobody claimed. The remedy belongs to
+    the spec author, who is the only phase that knows the owner: name the context, or write
+    one duty per context (the (capability, unit_kind, owner) uniqueness law already treats
+    them as distinct rows). A board whose strategy declares no contexts is left alone -
+    there is no vocabulary to demand a name from.
+    """
+    problems = []
+    contexts = strategy_contexts(slug)
+    if not contexts:
+        return problems
+    for duty in (spec.get("duties") or []):
+        if not isinstance(duty, dict):
+            continue
+        ref = str(duty.get("spec_ref", "")).strip() or "?"
+        owner = str(duty.get("owner_context", "")).strip()
+        if not owner:
+            problems.append(
+                f"duty {ref}: names no `owner_context` - an unowned duty is drafted by nobody: "
+                "the digest hands it to the first pass (the serial root session, one call "
+                "budget for the whole domain) instead of the context that holds the mechanism. "
+                f"Name one of {sorted(contexts)}, spelled exactly; a capability two contexts "
+                "need is two duties, one per context")
+        elif owner not in contexts:
+            problems.append(f"duty {ref}: owner_context {owner!r} is not one of the strategy's "
+                            f"bounded_contexts {sorted(contexts)} - spell it exactly, or the "
+                            "duty has no slice to land in")
+    return problems
+
 
 def _measurement_errors(entries, kinds, what):
     problems = []
@@ -212,6 +248,7 @@ def validate_performance_spec(slug):
                 if isinstance(entry, dict) and str(entry.get("id", "")).strip()}
     duty_problems, claimed = _duty_closure_errors(spec, declared)
     problems.extend(duty_problems)
+    problems.extend(duty_owner_errors(spec, slug))
     pair_owner = {}
     for duty in (d for d in (spec.get("duties") or []) if isinstance(d, dict)):
         kind = str(duty.get("unit_kind", "")).strip()
@@ -226,7 +263,7 @@ def validate_performance_spec(slug):
                 f"duty {ref}: capability {cap!r} is outside the closed performance token set "
                 "parsed from the performance-strategy skill's Budgets paragraph - a token the "
                 "skill does not name has no mapping-table row, and 'closest row' is how a duty "
-                "gets a foreign mechanism (2026-11-24 v4). Name an existing token, or file the "
+                "gets a foreign mechanism. Name an existing token, or file the "
                 "unbounded thing as a risk/accepted posture, never coin a term")
         if ref.startswith("PA-"):
             problems.append(f"duty {ref}: a baseline assumption is CONTEXT, never a duty "
@@ -238,8 +275,8 @@ def validate_performance_spec(slug):
         owner = str(duty.get("owner_context", "")).strip()
         if owner and owner not in strategy_contexts(slug):
             problems.append(f"duty {ref}: owner_context {owner!r} is not one of the strategy's "
-                            "bounded_contexts - spell the name exactly, or omit the field for "
-                            "a duty that spans contexts")
+                            "bounded_contexts - spell the name exactly: a duty has ONE owner "
+                            "context, and a capability two contexts need is two duties")
         pair = (str(duty.get("capability", "")).strip(), kind, owner)
         if all(pair[:2]) and pair in pair_owner:
             problems.append(f"duty {ref}: repeats the (capability, unit_kind, owner_context) "
@@ -302,7 +339,7 @@ def validate_ai_spec(slug):
                             "open_questions, never invented")
     problems.extend(_measurement_errors(capabilities, AI_MEASUREMENT_KINDS, "capability"))
     invariants = [e for e in (spec.get("invariants") or []) if isinstance(e, dict)]
-    # transport-free law (2026-11-19 operator review): the DELIVERY SHAPE belongs to the
+    # transport-free law: the DELIVERY SHAPE belongs to the
     # spec (incremental events + terminal completion, non-blocking); the TRANSPORT (SSE,
     # websockets, gRPC streams, queues) is phase 2's mapping onto the concrete surface -
     # naming it here would decide an entry adapter's protocol from the requirements tier.
@@ -327,7 +364,7 @@ def validate_ai_spec(slug):
                 problems.append(f"{entry.get('id', '?')}: roles binds {rid!r}, which no "
                                 "model_roles entry declares - an agent in the topology that "
                                 "is no agent in the plan")
-    # TOPOLOGY TERMINATION (2026-11-19 operator review): delegation without a cycle budget
+    # TOPOLOGY TERMINATION: delegation without a cycle budget
     # is the AI class of the unbounded queue - every hop valid, the loop infinite, no
     # deterministic test that could ever catch it. A handoff edge ARMS the duty; the proof
     # channel already exists (stub-call-count).
@@ -350,7 +387,7 @@ def validate_ai_spec(slug):
     if not roles:
         problems.append("model_roles is empty: name each model/embedding role, its "
                         "statefulness, and the data classes it may touch")
-    # MEMORY TIER & TECHNIQUE laws (2026-11-19 operator review). Three of the four
+    # MEMORY TIER & TECHNIQUE laws. Three of the four
     # "durable is mandatory" triggers are decidable from the artifact itself and enforced
     # here; cross-session continuity stays an author decision, made visible by the field
     # the three decidable laws read.
@@ -420,7 +457,7 @@ def validate_ai_spec(slug):
             f"no invariant carries the {AI_REQUIRED_INVARIANT!r} capability: every model/"
             "embedding access is a PORT with an offline stand-in, and no unit gate or slice "
             "may reach a live endpoint - the drain runs without network truth, and a plan "
-            "that can call the world from a test will (2026-11-19 design law)")
+            "that can call the world from a test will")
     rule_ids = {str(entry.get("id")).strip()
                 for entry in (capabilities + invariants)
                 if str(entry.get("id", "")).strip()}
@@ -445,6 +482,7 @@ def validate_ai_spec(slug):
     declared = rule_ids | context_ids
     duty_problems, claimed = _duty_closure_errors(spec, rule_ids)
     problems.extend(duty_problems)
+    problems.extend(duty_owner_errors(spec, slug))
     for duty in (d for d in (spec.get("duties") or []) if isinstance(d, dict)):
         kind = str(duty.get("unit_kind", "")).strip()
         if kind not in AI_UNIT_KINDS:

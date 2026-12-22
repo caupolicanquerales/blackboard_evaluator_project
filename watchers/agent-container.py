@@ -30,6 +30,7 @@ import _lib  # noqa: E402
 import ddd  # noqa: E402  (the law tree is on sys.path from _lib's import)
 import prompts  # noqa: E402
 import settings  # noqa: E402
+import stacks  # noqa: E402
 import task_queue  # noqa: E402
 import verification  # noqa: E402
 import workspace  # noqa: E402
@@ -73,11 +74,12 @@ def record_file(tid):
     return next(iter(sorted(Path(settings.QUEUE_DIR).glob(f"{tid}-*.json"))), None)
 
 
-def _manifest_coordinates(task):
-    """The coordinates a build-manifest record promises: its TYPED `build_coordinates`
-    field, adjudicated by the engine at mint. Never scraped from the intent prose."""
+def _manifest_rows(task):
+    """The (coordinate, scope) rows a build-manifest record promises: its TYPED
+    `build_coordinates` field, adjudicated by the engine at mint. Never scraped from prose."""
     typed = task.get("build_coordinates")
-    return [str(row.get("coordinate", "")).strip() for row in typed
+    return [(str(row.get("coordinate", "")).strip(), str(row.get("scope", "")).strip())
+            for row in typed
             if isinstance(row, dict) and str(row.get("coordinate", "")).strip()] \
         if isinstance(typed, list) else []
 
@@ -88,11 +90,23 @@ def _names(coordinate, text):
     return coordinate in text or all(part and part in text for part in coordinate.split(":"))
 
 
+def _all_declared(rows, path):
+    """Every promised coordinate is DECLARED where it takes effect, as the stack adapter
+    reads the build file; the textual test serves only formats no adapter can read."""
+    declared = stacks.declared_dependencies(path)
+    if declared is None:
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        return all(_names(coordinate, text) for coordinate, _scope in rows)
+    effective, imported = declared
+    return all(coordinate in (imported if scope == "import" else effective)
+               for coordinate, scope in rows)
+
+
 def delivered(tid, task):
     """Delivery is proven PER FAMILY, never by one timestamp law:
     - scaffold: the marker exists and is not older than its record (a different process
       writes it after the record - an older marker is a previous run's tree);
-    - build-manifest: the build file names EVERY promised coordinate (a classpath change,
+    - build-manifest: the build file declares EVERY promised coordinate (a classpath change,
       never an existence or mtime test: the file pre-exists from the scaffold);
     - every other stage-0 record (self-emitted by a session that wrote the file first):
       the declared file exists - the record is the session's own delivery promise."""
@@ -101,9 +115,8 @@ def delivered(tid, task):
         return False
     export = str(task.get("export", "")).strip()
     if export == settings.BUILD_MANIFEST_EXPORT:
-        wanted = _manifest_coordinates(task)
-        text = path.read_text(encoding="utf-8", errors="ignore")
-        return bool(wanted) and all(_names(c, text) for c in wanted)
+        rows = _manifest_rows(task)
+        return bool(rows) and _all_declared(rows, path)
     if export == settings.SCAFFOLD_EXPORT:
         rec = record_file(tid)
         return rec is None or path.stat().st_mtime >= rec.stat().st_mtime

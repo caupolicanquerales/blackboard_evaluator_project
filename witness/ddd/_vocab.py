@@ -27,12 +27,8 @@ SURFACE_KINDS = ("http", "consumer", "job", "cli", "internal-call")
 # two users that must never drift: the refusal messages below print these names, and the
 # contracts suite asserts the artifact's PRODUCER profile names every one of them.
 #
-# That assertion is the fix for the class, not the instance (2026-12-03): `tech_stack` was
-# required by three readers, refused by nothing, and named in NO profile and NO skill. The
-# strategy agent therefore produced a strategy that satisfied every gate it was shown while
-# omitting a field it had never been told existed, and the planner parked with no stack to
-# resolve its skills from. A model cannot violate a rule it was never given - so either the
-# rule is in the profile, or the gate is a trap.
+# That assertion is the fix for the class, not the instance. A model cannot violate a rule it
+# was never given - so either the rule is in the profile, or the gate is a trap.
 STRATEGY_CONTRACT_KEYS = ("tech_stack", "bounded_contexts", "surfaces",
                           "contexts_without_inbound", "observability")
 
@@ -80,7 +76,7 @@ SECURITY_LEAK_WORDS = (
     "nestjs", "fastapi", "flyway", "liquibase", "logback", "log4j", "slf4j", "micrometer",
     "hashicorp", "istio", "envoy proxy", "tomcat", "undertow", "netty", "okhttp", "axios",
     "jackson", "gson", "serde", "webpack",
-    # the performance/AI tiers' vocabularies (2026-11-19): the same law - a spec that names
+    # the performance/AI tiers' vocabularies: the same law - a spec that names
     # a realization has decided the architect's job. Ambiguous common nouns stay OUT of the
     # list by doctrine (no "celery", no "prometheus", no "transformers").
     "hikaricp", "resilience4j", "langchain", "langgraph", "litellm", "vllm", "ollama",
@@ -107,9 +103,8 @@ SECURITY_LEAK_RE = re.compile(
     + r"|\b(?:blackboard|red-phase|coder-changes|ast-context|gate-cache|weave-results|"
       r"execution-strategy)\b", re.I)
 
-# ONE home for the board's artifact filename shapes (2026-11-26: these prefixes were
-# re-spelled as raw literals at a dozen sites - same "case per problem" growth as the
-# toolchain tables that stacks.py consolidated; the layout belongs here, once).
+# ONE home for the board's artifact filename shapes (never re-spell these prefixes as raw
+# literals; the layout belongs here, once).
 DOMAIN_PREFIX = "domain-boundary-"
 
 DOMAIN_GLOB = DOMAIN_PREFIX + "*.json"
@@ -119,7 +114,7 @@ CONTEXT_MAP_PREFIX = "context-map-"
 CONTEXT_MAP_GLOB = CONTEXT_MAP_PREFIX + "*.json"
 
 # ---------------------------------------------------------------------------
-# PHASE 2 DUTY DIGEST (2026-11-20 context-blow-up fix)
+# PHASE 2 DUTY DIGEST (context-size control)
 # The architect's tasks phase used to read three raw specs (matrix rows, classifications,
 # secrets, error policy, workload, risks - sections it never maps) plus three markdown
 # mapping tables, and hand-join every duty's covers back to its rule row. The digest does
@@ -140,7 +135,7 @@ PHASE2_TABLES = {  # spec file prefix -> mapping table (the spring stack is the 
 BUILD_COORDINATES_RE = re.compile(r"^#+\s*Build coordinates.*?$", re.M | re.I)
 
 # ---------------------------------------------------------------------------
-# PER-CONTEXT PLANNING (2026-11-20 architect split): the planner agent runs ONE
+# PER-CONTEXT PLANNING: the planner agent runs ONE
 # session per bounded context, so the digest is sliced per context and the draft
 # order is decided HERE, deterministically, from the context map: providers draft
 # before consumers, because a session may only pin ids that already exist on disk
@@ -150,22 +145,21 @@ PHASE2_SLICE_PREFIX = "phase2-slice-"
 
 STRATEGY_SLICE_PREFIX = "strategy-slice-"
 
-# PHASE 1.5 (2026-11-25 root restructure): the domain-wide singletons - the ONE
+# PHASE 1.5: the domain-wide singletons - the ONE
 # configuration-artifact unit and the ONE root admission gate - belong to a dedicated
 # micro-planning pass, not to "whichever bounded context drafted first". The manifest
 # itself is pure data and is ENGINE-queued by plan_build_manifest(). ROOT_CONTEXT is a
 # reserved pseudo-context name; strategy validation refuses a real context that claims it.
 ROOT_CONTEXT = "Root & Infrastructure"
 
-# the flattened duty - everything a claim needs travels ON the duty (2026-11-20 context
-# audit round 2: the slice's rules map repeated 5.2KB of spec rows the duties already
-# joined; the planner session never needs authorization_matrix, principals, assumptions,
+# the flattened duty - everything a claim needs travels ON the duty (the planner session
+# never needs authorization_matrix, principals, assumptions,
 # trust_boundaries, secrets, error_policy or risks - the FULL digest keeps all of that
 # for the repair pass, which is the only session that reads forensics)
 SLICE_DUTY_JOIN_KEYS = ("surface", "test_duty", "measurement", "effect_on_deny",
                         "statement", "operation", "class", "threat")
 
-# the y5 entry-shape keys ride the duty (2026-11-24 v4): the session gets the declared
+# the y5 entry-shape keys ride the duty: the session gets the declared
 # KIND and, for route-taking surfaces, the tabled method+path ON the record it discharges
 # - the entry shape is decided in Python from the strategy table, never guessed per session
 SLICE_DUTY_KEYS = ("spec", "spec_ref", "capability", "unit_kind", "obligation",
@@ -173,7 +167,7 @@ SLICE_DUTY_KEYS = ("spec", "spec_ref", "capability", "unit_kind", "obligation",
                    "surface_kind", "surface_method", "surface_path") + SLICE_DUTY_JOIN_KEYS
 
 # ---------------------------------------------------------------------------
-# PHASE 1.5 - the build manifest is ENGINE data (2026-11-25 root restructure).
+# PHASE 1.5 - the build manifest is ENGINE data.
 # The stack tables' `# Build coordinates` rows are machine-readable pipe rows; the
 # digest carries them per spec phase. The union of the rows whose capability
 # condition is satisfied by the PLANNED duty set becomes the ONE stage-0 manifest
@@ -183,7 +177,7 @@ SLICE_DUTY_KEYS = ("spec", "spec_ref", "capability", "unit_kind", "obligation",
 CAPABILITY_TOKEN_RE = re.compile(r"`([a-z][a-z0-9-]*)`")
 
 # =====================================================================================
-# THE PERFORMANCE AND AI SPECS (2026-11-19). Two more stack-agnostic planning phases
+# THE PERFORMANCE AND AI SPECS. Two more stack-agnostic planning phases
 # between the strategy and the decomposition, cloned from the security step's contract
 # because that contract is what keeps a specialist honest: abstract capability tokens
 # keyed VERBATIM to phase 1's tables; every rule discharged by a duty; realization
@@ -194,7 +188,7 @@ CAPABILITY_TOKEN_RE = re.compile(r"`([a-z][a-z0-9-]*)`")
 #   * the AI phase runs only on a VERBATIM directive in the business description (an
 #     AI capability is a product decision the discovery step transcribes and the engine
 #     re-reads against the description file - never an agent's inference);
-#   * BOTH carry a measurement law (the R5 lesson): a duty that can only be proven by a
+#   * BOTH carry a measurement law: a duty that can only be proven by a
 #     wall clock or a live external call is not a stage-1 contract. The closed
 #     measurement-kind enums are the machine form of "deterministic or unclaimed".
 PERFORMANCE_SPEC_PREFIX = "performance-spec-"
@@ -226,7 +220,7 @@ AI_CAPABILITY_TOKENS = vocab_loader.get("ai", "capability_tokens")
 
 AI_STATEFULNESS = vocab_loader.get("ai", "statefulness")
 
-# Memory TECHNIQUE (2026-11-19 operator review): statefulness names the tier, the technique
+# Memory TECHNIQUE: statefulness names the tier, the technique
 # names how history is kept under the tier - window, compaction, or semantic recall. A
 # memory decision without a technique leaves context-budget-cap unpairable (what gets
 # truncated?) and phase 2 recalling a class name. Kept as a field on model_roles, NOT a

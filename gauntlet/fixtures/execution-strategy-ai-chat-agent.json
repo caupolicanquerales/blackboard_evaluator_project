@@ -89,6 +89,7 @@
       "Chat History Log": ["history entry appended", "history reloaded"]
     },
     "correlation_key": "requestId",
+    "correlation": {"posture": "ambient"},
     "audit_trail": {
       "record_fields": ["actor", "action", "outcome", "timestamp", "correlationId"],
       "actions": ["create-session", "access-check", "send-message", "tool-call", "turn-stopped-at-limit", "history-reload"]

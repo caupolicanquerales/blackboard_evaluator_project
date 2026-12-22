@@ -2,8 +2,8 @@
 plan_laws - every plan-time law check, as pure verdict functions.
 
 Each returns ERR-pointer texts; the tiers (claim / lint / emit batch) decide
-where a law runs. One body per law, several tiers (the 2026-11-26 split rule):
-a law that lives in two copies drifts - the lint slug bug proved it.
+where a law runs. One body per law, several tiers: a law that lives in two
+copies drifts.
 """
 import json
 import re
@@ -17,6 +17,7 @@ from plan_board import BUILD_MANIFEST_EXPORT, SCAFFOLD_EXPORT, load_index
 from plan_wiring import OBSERVABILITY_SURFACES, _claim_norm, _closest_spelling, _config_canon, _config_entry_shape, _route_key, _route_prose, _signature_param_text, _unit_family, _z_has_table, _z_tables, enforcers_text
 from . import _vocab  # noqa: F401
 from ._claims import (
+    _config_claim_errors,
     _shared_literal_errors,
     _steplog_claim_errors,
     _z3_prose_problems,
@@ -38,6 +39,7 @@ from ._security_laws import (
 )
 from ._structural import (
     _manifest_order_errors,
+    _product_identity_errors,
     _reserved_segment_errors,
     _stage0_family_errors,
     _writable_channel_errors,
@@ -55,7 +57,7 @@ SECURITY_TRACE_FIELDS = _vocab.SECURITY_TRACE_FIELDS
 import sys as _sys
 _SELF = _sys.modules[__name__]
 for _m in (['_claims', '_security_laws', '_structural', '_closure_laws']):
-    _mod = getattr(_SELF, _m, None) or _sys.modules[f"__name__.{_m}"]
+    _mod = getattr(_SELF, _m, None) or _sys.modules[f"{__name__}.{_m}"]
     for _nm, _sib in getattr(_mod, "_SIB", {}).items():
         if _nm not in _mod.__dict__:
             setattr(_mod, _nm, getattr(_SELF, _nm))

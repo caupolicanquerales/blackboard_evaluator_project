@@ -57,9 +57,7 @@ def _source_is_proven_poison(source):
     own tests are red) or a cascade reason (the source was never adjudicated) says NOTHING
     about whether dependents compile. Reverting their woven payloads anyway holes the tree
     and converts one stall into a rollback cascade - each undone class breaks another
-    unit's WOVEN-CLEAN probe, which reverts that unit in turn (2026-11-18 live:
-    SliceTestSupport was reverted because T2-035 was re-quarantined; the support class
-    imported nothing broken, and the whole test tree stopped compiling for every sibling).
+    unit's WOVEN-CLEAN probe, which reverts that unit in turn.
     Unreadable evidence stays conservative-revert: an unknown verdict may not poison the
     shared tree.
     """
@@ -129,9 +127,8 @@ def _build_manifest_duty(task):
 
     The scaffold CREATES the build file (export marker `project_scaffold`: file on disk = done);
     a build-manifest duty MODIFIES the one the scaffold made - its artifact is always already on
-    disk, so existence proves nothing (2026-11-18 live: the skip-agent resume guard 'completed'
-    the queued manifest duty in 3 seconds without a session, and the next close-out fataled on
-    the very gap the duty was scheduled to fill).
+    disk, so existence proves nothing (a resume guard would 'complete' the duty without a
+    session and the gap it exists to fill would stay).
     """
     return (task.get("stage") == 0 and task.get("kind") == "bootstrap"
             and Path(str(task.get("path", ""))).name in settings.BUILD_FILE_NAMES
@@ -193,7 +190,7 @@ def _tester_close_out(task, before=None):
             "omitted the build-manifest duty that owns these coordinates - emit a stage-0 "
             "bootstrap task (layer root, feature null, dependsOn empty, path = the stack's "
             "build file, export = its base name, intent = the generator-native ids plus any "
-            "catalog-absent artifact required test-scoped) through the orchestrator's --emit "
+            "catalog-absent artifact required test-scoped) through the engine's --emit "
             "and relaunch; the drain runs stage 0 before the remaining stage-1 work.")
     # The AST contract is NOT produced here: `tool-ast-extractor` wakes on the sealed red record and
     # agent-coder wakes on `tdd_stage2.ast_context_valid(T1)`. Closing out the tester ends at the seal.

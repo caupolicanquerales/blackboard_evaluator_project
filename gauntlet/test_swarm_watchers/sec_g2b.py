@@ -1,7 +1,6 @@
-# --- G2b: the launch seam is EXECUTED here, not merely inspected. On 2026-12-03 a free
-#         name (`settings`) inside _lib.Agent._session passed G2 - which checks the
-#         namespace - and then raised NameError inside every real github session, parking
-#         three roles without billing a single call. The CLI is stubbed, so this proves the
+# --- G2b: the launch seam is EXECUTED here, not merely inspected: a free name inside
+#         _lib.Agent._session can pass G2 (which checks the namespace) and still raise
+#         NameError in a real session. The CLI is stubbed, so this proves the
 #         path, the argv and the ledger line for BOTH trees at zero cost.
 import agent_runners as _ar
 import opencode_backend as _ob  # noqa: F401  (patched through the same module object)
@@ -56,8 +55,7 @@ check("G2b the launch seam runs on BOTH backends: no NameError from _lib (which 
       "import settings), the argv that would actually be exec'd carries the operator's "
       "--model for each tree, the ledger records both launches, and the copilot kill "
       "ceiling is the BACKEND's policy - not a second, stricter number invented per entry "
-      "point (2026-12-03: the watcher armed the raw budget, the pipeline armed the slacked "
-      "one, and every role died 'one call past the cap' with its work unfinished)",
+      "point",
       bool(ok_o) and bool(ok_g)
       and _model_of(_seen_cmd.get("opencode", [])) == "seam-model-id"
       and _model_of(_seen_cmd.get("github", [])) == "seam-model-id"

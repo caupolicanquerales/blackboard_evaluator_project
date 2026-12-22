@@ -13,7 +13,7 @@ DOCKER_HINT = (
     "agents need a usable daemon. No sudo is required during a run: do it once from a terminal, "
     "'sudo usermod -aG docker <user>' for future sessions plus "
     "'sudo setfacl -m u:<user>:rw /var/run/docker.sock' to grant the already open session right "
-    "now, then relaunch the orchestrator. If ACLs are unavailable, 'sudo chmod 666 /var/run/docker.sock' "
+    "now, then relaunch the watchers. If ACLs are unavailable, 'sudo chmod 666 /var/run/docker.sock' "
     "works until the daemon restarts. Never put a sudo password in .env or in any prompt: the agent "
     "logs would carry it."
 )
@@ -34,19 +34,13 @@ def docker_access(timeout=20):
     return True, ""
 
 
-def stage_zero_queued():
-    """True while a stage 0 scaffold task is still waiting in the queue."""
-    return any(file.name.startswith("T0-") for file in settings.QUEUE_DIR.glob("*.json"))
-
 
 
 def get_framework_verification_commands(project_root, mode):
     """Stack-appropriate verification command - the ONE toolchain registry decides.
 
-    (2026-11-26 consolidation) this function used to be an eight-branch if-chain of
-    build markers and commands, a private duplicate of facts test_gate and assembly
-    also carried; every incident appended a branch to this copy. Detection order,
-    wrapper preference and every command now live in stacks.ROWS.
+    Detection order,
+    wrapper preference and every command live in stacks.ROWS.
 
     Returns None when mode is 'none', when no known stack is detected, or when the
     detected stack has no applicable check for the requested mode.
@@ -94,7 +88,7 @@ _VERIFY_MEMO = {}   # (root, mode) -> (tree-fingerprint, ok, reason, typed-verdi
 def verify_project(project_root, mode, timeout):
     """Stack-appropriate build/typecheck gate, memoized on the tree BYTES.
 
-    The verdict is a pure function of (command, tree content): re-running maven/tsc
+    The verdict is a pure function of (command, tree content): re-running the build
     on an unchanged tree burns a full build per unit per pass (T3's evaluator gate
     runs it once per attempt). If the content fingerprint is unchanged since the last
     verdict for this (root, mode), replay it; any weave, revert or repair moves the
@@ -104,7 +98,7 @@ def verify_project(project_root, mode, timeout):
     if command is None:
         return True, ""
     import test_gate
-    # O4: hash the CANONICAL tree (after the engine's own deterministic normalizers)
+    # Hash the CANONICAL tree (after the engine's own deterministic normalizers)
     # so a repair pass is never mistaken for an agent's change to the tree
     test_gate.canonicalize_tree(project_root)
     fingerprint = test_gate._tree_fingerprint(project_root)
@@ -128,7 +122,7 @@ def verify_project(project_root, mode, timeout):
             return True, ""
         reason = f"verification failed: {agent_runners.verify_tail(output)}"
         telemetry.mark_error(current, reason)
-        # O1 (2026-11-25): the build's raw text is normalized through the TEST TOOL'S
+        # The build's raw text is normalized through the TEST TOOL'S
         # parser - one dialect owner for every verdict source, not only test runs.
         # Deferral decisions downstream read THIS field set, never the reason string.
         _VERIFY_MEMO[(str(project_root), mode)] = (
@@ -139,6 +133,6 @@ def verify_project(project_root, mode, timeout):
 
 def verify_verdict(project_root, mode):
     """The typed verdict behind the last (root, mode) memo, or None when uncached.
-    (O1) The evaluator-gate deferral reads missing_symbols/problem_kinds from here."""
+    The evaluator-gate deferral reads missing_symbols/problem_kinds from here."""
     memo = _VERIFY_MEMO.get((str(project_root), mode))
     return memo[3] if memo and len(memo) > 3 else None

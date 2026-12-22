@@ -18,8 +18,8 @@ def test_v_step_log_claims_a(engine_world):
     W = engine_world
     ROOT = W.ROOT
     check = W.check
-    # --- V. strategy step-log CLAIM coverage (2026-11-13: 5 planned, 0 owned, 0 logged,
-    #    every gate green - vocabulary overlap proves nothing, a claim field can) ---------
+    # --- V. strategy step-log CLAIM coverage (vocabulary overlap proves nothing,
+    #    a claim field can) ---------
     (settings.ROOT / "blackboard" / "complete" / "execution-strategy-sl.json").write_text(json.dumps(
         {"slug": "sl", "observability": {
             "correlation_key": "requestId",
@@ -58,9 +58,8 @@ def test_v_step_log_claims_a(engine_world):
     no_obs = gtask("T2-796", "Plain", 2, project="legacy", hints=sl_hints)
     check("V5 projects WITHOUT a promised step-log surface skip the rule (legacy-safe)",
           emit([no_obs]) is None)
-    # V6 (live 2026-11-16 09:50): phase 1 emits the stage-0 scaffold task BEFORE any
-    # decomposition exists. With claims demanded there, T0 is unemittable by construction -
-    # the architect burned 19 calls (budget 12) and the run died [fatal] no scaffold task.
+    # V6: phase 1 emits the stage-0 scaffold task BEFORE any
+    # decomposition exists. With claims demanded there, T0 is unemittable by construction.
     # The floor check must STILL fire on a stage-0-only emit; only the claim layer waits.
     (settings.ROOT / "blackboard" / "complete" / "execution-strategy-phase.json").write_text(
         json.dumps({"slug": "phase", "observability": FULL_FLOOR}))
@@ -95,12 +94,11 @@ def test_v_step_log_claims_b(engine_world):
     emit([t0_ok])
     _gap_b = plan_obligations.strategy_phase_gaps(["resume"])
     check("V9 a strategy on disk with NO scaffold task reads as an OPEN phase-1 gap (the "
-          "resume state after V6's incident no longer silently skips then dies [fatal])",
+          "resume state after a V6 failure does not silently skip then die [fatal])",
           _gap_a == ["resume"] and _gap_b == [], f"{_gap_a} {_gap_b}")
-    # V10+ (live 2026-11-16 10:15): the plan pinned the driver package `...intake.interface`
-    # - a Java reserved word. The weaver can never render it, the frozen test can never
-    # compile: 3 units + 3 evaluators quarantined, ~6 coder sessions spent on an
-    # unfixable contract. Reserved segments must die at EMIT, in the planned language.
+    # V10+: a driver package such as `...intake.interface` uses
+    # a Java reserved word. The weaver can never render it, the frozen test can never
+    # compile. Reserved segments must die at EMIT, in the planned language.
     (settings.ROOT / "blackboard" / "complete" / "execution-strategy-kw.json").write_text(json.dumps(
         {"slug": "kw", "tech_stack": {"language": "Java 21"},
          "observability": FULL_FLOOR}))
@@ -182,11 +180,9 @@ def test_v_step_log_claims_c(engine_world):
     rc_v = emit([gtask("T2-799", "Half1", 2, project="half", hints=sl_hints)])
     check("V8 a half floor is rejected naming the missing surfaces - all five are mandatory",
           bool(rc_v) and "floor surfaces" in str(rc_v) and "metrics" in str(rc_v), str(rc_v))
-    # V9 (2026-11-20 live board): agent-strategy-architect writes step_logs as the
-    # per-context MAPPING {context: [logs]}; the claim gate read lists only and answered
-    # CLEAN while FOUR distribution logs (event.consumed, window.buffered, window.broadcast,
-    # window.overflow) had zero owners - the 2026-11-13 5-planned-0-owned class re-born in a
-    # new spelling. The gate must flatten BOTH shapes before demanding coverage.
+    # V9: step_logs may be written as a
+    # per-context MAPPING {context: [logs]}; a claim gate reading lists only would answer
+    # CLEAN while logs had zero owners. The gate must flatten BOTH shapes before demanding coverage.
     (settings.ROOT / "blackboard" / "complete" / "execution-strategy-sl.json").write_text(json.dumps(
         {"slug": "sl", "observability": {
             "correlation_key": "requestId",
@@ -223,7 +219,7 @@ def test_v_step_log_claims_d(engine_world):
           "spellings (the legacy list entries' old claims on the board still count - coverage "
           "is over the whole board, not the batch)",
           rc_v is None, str(rc_v)[:220])
-    # V10 (2026-11-20 root fix): the floor SHAPE law belongs at the strategy WRITE BOUNDARY -
+    # V10: the floor SHAPE law belongs at the strategy WRITE BOUNDARY -
     # a step_logs spelling no consumer can flatten must die in phase 1's post-check, not in a
     # downstream reader's silence (V9's silent skip was an ambiguous contract at the source).
     _v10_strat = settings.COMPLETE_DIR / "execution-strategy-shp.json"
@@ -236,7 +232,8 @@ def test_v_step_log_claims_d(engine_world):
                  "persistence": {"drivers": [], "data_model": [], "queries": [],
                                  "migration_plan": [], "backup_recovery": "",
                                  "open_questions": []}}
-    _v10_floor = {"correlation_key": "cid", "audit_trail": {"record_fields": ["actor"]},
+    _v10_floor = {"correlation_key": "cid", "correlation": {"posture": "ambient"},
+                  "audit_trail": {"record_fields": ["actor"]},
                   "metrics": [], "export": {}}
     _v10_strat.write_text(json.dumps(dict(
         _v10_base, observability=dict(_v10_floor, step_logs="packet received"))),

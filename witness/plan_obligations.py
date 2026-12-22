@@ -5,14 +5,13 @@
 `None` means the role owes nothing for KEY right now (done, or its upstream is not ready yet
 - silence, never a duty to bill). A `Reason` says exactly what is still owed, and it is the
 SAME text a refused session prints. `_lib.Agent.wake()` is `[k for k in keys if
-obligation(k)]` and `gate(k)` is `obligation(k)`, so the two can no longer disagree:
+obligation(k)]` and `gate(k)` is `obligation(k)`, so the two can never disagree:
 
-  * the strategy role woke on an unrouted spec gap but its gate never looked at gaps, so a
-    session that routed nothing reported DONE and the next tick billed it again;
-  * the planner woke on "no stage 1..3 task for this slug" while a half-emitted batch (some
-    contexts' tasks on the board, others not) counted as planned and stayed silent;
-  * `plan_gates._application_tasks_queued` was global while the planner's `_planned` was
-    per slug, so a second domain could be skipped by the first one's tasks.
+  * the strategy role must not wake on a spec gap its gate never looks at, or a session
+    that routes nothing reports DONE and is billed again;
+  * a half-emitted planner batch (some contexts' tasks on the board, others not) must not
+    count as planned;
+  * "tasks queued" is judged per slug, so one domain's tasks never skip another.
 
 Pure board reads: no writes, no session, no scratch files. Spec roles delegate to the
 `spec_contracts` registry, so a new spec role joins without an edit here.
@@ -44,9 +43,25 @@ def slugs():
                   for f in Path(settings.DOMAIN_DIR).glob("domain-boundary-*.json"))
 
 
+def strategy_floor(slug):
+    """The observability floor of one domain's strategy, as refusal text ('' when lawful). Both
+    legs read the strategy against itself - the five surfaces, and every step log counted or
+    declared uncounted - so they are phase-1 facts: a planner session may not add or rename a
+    strategy key, and a batch-tier refusal it cannot answer costs a billed round per attempt and
+    then parks the domain. Judged here, nobody is billed for it."""
+    import tasks
+    path = ddd.strategy_path(slug)
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    return "; ".join(tasks.strategy_floor_problems(doc, slug))
+
+
 def strategy_ready(slug):
     """EXISTENCE first: validate_strategy vacuously passes a missing file."""
-    return ddd.strategy_path(slug).is_file() and ddd.validate_strategy(slug) is None
+    return (ddd.strategy_path(slug).is_file() and ddd.validate_strategy(slug) is None
+            and not strategy_floor(slug))
 
 
 def _maps_ready():
@@ -101,13 +116,10 @@ def waived(contract, slug):
 def migration_files(slug):
     """True when the database architect delivered what its OWN records promise.
 
-    (2026-11-26 generic-law fix) this gate used to scan for one ecosystem's FILE
-    NAMING ("V*__*.sql" - Flyway's convention) inside the engine, silently fataling
-    any other stack's lawful scripts (alembic versions, TypeORM migrations). The
-    stack-neutral law was always the intent: the DB task records carry the paths
+    The check is stack-neutral: the DB task records carry the paths
     their skill declared, so the gate checks those declared files exist. Location,
     naming and layout belong to the active stack skill; the engine judges only the
-    promise-vs-delivery join (2026-11-17's lesson, without the Maven dialect).
+    promise-vs-delivery join.
     """
     root = workspace.project_root_for(slug)
     if not root.is_dir():
@@ -121,10 +133,9 @@ def migration_files(slug):
 
 def strategy_phase_gaps(slugs):
     """Domains whose strategy file is on disk but whose stage-0 scaffold task never
-    landed - the resumable partial state (2026-11-16 09:50: the claim gate refused
-    T0 before decomposition could exist, the strategy file survived; skipping phase
-    1 on `database_slugs()` alone made every relaunch die [fatal] again at zero
-    sessions, unable to heal the state it was handed)."""
+    landed - the resumable partial state (the strategy file survived but T0 did not;
+    skipping phase 1 on `database_slugs()` alone would make every relaunch die again at
+    zero sessions, unable to heal the state it was handed)."""
     return [slug for slug in slugs if task_queue.scaffold_task_id(slug) == settings.SCAFFOLD_NONE]
 
 
@@ -140,6 +151,11 @@ def planner_blockers(slug):
     elif ddd.validate_strategy(slug) is not None:
         out.append("execution strategy present but UNLAWFUL "
                    "(run watchers/agent-strategy-architect.py)")
+    elif strategy_floor(slug):
+        # the floor is a strategy fact: naming it here stops the wave BEFORE a draft or a
+        # repair round is billed for a refusal no planner session is allowed to answer
+        out.append(f"execution strategy observability floor incomplete: "
+                   f"{strategy_floor(slug)[:220]} (run watchers/agent-strategy-architect.py)")
     if task_queue.scaffold_task_id(slug) == settings.SCAFFOLD_NONE:
         out.append("stage-0 scaffold task never minted "
                    "(run watchers/agent-strategy-architect.py; it mints T0 and "
@@ -201,6 +217,9 @@ def _strategy(_key):
         reason = ddd.validate_strategy(slug)
         if reason:
             return Reason("unlawful-strategy", str(reason))
+        floor = strategy_floor(slug)
+        if floor:
+            return Reason("unlawful-floor", floor)
         if not any(str(t.get("project", "")) == slug
                    and str(t.get("export", "")) == settings.SCAFFOLD_EXPORT
                    for t in index.values()):

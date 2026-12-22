@@ -1,12 +1,10 @@
 """Cross-pass TDD attempt memory: ``blackboard/attempts/<task-id>.json``.
 
-A session's cost is a flat per-turn floor (measured ~20K input tokens on the Copilot
-backend; even a two-call session pays ~60K), so the token bill of a TDD wave is driven
-by the NUMBER of coder sessions, not by their content. Before this ledger the
-three-attempt budget of ``tdd_engine.execute_with_tdd`` was per pass: a unit that
-exhausted it, got quarantined, and was restored by ``--retry`` re-armed from zero and
-blindly re-derived the same failure - one unit burned 7 paid sessions in one afternoon
-rediscovering an unchanged defect.
+A session's cost is a flat per-turn floor, so the token bill of a TDD wave is driven
+by the NUMBER of coder sessions, not by their content. Without this ledger the
+attempt budget of ``tdd_engine.execute_with_tdd`` is per pass: a unit that
+exhausted it, got quarantined, and was restored by ``--retry`` re-arms from zero and
+blindly re-derives the same failure.
 
 The ledger persists, per stage-2 unit, the attempts and weave-reject bounces already
 consumed, the last failure reason (so a restored unit's first session starts INFORMED

@@ -445,7 +445,8 @@
       "obligation": "Verify caller proof and derive owner and tenant from claims only.",
       "capability": "bearer-jwt-proof",
       "unit_kind": "credential-handling",
-      "covers": ["P-01"]
+      "covers": ["P-01"],
+      "owner_context": "Chat Session Management"
     },
     {
       "spec_ref": "AZ-02",
@@ -476,7 +477,8 @@
       "obligation": "Authenticate internal callers as the agent service.",
       "capability": "service-credential-proof",
       "unit_kind": "credential-handling",
-      "covers": ["P-02", "P-03", "P-04"]
+      "covers": ["P-02", "P-03", "P-04"],
+      "owner_context": "Chat Session Management"
     },
     {
       "spec_ref": "AZ-08",

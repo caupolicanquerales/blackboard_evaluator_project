@@ -45,7 +45,7 @@ def test_g_api_contract_table(engine_world):
     bare = dict(task(tid="T2-703", export="Svc4", deps=()))
     draft.write_text(json.dumps([bare]))
     rc_g2 = task_queue.emit_tasks([str(draft)])
-    check("G7 emit refuses the prose-only plan (the seed-002 shape)",
+    check("G7 emit refuses the prose-only plan",
           bool(rc_g2) and "ast_hints" in str(rc_g2)
           and not (settings.QUEUE_DIR / "T2-703-p.json").is_file(), str(rc_g2))
     # cross-task: a pinned producer MUST spell its surface (the TelemetryProperties case)
@@ -85,7 +85,7 @@ def test_g11_emit_refusals(engine_world):
     def encoding_pair(pid, param_type, test_intent):
         hints = {"package": "com.demo.ing", "implements": [], "dependencies": [],
                  "methods": [{"signature": f"receive({param_type} body)", "returns": "void"}]}
-        # the (c) encoding law is profile-driven since 2026-12-09: the fixture declares
+        # the (c) encoding law is profile-driven: the fixture declares
         # the planned stack (same minimal lawful shape as X6) so Flux</List< are shaped.
         (settings.COMPLETE_DIR / f"execution-strategy-{pid}.json").write_text(json.dumps(
             {"slug": pid, "tech_stack": {"language": "Java 21"},
@@ -95,7 +95,7 @@ def test_g11_emit_refusals(engine_world):
                                             "counts": "rcv applied"}],
                                "export": "meter registry"}}), encoding="utf-8")
         t1 = gtask(f"T1-{pid}", "ReceiverTest", 1,
-                   path=f"src/test/java/ing/ReceiverTest.java", intent=test_intent,
+                   path=f"src/test/java/com/demo/ing/ReceiverTest.java", intent=test_intent,
                    project=pid, hints=hints)
         t2 = gtask(f"T2-{pid}", "Receiver", 2, deps=(f"T1-{pid}",), project=pid, hints=hints)
         t2["observability"] = {"step_logs": ["rcv applied"]}
@@ -148,7 +148,7 @@ def test_g11_emit_refusals(engine_world):
     check("G17 a typed `ast_hints.files` artifact no task path owns is REJECTED (M5: the intent "
           "prose is no longer scraped for file names)",
           bool(rc) and "no task path owns" in str(rc), str(rc))
-    # G17b the OWNING side of the same join (2026-12-09 live burn): an intent that names
+    # G17b the OWNING side of the same join: an intent that names
     # an artifact the queue ALREADY owns must pass even when the authored spell differs in
     # case. The join lowercased the owned paths but compared the raw token - every lawful
     # Flyway V-name refused "no task path owns it" while the real owner sat in the queue,

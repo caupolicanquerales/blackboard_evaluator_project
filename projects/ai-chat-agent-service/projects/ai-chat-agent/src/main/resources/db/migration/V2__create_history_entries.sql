@@ -1,0 +1,20 @@
+CREATE TABLE IF NOT EXISTS history_entries (
+    entry_id VARCHAR(36) NOT NULL,
+    session_id VARCHAR(36) NOT NULL,
+    entry_seq BIGINT NOT NULL,
+    kind VARCHAR(32) NOT NULL,
+    client_message_id VARCHAR(128),
+    correlation_id VARCHAR(64) NOT NULL,
+    content VARCHAR(131072) NOT NULL,
+    input_tokens INTEGER NOT NULL,
+    output_tokens INTEGER NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    CONSTRAINT pk_history_entries PRIMARY KEY (entry_id),
+    CONSTRAINT uq_history_entries_session_seq UNIQUE (session_id, entry_seq),
+    CONSTRAINT uq_history_entries_client_message UNIQUE (session_id, client_message_id),
+    CONSTRAINT ck_history_entries_kind CHECK (kind IN ('user_message', 'tool_call', 'assistant_reply')),
+    CONSTRAINT ck_history_entries_user_message_id CHECK (kind <> 'user_message' OR client_message_id IS NOT NULL),
+    CONSTRAINT ck_history_entries_only_user_message_id CHECK (kind = 'user_message' OR client_message_id IS NULL),
+    CONSTRAINT ck_history_entries_input_tokens CHECK (input_tokens >= 0),
+    CONSTRAINT ck_history_entries_output_tokens CHECK (output_tokens >= 0)
+);

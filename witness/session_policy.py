@@ -38,15 +38,46 @@ _CAPS = {
     settings.STAGE_AGENTS[3]: [("run-test-tool.py", 3), ("write-evaluate-results.py", 2)],
 }
 
-_SPLIT = re.compile(r"\|\||&&|;|\||\n")
 _FORBIDDEN_SYNTAX = re.compile(r"\$\(|`|<\(|\s>>?\s*[~/.\w]")
 _REDIRECT = re.compile(r"\d?>{1,2}\s*([^\s;|&]+)")
 _MKDIR = re.compile(r"mkdir\s+(?:-p\s+)?(\S.*)$")
 
 
 def _segments(command):
+    """Split a shell command into its top-level segments on ||, &&, ; , | and newline.
+
+    The split is QUOTE-AWARE: a metacharacter inside single or double quotes is part of an
+    argument, not a boundary. A naive character split turns a lawful read-only command whose
+    quoted pattern contains a pipe (a grep alternation `grep -E 'a|b'`, a sed range) into two
+    segments, the second of which is the tail of the quoted text - it matches no allowlist
+    entry, so the session is killed for doing nothing the law forbids, and the quarantine
+    cascades every dependsOn descendant of the unit into error/. Splitting only OUTSIDE quotes
+    keeps the teeth the comment above demands: an unquoted `cd x && ./mvnw test` still dies at
+    the build segment.
+    """
     cleaned = command.replace("2>&1", " ").replace("2>/dev/null", " ").replace(">/dev/null", " ")
-    return [s.strip() for s in _SPLIT.split(cleaned) if s.strip()]
+    segments, buf, quote = [], [], None
+    i, n = 0, len(cleaned)
+    while i < n:
+        c = cleaned[i]
+        if quote:
+            # a backslash escapes only inside double quotes (POSIX single quotes are literal)
+            if c == "\\" and quote == '"' and i + 1 < n:
+                buf.append(c); buf.append(cleaned[i + 1]); i += 2; continue
+            buf.append(c)
+            if c == quote:
+                quote = None
+            i += 1
+            continue
+        if c in "\"'":
+            quote = c; buf.append(c); i += 1; continue
+        if cleaned.startswith("&&", i) or cleaned.startswith("||", i):
+            segments.append("".join(buf)); buf = []; i += 2; continue
+        if c in ";|\n":
+            segments.append("".join(buf)); buf = []; i += 1; continue
+        buf.append(c); i += 1
+    segments.append("".join(buf))
+    return [s.strip() for s in segments if s.strip()]
 
 
 def _allowed_targets(agent, command):

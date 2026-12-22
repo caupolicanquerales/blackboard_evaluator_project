@@ -43,6 +43,18 @@ hydrated compact side both end up carrying it). T1/T2 carry IDENTICAL
   against its own baseline, or a CLEANUP.
 - Ids from the brief's next-free; pins resolve ONLY against queue/complete, the
   symbol table, or this file.
+- ONE PRODUCT, ONE NAME per project tree: `export` is what the pipeline selects a test by,
+  attributes a verdict to, and resolves an anchor against. Two contexts meeting one
+  cross-cutting need share ONE unit - pin it through the symbol table, or the sibling anchor
+  the context map's flow names - or each mints a context-qualified name. A collision is
+  refused at lint (against a sibling already drafted) and at the batch emit, which routes the
+two-context line to one repair opening BOTH drafts; rename the side your context owns.
+Concurrent siblings cannot see each other's tables at lint, so decide the name upfront: a
+shared unit pinned once is cheaper than the batch repair an after-the-fact collision buys.
+- THE NAMESPACE IS THE LOCATION: `package` is the namespace your own `path` encodes under
+  the planned stack's source roots (tech-stack profile: `source_roots`). One record typing
+  `a.b` at the directory of `a.c` delivers an artifact that sits where it does not claim to
+  live; a stack whose layout encodes no namespace declares no roots and the join is silent.
 
 ## Tables & references (ast_hints - the single interface truth)
 
@@ -71,7 +83,12 @@ joined onto the duty, `covers` expanded, and the matched mapping-table row attac
 never recalled. A duty whose `table_row` is `null` has NO row mapped to its token: report
 the flow defect for phase 1, NEVER borrow a mechanism from a neighbouring row.
 `build_coordinates` is ALWAYS present and may be EMPTY: empty means nothing beyond the
-scaffold is needed - schedule no manifest. `commitments` are behavior the strategy promised
+scaffold is needed - schedule no manifest. A RUNTIME KEY YOU NAME, YOU TABLE: any property
+path an intent spells has to appear in some unit's `ast_hints.config` - yours when the unit
+writes the configuration document, the configuration unit's otherwise (the coverage wire
+copies the entry verbatim from whichever record tables it first). A key that lives only in
+a sentence binds nothing: the reader/connection pairing, the shared-literal join and the
+paired test all read tables, so the delivered document can omit it with every gate green. `commitments` are behavior the strategy promised
 beyond the rule values (an ordering, a fallback, a serialization the context map
 adjudicated): each one lands in the ENFORCING unit's intent here, or it is a reported
 phase-1 gap - a commitment no unit carries ships as documentation, and a map decision

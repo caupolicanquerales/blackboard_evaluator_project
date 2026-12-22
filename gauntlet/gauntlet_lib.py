@@ -2,8 +2,8 @@
 
 One class, one board: the monolithic suite shared module-level ROOT, CHECKS and
 task factories across 375 checks; here the SAME state lives on an EngineWorld,
-built once per session under a fresh temp dir (never the working board - the
-2026-12-02 wipe incident is why run_gauntlet digests blackboard/ around every
+built once per session under a fresh temp dir (never the working board, which is
+also why run_gauntlet digests blackboard/ around every
 suite). The pytest fixture `engine_world` (conftest.py) hands it to each test;
 mini_pytest resolves the same fixture name when real pytest is absent.
 
@@ -11,7 +11,7 @@ The world carries what the sections legitimately share: settings redirected, the
 law tree imported, the two task factories. Everything else a section needs, the
 section builds - modules are independent of EACH OTHER (run_gauntlet.py --shuffle
 randomizes the module order to prove it); sections inside one module still carry
-their incident chain forward, bounded by the file instead of the whole gauntlet.
+their state chain forward, bounded by the file instead of the whole gauntlet.
 """
 import json
 import shutil
@@ -82,8 +82,8 @@ class EngineWorld:
         import test_gate
         import workspace
 
-        # A project root INSIDE this world, and (since 2026-12-03) restorable: the patch used to
-        # outlive `teardown()`, so a later module's delivery gate answered from this world's
+        # A project root INSIDE this world, and restorable: a patch that
+        # outlives `teardown()` would make a later module's delivery gate answer from this world's
         # fixture tree - or from its corpse. Every suite that drives a delivery gate must own
         # the same seam for its own duration; a module that only redirects `settings` still
         # inherits whoever patched last.
@@ -115,7 +115,7 @@ class EngineWorld:
     def failures(self, start=0):
         """Failed checks, each tagged with the file:line of its check() call.
 
-        Deliberately NOT native asserts: an incident suite records every verdict and
+        Deliberately NOT native asserts: a chained suite records every verdict and
         keeps going, so a red DG1 cannot hide DG2..DG6 (a stop-at-first-failure assert
         in a chained section silently deletes the rest of the section's coverage). The
         line tag gives the one thing asserts were supposed to add - where to look."""
@@ -164,7 +164,7 @@ def task(tid="T2-001", export="com.x.Box", deps=("T1-001",), stage=2, **extra):
 
 
 def demand_verdict(demands, missing=(), status="compile_error"):
-    # verdict contract v2 (2026-11-25): fixtures write what the TOOL writes
+    # verdict contract v2: fixtures write what the TOOL writes
     return {"verdict_version": 2, "status": status, "exit_code": 1,
             "missing_symbols": list(missing),
             "member_demands": list(demands),
@@ -173,6 +173,14 @@ def demand_verdict(demands, missing=(), status="compile_error"):
 
 def gtask(tid, export, stage, deps=(), intent="pin the surface", project="p", path=None,
           hints=None):
+    # a fixture that types a namespace gets the location that namespace encodes (the
+    # emit-tier layout law joins the two, so the harness states ONE story, not two)
+    if path is None and isinstance(hints, dict) and str(hints.get("package") or "").strip():
+        # a fixture that types a namespace gets the location that namespace encodes (the
+        # emit-tier layout law joins the two, so the harness states ONE story, not two)
+        package = str(hints["package"]).strip().strip(".").replace(".", "/")
+        stem = str(export or "").rsplit("/", 1)[-1].rsplit(".", 1)[-1]
+        path = f"src/main/java/{package}/{stem}.java"
     t = {"id": tid, "targetAgent": settings.STAGE_AGENTS[stage], "stage": stage,
          "dependsOn": list(deps), "path": path or f"src/main/java/x/{export}.java",
          "kind": settings.STAGE_KINDS[stage][0], "layer": "domain", "feature": None,

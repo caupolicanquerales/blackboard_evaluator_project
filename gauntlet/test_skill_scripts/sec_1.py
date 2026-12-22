@@ -48,9 +48,8 @@ exists = subprocess.run([sys.executable, str(REPO / ".opencode/skills/read-write
                         capture_output=True, text=True)
 check("W10 existing payload without --retry exits 2 (no silent overwrite)", exists.returncode == 2, exists.stdout)
 
-# W11-W14: table-drift guard (live 2026-11-12: `String headerName()` pinned as
-# instance, coder shipped a STATIC impostor - this unit's own test compiled, the
-# sibling frozen test that STUBS the member failed for every payload, forever).
+# W11-W14: table-drift guard (a member pinned as instance but shipped STATIC lets
+# the unit's own test compile while a sibling frozen test that STUBS it always fails).
 def writer_run(task_id, payload, retry=False):
     pf = root / f"{task_id}-in.json"
     pf.write_text(json.dumps(payload))

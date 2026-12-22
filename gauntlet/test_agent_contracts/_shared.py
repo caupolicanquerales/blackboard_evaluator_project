@@ -8,7 +8,7 @@ BOUNDARIES instead, and it is DYNAMIC by construction - adding, renaming or
 misconfiguring any agent FAILS here without touching a line of test logic:
 
   1. header truth      - settings.agent_profiles_problems(), the launch preflight
-  2. (budget prose parity was HERE; deleted 2026-12-03 by the rule of thumb:
+  2. (no budget prose parity:
          a stale number in a profile cannot corrupt the queue - enforcement is
          settings.call_budget, tested where it is used; prompt quality is the
          live benchmark's job: gauntlet/bench_live.py)

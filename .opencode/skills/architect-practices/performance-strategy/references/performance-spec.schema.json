@@ -45,7 +45,7 @@
       "id": "PI-01",
       "rule": "<what holds at worst case, telegraphic <=15 words>",
       "capability": "<abstract-token: lowercase-kebab>",
-      "owner_context": "<a strategy bounded_contexts name, exactly as spelled, or omit>"
+      "owner_context": "<a strategy bounded_contexts name, exactly as spelled; REQUIRED>"
     }
   ],
   "duties": [
@@ -54,7 +54,7 @@
       "obligation": "<telegraphic <=15 words: what a unit must hold>",
       "capability": "<abstract-token matching the rule it discharges>",
       "unit_kind": "admission-control|rate-limit-policy|concurrency-guard|cache-policy|retry-policy|pagination-rule|resource-ceiling|batch-policy|timeout-policy|budget-observer",
-      "owner_context": "<a strategy bounded_contexts name, exactly as spelled; omit when the duty spans contexts>"
+      "owner_context": "<a strategy bounded_contexts name, exactly as spelled; REQUIRED - a capability two contexts need is two duties>"
     },
     {
       "spec_ref": "PB-02",

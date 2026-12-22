@@ -1,5 +1,5 @@
 # --- Q19-Q20: the security step's inputs, proven by running the tool it is told to run.
-#     (2026-11-17) The profile first said "read the three plan files with the reader" - and the
+#     A profile that says "read the three plan files with the reader" must hold: the
 #     reader REFUSES an execution strategy, which carries no `schema_version`. A doc that names
 #     a command which fails on its own input does not slow the agent down: it costs the session
 #     its budget, and the phase dies reporting an unreadable board.
@@ -36,15 +36,14 @@ _rc_slice, _msg_slice, _out_slice = _reader_report({
 check("Q19b and it really does accept the DDD report the same profile tells the agent to "
       "read through it (a refusal test alone proves nothing about the working path) - and "
       "ACCEPTANCE PRINTS THE PAYLOAD: the taught command must return the fields the carrier "
-      "orders the agent to use, exit-0-with-empty-stdout is a blind session (2026-12-02)",
+      "orders the agent to use, exit-0-with-empty-stdout is a blind session",
       _rc_slice == 0 and '"bounded_contexts"' in _out_slice,
       f"{_rc_slice} out={len(_out_slice)}B {_msg_slice[:90]}")
 _rc_summary, _msg_summary, _out_summary = _reader_report(
     json.loads((REPO / "gauntlet" / "__pycache__" / "sec-docs-reader-fixture.json").read_text()),
     extra=("--summary",))
-check("Q19c the reader's --summary mode survives the single-slice schema (2026-12-02 live: "
-      "build_summary still indexed the retired report['subdomains'] list and answered a "
-      "lawful slice with a KeyError traceback - an agent's improvisation fallback must not "
+check("Q19c the reader's --summary mode survives the single-slice schema (a lawful slice "
+      "must not answer with a KeyError traceback; an agent's improvisation fallback must not "
       "be a crash)",
       _rc_summary == 0 and '"bounded_contexts"' in _out_summary,
       f"{_rc_summary} {_msg_summary[:120]}")

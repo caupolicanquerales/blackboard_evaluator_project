@@ -47,6 +47,11 @@ def write_phase2_digest_slice(slug, context):
                 continue
             mechanisms[phase] = {"table": mech.get("table"), "header": mech.get("header"),
                                  "rows": mech.get("rows")}
+        # The root slice carries rules, surfaces and observability: the root session joins duty
+        # context through them (_duty_context reads the rules + surfaces maps) and the root pass
+        # seeds the single configuration document from the strategy rules. The bounded slice omits
+        # them (their data is IN the duties by join keys); the root slice keeps them because root
+        # has no owner to bind them to and reads the board whole. Machine input: compact JSON.
         root_slice = {
             "slug": slug, "context": ROOT_CONTEXT,
             "engine_build_manifest": build_manifest_state(slug),
@@ -64,7 +69,8 @@ def write_phase2_digest_slice(slug, context):
         write_strategy_slice(slug, ROOT_CONTEXT)
         root_slice_path = phase2_slice_path(slug, ROOT_CONTEXT)
         try:
-            root_slice_path.write_text(json.dumps(root_slice, indent=1), encoding="utf-8")
+            root_slice_path.write_text(json.dumps(root_slice, separators=(",", ":")),
+                                       encoding="utf-8")
         except OSError as exc:
             return None, [f"root slice write failed: {exc}"]
         return root_slice_path, []
@@ -74,11 +80,11 @@ def write_phase2_digest_slice(slug, context):
         if owner is not None and owner != context:
             continue
         if owner is None:
-            # unattributed duties ride the ROOT slice ONLY (2026-11-25): "whichever
+            # unattributed duties ride the ROOT slice ONLY: "whichever
             # context drafts first" inherited them before, which made the first session
             # carry the whole domain's singleton load and made sibling order load-bearing
             continue
-        # the duty arrives COMPLETE (2026-11-20 audit round 2): the fields the planner
+        # the duty arrives COMPLETE: the fields the planner
         # cites - surface, test_duty, measurement, effect_on_deny, statement, class,
         # operation, threat - are JOINED OFF the rule row INTO the duty, so the slice
         # needs no rules map at all and never sees authorization_matrix, principals,
@@ -92,12 +98,10 @@ def write_phase2_digest_slice(slug, context):
         for jk in SLICE_DUTY_JOIN_KEYS:
             if jk in rule and rule[jk] not in (None, "", [], {}):
                 flat[jk] = rule[jk]
-        # (2026-11-26 row-case inheritance) a duty that COVERS rule rows carries their
+        # Row-case inheritance: a duty that COVERS rule rows carries their
         # test cases and surface even when its OWN row states none: control rows guard
         # the authorization rows they discharge, and the cross-owner case lives ON the
-        # row. Losing it at the join is how a covered IDOR rule reached the planner as
-        # an empty field - the machine then enforced "what is written", and what was
-        # written was nothing: the hole itself.
+        # row. Losing it at the join hands the planner an empty field for a covered rule.
         if not str(flat.get("test_duty") or "").strip() or not str(flat.get("surface") or "").strip():
             for cid in (flat.get("covers") or []):
                 centry = ((full.get("rules") or {}).get(str(cid)) or {}).get("entry") or {}
@@ -109,7 +113,7 @@ def write_phase2_digest_slice(slug, context):
                         and str(centry.get("surface") or "").strip():
                     flat["surface"] = centry["surface"]
                     flat["surface_of"] = str(cid)
-        # y5 pre-joined (2026-11-24 v4): the surface's declared KIND rides the duty, so
+        # y5 pre-joined: the surface's declared KIND rides the duty, so
         # the session learns the entry SHAPE (route-taking controller vs events-arrive-at
         # adapter vs runner) without re-deriving it - and with no room to guess it.
         _duty_surface = norm_surface(flat.get("surface"))
@@ -160,7 +164,7 @@ def write_phase2_digest_slice(slug, context):
     strategy_slice, str_problems = write_strategy_slice(slug, context)
     path = phase2_slice_path(slug, context)
     try:
-        path.write_text(json.dumps(slice_digest, indent=1), encoding="utf-8")
+        path.write_text(json.dumps(slice_digest, separators=(",", ":")), encoding="utf-8")
     except OSError as exc:
         return None, [f"slice write failed: {exc}"]
     if str_problems:

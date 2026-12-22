@@ -21,13 +21,10 @@ def agent_name(command):
         return None
 
 
-# ---- child-adoption shim (2026-11-24 operator incident) ----------------------------
-# A killed orchestrator must not leave an agent CLI running as an orphan: it streams a
-# transcript nobody reads and bills every turn. Live-stop evidence: an operator SIGTERM
-# between two repair rounds left a copilot session alive for a minute; the engine had
-# already launched the NEXT one when the parent died. Every Popen'd child is adopted
-# here, and SIGTERM/SIGINT kills the live children before re-raising the default
-# disposition, so the orchestrator's exit status stays what the operator expects.
+# ---- child-adoption shim ------------------------------------------------------------
+# A killed engine must not leave an agent CLI running as a billing orphan. Every
+# Popen'd child is adopted here, and SIGTERM/SIGINT kills the live children before
+# re-raising the default disposition, so the engine's exit status is unchanged.
 import signal as _signal
 
 _LIVE_CHILDREN = set()
@@ -36,9 +33,8 @@ _shim_installed = {"done": False}
 
 
 def adopt_child(process):
-    """Register a live child. (2026-11-26, race fix) if the death shim has already
-    fired, this child was spawned inside the Popen->adopt window that the signal
-    swept before it existed: kill it here instead of orphaning a billing session.
+    """Register a live child. If the death shim has already fired, this child was
+    spawned inside the Popen->adopt window: kill it instead of orphaning it.
     """
     if _SHUTTING_DOWN["flag"]:
         kill_child(process)
@@ -52,9 +48,8 @@ def release_child(process):
 
 
 def kill_child(process):
-    """Kill a spawned CLI AND its whole group: the Copilot CLI is a node wrapper that
-    forks the native binary; killing only the wrapper orphans the billed child (live
-    2026-11-24: budget-kill left a native copilot running under init)."""
+    """Kill a spawned CLI AND its whole group: a CLI wrapper forks the native binary,
+    and killing only the wrapper orphans the billed child."""
     import os as _os
     import signal as _sig
     try:
@@ -73,12 +68,8 @@ def kill_live_children():
 
 
 def _install_death_shim():
-    # (2026-11-26, flag fix) the done flag used to be raised BEFORE the first
-    # signal.signal attempt: a worker thread reaching here first (--parallel drains
-    # adopt from workers) marked the shim "done" while NOTHING was installed, and a
-    # later main-thread adopt never retried - a killed orchestrator then orphaned
-    # every live session. The flag flips only on a successful registration, and the
-    # module-level call below installs at import time (always the main thread).
+    # The flag flips only on a successful registration (a worker thread cannot install
+    # handlers); the module-level call below installs at import time (main thread).
     if _shim_installed["done"]:
         return
     for sig in (_signal.SIGTERM, _signal.SIGINT):

@@ -35,9 +35,7 @@ def _missing_artifact_problem(task, ok):
     tree moves per payload, not per session), and stage 4 assembly is judged by
     its deterministic BOOT GATE alone - the mandated composition-root repair may
     MOVE the entry class to the shared ancestor package, retiring the path
-    recorded at emit time (seed-002 rerun 13:51: the correct move was quarantined
-    as 'was not created' and only self-healed because the per-pass reschedule
-    re-emitted the task with the FRESH detected path).
+    recorded at emit time (a correct move must not be judged 'was not created').
     Returns a reason string or None."""
     if not ok or task.get("stage") in (settings.TDD_STAGE, settings.ASSEMBLY_STAGE):
         return None
@@ -94,10 +92,9 @@ def _t3_foreign_symbols(task, result):
     """Symbols the evaluator's module build misses while a LIVE sibling T2 unit still
     owns them (queued OR quarantined).
 
-    The evaluator gate compiles the WHOLE module: while the owner of CorrelationContext
-    was being re-attempted, thirteen evaluators died - and were CHARGED - on that peer's
-    absence (seed-002 rerun 15:30: collateral storm with zero information value).
-    (O1 2026-11-25) The candidates come from the TYPED verdict - `missing_symbols`,
+    The evaluator gate compiles the WHOLE module: evaluators would otherwise be CHARGED
+    for a peer's absence.
+    The candidates come from the TYPED verdict - `missing_symbols`,
     normalized by the tool from the build output - never from CamelCase scraping of
     the reason string: the intersection with real pending exports is the decision,
     and a decision that bills nothing must still not rest on prose.
@@ -110,7 +107,7 @@ def _t3_foreign_symbols(task, result):
     return toks & _pending_symbols_of(task.get("project", ""), task.get("id", ""))
 
 def _reopen_contract_regression_owners(result, task):
-    """Contract-regression reopen (17:04 live shape): the module-wide compile error
+    """Contract-regression reopen: the module-wide compile error
     sits in the MAIN file of a COMPLETED unit - it wove green against an older binding
     and a later weave moved that binding under it. That file is the root defect, but a
     completed task is invisible to every deferral rule, so live peers wait on it
@@ -120,7 +117,7 @@ def _reopen_contract_regression_owners(result, task):
     reopen budget is spent."""
     if not isinstance(result, dict) or result.get("status") not in ("compile_error", "error"):
         return []
-    blamed = set(result.get("blamed_files") or [])   # O1: typed blame, no text scan
+    blamed = set(result.get("blamed_files") or [])   # typed blame, no text scan
     if not blamed:
         return []
     completed = {}

@@ -15,12 +15,11 @@ from plan_drafts import draft_path
 
 
 def resolve_sibling_anchors(slug, contexts):
-    """Bind {type, context} dependency anchors drafted in parallel (2026-11-26).
+    """Bind {type, context} dependency anchors drafted in parallel.
 
-    The pin law made planning SERIAL: a session could name no sibling id because
-    claim renumbers ids and the sibling's file may not even exist yet. Sessions now
-    run concurrently and pin siblings by ANCHOR - (type, context name), the facts a
-    drafting session legitimately holds (the type is the product name the flows
+    Concurrent sessions cannot name sibling ids (claim renumbers them), so they pin
+    siblings by ANCHOR - (type, context name), the facts a drafting session
+    legitimately holds (the type is the product name the flows
     section states). After every context is claimed (ids final), this pass replaces
     each resolvable anchor with the producer's task_id and mirrors the pair edge onto
     the test side; an anchor no context answers becomes an ERR line for the routed
@@ -30,8 +29,7 @@ def resolve_sibling_anchors(slug, contexts):
     refusal (the anchor named its owner), and an unresolvable anchor is refused WITH
     the candidate contracts, so the repair chooses a product rather than a spelling.
     Returns (problems, notes)."""
-    batches, index = {}, {}
-    products = {}
+    batches, index, canon = {}, {}, {}
     for context in contexts:
         path = draft_path(slug, context)
         try:
@@ -49,23 +47,11 @@ def resolve_sibling_anchors(slug, contexts):
             tid = str(record.get("id") or "")
             if export and tid and stage == 2:
                 index[(context, export)] = tid
-                products[(context, export)] = record
+                # canonical (identifier) form: 'Order Item' anchors to the type 'OrderItem'
+                canon.setdefault((context, ddd.canonical_product(export)), set()).add(tid)
 
     def _pair(tid):
         return ("T1-" + tid.split("-", 1)[1], "T2-" + tid.split("-", 1)[1])
-
-    def _contract(record):
-        """What a candidate PRODUCES, from its own record: the declared return types of
-        its tabled methods plus the intent's opening clause. The refusal carries it so
-        the bounded repair CHOOSES a product instead of guessing a name."""
-        hints = record.get("ast_hints") if isinstance(record.get("ast_hints"), dict) else {}
-        sigs = [str(m.get("signature", "")).split("(")[0].strip()
-                for m in (hints.get("methods") or []) if isinstance(m, dict)]
-        rets = [str(m.get("returns", "")).strip()
-                for m in (hints.get("methods") or []) if isinstance(m, dict)]
-        head = " ".join(str(record.get("intent", "")).split())[:110]
-        both = [f"{s} -> {r}" for s, r in zip(sigs, rets) if s]
-        return f"{record.get('export')} [{' ; '.join(both[:3])}] {head}"
 
     problems, notes = [], []
     for context, (path, batch) in batches.items():
@@ -88,6 +74,14 @@ def resolve_sibling_anchors(slug, contexts):
                 if tid is None and matched_ctx:
                     tid = index.get((matched_ctx, anchor_type.rsplit(".", 1)[-1]))
                 if tid is None and matched_ctx:
+                    # canonical identifier match: the anchor may be spelled in the description's
+                    # business language ('Order Item') while the producer exports a type
+                    # ('OrderItem'); a UNIQUE canonical hit binds, an ambiguous one is refused
+                    # (never a guess). The map's identifiers and the export share this projection.
+                    hits = canon.get((matched_ctx, ddd.canonical_product(anchor_type))) or set()
+                    if len(hits) == 1:
+                        tid = next(iter(hits))
+                if tid is None and matched_ctx:
                     # uniqueness is not a guess: a context with ONE stage-2 product
                     # answers the anchor whatever spelling the consumer typed
                     only = sorted(t for (c, t) in index if c == matched_ctx)
@@ -97,16 +91,29 @@ def resolve_sibling_anchors(slug, contexts):
                                      f"{tid} (the only product of {matched_ctx!r})")
                 if tid is None:
                     known = sorted(t for (c, t) in index if c == matched_ctx) if matched_ctx else []
+                    # The pointer still carries the PRODUCING side's ids so route_refusals
+                    # lands the line on the file that can create the product (a consumer may
+                    # not edit another context). But the products are no longer guessed: the
+                    # brief shows the authoritative context-map names to both sides, so an
+                    # unbound anchor is an OWNERSHIP gap, not a name to choose from a list -
+                    # the candidate-contract dump (built to recover a guess) is gone.
+                    blamed = ", ".join([str(record.get("id"))] +
+                                       [str(index[(matched_ctx, t)]) for t in known[:3]])
                     problems.append(
-                        f"ERR [{record.get('id')}]: pins {anchor_type!r} in context "
-                        f"{anchor_ctx!r}, which exports no such unit"
-                        + (" - candidates with their contracts: "
-                           + " | ".join(_contract(products[(matched_ctx, t)])
-                                       for t in known[:6])
+                        f"ERR [{blamed}]: pins {anchor_type!r} in context {anchor_ctx!r}, "
+                        "which exports no such unit. "
+                        + (f"{anchor_ctx!r} publishes this product on the context map's flow "
+                           "and its own brief lists it as required - the producing draft "
+                           "(blamed here) schedules the unit that IS it."
                            if known else
-                           " - the context is not drafted on this board")
-                        + " (rule (k) sibling anchor); fix the anchor's type/context or"
-                        " the producer's export")
+                           "the context named here has no drafted product - it is not the "
+                           "flow's producer, or the producing draft is absent on this board.")
+                        + " A consumer never invents a provider's name and never deletes the "
+                          "pin to silence the law: the boundary this record crosses is stated "
+                          "in the context map (rule (k)). If this type is not a product of "
+                          "the plan at all (a framework or JDK collaborator), it is NOT an "
+                          "anchor: no context owns it - drop the anchor entry and the "
+                          "collaborator is imported as the external type it is.")
                     continue
                 t1_id, t2_id = _pair(tid)
                 dep["task_id"] = t2_id
@@ -202,8 +209,8 @@ def _claim_norm(text) -> str:
     return " ".join(str(text or "").strip().lower().rstrip(".").split())
 
 
-OBSERVABILITY_SURFACES = ("correlation_key", "step_logs", "audit_trail", "metrics", "export")
-ROUTE_PROSE_RE = re.compile(r"(?<![\w/:.\-])(/[A-Za-z][\w{}-]*(?:/[\w{}.*-]+)*)")
+OBSERVABILITY_SURFACES = settings.OBSERVABILITY_SURFACES   # ONE definition, in settings
+ROUTE_PROSE_RE = re.compile(r"(?<![\w/:.\-])(/[A-Za-z][\w{}-]*(?:/(?::(?=\w))?[\w{}.*-]+(?::[\w]+\})?)*)")
 
 
 def _config_canon(path):
@@ -220,7 +227,7 @@ def _signature_param_text(signature):
 
 
 def _config_entry_shape(record):
-    """(path, kind, fields, value) - value joins the shape tuple 2026-11-25: the seeded
+    """(path, kind, fields, value) - value joins the shape tuple: the seeded
     DEFAULT is part of the one-owner fact (rule (l)'s impossible pair made mechanical:
     two binders of one path may differ only where one of them spells no value)."""
     return [(str(e.get("path")), str(e.get("kind")),
@@ -230,7 +237,7 @@ def _config_entry_shape(record):
 
 
 def wire_root_gate(staged, index):
-    """PHASE 1.5 composition closure (2026-11-25): the ROOT gate is drafted BEFORE the
+    """PHASE 1.5 composition closure: the ROOT gate is drafted BEFORE the
     bounded contexts, so the managers, handlers and credential stores that live INSIDE
     the admission chain - claimed by contexts that do not exist yet - can never be
     typed into its table at drafting time. At the batch they are all visible, and the
@@ -238,9 +245,9 @@ def wire_root_gate(staged, index):
     (the mechanism cells name the root chain - a composition chain in every stack's
     vocabulary) or is UNATTRIBUTED (no surface owns it: the gate is its natural host)
     adds its claimant's product to the gate's collaborator table and its code-task id
-    to dependsOn, mirrored onto the twin (z4). Under-pinning the gate is the R3/
-    NoSuchBeanDefinition death the join refuses; over-pinning costs one import in a
-    test that never uses it - so every chain-role claimant is pinned, and the gate
+    to dependsOn, mirrored onto the twin (z4). Under-pinning the gate leaves the chain
+    unconstructible (the join refuses that); over-pinning costs one import in a test
+    that never uses it - so every chain-role claimant is pinned, and the gate
     still cites no address (routes belong to hydrate_batch's root_gate injection)."""
     world = dict(index)
     world.update({str(t.get("id")): t for t in staged if isinstance(t, dict) and t.get("id")})
@@ -322,12 +329,9 @@ def _duty_context_probe(duty, rules_map, surfaces):
 
 
 def wire_pin_edges(staged, index):
-    """(P1 root fix, 2026-11-25 audit) a collaborator pin without its code-task edge:
-    the payload contract has said "the producer must also be in `dependsOn`" since it
-    existed, three carriers repeat it, and NOTHING enforced it - so a session that
-    pinned without the edge shipped a red compile ordered by luck (the drain runs
-    dependsOn only; the tester doubles from the table, but the TYPE the code side
-    imports must already exist). Pin-to-edge closure is pure graph arithmetic: the
+    """Complete the code-task edge of every collaborator pin: the producer must be in
+    `dependsOn` (the drain orders by it only, and the TYPE the code side imports must
+    already exist). Pin-to-edge closure is pure graph arithmetic: the
     engine completes the edge, mechanically, like the manifest and guard wires."""
     world = dict(index)
     world.update({str(t.get("id")): t for t in staged if isinstance(t, dict) and t.get("id")})
@@ -352,9 +356,115 @@ def wire_pin_edges(staged, index):
     return notes
 
 
+def _pin_simple(name):
+    """The identifier a pin spells, stripped of package qualification and generics -
+    the same projection the anchor index uses, so a pin and an export that mean one
+    product are ONE string."""
+    s = str(name or "").strip().split("<", 1)[0].strip()
+    return s.rsplit(".", 1)[-1]
+
+
+def pin_provider_errors(staged, index):
+    """A collaborator pin states two facts: the PRODUCT (`type`) and the UNIT that
+    delivers it (`task_id`). The unit must provide the product - by its own exported
+    name or by a supertype it declares. Drafting renames (an identity collision resolved
+    in one draft) move an export without moving every reference to it in the same files,
+    and a pin whose type no longer belongs to its producer hands the tester one table
+    and the coder another: the pair freezes two contracts, which no payload satisfies
+    (the pair-defect contradiction again, at the reference tier). Refused HERE because both
+    bytes are engine-visible at the batch and the answer is a one-line edit in the
+    consumer's own file: restate the type to what the pointed unit provides, or move the
+    pin to the unit that provides this type. The consumer never edits a foreign draft;
+    the line names no foreign id so routing stays on the answerable file.
+
+    The supertype surface is judged with the same containment: a stage-2 unit that
+    declares `implements S` while the board's deliverer of S spells a table DISJOINT from
+    its own can never satisfy S at compile time - the emptiness rule (an implemented
+    supertype with no table at all) already refuses the degenerate case; this closes the
+    contradictory one. Only when both tables are non-empty and share no member name, so
+    an overload- or alias-shaped lawful table never bounces."""
+    world = dict(index)
+    world.update({str(t.get("id")): t for t in staged
+                  if isinstance(t, dict) and t.get("id")})
+    delivered = {}
+    for rec in world.values():
+        if isinstance(rec, dict) and int(rec.get("stage") or 0) == 2:
+            exp = _pin_simple(tasks.exported_product(rec) or rec.get("export"))
+            if exp:
+                delivered.setdefault(exp, rec)
+    errors = []
+    for task in staged:
+        if not isinstance(task, dict) or int(task.get("stage") or 0) not in (1, 2):
+            continue
+        hints = task.get("ast_hints") if isinstance(task.get("ast_hints"), dict) else {}
+        for pin in hints.get("dependencies") or []:
+            if not isinstance(pin, dict):
+                continue
+            pid = str(pin.get("task_id") or "").strip()
+            ptype = _pin_simple(pin.get("type"))
+            prod = world.get(pid)
+            if not (pid and ptype and isinstance(prod, dict)):
+                continue
+            if int(prod.get("stage") or 0) not in (1, 2):
+                continue  # scaffold/assembly deliverables are not product tables
+            provided = {_pin_simple(tasks.exported_product(prod) or prod.get("export"))}
+            provided |= {_pin_simple(s) for s in (prod.get("ast_hints") or {}).get("implements") or []}
+            provided.discard("")
+            if ptype not in provided:
+                # Disclose what the world actually answers: a real producer id when one
+                # exists, or the honest alternative when none does (schedule the product,
+                # or drop the task_id - an external type has no producing unit, and a pin
+                # to a stranger orders and contracts nothing). Without this sentence a
+                # repair hunts the symbol table for an id that was never there.
+                answer = delivered.get(ptype)
+                tail = (f"the product is delivered by {answer.get('id')}, move the pin there"
+                        if answer is not None else
+                        f"NO unit of this plan delivers {pin.get('type')!r}: either the "
+                        "producing unit was never scheduled (add it to this file - it is "
+                        "this unit's own product gap), or the type is external "
+                        "(framework/JDK), and an external collaborator carries NO task_id")
+                errors.append(
+                    f"{task.get('id')}: pins {pin.get('type')!r} at {pid}, which provides "
+                    f"{sorted(provided) or ['(no product)']} - the pin's type must be the "
+                    "producer's product: restate the type to what this unit delivers, or "
+                    + tail + ". A pin whose type and producer disagree freezes the tester "
+                    "and the coder on two different contracts (rule (k))")
+        if int(task.get("stage") or 0) != 2:
+            continue
+        own_names = {str(m.get("signature", "")).split("(")[0].split()[-1]
+                     for m in hints.get("methods") or [] if isinstance(m, dict)}
+        for sup in hints.get("implements") or []:
+            sup_simple = _pin_simple(sup)
+            source = delivered.get(sup_simple)
+            if source is None or str(source.get("id")) == str(task.get("id")):
+                continue
+            sup_names = {str(m.get("signature", "")).split("(")[0].split()[-1]
+                         for m in (source.get("ast_hints") or {}).get("methods") or []
+                         if isinstance(m, dict)}
+            if sup_names and own_names and not (own_names & sup_names):
+                # Name the answer the batch can see: when exactly ONE delivered product's
+                # surface this unit's own table DOES share, the honest repair is one edit
+                # and needs no inference (a session that has to guess which port it meant
+                # is how a bounded round is spent rewriting the same line).
+                matches = sorted(name for name, src in delivered.items()
+                                 if name != sup_simple
+                                 and {str(m.get("signature", "")).split("(")[0].split()[-1]
+                                      for m in (src.get("ast_hints") or {}).get("methods") or []
+                                      if isinstance(m, dict)} & own_names)
+                hint = (f" - the plan's product '{matches[0]}' is the table your own surface "
+                        f"matches; declare that port instead" if len(matches) == 1 else "")
+                errors.append(
+                    f"{task.get('id')}: declares it implements {sup!r}, whose delivered "
+                    f"table spells {sorted(sup_names)}, while its own table spells "
+                    f"{sorted(own_names)} - no shared member, so the pair can never "
+                    "compile as supertype/implementation: align the table to the "
+                    f"supertype's surface, or declare the port this unit actually "
+                    f"implements{hint} (rule (k))")
+    return errors
+
+
 def wire_config_coverage(staged, index):
-    """PHASE 1.5 completion (2026-11-25, the user's "engine merges all contexts into
-    the ONE generated config unit at --emit"): the configuration-artifact unit's table
+    """PHASE 1.5 completion: the configuration-artifact unit's table
     is the UNION of every path the board tables, copied VERBATIM from the binding
     entries - a value the binder spells fills an empty seed slot; conflicting values
     are left to the z5 join to refuse (one path, one fact). Sessions never copy a path
@@ -380,9 +490,7 @@ def wire_config_coverage(staged, index):
                and tasks._path_is_config_artifact(t.get("path"))):
             # a DELIVERED config unit is frozen - emit_tasks folds the batch's own
             # records into `index` while staging, so "delivered" must mean "on the
-            # board and NOT in this batch" (2026-11-25: the first wire cut treated
-            # the batch's own host as delivered and silently wired nothing - SF15
-            # caught it as a written record with no table)
+            # board and NOT in this batch" (else the batch's own host is never wired)
             continue  # coverage of a delivered artifact moves with --replan
         host = hosts[0]
         table = host.setdefault("ast_hints", {}).setdefault("config", [])
@@ -426,10 +534,7 @@ def wire_config_coverage(staged, index):
                       and seeded[canon]
                       and all(str(e.get("value") or "").strip() == "" for e in seeded[canon])):
                     # the value a binder spells fills the EMPTY seed slot on every host-side
-                    # copy at once (2026-12-02 live: seeded held the FIRST BINDER's entry, so
-                    # the backfill mutated one half of that binder's own pair - z4 then
-                    # refused T1/T2 for a table the session had drafted identical, and the
-                    # host's copy kept the empty seed the spell was supposed to fill)
+                    # copy at once - updating one half would break the z4 pair identity
                     for e in seeded[canon]:
                         e["value"] = entry["value"]
                     notes.append(f"{host.get('id')}: {entry['path']} default seeded from "
@@ -484,12 +589,8 @@ def _z_has_table(record, key):
 
 
 def mirror_pair_tables(records):
-    """z4 as a WIRE (2026-11-25 bleeding stop): the carriers have always promised the
-    engine mirrors the pair's table - true for the compact form since 2026-11-24, but a
-    BOARD-object draft kept T1 and T2 as separate typed copies, so every repair edit of a
-    code-side table manufactured a fresh twin-dr refusal and burned a whole round
-    (v5 live: repair #1 fixed seven lines and created two). The CODE side owns the
-    interface; its table is mirrored byte-identical onto the test twin. Idempotent."""
+    """z4 as a WIRE: the CODE side owns the interface; its table is mirrored onto the
+    test twin, so a repair edit cannot drift the pair. Idempotent."""
     by_family = {}
     for record in records:
         if isinstance(record, dict) and int(record.get("stage") or 0) in (1, 2):
@@ -532,26 +633,15 @@ def _strategy_meter_floor(slug):
 
 
 
-# THE WRITABLE CHANNEL (2026-11-19, the prompt-contract trap the operator review caught):
-# a stage-1/2 unit's `path` is the file its agent will actually create - and the pipeline
-# has exactly two writers: the language weavers (source files) and the text-payload route
-# the config units use (.yml/.yaml/.properties full-file writes). Template files -
-# prompts/*.st, docs/*.md, fixtures/*.txt - have NO writer on this board: the coder emits a
-# payload the dispatcher routes to a weaver that cannot splice a template, the stage-0
-# channel belongs to the container/migration authors, and the architect cannot write project
-# files at all. A unit planned onto such a path is a duty without a lawful channel (the D4
-# class), discovered at its first red gate - so emit refuses it and the plan moves the
-# artifact where it can live: a prompt contract becomes a Java TYPE whose tabled members
-# carry the contract elements; other facts belong to a source type or the config document.
+# THE WRITABLE CHANNEL: a stage-1/2 `path` is the file its agent creates, and the only
+# writers are the language weavers (sources) and the text-payload route for config
+# documents. Templates/docs have no writer, so _writable_channel_errors refuses them:
+# such a contract belongs in a source type or the config document.
 def _wire_manifest_edges(staged, index):
-    """Build-manifest edges are MECHANICAL, not decisions (2026-11-24 seed-002): the
-    context drafted FIRST cannot depend on a manifest a LATER context is about to
-    schedule, so every unit of the first context arrived at the batch unable to reach
-    the manifest - a law unsatisfiable at drafting time refused 46 objects and billed
-    repair sessions to type an id into a list. The refusal's own remedy names the fix
-    exactly (add the manifest id to `dependsOn`; the pair's twin inherits through it),
-    so Python joins the edge BEFORE the gate runs and discloses every append;
-    `_manifest_order_errors` keeps its teeth as the assertion it was written to be."""
+    """Build-manifest edges are MECHANICAL: a context drafted before the manifest was
+    scheduled cannot depend on it, so Python joins the edge BEFORE the gate runs and
+    discloses every append; `_manifest_order_errors` keeps its teeth as the
+    assertion."""
     world = dict(index)
     world.update({str(task.get("id")): task for task in staged
                   if isinstance(task, dict) and task.get("id")})
@@ -589,15 +679,10 @@ def _wire_manifest_edges(staged, index):
 
 
 def expand_unit_draft(batch):
-    """THE COMPACT UNIT FORM -> the canonical triad, deterministically (2026-11-24 planner
-    performance pass). The session submits ONE record per unit - both paths, both intents,
-    ONE ast_hints, the two dependsOn lists - and this function materializes the T1+T2+T3
-    triad the board has always validated. Why in Python: (a) T1/T2 must carry the
-    BYTE-IDENTICAL table (rule z4) - typing it twice is 2x output tokens plus drift that
-    costs a lint round each time, copying it once is free and exact; (b) targetAgent/stage/
-    kind/T3-shape are boilerplate, and AS10's whole point is that arithmetic never gets
-    billed to a session; (c) a 68-object draft shrinks ~35-45%, halving the single-turn
-    streaming wall. A fully-formed task record (has `stage`) passes through untouched, so
+    """THE COMPACT UNIT FORM -> the canonical triad, deterministically. The session submits
+    ONE record per unit - both paths, both intents, ONE ast_hints, the two dependsOn
+    lists - and this materializes T1+T2+T3. In Python because T1/T2 must carry identical
+    tables (z4), the rest is boilerplate, and the draft stays much smaller. A fully-formed task record (has `stage`) passes through untouched, so
     both draft shapes are lawful inputs until the draft is claimed. Returns (tasks, errors)
     with ERR pointers in the derived-object space (T1-007 = unit 7 test side)."""
     out, errors = [], []
@@ -636,11 +721,11 @@ def expand_unit_draft(batch):
         deps = entry.get("dependsOn") or []
         if isinstance(deps, list):
             # flat list = unit-wide dependencies (scaffold, manifest, db ids): the model's
-            # canonical-form habit, honored as BOTH sides' base rather than dropped (2026-11-24)
+            # canonical-form habit, honored as BOTH sides' base rather than dropped
             deps = {"test": deps, "code": deps}
         t1_deps = [str(d) for d in (deps.get("test") or [])]
         t2_extra = [str(d) for d in (deps.get("code") or [])]
-        # stage-0 bootstrap ids are UNIT facts, not side facts (2026-11-24): the code side
+        # stage-0 bootstrap ids are UNIT facts, not side facts: the code side
         # compiles against the same scaffold/manifest/database classpath the TEST side
         # compiles against - red precedes green, so the tester's first compile needs them
         # too. Propagate any T0-* listed on either side to both (the law's "its T1 twin
@@ -665,7 +750,7 @@ def expand_unit_draft(batch):
             t2["ast_hints"] = json.loads(json.dumps(hints))
         if code.get("observability") is not None:
             t2["observability"] = json.loads(json.dumps(code["observability"]))
-        # REFERENCE keys ride to the code side for hydrate_batch (2026-11-25): the session
+        # REFERENCE keys ride to the code side for hydrate_batch: the session
         # declares WHAT it consumes; the engine looks the owner up and tables the literal.
         for key in SHORTHAND_KEYS:
             if code.get(key) is not None:
@@ -683,19 +768,13 @@ def expand_unit_draft(batch):
 SHORTHAND_KEYS = ("uses_meters", "uses_routes", "uses_config", "claims_steps", "root_gate")
 # prompt emits /tmp/tasks/{slug}-db-tasks.json directly) is NOT a planning draft: it
 # shares DRAFT_DIR and the {slug}- prefix, so without this exception draft_world treats
-# already-queued stage-0 records as pins-of-a-draft-generation (2026-11-25 fresh-board
-# audit: the stale channel from the v2 run sat beside the cleaned blackboard and its ids
-# would have answered _next_free_for's T0 numbers as "used" against a board that moved on)
+# already-queued stage-0 records as drafts (a stale channel would mark T0 ids used)
 
 def hydrate_batch(batch, slug, world):
-    """THE MECHANICAL JOINS ARE PYTHON'S, NOT SESSIONS' (2026-11-25 bottleneck pass). A
-    draft record may REFERENCE a shared fact instead of copying it; this step resolves
-    each reference against the batch and the drafted world and tables the canonical entry
-    VERBATIM where the emit law demands it, stripping the reference key after. Why: the
-    verbatim-copy law (z)/(z5)/(j) is symbol-table bookkeeping across 40-60 objects -
-    the class of work an LLM drifts on and a repair session pays for at premium rates
-    (2026-11-25 v7: four refusal families were exactly this - unowned step logs,
-    uncited meter spellings, orphaned config shapes). Contract:
+    """THE MECHANICAL JOINS ARE PYTHON'S, NOT SESSIONS'. A draft record may REFERENCE a
+    shared fact instead of copying it; each reference is resolved against the batch and
+    drafted world, tabled VERBATIM where the emit law demands, then stripped. The
+    verbatim-copy laws (z)/(z5)/(j) are bookkeeping an LLM drifts on. Contract:
       uses_meters  [name]      -> ast_hints.meters {name, duty: uses} from the OWNING unit
       uses_routes  ["M /path"] -> ast_hints.routes {method, path, duty: uses} from the SERVING unit
       uses_config  [path]      -> ast_hints.config {path, kind, fields?} from the BINDING unit
@@ -906,13 +985,17 @@ def hydrate_batch(batch, slug, world):
 
 
 def _wire_guard_visibility(staged, index):
-    """Rule (z6) as a WIRING, not a typing job (2026-11-25): a surface unit that serves a
+    """Rule (z6) as a WIRING, not a typing job: a surface unit that serves a
     route some guard cites must pin every project product the guard's own table declares,
     or no slice importing the chain can construct it. The graph walk that computes the
-    missing set is deterministic; leaving it to the session cost a repair family per run
-    (2026-11-19 R3 died it manually). Python appends the missing collaborator entries to
+    missing set is deterministic. Python appends the missing collaborator entries to
     BOTH twins' tables and the producer's code-task id to the surface's dependsOn, then
-    `_shared_literal_errors` keeps its teeth as the assertion it was written to be."""
+    `_shared_literal_errors` keeps its teeth as the assertion it was written to be.
+
+    The walk NEVER closes an edge the graph already answers the other way: a pin that turns
+    the schedule into a cycle is a demand no session can answer (the drain orders units only
+    by `dependsOn`, so one unit of the pair can never run first). Such a pair is DISCLOSED
+    instead - the law keeps its teeth on the chain, the wiring keeps the board schedulable."""
     world = dict(index)
     world.update({str(task.get("id")): task for task in staged
                   if isinstance(task, dict) and task.get("id")})
@@ -975,6 +1058,15 @@ def _wire_guard_visibility(staged, index):
                 if (pid in pinned or pid == str(record.get("id"))
                         or _unit_family(producer) == family):
                     continue
+                if tasks.depends_transitively(pid, str(record.get("id")), world):
+                    # closing this edge would cycle the schedule: the producer already
+                    # reaches this surface along the plan's own edges, so the chain the
+                    # law guards is reachable - it is disclosed, never re-cut
+                    notes.append(f"{record.get('id')}: {name} ({pid}) already runs "
+                                 "downstream of this surface - the edge was NOT added (it "
+                                 "would cycle the drain); order the guard before the entry "
+                                 "or move the duty onto the unit the request reaches first")
+                    continue
                 entry = {"type": name, "task_id": pid}
                 for holder in (record, twins.get(family, {}).get(1)):
                     if isinstance(holder, dict) and isinstance(holder.get("ast_hints"), dict):
@@ -997,7 +1089,7 @@ def enforcers_text(staged):
 
 
 def synthesize_triples(batch):
-    """(R4 2026-11-25 machine-enforced draft economy) A BOARD-object draft that omits a
+    """A BOARD-object draft that omits a
     unit's stage-3 record is COMPLETE, not deficient: the refactor task is pure
     boilerplate derived from the code side, exactly like the compact form's triad.
     The engine issues the missing T3 records (id from the family, default intent,
@@ -1030,7 +1122,7 @@ def synthesize_triples(batch):
 
 
 def complete_board_draft(batch):
-    """Mechanical draft completion (R4): pair mirror then triple synthesis. Idempotent;
+    """Mechanical draft completion: pair mirror then triple synthesis. Idempotent;
     returns (mirrored, synthesized)."""
     mirrored = mirror_pair_tables(batch)
     synthesized = synthesize_triples(batch)

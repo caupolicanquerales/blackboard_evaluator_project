@@ -1,4 +1,4 @@
-"""typed_fields - the M4 dual-read helpers: typed task/strategy fields beside the prose they
+"""typed_fields - dual-read helpers: typed task/strategy fields beside the prose they
 replace.
 
 Every gate that used to infer a fact from English (a file named in an intent, a cross-owner
@@ -78,7 +78,10 @@ def typed_list(record, key):
 
 def norm_path(path):
     """Path equality form: slashes, case and a leading ./ are not identity."""
-    return str(path or "").replace("\\", "/").lstrip("./").lower()
+    text = str(path or "").replace("\\", "/")
+    while text.startswith(("./", "/")):
+        text = text[2:] if text.startswith("./") else text[1:]
+    return text.lower()
 
 
 def pair_of(unit, by_id, by_suffix=None):
@@ -98,7 +101,7 @@ def pair_of(unit, by_id, by_suffix=None):
 
 
 def schema_gen(batch):
-    """2 when any record of a draft carries a typed M4 field, else 1 (prose-only)."""
+    """2 when any record of a draft carries a typed field, else 1 (prose-only)."""
     import settings
     for task in batch if isinstance(batch, list) else []:
         if not isinstance(task, dict):

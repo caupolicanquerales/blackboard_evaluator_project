@@ -1,4 +1,4 @@
-"""family_paths - the sys.path bootstrap for the orchestrator families (2026-11-26).
+"""family_paths - the sys.path bootstrap for the engine families.
 
 The refactor split monoliths into cohesive family folders, each keeping its
 root script:

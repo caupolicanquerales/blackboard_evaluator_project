@@ -17,12 +17,10 @@ settings.SEED_DIR = TMP / "seed"
 # machine's /tmp/tasks where the next run (or the next project) will find it
 settings.TMP_BASE = TMP / "scratch"
 # The generated-project root is the ONE working-set member this suite did not isolate, so a
-# delivery gate here answered from whichever world had patched workspace.project_root_for
-# last (2026-12-03, combined runs only): W0's planner asked whether the declared migrations
-# were on disk, found ANOTHER module's delivered fixture SQL, its "storage not delivered"
-# blocker vanished and the planner woke early. Isolated runs cannot see this at all - which
-# is exactly why it survived until a shuffle caught it. Same law as the settings above: a
-# suite that reads a path owns that path.
+# delivery gate here would answer from whichever world patched workspace.project_root_for
+# last: another module's delivered fixture SQL could clear the "storage not delivered"
+# blocker and wake the planner early (visible only in combined runs). A suite that reads
+# a path owns that path.
 import workspace as _ws_isolate
 _saved_project_root_for = _ws_isolate.project_root_for
 _ws_isolate.project_root_for = lambda project: TMP / "proj" / project
@@ -31,8 +29,8 @@ for d in (settings.QUEUE_DIR, settings.COMPLETE_DIR, settings.ERROR_DIR,
           settings.SEED_DIR):
     d.mkdir(parents=True, exist_ok=True)
 
-# HERMETIC fixtures (2026-12-02, after a live-board wipe incident proved that a
-# test suite must never read - let alone depend on - the working board): the
+# HERMETIC fixtures (a test suite must never read - let alone depend on - the
+# working board): the
 # lawful plan facts are SNAPSHOTED in gauntlet/fixtures/, versioned with the
 # tests. The live blackboard is untouchable from here.
 SRC = REPO / "gauntlet" / "fixtures"

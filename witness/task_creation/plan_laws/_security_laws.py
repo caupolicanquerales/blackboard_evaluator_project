@@ -77,11 +77,9 @@ def _unit_text(record):
 
 def _inbound_units(units, surface_names=()):
     """Stage-2 entry adapters - the same reading rule (p) uses (layer or inbound prose),
-    widened by y5 (2026-11-24 v4 live): an internal-call surface's consuming adapter IS the
-    entry even at application layer - a law that only recognizes HTTP controllers gets
-    layer-hacked around (the repair relabeled a consumer 'interface' while its package
-    stayed /application/). y2 already makes the unit that NAMES a surface the entry; the
-    detector follows the law it enforces."""
+    widened by y5: an internal-call surface's consuming adapter IS the
+    entry even at application layer, since y2 already makes the unit that NAMES a surface
+    the entry."""
     return [unit for unit in units if unit.get("stage") == settings.TDD_STAGE
             and (str(unit.get("layer", "")) in ("interface", "api", "entry")
                  or tasks.INBOUND_RE.search(str(unit.get("intent", "")))
@@ -111,7 +109,7 @@ def _pins(entry_unit, product_unit, by_id):
     return tasks.depends_transitively(str(entry_unit.get("id", "")), product_id, by_id)
 
 def _security_reach_errors(slug, spec, claims, by_id, seeds_out=None):
-    """Gap B (2026-11-18): the claim gate proved a duty was CLAIMED, never that it was claimed
+    """The claim gate proves a duty was CLAIMED; this proves it was claimed
     BY THE UNIT THAT RUNS ON THE DEFENDED PATH. Three refusals, all field comparisons on the
     plan's own vocabulary (no source is read):
 
@@ -123,7 +121,7 @@ def _security_reach_errors(slug, spec, claims, by_id, seeds_out=None):
         (the drain orders units only by `dependsOn`);
     (y3 ASSERTION AT THE SURFACE) that adapter's paired stage-1 test carries the row id and the
         cross-owner case: a permission rule proven only on the predicate's own unit test is a
-        rule the request path never exercises (a role check that still fetches another tenant's
+        rule the request path never exercises (a role check that still fetches another owner's
         row by id passes it, and that is the IDOR the spec forbids).
 
     The join key is the row's `surface` text, widened by any strategy surface whose name it
@@ -140,7 +138,7 @@ def _security_reach_errors(slug, spec, claims, by_id, seeds_out=None):
             or []) if isinstance(row, dict)}
     units = [record for record in by_id.values()
              if str(record.get("project", "")) == slug and int(record.get("stage") or 0) >= 1]
-    # y5 (2026-11-24 v4): the detector is widened by the DECLARED surface names - the
+    # y5: the detector is widened by the DECLARED surface names - the
     # unit that names a surface IS its entry, whatever layer it lives at.
     inbound = _inbound_units(units, surfaces)
     testers = {}
@@ -154,8 +152,8 @@ def _security_reach_errors(slug, spec, claims, by_id, seeds_out=None):
     for name in sorted(n for n in surfaces if n):
         # SURFACE OWNERSHIP: the reach law below needs a join, and a join needs the entry unit
         # to name its surface. A declared surface no inbound unit carries is therefore either
-        # an unscheduled adapter or a plan that dodges the join by silence - both are the same
-        # hole the step-log claim law killed (a promised boundary with no owner).
+        # an unscheduled adapter or a plan that dodges the join by silence - a promised
+        # boundary with no owner.
         if not any(name in ddd.norm_surface(_unit_text(unit)) for unit in inbound):
             errors.append(
                 f"{slug}: surface {name!r} is declared by phase 1 and named by NO inbound unit "
@@ -191,11 +189,8 @@ def _security_reach_errors(slug, spec, claims, by_id, seeds_out=None):
         # DOWNSTREAM of a wired entry rides that entry's guard: the path enters at the wired
         # unit, passes the enforcement there, and only then delegates along its dependency
         # graph - the collaborator never runs unwarded. Demanding such a unit pin the
-        # enforcer BACK asks for a cycle (the adapter already depends on the guard), an
-        # undeliverable line no repair session can lawfully silence - the shape that storms
-        # the emit: a unit that merely names the defended surface in its intent gets matched
-        # as an entry and burns every round on a fix whose only legal shape would reorder
-        # the drain against itself.
+        # enforcer BACK asks for a cycle (the adapter already depends on the guard), a line
+        # no repair session can lawfully silence.
         wired_ids = {str(entry.get("id")) for entry in wired}
         for entry in [item for item in matched if item not in wired]:
             eid = str(entry.get("id"))
@@ -234,9 +229,7 @@ def _security_reach_errors(slug, spec, claims, by_id, seeds_out=None):
                     # The refusal's remedy is FULLY SPECIFIED here - the ref, the case and
                     # the paired tester are all known - so hand the same tuple to the
                     # engine's binding pass (plan_wiring.bind_cross_owner_test_rows): rows
-                    # Python can add are not plan defects, and a repair session billed to
-                    # copy a table entry is the storm shape - one session per enforcement
-                    # pair per round, the emit never landing.
+                    # Python can add are not plan defects and should not bill a session.
                     for tester in pair:
                         if isinstance(tester, dict) and tester.get("id"):
                             seeds_out.append((str(tester["id"]), rid))
@@ -250,7 +243,7 @@ def _security_reach_errors(slug, spec, claims, by_id, seeds_out=None):
     return errors
 
 def _security_claim_errors(staged, index, seeds_out=None):
-    """SECURITY DUTY CLAIM COVERAGE - the same completeness hole the step-log gate closed,
+    """SECURITY DUTY CLAIM COVERAGE - the step-log completeness hole,
     one artifact later. The security spec tables what must hold; if the decomposition never
     claims a duty, that rule exists in no unit, ships in no code, and every per-unit gate
     stays green. An unclaimed authorization rule is an unenforced one.
@@ -271,8 +264,7 @@ def _security_claim_errors(staged, index, seeds_out=None):
     (b) the batch stages no application task - the scaffold and the database step emit
      stage 0 only, and a stage-0 session cannot claim a decomposition duty;
     (c) the project has no stage-2 unit on the board yet - demanding claims before
-     decomposition exists is the phase-order hole that burned an architect's whole budget
-     on 2026-11-16 09:50.
+     decomposition exists is a phase-order hole no agent can fix.
     """
     errors = []
     projects = {str(t.get("project", "")) for t in staged if t.get("project")}
@@ -339,8 +331,7 @@ def _security_claim_errors(staged, index, seeds_out=None):
                 "a reported risk never substitutes for a claiming unit (this session has no write "
                 "path to the spec: if the spec itself is wrong, stop and re-run the security phase "
                 "for this domain with the strategy amended)")
-        # (row layer 2026-11-26, measured live: 3 of 8 authorization rows unclaimed while every
-        # duty was) duty-level closure has a hole: a row discharged only through another duty's
+        # (row layer) duty-level closure has a hole: a row discharged only through another duty's
         # `covers` is scheduled at SPEC level but never SPOKEN in the plan - the surface unit then
         # carries neither the row id, nor its capability, nor the row's own test_duty cases.
         # Authorization rows are the IDOR law made concrete: an unspoken row ships untested.
@@ -455,8 +446,6 @@ def security_claim_gaps(slug):
             if isinstance(record, dict) and str(record.get("project", "")) == slug]
     return _security_claim_errors(live, index)
 
-# _SIB is wired by the package __init__ AFTER every submodule exists: module
-# __getattr__ (PEP 562) does NOT intercept LOAD_GLOBAL inside a function, so the
-# names are bound into this module's globals at import completion - the exact
-# late-resolution semantics the flat file's single namespace had, without the
-# eager import cycle the two modules genuinely form.
+# _SIB names are bound by the package __init__ once every submodule exists: module
+# __getattr__ (PEP 562) does not intercept LOAD_GLOBAL inside a function, and a direct
+# import would form a cycle.

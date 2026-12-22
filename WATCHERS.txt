@@ -3,31 +3,38 @@ BLACKBOARD SWARM - LAUNCH ALL WATCHERS
 ================================================================================
 Each watcher is an independent process (docs/adr/002-distributed-watchers.md).
 They coordinate ONLY through the blackboard - no dispatcher, no order required.
-Run them from the project root. Flags per script:
-  --once            one wake/claim/run sweep (default when no flag is given)
-  --watch           poll forever (optional --interval SECONDS, default 10)
-  --ticks N         with --watch: stop after N ticks
-  --status          show backend, profile file, locks, parks, wake list
+Run them from the project root. Flags per script (one parser, watchers/_lib):
+  --watch           poll forever (--interval SECONDS, default 10; --ticks N stops after N)
+  --once            one wake/claim/run sweep (this is also the default with NO flag)
+  --status          read-only: launches what?, live locks, parks, wake list.
+                    EXIT CODE 1 when this role has a park, 0 when it does not.
   --backend X       github | opencode: which profile tree starts the agent id and
                     which CLI runs the session (github -> copilot with
                     .github/agents/<id>.agent.md; opencode -> opencode run with
                     .opencode/agents/<id>.md). Default: SWARM_BACKEND env, then
-                    the backend declared in each watcher file - all are "github".
-                    Full details in section 3.
+                    the backend declared in each watcher file - all 13 LLM roles
+                    declare "github"; the 3 tool watchers declare none. Details in 3).
                     NOTE: there is NO --model flag. The model is an operator
                     decision made ONLY through the environment (section 3).
   --seed FILE       THE BUSINESS DESCRIPTION the swarm works on. Accepted by every
                     watcher but READ ONLY by the discovery one; absolute or
-                    repo-relative. Omitted = sorted(seed/*_description.md)[0]
-                    (today: seed/001_description.md; options: 001, 002, 003)
+                    repo-relative. Implicit reads resolve flag -> SWARM_SEED env ->
+                    the board's recorded run seed -> sorted(seed/*_description.md)[0]
+                    (options today: 001, 002, 003). See NOTES - one fact, one resolver.
+No --model, no other flags: `--help` on any watcher prints exactly these. The single
+exception is the planner, whose two operator rungs (--replan SLUG / --retask SLUG) are
+pre-parsed before the shared parser runs, so they print their own usage line instead.
 
 --------------------------------------------------------------------------------
-1) LAUNCH ALL NINE IN ONE COMMAND (each in background, logs under /tmp/opencode)
+1) LAUNCH THE PLAN TIER IN ONE COMMAND (9 watchers, each in background)
 --------------------------------------------------------------------------------
-SEED=seed/001_description.md    # <- the business description; edit here (repo-relative or absolute)
+SEED=seed/003_description.md    # <- the business description; edit here (repo-relative or absolute)
 BACKEND=github                  # github | opencode - which profile tree + CLI starts the ids
-export SWARM_SUPERVISOR_MODEL=  # model for the 8 planning roles (empty = the CLI's own config; no flag exists)
-export SWARM_MODEL=             # model for agent-container (and later the drain roles)
+export SWARM_SUPERVISOR_MODEL=  # model for the 8 planning roles (unset = the operator's chat model)
+export SWARM_MODEL=             # model for agent-container (and for the drain roles below)
+export PYTHONUNBUFFERED=1       # redirected stdout is BLOCK-buffered by default: a log that
+                                # looks empty is not an idle watcher (this trap cost two
+                                # inspections; read /tmp/tasks mtimes and the claim sidecars too)
 mkdir -p /tmp/opencode/watcher-logs && \
 for w in \
     watchers/domain-boundary-discovery-specialist.py \
@@ -44,6 +51,11 @@ for w in \
     nohup python3 "$w" --watch --backend "$BACKEND" $extra > "/tmp/opencode/watcher-logs/$n.log" 2>&1 & \
     echo "started $n (pid $!) -> /tmp/opencode/watcher-logs/$n.log"; \
 done
+# Only the discovery watcher needs --seed: it records the choice as a board fact, and every
+# other role reads that fact (NOTES). The planner is the one role with two extra operator
+# rungs of its own: --replan SLUG (archive the whole plan) and --retask SLUG (archive ONLY
+# the emitted stage 1-3 records, keep strategy/specs/drafts) - mutually exclusive, and the
+# refusals a bounded repair ladder cannot answer already name them.
 
 --------------------------------------------------------------------------------
 2) ONE TERMINAL PER ROLE (the intended stigmergy shape: N terminals, N roles)
@@ -51,7 +63,7 @@ done
 Each line runs in ITS OWN shell - an export in one terminal does not cross to
 the others, so the backend is stated EXPLICITLY on every line (swap github for
 opencode per terminal; any mix is lawful - they share only the board):
-python3 watchers/domain-boundary-discovery-specialist.py --watch --backend github --seed seed/001_description.md
+python3 watchers/domain-boundary-discovery-specialist.py --watch --backend github --seed seed/003_description.md
 python3 watchers/domain-context-mapping-specialist.py --watch --backend github
 python3 watchers/agent-strategy-architect.py --watch --backend github
 python3 watchers/agent-database-architect.py --watch --backend github
@@ -77,10 +89,15 @@ for w in agent-tester ast-extractor agent-coder code-weaver green-gate agent-eva
     nohup python3 watchers/$w.py --watch > /tmp/opencode/watcher-logs/$w.log 2>&1 & \
     echo "started $w (pid $!)"; done
 Status (read-only, bills nothing): `python3 watchers/<name>.py --status` prints what it launches
-(`github:<agent>` or `tool:<name> (deterministic, no LLM session)`), live locks, parks and its wake list.
-`python3 watchers/doctor.py` drives every watcher's own wake()/status for the whole swarm at once.
+(`github:<agent>` or `tool:<name> (deterministic, no LLM session)`), live locks, parks and its wake list,
+and exits 1 when this role is parked.
+`python3 watchers/doctor.py` takes no flags: it drives every watcher's own wake()/gate()/status_line
+for the whole board at once and prints `== processes / locks-parks / laws / disclosures / queue /
+ledger tail / project trees` - it never re-derives a law, so it cannot disagree with a live watcher.
 Tool-watcher facts: the SWARM_WEAVER_CLASSPATH / SWARM_WEAVER_SEMANTIC_MODE (fail|warn, default warn)
-variables switch on the weaver's javac semantic gate; an exhausted task needs `board.py retry --override-budget`.
+variables switch on the weaver's javac semantic gate; green-gate writes green-verdicts/<T2>.json
+(the directory is created on first verdict, so an untouched board does not have it); an exhausted
+task needs `board.py retry --override-budget`.
 
 MODELS: there is no flag, so in each terminal either export first
 (SWARM_SUPERVISOR_MODEL / SWARM_MODEL, section 3) or prefix the single line:
@@ -90,7 +107,8 @@ SWARM_SUPERVISOR_MODEL=provider/planning-model python3 watchers/agent-strategy-a
 3) INDICATE THE BACKEND (github | opencode) AND THE MODEL
 --------------------------------------------------------------------------------
 BACKEND - two ways, precedence: per-command flag > SWARM_BACKEND env > the
-watcher file's own declaration (all nine declare "github"):
+watcher file's own declaration (the 13 LLM roles declare "github"; the tool
+watchers run no model and declare none):
   a) whole swarm at once - export BEFORE launching (SWARM_BACKEND is read at
      process start, so a running watcher will not pick up a later change):
      export SWARM_BACKEND=opencode
@@ -99,8 +117,10 @@ watcher file's own declaration (all nine declare "github"):
      python3 watchers/agent-security-architect.py --watch --backend opencode
   github   starts .github/agents/<id>.agent.md   via copilot  -s --agent "<name>"
   opencode starts .opencode/agents/<id>.md       via opencode run --agent <id>
-  The profile file is PRE-FLIGHTED before any billing: a missing profile refuses
-  with the exact path it tried. Both trees exist for every id in this repo.
+  The profile file is RESOLVED BEFORE ANY BILLING from both trees (agent_profiles): a
+  missing profile refuses with the exact path it tried
+  ("backend <x>: no profile at <path>") and no session starts. Both trees exist for
+  every id in this repo; `tools/render_agents.py --check` proves the mirror stays in sync.
 
 MODEL - the watchers have NO --model flag by design (a profile must not know
 which model runs it - witness/settings.py). Two environment variables, read at
@@ -108,14 +128,14 @@ EVERY session launch (changing them affects later sessions, no reload needed):
   SWARM_SUPERVISOR_MODEL  the 8 planning roles: discovery, mapping, strategy,
                           planner, database, security, performance, ai
   SWARM_MODEL             everything else: agent-container now, and the drain
-                          (tester, coder, evaluator, assembly) when it lands
+                          (tester, coder, evaluator, assembly)
   THE CHAT MODEL IS THE NORMAL PATH: on the github backend an agent INHERITS the model
   you selected in the Copilot chat (VS Code); the engine never second-guesses that and
   emits no --model flag when the variables are unset. The variables are an OPTIONAL
   forced override - and the only thing the engine guards: launch.launch vetoes an
   EXPLICIT value matching SWARM_MODEL_DENY (comma list, case-insensitive substrings;
-  default: sonnet) BEFORE argv and billing, so "never claude-sonnet" holds for anything
-  the engine itself passes.
+  default: sonnet) BEFORE argv, banner and billing, so "never claude-sonnet" holds for
+  anything the engine itself passes.
   Value format: provider/model or provider/model#variant. Per session:
     1. unset -> no --model flag -> the agent runs on the chat-selected model.
     2. set and not denied -> --model <value> is passed and WINS over anything the CLI
@@ -123,10 +143,12 @@ EVERY session launch (changing them affects later sessions, no reload needed):
     3. set and denied -> the launch REFUSES with the veto reason; nothing is billed.
   Example (forcing the drain onto a cheaper model for a graded run):
   export SWARM_MODEL=claude-haiku-5.5
-  python3 watchers/domain-boundary-discovery-specialist.py --watch --seed seed/001_description.md
-  Check what WILL run: --status prints the resolved backend and profile file,
-  and each launch line prints the model READ BACK from the argv that will
-  actually run ("--model <value>", or "CLI default" = the chat-inherited model).
+  python3 watchers/agent-tester.py --watch --backend github
+  An id's availability is verifiable WITHOUT billing: an unknown id fails at
+  premiumRequests 0. Check what WILL run: --status prints the resolved backend and profile
+  file, and every launch prints a `[cmd ]` line with the argv that will actually run - so
+  `--model <value>` on that line is an override, and NO --model there is the inherited
+  chat/CLI default (the engine prints no word for it).
 
 --------------------------------------------------------------------------------
 4) SINGLE SWEEP (one pass per role, e.g. to drive a plan manually in order)
@@ -135,27 +157,55 @@ All lines run in ONE shell; the flag on each line states the backend explicitly
 (flag > SWARM_BACKEND env > the file's declaration). Swap github for opencode.
 Models have no flag - export SWARM_SUPERVISOR_MODEL / SWARM_MODEL (section 3)
 in this shell BEFORE the sweep; every session below reads them at launch.
-python3 watchers/domain-boundary-discovery-specialist.py --once --backend github --seed seed/001_description.md   # seed -> domain slices
+python3 watchers/domain-boundary-discovery-specialist.py --once --backend github --seed seed/003_description.md   # seed -> domain slices
 python3 watchers/domain-context-mapping-specialist.py --once --backend github       # slices -> context map
 python3 watchers/agent-strategy-architect.py --once --backend github                # maps -> execution strategy + scaffold task
 python3 watchers/agent-database-architect.py --once --backend github                # persistence drivers -> storage tasks
 python3 watchers/agent-security-architect.py --once --backend github                # strategy -> security spec
 python3 watchers/agent-performance-architect.py --once --backend github             # strategy -> performance spec
 python3 watchers/agent-ai-architect.py --once --backend github                      # ai_directive -> AI spec
-python3 watchers/agent-planner-architect.py --once --backend github                 # specs -> context task drafts
+python3 watchers/agent-planner-architect.py --once --backend github                 # specs -> context task drafts + one batch emit
 python3 watchers/agent-container.py --once --backend github                         # queued T0 tasks -> scaffold
+# The wave is a WAVE, not a turn: it drafts every context, claims each draft, runs bounded
+# repair rounds and emits the queue in ONE batch at the very end. Between the last draft and
+# the emit the queue legitimately shows only T0 while sessions bill - that is progress, not
+# idleness (claim sidecars, draft mtimes and the session usage store are the read surface).
 
 --------------------------------------------------------------------------------
 5) STATUS CHECK (locks, parks, wake list, resolved backend + profile file)
 --------------------------------------------------------------------------------
-for w in watchers/*.py; do case "$w" in *_lib.py|*board.py) continue;; esac; python3 "$w" --status; done
-# prints the RESOLVED backend + profile file per watcher; add --backend opencode
-# inside the loop to preview the other tree's resolution (flag > env > file).
+# watchers/_lib/ is a package, and _stage_agent.py / _tool_agent.py / board.py / doctor.py
+# are not roles - the sweep below excludes them and prints one line per runnable watcher:
+for w in watchers/*.py; do case "$(basename "$w")" in
+    _*.py|board.py|doctor.py) continue;; esac; python3 "$w" --status; done
+# add --backend opencode inside the loop to preview the other tree's resolution (flag > env > file).
+python3 witness/status.py        # cumulative board view: queue/complete/quarantine counters,
+                                 # and per quarantined unit its budget left and whether its
+                                 # last failure has been shown to a coder yet
+python3 watchers/doctor.py       # the whole swarm at once, through each watcher's own verdicts
 
 --------------------------------------------------------------------------------
 6) STOP ALL (kills every watcher launched from this folder)
 --------------------------------------------------------------------------------
 pkill -f "python3 watchers/"
+# A session is a CHILD of its watcher; after stopping, `doctor.py`'s "== processes" line
+# counts billed sessions still running - only deal with those it names, never blind-killed.
+
+--------------------------------------------------------------------------------
+6b) BOARD STATE (the only recoverable artifact is a committed one)
+--------------------------------------------------------------------------------
+The board IS the swarm's memory: blackboard/{queue,complete,red-phase,ast-context,lifecycle,
+snapshots,domain,context-map,ledger} plus blackboard/seed.txt and project-root.txt. Nothing
+else can rebuild a drained run: the planning scratch channel lives under the machine temp
+dir (settings.TMP_BASE) and does NOT survive a reboot, and the sessions themselves are
+external to the repo. Keep blackboard/ committed at every operator stop, and verify after
+any stop/relaunch cycle with:
+    git status --short blackboard        # clean = the board is exactly what is committed
+    git checkout -- blackboard/          # one-command recovery of a lost or damaged board
+The read-only surface above is idempotent by contract (`--status`, witness/status.py,
+doctor.py, board.py tree-report / migrate-typed --dry-run / release-dead write no board
+byte); a board that moved while nothing was launched has an external cause, and a commit
+is what makes it survivable.
 
 --------------------------------------------------------------------------------
 NOTES
@@ -163,13 +213,43 @@ NOTES
 - THE SEED: --seed only has to be given to the DISCOVERY watcher - it records the
   chosen description as a board fact (blackboard/seed.txt via record_run_seed), and
   every other seed reader resolves to that SAME fact: workspace.resolve_seed(None)
-  returns the recorded run seed before falling back to sorted(seed/*.md)[0], so an
+  returns flag/env -> the recorded run seed -> sorted(seed/*_description.md)[0], so an
   implicit read means "this run's seed", not "the first file on disk". One fact, one
   resolver - a watcher launched with --seed and a watcher that never opens the seed
   cannot disagree. The other watchers never read the seed CONTENT; only the gates
   join the slices back to the recorded fact (_wrong_seed).
-- watchers/_lib.py is pure mechanics (no CLI) and watchers/board.py is the
-  writer CLI (--lint / --emit) the sessions call - neither is a watcher to run.
+- watchers/_lib/ (package) is pure mechanics (no CLI of its own), watchers/_stage_agent.py
+  and _tool_agent.py are the two role bases, and watchers/board.py is the writer CLI the
+  sessions call - none of the four is a watcher to run.
+- A LAW LIVES IN THE PROCESS: watchers import the gate modules at launch, so an edit under
+  witness/ (or in a tech-stack profile) does NOT reach a running watcher - it keeps enforcing
+  the old text until it is restarted. Restart the roles whose law moved: the claim sidecars
+  record the fingerprint, so kept drafts re-validate for free ("the claim gate re-validates it
+  free") and only genuinely stale bytes re-bill. A role whose ALREADY WRITTEN artifact stopped
+  being lawful is never silently re-billed: it parks with the refusal in its note, and the two
+  rungs are `board.py unpark <role> <key> --note "..."` (the defect was in the code) or
+  `watchers/agent-planner-architect.py --replan SLUG` (the artifact itself must be re-earned).
+- THE OPERATOR RUNGS (all read-only except where they say --apply; all bill nothing):
+    watchers/board.py --lint FILE / --emit FILE...      the session-side law channel
+    watchers/board.py unpark <role> <key> --note "..."  release a park with the reason recorded
+    watchers/board.py release-dead                        reclaim locks whose holder died
+    watchers/board.py retry [ids...] [--override-budget] restore quarantined units; only
+                                                        --override-budget lifts a hard cap
+    watchers/board.py migrate-typed <slug> --dry-run|--apply  gen-1 prose drafts -> gen-2 typed
+                                                        fields at zero billing (the emit path
+                                                        binds the same fields itself since
+                                                        2026-12-17; this verb is for boards
+                                                        already emitted)
+    watchers/board.py tree-report / retire-foreign [--apply names...]  project trees the board
+                                                        does not own -> projects/_retired/
+    watchers/board.py isolate-domain <project> [--apply] --note "..."  quarantine one domain's
+                                                        stage-project tree (dry-run by default)
+    watchers/agent-planner-architect.py --replan SLUG | --retask SLUG   the two plan rungs
+                                                        (whole plan vs emitted tasks only)
+- A task that hit a hard lifecycle cap (blackboard/lifecycle/<id>.json: 8 sessions,
+  2 reopens, 2 restores) sits in error/ as `exhausted`; only `board.py retry
+  --override-budget` restores it (and grants it one fresh budget). Budgets were spent by a
+  law bug, not by the unit, is the case that verb exists for.
 - The TDD phase is seven more watchers (launch each like the others: python3 watchers/<name>.py --watch):
     agent-tester  (stage 1)   LLM: writes the test; the engine re-runs it and seals the red record
     ast-extractor (tool)      NO LLM: wakes on a sealed red record, writes ast-context/<T1>.json
@@ -183,14 +263,20 @@ NOTES
                               green-verdicts/<T2>.json, moves the unit to complete/ or charges the
                               attempt ledger (its ONLY writers); deferrals and environment faults charge nobody
     agent-evaluator (stage 3) and agent-assembly (stage 4) drain ONE claimed unit through tdd_engine as before.
-  Stage 2 is no longer drained by any process (tdd_engine refuses it); no watcher calls another and no
-  unit is billed under another unit's lock (cross-unit batching is gone). The tool watchers run no model:
+  Stage 2 is no longer drained by any process (tdd_engine raises on it: the coder, the weaver
+  and the gate each own one step of it); no watcher calls another and no unit is billed under
+  another unit's lock (cross-unit batching is gone). The tool watchers run no model:
   `--status` shows `tool:<name>`, and every run is a `tool-run` line in ledger/swarm.jsonl.
-  Operator verbs: watchers/board.py retry [ids] [--override-budget] and watchers/board.py
-  tree-report. A task that hit a hard lifecycle cap (blackboard/lifecycle/<id>.json:
-  8 sessions, 2 reopens, 2 restores) sits in error/ as `exhausted`; only --override-budget
-  restores it (and grants it one fresh budget).
-- Ledger of every claim/done/refused/park: blackboard/ledger/swarm.jsonl.
+- WHAT REFUSES A RELAUNCH (plan-tier laws, since 2026-12-17, all at emit/claim/lint and none
+  on resume): one product name per project tree (a name the pipeline selects and attributes by
+  cannot have two owners); a record's declared namespace must be the location its path encodes
+  (roots come from the tech-stack profile's source_roots, silence by declared absence); every
+  runtime key a record names in prose must be tabled in some unit's ast_hints.config (prose
+  keys also keep the reader/connection pairing blind); a strategy that names a correlation key
+  must declare its carrier (observability.correlation mechanism, or posture ambient). The
+  emitted drafts additionally gain their typed fields from the engine before the batch, so an
+  emit ships gen-2 bytes.
+- Ledger of every claim/done/refused/park/replanned/retasked: blackboard/ledger/swarm.jsonl.
 - A graded run is reproducible by recording THREE values: the backend plus the
   two model names (SWARM_SUPERVISOR_MODEL, SWARM_MODEL). The profiles stay
   model-free, so the same board re-run with the same trio reproduces the swarm.

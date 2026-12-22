@@ -7,8 +7,8 @@ expands _pytest_compat's parametrize marks, enforces the same autouse
 section-guard semantics (a recorded failed check() fails the owning test), and -
 with GAUNTLET_SHUFFLE=1 (or run_gauntlet.py --shuffle) - runs the MODULES in
 random order to prove the split's module independence. Test order INSIDE a
-module stays source order: sections carry their incident chain forward, the
-same law the monolith had, now bounded by one file each.
+module stays source order: sections carry their state chain forward,
+bounded by one file each.
 """
 import importlib.util
 import inspect

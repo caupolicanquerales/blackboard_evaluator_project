@@ -15,7 +15,7 @@ from ._shared import (
 
 def flr_seed():
     """The (u)-layer strategy the Y3 refusals read, plus the stage-2 unit that claims its
-    step logs. Every half of the Y chain seeds from here (2026-12-03), so a red Y3b means
+    step logs. Every half of the Y chain seeds from here, so a red Y3b means
     the floor moved - not that section Y3a never ran."""
     (settings.COMPLETE_DIR / "execution-strategy-flr.json").write_text(json.dumps(
         {"slug": "flr", "observability": {
@@ -37,10 +37,8 @@ def test_y_refusal_classes_a(engine_world):
     W = engine_world
     ROOT = W.ROOT
     check = W.check
-    # --- Y. the three refusal classes born from the 2026-11-16 EVENING inspection
-    #    (PART III G2/G3/G4). Each Y-refusal reproduces, from plan records alone, one of
-    #    the three residuals the third drain shipped GREEN - the same probe over the real
-    #    v9 board names all four findings; these pins lock the machine cores.
+    # --- Y. three refusal classes, each reproducing from plan records alone a residual
+    #    that can otherwise ship GREEN; these pins lock the machine cores.
     # Y1/Y1b: (s) a deduped chain over a CORRECTING history must state the value axis.
     ax_front_hints = dict(xu_hints, routes=[{"method": "POST", "path": "/api/ingest",
                                              "duty": "serves"}])
@@ -87,19 +85,17 @@ def test_y_refusal_classes_a(engine_world):
           "`ingress.correction_policy` (the prose answer is no longer scraped)",
           rc_y is None, str(rc_y)[:250])
     drop_strategy("ax")
-    # Y1c/Y1d (2026-12-03 live board): the axis was DECIDED as "same key + different content
-    # = conflict refused" and the law refused it anyway, because it enumerated only no-op and
-    # revision. Refusal is the strongest of the three postures - nothing is dropped silently -
+    # Y1c/Y1d: an axis DECIDED as "same key + different content
+    # = conflict refused" must satisfy (s) even though no-op and
+    # revision are the other postures. Refusal is the strongest of the three - nothing is dropped silently -
     # so it satisfies (s); the new branch stays narrow enough that plain input validation
     # still does not.
-    # Y1c/Y1d (2026-12-03 live board): the axis was DECIDED as "same key + different content
-    # = conflict refused" and rule (s) refused it anyway, because the pattern enumerated only
-    # no-op and revision. Widened - and the widening is tested where it lives: on the pattern
+    # The widening is tested where it lives: on the pattern
     # itself, deterministically, not through a chain-closing emit whose corpus depends on which
     # records the board happens to hold. Y1/Y1b above still cover the law end to end.
     # Y1c/Y1d (M5): the VALUE_AXIS prose scraper is DELETED - the axis decision is the
     # strategy's typed `ingress.correction_policy` (revision | no-op | reject); a refusal
-    # posture is `reject`, so the 2026-12-03 board's "same key + different payload = conflict
+    # posture is `reject`, so "same key + different payload = conflict
     # refused" is stated as data, and a strategy that leaves it out is refused as undecided.
     import task_rules as _tr
     import settings as _st
@@ -143,14 +139,13 @@ def test_y_refusal_classes_a(engine_world):
     mech_claimer2 = dict(mech_claimer, id="T2-970")
     rc_y = emit([mech_claimer2, mech_negated])
     check("Y2c a NEGATED mention of the mechanism is the divergence, not the duty (the exact "
-          "'no context-propagation library is used' sentence the v9 plan tabled)",
+          "'no context-propagation library is used' sentence a plan may table)",
           bool(rc_y) and "INSTALLS the mechanism" in str(rc_y), str(rc_y)[:250])
-    # Y2d-Y2f (2026-12-03 bench_live): (t) was a WALL, not a gate. The strategy architect
-    # mints the scaffold task before the planner writes any stage-2 unit, so the promise was
-    # judged against an empty duty set - unsatisfiable at that moment, and the watcher burned
-    # three attempts re-emitting a record the gate could never accept. Separately the token
-    # kept the connective that followed the mechanism ('Reactor Context and'), which a plan
-    # naming the library correctly could never satisfy.
+    # Y2d-Y2f: (t) must be a gate, not a WALL. The strategy architect
+    # mints the scaffold task before the planner writes any stage-2 unit, so judging the
+    # promise against an empty duty set is unsatisfiable at that moment. Separately the token
+    # must not keep the connective that follows the mechanism ('Reactor Context and'), which
+    # a plan naming the library correctly could never satisfy.
     for _f in settings.QUEUE_DIR.glob("*-mech.json"):
         _f.unlink()
     _mech_scaffold = gtask("T0-976", "Scaffold976", 0, project="mech", path="pom.xml",
@@ -264,8 +259,8 @@ def test_y_refusal_classes_b(engine_world):
     rc_y = emit([flm_posture_task])
     check("Y4c a declared `uncounted_failures` posture ACCEPTS - the silence becomes a "
           "decision on the board", rc_y is None, str(rc_y)[:250])
-    # Z1/Z1b/Z1c: (w) a stage-1 test task owns a TEST file. 2026-11-17 drain: the architect
-    # emitted EVERY tester task with the paired production unit's path; the tester - bound to
+    # Z1/Z1b/Z1c: (w) a stage-1 test task owns a TEST file. If every
+    # tester task carries the paired production unit's path, the tester - bound to
     # "ONE unit test at task `path`" / "Only `path` writable" - wrote @Test classes into
     # src/main/java, where JUnit/AssertJ/Mockito/reactor-test are invisible to the main
     # classpath; the import-closure guard killed the drain at the first red close-out.
@@ -302,13 +297,14 @@ def test_y_refusal_classes_c(engine_world):
           "production file is REFUSED too (foreign-file tests are the same poison)",
           bool(rc_z) and "T1-985" in str(rc_z), str(rc_z)[:250])
     # Z2/Z2b/Z2c: (x) a mapped inbound handler must name a registration its framework can
-    # execute (2026-11-17 drain: the controller intent pinned "no scanning-registration
-    # annotation: registered only by the wiring factory" - WebFlux's isHandler accepts only
+    # execute (an intent pinning "no scanning-registration
+    # annotation: registered only by the wiring factory" fails: WebFlux's isHandler accepts only
     # @Controller classes (bytecode-verified), so the bean existed, boot was green and every
     # request answered 404; only the e2e slice caught it).
     (settings.ROOT / "blackboard" / "complete" / "execution-strategy-z2.json").write_text(json.dumps(
         {"slug": "z2", "tech_stack": {"language": "Java 21"}, "observability": {
             "correlation_key": "cid",
+            "correlation": {"posture": "ambient"},
             "step_logs": ["probe accepted"],
             "audit_trail": {"record_fields": ["actor", "action", "outcome", "timestamp"]},
             "metrics": [{"name": "probes.accepted", "type": "counter", "tags": []}],
@@ -320,13 +316,14 @@ def test_y_refusal_classes_c(engine_world):
     z2_uses_hints = dict(z2_hints, routes=[{"method": "POST", "path": "/api/v1/probe",
                                             "duty": "uses"}])
     z2_tester = gtask("T1-988", "ProbeController", 1, project="z2",
-                      path="src/test/java/z2/ProbeControllerTest.java", hints=z2_serve_hints)
+                      path="src/test/java/com/z2/ProbeControllerTest.java", hints=z2_serve_hints)
     z2_slice = gtask("T1-989", "EntrySlice", 1, project="z2",
-                     path="src/test/java/z2/EntrySliceTest.java",
+                     path="src/test/java/com/z2/EntrySliceTest.java",
                      hints=z2_uses_hints,
                      intent="end-to-end request-path slice driving POST /api/v1/probe and "
                             "asserting the durable row")
     z2_pojo = dict(gtask("T2-988", "ProbeController", 2, deps=("T1-988",), project="z2",
+                         path="src/main/java/com/z2/ProbeController.java",
                          hints=z2_serve_hints,
                          intent="POST /api/v1/probe endpoint handler. Declared via class-level "
                                 "@RequestMapping with @ResponseBody methods and no scanning-"
@@ -346,8 +343,9 @@ def test_y_refusal_classes_c(engine_world):
     check("Z2b the batch ACCEPTS once the handler names its marker registration",
           rc_z is None, str(rc_z)[:250])
     z2f_tester = gtask("T1-992", "RequestAdmissionFilter", 1, project="z2",
-                       path="src/test/java/z2/RequestAdmissionFilterTest.java", hints=z2_hints)
-    z2_filter = gtask("T2-990", "RequestAdmissionFilter", 2, deps=("T1-992",), project="z2",
+                       path="src/test/java/com/z2/RequestAdmissionFilterTest.java", hints=z2_hints)
+    z2_filter = gtask("T2-992", "RequestAdmissionFilter", 2, deps=("T1-992",), project="z2",
+                      path="src/main/java/com/z2/RequestAdmissionFilter.java",
                       hints=z2_hints,
                       intent="WebFilter adopting the inbound request header into the Reactor "
                              "Context. No stereotype: it is registered only by the wiring "

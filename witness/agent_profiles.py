@@ -1,6 +1,6 @@
 """ONE reader for what an agent profile DECLARES, as data.
 
-WHY THIS MODULE EXISTS (2026-12-03). The `.md` profile IS the agent's system prompt: the
+WHY THIS MODULE EXISTS. The `.md` profile IS the agent's system prompt: the
 law lives there, and the engine may only inject runtime data and pointers. But three
 separate engine needs were about to each write their own parser of that file:
 
@@ -10,11 +10,8 @@ separate engine needs were about to each write their own parser of that file:
   * "was the agent ever told about a field the gate refuses on?" - an implicit contract
     is unfalsifiable while nobody reads the profiles as data.
 
-The live proof of the third question: `tech_stack` appeared in NO profile and NO skill,
-yet the planner resolves its skills, its record-key vocabulary and its language-keyed
-rules from that field. The strategy agent therefore wrote a strategy that passed every
-gate it was shown, the planner resolved nothing, and the wave parked. A gate that fires
-on a rule the model was never given is a bug in the CONTRACT, not in the model.
+The third matters because a gate that fires on a rule (or field) the model was never
+given is a bug in the CONTRACT, not in the model.
 
 So: parse once, answer many. No role names are hardcoded here - the role list is a
 directory listing, ownership is derived from each profile's own grants, and a new agent
@@ -234,19 +231,6 @@ def producer_for(rel_path, root=None):
     return tuple(claimed or writers)
 
 
-def unclaimed_artifacts(root=None):
-    """Board paths that some profile may write but NO profile claims as its output.
-
-    This is the ownership race / orphan-artifact report the suite pins: an unclaimed
-    artifact has no producer, so a blocker naming it can never be routed to anyone."""
-    out = {}
-    for role in sorted(profiles(root)):
-        for g in write_grants(role, root):
-            token = re.sub(r"[-_.]?[\*\?].*$", "", Path(g).name)
-            if token and not _declares_output(role, token.rstrip("-_."), root):
-                out.setdefault(g, []).append(role)
-    return out
-
 
 def body_of(role, which="opencode", root=None):
     entry = profiles(root).get(role) or {}
@@ -267,9 +251,8 @@ def mirror_drift(root=None):
     The `.opencode` tree is what the opencode harness reads and `.github` what copilot reads;
     only their front matter may differ (different permission syntax per CLI). If the bodies
     drift, one backend runs a different agent than the other, and a rule the suite proves on
-    one side is unenforced on the other - which is exactly the failure mode this repo keeps
-    meeting (2026-12-03: `--deny-tool` accepted but not enforced by copilot). Written here as
-    data so the suite can assert the invariant for EVERY role, present and future."""
+    one side is unenforced on the other. Written here as data so the suite can assert the
+    invariant for EVERY role, present and future."""
     out = {}
     for role, entry in sorted(profiles(root).items()):
         a, b = body_of(role, "opencode", root), body_of(role, "github", root)

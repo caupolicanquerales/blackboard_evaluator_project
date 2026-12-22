@@ -90,7 +90,11 @@ never its wording.
 Every capability and every invariant is discharged by a duty: obligation, same token,
 unit_kind from the closed set (model-port-adapter, prompt-contract, output-validator,
 context-budget, fallback-policy, retrieval-adapter, tool-guard, eval-harness, memory-adapter,
-offline-stub, orchestration-router, loop-governor, approval-gate, stream-delivery). Undecided (a flow the inputs never declared) goes to `open_questions`, which
+offline-stub, orchestration-router, loop-governor, approval-gate, stream-delivery).
+Every duty also names its `owner_context` - one of the strategy's `bounded_contexts`, spelled
+exactly. The digest routes a duty to that context's slice; a duty with no owner is drafted by
+nobody but the root pass (one serial session for the whole domain), so the owner is part of the
+duty, not an annotation. A capability two contexts need is TWO duties, one per context. Undecided (a flow the inputs never declared) goes to `open_questions`, which
 stops the run - never invented. Realizations (frameworks, SDKs, vendors, model names) belong
 to the architect's mapping tables; here they are gate refusals.
 

@@ -32,9 +32,8 @@ _SIB = {
 
 def _atomic_write(path, text):
     """Write-then-rename: a SIGTERM between bytes can only leave the COMPLETE old
-    file or the COMPLETE new one (2026-11-25 review: direct write_text in the cache
-    writers is the same crash class _fork_boot_corruption heals FOR THE TREE - a
-    truncated JSON gate cache poisons every later read until manual archaeology)."""
+    file or the COMPLETE new one (a truncated JSON gate cache would poison every later
+    read until manual archaeology)."""
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(text, encoding="utf-8")
     tmp.replace(path)   # os.replace under the hood: atomic on the same filesystem
@@ -112,52 +111,19 @@ def _compile_probe_command(suite_command):
     """A cheap compile-only shape of the suite command, when one exists per toolchain.
 
     While the module does not compile, every unit's wave verdict is the same compile
-    error - learning it must not cost a whole test-suite boot (surefire, Spring
-    contexts). The probe mirrors `_suite_command`'s recognized shapes; anything else
+    error - learning it must not cost a whole test-suite boot. The probe mirrors `_suite_command`'s recognized shapes; anything else
     returns None and the caller pays the full suite, as before.
     """
-    toks = str(suite_command or "").split()
-    if not toks:
-        return None
-    if "./mvnw" in suite_command or " mvn " in f" {suite_command} ":
-        new = ["test-compile" if t == "test" else t for t in toks]
-        for i, tok in enumerate(new):
-            if tok.endswith("mvnw") or tok.endswith("mvn"):
-                new.insert(i + 1, "-q")
-                break
-        return " ".join(new)
-    if toks[:2] == ["go", "test"]:
-        return " ".join(["go", "vet"] + toks[2:])
-    if toks[:2] == ["npx", "jest"]:
-        return "npx tsc --noEmit"
-    if toks[:3] == ["python3", "-m", "pytest"]:
-        return " ".join(["python3", "-m", "pytest", "--collect-only", "-q"] + toks[3:])
-    return None
+    return stacks.compile_probe_command(suite_command)
 
 def _suite_command(command):
     """Generalize a unit's recorded scoped test command to the whole-suite command.
 
-    Mirrors exactly the shapes `_synthesized_command` (and the tester skills) produce:
-    maven `-Dtest=X`, go `-run X`, `npx jest <pattern>`, `python3 -m pytest <path>::...`.
-    Anything unrecognized returns None: the caller keeps the per-unit scoped run, so
-    an unsupported stack degrades to today's behavior, never to a wrong verdict.
+    Each ecosystem adapter recognizes its own scoped shape. Anything unrecognized
+    returns None: the caller keeps the per-unit scoped run, so an unsupported stack
+    degrades to per-unit gating, never to a wrong verdict.
     """
-    toks = str(command or "").split()
-    if not toks:
-        return None
-    if any(t.startswith("-Dtest=") for t in toks):
-        rest = [t for t in toks if not t.startswith("-Dtest=")]
-        return " ".join(rest) if "test" in rest else None
-    if "-run" in toks:
-        i = toks.index("-run")
-        rest = toks[:i] + toks[i + 2:]
-        return " ".join(rest) if rest else None
-    if toks[:2] == ["npx", "jest"]:
-        return " ".join(toks[:2] + [t for t in toks[2:] if t.startswith("-")])
-    if toks[:3] == ["python3", "-m", "pytest"]:
-        folder = next((t.split("::")[0].rsplit("/", 1)[0] for t in toks[3:] if not t.startswith("-")), "")
-        return " ".join(toks[:3] + [folder or "tests"] + [t for t in toks[3:] if t.startswith("-")])
-    return None
+    return stacks.suite_command(command)
 
 def _ident_tail(name):
     """Simple-name tail of ANY identifier shape: path, FQCN, file://basename.
@@ -314,7 +280,7 @@ def wave_gate_verdict(task, command):
     classes = data.get("classes") or {}
     if not classes:
         return None
-    # O2 (2026-11-25): the selector->class join is FRAMEWORK GRAMMAR and lives in the
+    # The selector->class join is FRAMEWORK GRAMMAR and lives in the
     # tool - unit_match names the one key the scoped command selected, or none. The
     # engine no longer fuzzy-matches stems: ambiguity falls to the unit's own scoped
     # build (costs a compile, never a wrong attribution).
@@ -335,9 +301,8 @@ def wave_gate_verdict(task, command):
               "failures": unit_failures or [{"test": key, "message": ""}],
               "counts": data.get("counts") or {}, "missing_symbols": [], "missing_packages": []}
     # Attribution reads the FULL tree evidence; the selector-filtered excerpt is only the
-    # coder-facing digest. Dropping main-file blame lines here used to blind
-    # _blocked_by_peers into charging a demand-owner for a peer file's compile error
-    # (seed-002 rerun 14:03: T2-017 billed 3 attempts for the wiring unit's call site).
+    # coder-facing digest. Dropping main-file blame lines here would blind
+    # _blocked_by_peers into charging a demand-owner for a peer file's compile error.
     if data.get("excerpt"):
         shared["excerpt_all"] = data["excerpt"]
     # attribution fields ride along when the wave run produced them: the engine's
@@ -355,20 +320,16 @@ def wave_gate_verdict(task, command):
 def _fork_boot_corruption(project_root):
     """True when a KILLED build left poisoned derived output the next build will inhale.
 
-    A build interrupted mid-write leaves a half-written artifact - a .class under
-    target/ that kills every forked test JVM at CLASS LOADING (Maven/Surefire), the
-    same crash in Gradle's build/test-results dumps, or a truncated TypeScript
-    incremental cache (.tsbuildinfo) that makes tsc die before running anything
-    (2026-11-25 review: the recovery existed only for Surefire dumpstreams, so a
-    SIGTERM inside a Gradle or tsc build became everybody's phantom defect). Every
+    A build interrupted mid-write leaves a half-written artifact (a truncated binary that
+    kills every forked test process at load, a corrupt report dump or incremental cache).
+    Every
     shape is TOOLING evidence, not a unit defect: status=error with zero tests run
     plus this probe means heal free by wiping the derived output and re-running -
     charging it to units (or memoizing it as a tree-wide fact) converts one killed
-    build into a whole board of false identical failures (live 2026-11-18).
+    build into a whole board of false identical failures.
     """
     root = pathlib.Path(project_root)
-    for pattern in ("target/surefire-reports/**/*.dumpstream",
-                    "build/test-results/**/*.dumpstream"):
+    for pattern in stacks.CORRUPT_OUTPUT_GLOBS:
         try:
             dumps = sorted(root.glob(pattern), key=lambda f: f.stat().st_mtime_ns)[-2:]
         except OSError:
@@ -376,14 +337,17 @@ def _fork_boot_corruption(project_root):
         if any(mark in f.read_text(encoding="utf-8", errors="ignore")
                for f in dumps for mark in _CORRUPT_FORK_MARKS):
             return True
-    # TypeScript's incremental cache is JSON; a kill mid-write truncates it and tsc
-    # then errors at READ time, before any test exists. Unparsable = poisoned.
-    for info in _pruned_files(root, ".tsbuildinfo"):
+    # A JSON incremental cache truncated by a kill makes the compiler fail at READ
+    # time, before any test exists. Unparsable = poisoned.
+    for info in _corrupt_json_candidates(root):
         try:
             json.loads(info.read_text(encoding="utf-8", errors="ignore"))
         except (OSError, json.JSONDecodeError):
             return True
     return False
+
+def _corrupt_json_candidates(root):
+    return [f for suffix in stacks.CORRUPT_JSON_SUFFIXES for f in _pruned_files(root, suffix)]
 
 def _pruned_files(root, suffix):
     """Files under root with `suffix`, skipping build/dependency folders."""
@@ -404,7 +368,7 @@ def heal_interrupted_build(project_root):
         if d.is_dir():
             shutil.rmtree(d, ignore_errors=True)
             healed.append(name)
-    for info in _pruned_files(root, ".tsbuildinfo"):
+    for info in _corrupt_json_candidates(root):
         try:
             info.unlink()
             healed.append(info.name)

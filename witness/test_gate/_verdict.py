@@ -20,9 +20,7 @@ from ._vocab import (
     _SKIP_DIRS,
 )
 PKG = sys.modules[__package__]  # patched names resolve through the package attribute (gauntlet patch identity)
-_SIB = {
-    'repair_test_imports': '_java',
-}
+_SIB = {}
 
 
 def _tester_id(task):
@@ -60,8 +58,8 @@ def _failure_detail(result, task=None):
     if task:
         # The unit's OWN demanded surface first: blame lists below are dominated by
         # peer files and truncation buries the one call the coder can actually fix
-        # (a unit was once charged for a member its type lacked while the text only
-        # ever showed foreign missing types - blind re-emits followed). Structured field,
+        # (otherwise a unit is charged for a member its type lacks while the text only
+        # shows foreign missing types). Structured field,
         # no toolchain grammar; the runner quotes the failing call itself into
         # `context`, so the coder sees the exact expression, not just its position.
         own_type = tasks.exported_product(task) or ""
@@ -197,15 +195,14 @@ def _blame_lines(result, limit=3):
     return blame
 
 def canonicalize_tree(project_root):
-    """O4 (2026-11-25 single-owner boundary): every engine-owned, deterministic,
+    """Single-owner boundary: every engine-owned, deterministic,
     behavior-free tree normalization runs HERE, and EVERY fingerprint is taken after
-    it. The old shape - repairs called ad hoc at some gate paths, fingerprints taken
-    at others - made an engine repair indistinguishable from an agent's tree change
-    (the rollback-hole check fired on OUR import pass). Canonicalize-then-hash means
+    it. Ad hoc repairs would make an engine repair indistinguishable from an agent's tree
+    change. Canonicalize-then-hash means
     the hashed tree is always the canonical tree: idempotent, fingerprint-stable,
     and one honest place to see what the engine itself touches."""
     n = _count(ensure_wrapper_executables(project_root))
-    n += _count(repair_test_imports(project_root))
+    n += stacks.canonicalize(project_root)
     return n
 
 def _count(result):

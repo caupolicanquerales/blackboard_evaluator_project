@@ -96,9 +96,6 @@ def spec_contract(name):
     return {"type": "object", "required": list(keys), "properties": body}
 
 
-def spec_names():
-    return tuple(_SPEC_REPORT_TYPES)
-
 
 # ------------------------------------------------------------- ledger state
 LEDGER_STATES = {

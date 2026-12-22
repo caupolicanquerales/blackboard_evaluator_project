@@ -111,8 +111,8 @@ def test_k_stack_profile_kernel(engine_world):
               f"profj={tasks_mod.is_database_task(t_j)} profc={tasks_mod.is_database_task(t_c)}")
 
         # ---- K5: the derived-graph cycle check (audit blocker, kernel integrity). The
-        #      live shape: mutual pins became a dependsOn cycle through wiring AFTER
-        #      per-record validation - the drain deadlocks and no gate saw it.
+        #      shape: mutual pins become a dependsOn cycle through wiring AFTER
+        #      per-record validation - the drain deadlocks and no gate sees it.
         def _rec(tid, deps):
             return {"id": tid, "project": "cycp", "stage": 2, "dependsOn": list(deps),
                     "path": f"src/main/java/c/{tid}.java", "kind": "code",
@@ -126,12 +126,12 @@ def test_k_stack_profile_kernel(engine_world):
         check("K5 a dependsOn cycle in the DERIVED batch graph is refused at the batch with "
               "the exact chain and the break-one-direction remedy (pins become dependsOn "
               "mechanically, so per-record validation structurally cannot see it - the "
-              "2026-12-09 audit deadlock class), while the acyclic twin passes the check",
+              "dependency-cycle class), while the acyclic twin passes the check",
               "dependency cycle" in cyc and "T2-970" in cyc and "T2-971" in cyc
               and "dependency cycle" not in lin,
               f"cyc=({cyc[:120]}) lin=({lin[:100]})")
 
-        # ---- K6: prose meter claims join the structured table (z1's twin). The live
+        # ---- K6: prose meter claims join the structured table (z1's twin). The
         #      dodge: move the off-plan claim out of ast_hints.meters (which z1 reads)
         #      into the intent (which nothing read) - the contract then promises a
         #      counter no unit registers.
@@ -238,12 +238,11 @@ def test_k_stack_profile_kernel(engine_world):
         check("K4 no plan-law module carries stack vocabulary at all: the runner words, "
               "packaged form, handler markers and script naming live ONLY in tech-stack "
               "skill profiles (a re-introduced literal fails the suite the day it appears; "
-              "the toolchain-axis tables stacks.py owns by its own contract are exempt)",
+              "the toolchain-axis facts the stacks adapters own by contract are exempt)",
               not offenders, offenders[:6])
-        # ---- K11/K12: the verdict RECORDING law (2026-12-09 live): both the per-refusal
-        #      echo and the final park reason filtered for lines STARTING "ERR" - a rule
-        #      whose message phrases differently vanished from the operator's record (the
-        #      park read "...--replan ai-chat-agent - " with the verdict cut). The shape
+        # ---- K11/K12: the verdict RECORDING law: if both the per-refusal
+        #      echo and the final park reason filter for lines STARTING "ERR", a rule
+        #      whose message phrases differently vanishes from the record. The shape
         #      of an error line belongs to its rule; the record must carry whatever lines
         #      stand, and the park must keep them.
         import plan_wave as _pf
@@ -259,9 +258,9 @@ def test_k_stack_profile_kernel(engine_world):
                 tid = task_queue.next_task_id(2)
                 path.write_text(json.dumps([{
                     "id": tid, "targetAgent": settings.STAGE_AGENTS[2], "stage": 2,
-                    "dependsOn": [], "path": f"src/main/java/s/{context[:3]}{tid}.java",
+                    "dependsOn": [], "path": f"src/main/java/com/s/{context[:3]}{tid}.java",
                     "kind": settings.STAGE_KINDS[2][0], "layer": "domain", "feature": None,
-                    "export": f"Shapeless{tid}", "project": slug,
+                    "export": f"Shapeless{len(context)}{tid}", "project": slug,
                     "intent": f"Shapeless{tid} answers through the tabled methods only.",
                     "ast_hints": {"package": "com.s", "implements": [], "dependencies": [],
                                    "methods": [{"signature": "go()", "returns": "void"}],
@@ -286,10 +285,12 @@ def test_k_stack_profile_kernel(engine_world):
         for q in sorted(_src.glob("T0-*-ai-chat-agent.json")):
             shutil.copy(q, settings.QUEUE_DIR)
         _emit_backup = task_queue.emit_draft_batch
+        _claim_backup = task_queue._single_file_errors
+        task_queue._single_file_errors = lambda *a, **k: []   # this pin is about the EMIT verdict
         _shapeless = ("ai-chat-agent: surface 'X query': AZ-99 is enforced by units "
                       "downstream but the entry unit neither pins it nor depends on it - "
                       "the guard is on no path (SHAPELESS-MARKER)")
-        task_queue.emit_draft_batch = lambda slug, ctxs: _shapeless
+        task_queue.emit_draft_batch = lambda slug, ctxs, refusals=(): _shapeless
         try:
             _buf = _SI()
             with _ro(_buf):
@@ -303,6 +304,7 @@ def test_k_stack_profile_kernel(engine_world):
                   f"reason=({str(why_wave)[:120]}) echo_has={('SHAPELESS-MARKER' in echo)}")
         finally:
             task_queue.emit_draft_batch = _emit_backup
+            task_queue._single_file_errors = _claim_backup
         # K12: the park record must retain the verdict tail it was handed.
         import _lib
         long_reason = "the batch still refuses after 2 round(s); relaunch - " + \
@@ -311,8 +313,8 @@ def test_k_stack_profile_kernel(engine_world):
         _pk = _lib.parks_dir() / "kprobe-role.kprobe-key.json"
         _stored = json.loads(_pk.read_text(encoding="utf-8"))
         _pk.unlink(missing_ok=True)
-        check("K12 the park record carries the full verdict it was given (the old 600-char "
-              "cap cut the ERR tail the operator had to read; the cap now exceeds the "
+        check("K12 the park record carries the full verdict it was given (a short "
+              "cap would cut the ERR tail; the cap exceeds the "
               "flow's own [:5]-line composition, so no verdict line can be lost to it)",
               "PARKTAIL-MARKER" in _stored.get("reason", ""),
               f"stored_len={len(_stored.get('reason',''))} tail={'PARKTAIL-MARKER' in _stored.get('reason','')}")

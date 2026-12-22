@@ -7,7 +7,7 @@ live 80-unit drain discovering the same bug at agent-session prices.
 
 ```
 python3 gauntlet/run_gauntlet.py            # DEFAULT layer (fast, prompt-refactor-proof)
-python3 gauntlet/run_gauntlet.py --deep     # + the per-law incident suites (witness-change pre-flight)
+python3 gauntlet/run_gauntlet.py --deep     # + the per-law suites (witness-change pre-flight)
 python3 gauntlet/run_gauntlet.py --weaver   # + the Java weaver JUnit (needs maven)
 python3 gauntlet/run_gauntlet.py --shuffle  # randomize module order (independence proof)
 python3 gauntlet/mini_pytest.py [module]    # just the pytest layer (no pytest needed);
@@ -47,7 +47,7 @@ agent produced lawful YAML" is gone: the first breaks on every prompt tune while
 telling nothing about behavior; the second tests the mock. Prompt behavior is graded
 by `bench_live.py` on real sessions - final artifacts, ledger cost, gate verdicts.
 
-## The engine/agent boundary (2026-12-03, final law)
+## The engine/agent boundary
 
 The gauntlet follows the ENGINE, not the prompts. The engine is **strict on process,
 permissive on structure**:
@@ -69,16 +69,16 @@ permissive on structure**:
 * MODEL behavior is graded OUTSIDE pytest by `bench_live.py` (real sessions,
   deterministic final-state grading). It grades ONE board: `SWARM_BOARD_DIR`
   names artifacts (`settings.*`) and bookkeeping alike. Which
-  model runs is an operator choice, not a profile edit: `SWARM_SUPERVISOR_MODEL` (the
+  model runs is an environment choice, not a profile edit: `SWARM_SUPERVISOR_MODEL` (the
   planning roles) and `SWARM_MODEL` (the stage roles) reach `opencode run --model`, the
   grade prints both, and the argv itself is pinned by K13. Use `--keep-board` to inspect
   what a run produced, `--grade-only` to re-grade without billing a session.
 
-## The two layers (contract-only redesign, 2026-12-03)
+## The two layers (contract-only)
 
-Why this exists: every live-run defect used to be locked by a NEW test restating the
-skill's English sentence as a Python regex - two representations of one rule, and any
-prompt reflow broke the suite while no test caught a real semantic break. Now:
+A test that restates a skill's English sentence as a Python regex keeps two
+representations of one rule: a prompt reflow breaks it and a real semantic break
+passes. So:
 
   * **STRUCTURE** lives in schemas derived from the SAME constants the gates read
     (`witness/artifact_schemas.py` + `witness/schema_check.py`) - one representation;
@@ -104,7 +104,7 @@ prompt reflow broke the suite while no test caught a real semantic break. Now:
 | `test_agent_contracts/` | profile headers parse (the launch preflight), write grants==ROLE_WRITES (machine config the CLI enforces), mirrors, SpecContract suite, artifact schemas==gate constants, driver stdout routing, mapping-table registry | registry data + machine config - no prose, no budget-text checks |
 | `test_smoke_e2e/` | THREE deterministic fixture runs with scripted LLM responses: happy path (seed->planned board, schema-valid records, TDD close), failure loop (verify fails once -> retry runs INFORMED -> green), hard stop (lawless watcher parks at max_attempts and heals on a fact move; TDD ceiling terminates) | behavior only |
 
-**DEEP layer** (`--deep`) - the per-incident gate tests. Engine behavior, immune to
+**DEEP layer** (`--deep`) - the per-law gate tests. Engine behavior, immune to
 prompt refactors; run on any witness/ change:
 
 | file | tests | vocabulary |
@@ -119,14 +119,14 @@ The pytest modules run under real pytest when installed, else under
 
 ## The neutrality rule
 
-Orchestrator modules must stay stack-agnostic: they read the runner's normalized
+Engine/law modules must stay stack-agnostic: they read the runner's normalized
 fields (`status`, `missing_symbols`, `member_demands`, `classes`) and never parse a
 toolchain's text. A case that needs a compiler phrase to exist belongs in
 `test_skill_scripts/` feeding the normalization, not in the engine suite.
 
-## History pinned here
+## Behaviour pinned here
 
-Every incident class from the seed-002 tuning week has a case: silent payload-key
+Each of these failure classes has a case: silent payload-key
 drops (W2-W5, writer schema + its run-test-tool normalization), `[ERROR]`-prefixed
 vs bare javac lines (G3), receiver-vs-enclosing attribution (A1-A4, B22), false
 scheduling-hole aborts (A5-A6, deep), per-unit rebuild storms (C1-C3, deep), blind
@@ -134,7 +134,16 @@ granted attempts (D2, deep), doomed repeats (D4, deep), cascade livelock and the
 grant cap (E1-E6, deep) - and the SIGTERM orphan billing (R1d, the live two-level
 process probe).
 
-**Rule: no merge without a case.** A fix that ships without a fixture here is how
-next week's incident is born. The case goes at the lowest layer that can hold it:
+**Rule: no merge without a case.** A fix that ships without a fixture here can
+silently regress. The case goes at the lowest layer that can hold it:
 schema if it is structure, gate refusal if it is semantics, smoke if it is the
 journey - and NEVER a prompt-phrase regex.
+
+## Text-derived verdicts do not block
+
+A gate refuses a draft only for a typed or structural fact. A verdict reached by
+matching words in free prose goes through `witness/law_policy.py` (`text_signal`):
+it is printed as `[advice]` and never blocks, because it flips on a paraphrase.
+`SWARM_TEXT_LAWS=enforce` restores refusal; the gauntlet sets it so the detector
+pins stay live, and `test_plan_gates/test_pt_text_policy.py` pins the default.
+Single-file laws run when a draft is claimed, not first at the batch emit.

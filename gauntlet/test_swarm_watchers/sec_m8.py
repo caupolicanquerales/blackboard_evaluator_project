@@ -1,7 +1,5 @@
-# --- M8: the AWAIT clause (2026-12-03). The strategy was rewritten twice while it still
-#         named no `tech_stack`; each rewrite moved the fact hash, each moved hash unparked
-#         the wave, and every one of those sessions died on the same unreadable input. A
-#         park now records the blocking VERDICTS and lifts on bytes-moved AND verdict-gone,
+# --- M8: the AWAIT clause. A rewrite that moves the fact hash but leaves the blocking
+#         verdict standing must not buy another session. A park records the blocking VERDICTS and lifts on bytes-moved AND verdict-gone,
 #         which is STRICTLY STRICTER than the byte rule - never looser - so no role can
 #         park-spin faster than before and no new obligation is blinded to a fix.
 _m8_role, _m8_key = agents["strategy"].role, "strategies"

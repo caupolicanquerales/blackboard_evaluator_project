@@ -143,6 +143,12 @@ CONTEXT_MAP_KEYS = (
     "exchanged_information",
     "boundary_protection",
 )
+# `products` is the boundary's published LANGUAGE: the canonical identifiers the upstream
+# EXPORTS and the downstream ANCHORS - the same strings, so parallel drafters cannot diverge.
+# Optional: a map that states the exchange only in prose still validates (the planner falls back
+# to the prose names); the mapping phase is taught to post it. No orchestrator reads it - every
+# consumer reads the SAME posted fact off the board.
+CONTEXT_MAP_OPTIONAL_KEYS = ("products",)
 FLOW_KEYS = ("business_process", "contexts_involved", "consistency_expectation", "notes")
 FLOW_REQUIRED_KEYS = ("business_process", "contexts_involved", "consistency_expectation")
 BOUNDARY_OVERVIEW_KEYS = ("from", "to", "description")
@@ -446,7 +452,8 @@ def validate_context_map(context_map, context_names, label):
         return f"{label} must contain at least one relationship when more than one context exists"
     for index, relationship in enumerate(context_map):
         relationship_label = f"{label}[{index}]"
-        reason = check_keys(relationship, CONTEXT_MAP_KEYS, (), relationship_label)
+        reason = check_keys(relationship, CONTEXT_MAP_KEYS, CONTEXT_MAP_OPTIONAL_KEYS,
+                            relationship_label)
         if reason:
             return reason
         reason = validate_context_reference(
@@ -488,6 +495,11 @@ def validate_context_map(context_map, context_names, label):
             )
         for key in ("direction", "exchanged_information", "boundary_protection"):
             reason = require_text(relationship, key, relationship_label)
+            if reason:
+                return reason
+        if "products" in relationship:
+            reason = require_string_list(relationship, "products", relationship_label,
+                                         allow_empty=False)
             if reason:
                 return reason
     return None
@@ -1017,6 +1029,7 @@ def build_context_map_template():
                 "relationship": "Open host service / published language",
                 "direction": "Example Context -> external",
                 "exchanged_information": "Published domain event fields.",
+                "products": ["ExamplePublished"],
                 "boundary_protection": "Versioned event contract.",
             }
         ],

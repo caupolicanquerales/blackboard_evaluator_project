@@ -53,8 +53,9 @@ duty, ONE duty per unique (`capability`, `unit_kind`, `owner_context`): obligati
 token (lowercase kebab), unit_kind from the closed set (admission-control, rate-limit-policy,
 concurrency-guard, cache-policy, retry-policy, pagination-rule, resource-ceiling,
 batch-policy, timeout-policy, budget-observer), `owner_context` an exact `bounded_contexts`
-name - the same pair enforced in two contexts is TWO duties, one semaphore per context. A
-`WB-*` workload entry and a `PA-*` assumption are CONTEXT, never standalone duty targets:
+name (REQUIRED - an unowned duty reaches no context slice and falls to the serial root pass;
+the same pair enforced in two contexts is TWO duties, one semaphore per context).
+A `WB-*` workload entry and a `PA-*` assumption are CONTEXT, never standalone duty targets:
 unless a surface needs a capability no `PB-*` budget covers, WB and PI ids that share a
 duty's triple ride that duty's `covers` list - a repeated triple or a `PA-*` duty target is
 refused. A rule with no

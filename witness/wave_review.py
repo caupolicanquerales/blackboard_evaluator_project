@@ -17,7 +17,7 @@ promised? That is what this gate checks, once per converged wave:
 
 ROUTING is the anti-treadmill half, and it is deliberately finite. Every finding
 this gate can produce already names its own lawful remedy in its own text (claim gaps
-and strategy drift end with the `--replan` doctrine - Z15/PG12 made replan the ONE
+and strategy drift end with the `--replan` doctrine - replan is the ONE
 operator remedy; a missing acceptance name is closed by re-planning against the seed).
 So a routed finding does exactly two things, once each:
   * FIRST sighting: trigger the remedy the finding names - `task_queue.replan_domain`

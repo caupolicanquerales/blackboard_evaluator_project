@@ -121,7 +121,7 @@
       "obligation": "<same obligation as another rule - merge, never duplicate>",
       "capability": "<declared abstract token>",
       "unit_kind": "<the same shape as AZ-01's duty>",
-      "owner_context": "<a strategy bounded_contexts name, exactly as spelled; omit when the duty spans contexts>",
+      "owner_context": "<a strategy bounded_contexts name, exactly as spelled; REQUIRED - an unowned duty falls to the serial root pass, and a capability two contexts need is two duties>",
       "covers": ["SI-02", "DC-03"]
     }
   ],

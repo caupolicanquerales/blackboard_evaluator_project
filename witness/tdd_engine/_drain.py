@@ -152,7 +152,7 @@ def drain_queue(args, invoke_for_task):
                 ok_b, reason_b = verification.verify_project(
                     root_b, args.verify, args.verify_timeout)
                 if not ok_b:
-                    # O1: the deferral reads the build verdict NORMALIZED BY THE TOOL
+                    # The deferral reads the build verdict NORMALIZED BY THE TOOL
                     # (verification routes the same parse() the test CLI uses)
                     foreign = _t3_foreign_symbols(
                         task, verification.verify_verdict(root_b, args.verify))
@@ -172,8 +172,8 @@ def drain_queue(args, invoke_for_task):
             problem = _missing_artifact_problem(task, ok)
             if not problem and ok and _build_manifest_duty(task):
                 # A MUTATION duty is not proved by existence: the build file has been on disk
-                # since the scaffold made it, so the existence guard read the container's honest
-                # "no pom was moved" halt as [done] (2026-11-18 live). The duty is delivered only
+                # since the scaffold made it, so an existence guard would read an honest
+                # no-op halt as [done]. The duty is delivered only
                 # when the session moved the file it owns (mtime is content-time, mv-safe).
                 moved = workspace.task_path(task["project"], str(task.get("path", "")))
                 if moved.is_file() and moved.stat().st_mtime < started:
@@ -266,9 +266,9 @@ def drain_queue(args, invoke_for_task):
             task_queue.send_to_error(file, detail, task)
             print(f"[fail] {task['id']}: {detail}")
             if stage == 0 and task.get("kind") == "bootstrap" and not task.get("dependsOn"):
-                # The domain ROOT is broken: cascading ~90 dependents one by one into
-                # error/ turned recoverable waits into a 91-file graveyard and a watch
-                # loop that spun silently on an empty queue (seed-002 rerun, 2026-11-12).
+                # The domain ROOT is broken: cascading all dependents one by one into
+                # error/ turns recoverable waits into a graveyard and a watch
+                # loop that spins silently on an empty queue.
                 # Dependents STAY in the queue; the next launch's ScaffoldUnresolved (or
                 # --retry after the fix) resumes the domain. One fatal line, no scatter.
                 what = ("build-manifest duty" if _build_manifest_duty(task) else "scaffold")

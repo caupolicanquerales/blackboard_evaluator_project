@@ -1,0 +1,376 @@
+[
+ {
+  "id": "T1-001",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-002",
+   "T0-003",
+   "T0-004",
+   "T0-005",
+   "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/root/ConfigurationArtifactTest.java",
+  "export": "ConfigurationArtifactTest",
+  "intent": "Boot test under profile test (activated by src/test/resources/application.properties) asserts the config-key values at boot: ai-chat.turn.max-tool-calls reads 5, ai-chat.turn.turn-timeout reads 30s, ai-chat.memory.recent-window reads 12, ai-chat.memory.context-token-limit reads 16000, ai-chat.session.create-rate-limit-per-member reads 20, ai-chat.session.list-page-max reads 50, ai-chat.history.page-max reads 100, spring.flyway.locations reads classpath:db/migration. Asserts the test profile resolves H2 URLs and spring.ai.model.chat is none, so no live model endpoint is reached.",
+  "layer": "root",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.root",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "config": [
+    {
+     "path": "spring.r2dbc.url",
+     "kind": "value",
+     "value": "${AI_CHAT_R2DBC_URL}"
+    },
+    {
+     "path": "spring.flyway.url",
+     "kind": "value",
+     "value": "${AI_CHAT_JDBC_URL}"
+    },
+    {
+     "path": "spring.flyway.enabled",
+     "kind": "value",
+     "value": "true"
+    },
+    {
+     "path": "spring.flyway.locations",
+     "kind": "value",
+     "value": "classpath:db/migration"
+    },
+    {
+     "path": "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
+     "kind": "value",
+     "value": "${AI_CHAT_JWT_JWK_SET_URI}"
+    },
+    {
+     "path": "spring.ai.openai.api-key",
+     "kind": "value",
+     "value": "${AI_MODEL_API_KEY}"
+    },
+    {
+     "path": "ai-chat.turn.max-tool-calls",
+     "kind": "value",
+     "value": "5"
+    },
+    {
+     "path": "ai-chat.turn.turn-timeout",
+     "kind": "value",
+     "value": "30s"
+    },
+    {
+     "path": "ai-chat.memory.recent-window",
+     "kind": "value",
+     "value": "12"
+    },
+    {
+     "path": "ai-chat.memory.context-token-limit",
+     "kind": "value",
+     "value": "16000"
+    },
+    {
+     "path": "ai-chat.session.create-rate-limit-per-member",
+     "kind": "value",
+     "value": "20"
+    },
+    {
+     "path": "ai-chat.session.list-page-max",
+     "kind": "value",
+     "value": "50"
+    },
+    {
+     "path": "ai-chat.history.page-max",
+     "kind": "value",
+     "value": "100"
+    },
+    {
+     "path": "logging.file.name",
+     "kind": "value",
+     "value": "logs/ai-chat-agent.log"
+    },
+    {
+     "path": "logging.structured.format.file",
+     "kind": "value",
+     "value": "ecs"
+    },
+    {
+     "path": "logging.logback.rollingpolicy.max-file-size",
+     "kind": "value",
+     "value": "10MB"
+    },
+    {
+     "path": "logging.logback.rollingpolicy.max-history",
+     "kind": "value",
+     "value": "30"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-001",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-001",
+   "T0-001",
+   "T0-002",
+   "T0-003",
+   "T0-004",
+   "T0-005",
+   "T0-006"
+  ],
+  "kind": "code",
+  "path": "src/main/resources/application.yml",
+  "export": "ApplicationConfiguration",
+  "intent": "Writes the ONE configuration document in nested YAML. Base document: R2DBC URL and Flyway JDBC URL are bare placeholders from distinct variables; credentials sit inside those URLs, operator-supplied; the model key and JWK set URI are runtime-injected placeholders; ai-chat literals have no profile seed, so boot fails when absent. Logs go to the ECS file sink. Second YAML document activates on profile test with in-memory H2 URLs and an offline model and JWK configuration.",
+  "layer": "root",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.root",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "config": [
+    {
+     "path": "spring.r2dbc.url",
+     "kind": "value",
+     "value": "${AI_CHAT_R2DBC_URL}"
+    },
+    {
+     "path": "spring.flyway.url",
+     "kind": "value",
+     "value": "${AI_CHAT_JDBC_URL}"
+    },
+    {
+     "path": "spring.flyway.enabled",
+     "kind": "value",
+     "value": "true"
+    },
+    {
+     "path": "spring.flyway.locations",
+     "kind": "value",
+     "value": "classpath:db/migration"
+    },
+    {
+     "path": "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
+     "kind": "value",
+     "value": "${AI_CHAT_JWT_JWK_SET_URI}"
+    },
+    {
+     "path": "spring.ai.openai.api-key",
+     "kind": "value",
+     "value": "${AI_MODEL_API_KEY}"
+    },
+    {
+     "path": "ai-chat.turn.max-tool-calls",
+     "kind": "value",
+     "value": "5"
+    },
+    {
+     "path": "ai-chat.turn.turn-timeout",
+     "kind": "value",
+     "value": "30s"
+    },
+    {
+     "path": "ai-chat.memory.recent-window",
+     "kind": "value",
+     "value": "12"
+    },
+    {
+     "path": "ai-chat.memory.context-token-limit",
+     "kind": "value",
+     "value": "16000"
+    },
+    {
+     "path": "ai-chat.session.create-rate-limit-per-member",
+     "kind": "value",
+     "value": "20"
+    },
+    {
+     "path": "ai-chat.session.list-page-max",
+     "kind": "value",
+     "value": "50"
+    },
+    {
+     "path": "ai-chat.history.page-max",
+     "kind": "value",
+     "value": "100"
+    },
+    {
+     "path": "logging.file.name",
+     "kind": "value",
+     "value": "logs/ai-chat-agent.log"
+    },
+    {
+     "path": "logging.structured.format.file",
+     "kind": "value",
+     "value": "ecs"
+    },
+    {
+     "path": "logging.logback.rollingpolicy.max-file-size",
+     "kind": "value",
+     "value": "10MB"
+    },
+    {
+     "path": "logging.logback.rollingpolicy.max-history",
+     "kind": "value",
+     "value": "30"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-001",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-001"
+  ],
+  "kind": "refactor",
+  "path": "src/main/resources/application.yml",
+  "export": "ApplicationConfiguration",
+  "intent": "Refactor ApplicationConfiguration: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "root",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-002",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/root/AdmissionGateTest.java",
+  "export": "AdmissionGateTest",
+  "intent": "Boots the context under profile test and drives WebTestClient at the four composition-root surface addresses without a bearer proof: each is refused as unauthenticated (AZ-01 to AZ-04 default deny), and an unlisted path without proof is refused too. A bearer proof built with spring-security-test mockJwt passes the chain and is not refused as unauthenticated.",
+  "layer": "root",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.root",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "SecurityWebFilterChain admissionFilterChain(ServerHttpSecurity http)",
+     "returns": "SecurityWebFilterChain"
+    }
+   ],
+   "meters": [],
+   "routes": [
+    {
+     "method": "POST",
+     "path": "/api/v1/chat/sessions",
+     "duty": "uses"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/chat/sessions",
+     "duty": "uses"
+    },
+    {
+     "method": "POST",
+     "path": "/api/v1/chat/sessions/{sessionId}/turns",
+     "duty": "uses"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/chat/sessions/{sessionId}/entries",
+     "duty": "uses"
+    }
+   ],
+   "config": [
+    {
+     "path": "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
+     "kind": "value",
+     "value": "${AI_CHAT_JWT_JWK_SET_URI}"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-002",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-002",
+   "T0-001",
+   "T0-006",
+   "T2-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/root/AdmissionSecurityConfiguration.java",
+  "export": "AdmissionSecurityConfiguration",
+  "intent": "Root admission gate: the single security filter chain of the composition root. Every exchange requires an authenticated principal from the bearer JWT proof (P-01, AZ-01 to AZ-04 default deny, unauthenticated refused); no custom JwtDecoder, the resource-server autoconfiguration reads the JWK set URI from config. Ownership and tenant checks stay in the bounded contexts.",
+  "layer": "root",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.root",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "SecurityWebFilterChain admissionFilterChain(ServerHttpSecurity http)",
+     "returns": "SecurityWebFilterChain"
+    }
+   ],
+   "meters": [],
+   "routes": [
+    {
+     "method": "POST",
+     "path": "/api/v1/chat/sessions",
+     "duty": "uses"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/chat/sessions",
+     "duty": "uses"
+    },
+    {
+     "method": "POST",
+     "path": "/api/v1/chat/sessions/{sessionId}/turns",
+     "duty": "uses"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/chat/sessions/{sessionId}/entries",
+     "duty": "uses"
+    }
+   ],
+   "config": [
+    {
+     "path": "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
+     "kind": "value",
+     "value": "${AI_CHAT_JWT_JWK_SET_URI}"
+    }
+   ]
+  },
+  "root_gate": true
+ },
+ {
+  "id": "T3-002",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-002"
+  ],
+  "kind": "refactor",
+  "path": "src/main/java/com/blackboard/aichat/root/AdmissionSecurityConfiguration.java",
+  "export": "AdmissionSecurityConfiguration",
+  "intent": "Refactor AdmissionSecurityConfiguration: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "root",
+  "feature": null,
+  "project": "ai-chat-agent"
+ }
+]

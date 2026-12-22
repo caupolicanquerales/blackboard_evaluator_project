@@ -1,8 +1,7 @@
 # --- W6: upstream-readiness is an EXISTENCE test, not a vacuous pass
-#         (2026-12-02 live: a new-slug slice without strategy made security,
-#         performance and AI wake - ddd.validate_strategy returns None for a
-#         MISSING file, so "not refused" is not "ready"; the old pipeline was
-#         saved only because its slugs came from strategy files themselves).
+#         (a slug without a strategy must not wake security, performance or AI:
+#         ddd.validate_strategy returns None for a MISSING file, so "not refused"
+#         is not "ready").
 strat = BOARD / "complete" / "execution-strategy-ai-chat-agent.json"
 backup_strat = strat.read_bytes()
 sec_f = BOARD / "complete" / "security-spec-ai-chat-agent.json"

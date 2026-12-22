@@ -22,11 +22,11 @@ def test_sf_shared_literals_a(engine_world):
     W = engine_world
     ROOT = W.ROOT
     check = W.check
-    # --- SF. rule (z): shared literals are tabled, not prose (2026-11-19, the R1/R2 roots).
-    #     R1 froze the metrics facade's delivered spelling against the consumer test's planned
-    #     spelling - both artifacts were frozen law, the coder between them died 3/3. R2 froze a
-    #     controller test posting a route no contract served. The two `ast_hints` fields plus this
-    #     gate are the repair; every case below is the live shape, kept stack-neutral.
+    # --- SF. rule (z): shared literals are tabled, not prose (the R1/R2 roots).
+    #     R1: a facade's delivered spelling differing from the consumer test's planned
+    #     spelling leaves both artifacts frozen law with no way for the coder to satisfy
+    #     them. R2: a controller test posts a route no contract serves. The two `ast_hints`
+    #     fields plus this gate are the repair; every case below is kept stack-neutral.
     (settings.COMPLETE_DIR / f"execution-strategy-{VOC_SLUG}.json").write_text(json.dumps({
         "slug": VOC_SLUG, "language": "Java 21", "modules": [VOC_SLUG],
         "layers": ["domain", "application"], "build_order": ["domain"],
@@ -49,8 +49,8 @@ def test_sf_shared_literals_a(engine_world):
     voc_reset()
     rc_sf = emit(voc_pair(641, facade_drift, cons_floor))
     check("SF1 the R1 pair is REFUSED at emit: a meter 'uses' no unit owns, naming the closest "
-          "tabled spelling and the off-plan owned name (2026-11-18 live: both spellings became "
-          "frozen law and the coder between them died 3/3)",
+          "tabled spelling and the off-plan owned name (two frozen spellings leave the "
+          "coder no way to pass)",
           bool(rc_sf) and "voc.samples.validation_failed" in str(rc_sf)
           and "OWNED by none" in str(rc_sf) and "closest tabled spelling" in str(rc_sf)
           and "voc.validation.failed" in str(rc_sf) and "never planned it" in str(rc_sf),
@@ -101,8 +101,8 @@ def test_sf_shared_literals_a(engine_world):
     voc_reset()
     rc_sf = emit(r2_batch)
     check("SF5 the R2 pair is REFUSED: a staged unit spells a route ('/voc/packets') its own table "
-          "does not carry - the frozen test of 2026-11-18 posted a URI no contract served and the "
-          "deny-by-default chain answered 500 for every one of its six cases",
+          "does not carry - a frozen test posting a URI no contract serves is answered 500 by a "
+          "deny-by-default chain",
           bool(rc_sf) and "/voc/packets" in str(rc_sf) and "ast_hints.routes does not carry it"
           in str(rc_sf), str(rc_sf)[:260])
     guard_batch = voc_pair(641, VOC_FACADE_OK, VOC_CONS_OK) + [
@@ -159,12 +159,10 @@ def test_sf_shared_literals_b(engine_world):
     rc_sf = emit(twin_bad)
     _sf8_twin = json.loads((settings.QUEUE_DIR / "T1-642-voc.json").read_text())
     check("SF8 the test/code twins of one unit carrying DIFFERENT tables is HEALED, not "
-          "refused (2026-11-25 wire tier): the CODE side owns the interface and the engine "
-          "mirrors its table onto the test twin before the joins read it - the carriers "
-          "promised 'z4 by construction' since the compact form shipped, a BOARD-object "
-          "draft kept two typed copies, and the v5 run paid a full repair round for a drift "
-          "it manufactured itself; the emitted T1 now carries the code-side table byte-"
-          "identical, the pair freeze class cannot recur at any tier (seed-002 regen)",
+          "refused (wire tier): the CODE side owns the interface and the engine "
+          "mirrors its table onto the test twin before the joins read it, so the carriers' "
+          "'z4 by construction' promise holds; the emitted T1 carries the code-side table byte-"
+          "identical, so the pair freeze class cannot recur at any tier",
           rc_sf is None and _sf8_twin["ast_hints"] == twin_bad[4]["ast_hints"],
           str(rc_sf)[:220])
     board_twin = voc_pair(641, VOC_FACADE_OK, VOC_CONS_OK)
@@ -219,7 +217,7 @@ def test_sf_shared_literals_c(engine_world):
           "is caught by the ownership half, not by silence: 'uses' with an empty owner list is "
           "'OWNED by none' (the D15 regen could launder a name only while prose was the join)",
           bool(rc_sf) and "OWNED by none" in str(rc_sf), str(rc_sf)[:260])
-    # SF19/SF20: THE WRITABLE CHANNEL (2026-11-19 operator review - the prompt-contract trap:
+    # SF19/SF20: THE WRITABLE CHANNEL (the prompt-contract trap:
     #     a stage-2 unit whose path is a template file has no writer on this board - the weaver
     #     splices source, the text route serves configuration documents, and no agent authors
     #     .st/.txt; the plan must move the artifact into a type or a config document).
@@ -298,8 +296,8 @@ def test_z5z6_properties_guard(engine_world):
     rc_sf = emit(cfg_units(632, CFG_WRITE_BAD))
     check("SF13 the R4 pair is REFUSED: the record tables `demo.creds` as a LIST while the config "
           "contract seeds a dotted child `demo.creds.secret-hash` - no binder reads a scalar child "
-          "of a list and no writer can satisfy both (2026-11-19 live: devices list vs "
-          "devices.secret-hash, the credential store booted empty forever)",
+          "of a list and no writer can satisfy both (devices list vs "
+          "devices.secret-hash boots an empty credential store)",
           bool(rc_sf) and "demo.creds.secret-hash" in str(rc_sf) and "tabled as a LIST" in str(rc_sf),
           str(rc_sf)[:260])
     cfg_reset()
@@ -312,7 +310,7 @@ def test_z5z6_properties_guard(engine_world):
     rc_sf = emit(cfg_units(632, {"package": "com.cfg", "implements": [], "dependencies": [],
                                  "methods": []}))
     _sf15_written = json.loads((settings.QUEUE_DIR / "T2-633-cfg.json").read_text())
-    check("SF15 coverage is a WIRE, not a refusal and not a typing job (2026-11-25 PHASE "
+    check("SF15 coverage is a WIRE, not a refusal and not a typing job (PHASE "
           "1.5): a configuration-artifact unit that carries no table while the board tables "
           "paths receives EVERY binder entry VERBATIM at the batch - kind and element fields "
           "included - so the shape stays owned by the record that binds it and the document "
@@ -328,12 +326,11 @@ def test_sf17_value_seed(engine_world):
     W = engine_world
     ROOT = W.ROOT
     check = W.check
-    # --- SF17: the value-seed backfill must land on the HOST side only (2026-12-02 live
-    #     seed-003: wire_config_coverage kept the FIRST binder's entry object in `seeded`, so a
-    #     second binder's spelled value mutated T2-029 in place while its twin T1-029 kept the
-    #     empty slot - the batch refused a pair the session had drafted IDENTICAL, the bucket
-    #     went exhausted fighting an engine-made mismatch, and the host table itself silently
-    #     kept the empty seed the spell was supposed to fill).
+    # --- SF17: the value-seed backfill must land on the HOST side only: if
+    #     wire_config_coverage keeps the FIRST binder's entry object in `seeded`, a
+    #     second binder's spelled value mutates one task in place while its twin keeps the
+    #     empty slot - the batch refuses a pair the session drafted IDENTICAL, and the host
+    #     table silently keeps the empty seed the spell was supposed to fill.
     _sf17 = [cfg_scaffold()]
     for _num, _val in ((634, ""), (635, "10")):
         _hints = {"package": "com.cfg.rate", "implements": [], "dependencies": [], "methods": [],
@@ -420,7 +417,7 @@ def test_sf17_value_seed(engine_world):
     rc_sf = emit(chn_batch([{"type": "GuardCfg", "task_id": "T2-676"}],
                            CHAIN_METHODS, CHAIN_DEPS))
     _sf16 = json.loads((settings.QUEUE_DIR / f"T2-677-{CHN_SLUG}.json").read_text())
-    check("SF16 the R3 shape is CLOSED BY THE ENGINE at the batch (2026-11-25 bottleneck pass: "
+    check("SF16 the R3 shape is CLOSED BY THE ENGINE at the batch ("
           "z6's transitive pin closure is graph arithmetic - sessions drifted it and paid a "
           "repair family for it; the manifest wire SP10 proved the pattern): the surface that "
           "pins its guard but not the guard's own concrete product gets the missing "

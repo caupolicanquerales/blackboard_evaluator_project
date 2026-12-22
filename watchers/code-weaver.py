@@ -55,6 +55,8 @@ class CodeWeaver(ToolAgent):
         if result.get("payload_sha") != tdd_stage2.payload_sha(task["id"]):
             return False
         outcome = result.get("outcome")
+        if tdd_stage2.rejection_is_stale(result):
+            return False                             # the weaver changed: the refusal is owed again
         return outcome in OUTCOMES_FINAL              # blocked / unknown: owed until the environment moves
 
     def obligation(self, key):
@@ -65,7 +67,7 @@ class CodeWeaver(ToolAgent):
 
     def facts(self, key):
         task = self._task(key)
-        return {"payload": tdd_stage2.payload_sha(key) or "absent", "tool": tdd_stage2.jar_sha("weaver"),
+        return {"payload": tdd_stage2.payload_sha(key) or "absent", "tool": tdd_stage2.weaver_identity(),
                 "tree": tdd_stage2.tree_fingerprint(task) if task else "absent"}
 
     def blockers(self, key):
@@ -75,7 +77,7 @@ class CodeWeaver(ToolAgent):
         return ()
 
     def run_inputs(self, key):
-        return {"input_sha": (tdd_stage2.payload_sha(key) or "")[:16], "tool_sha": tdd_stage2.jar_sha("weaver")}
+        return {"input_sha": (tdd_stage2.payload_sha(key) or "")[:16], "tool_sha": tdd_stage2.weaver_identity()}
 
     def run_tool(self, key):
         task = self._task(key)
@@ -88,6 +90,7 @@ class CodeWeaver(ToolAgent):
             if tamper:
                 print(f"[freeze] {key} {tamper}")
             before = tdd_stage2.tree_fingerprint(task)
+            tdd_stage2.discard_stale_verdict(key)
             reason = dispatchers.run_code_weaver_dispatcher(task)
             after = tdd_stage2.tree_fingerprint(task)
         result = tdd_stage2._read_json(settings.WEAVE_RESULTS_DIR / f"{key}.json") or {}
@@ -102,7 +105,7 @@ class CodeWeaver(ToolAgent):
         else:
             outcome = "rejected_charged"
         result.update({"task_id": key, "payload_sha": sha, "tree_before": before, "tree_after": after,
-                       "outcome": outcome, "reason": reason_text[:1500], "weaver_sha": tdd_stage2.jar_sha("weaver"),
+                       "outcome": outcome, "reason": reason_text[:1500], "weaver_sha": tdd_stage2.weaver_identity(),
                        "attempt_key": tdd_stage2.sha_bytes(sha, before), "woven_at": int(time.time())})
         settings.WEAVE_RESULTS_DIR.mkdir(parents=True, exist_ok=True)
         (settings.WEAVE_RESULTS_DIR / f"{key}.json").write_text(

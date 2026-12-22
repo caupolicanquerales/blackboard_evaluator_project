@@ -1,12 +1,12 @@
 """test_tdd_attribution - the DRAIN boundary: blame, repair, the runner tree.
 
-Ported from the monolithic gauntlet (layer split, 2026-12-03): attribution on
+Ported from the monolithic gauntlet: attribution on
 structured fields, charge precedence, the tester batch, import repair reading
 CODE, the hollow-boot and assembly schedules, quarantine/path-guard closures and
 the orchestrator probes. The R1 adoption law is kept as its BEHAVIORAL proof (the
 two-level SIGTERM probe); the greping siblings were retired with the same law
 re-expressed through specs_and_tasks stdout in test_agent_contracts.
-Sections keep their incident history inline."""
+Sections state the behaviour they pin inline."""
 
 import builtins
 import contextlib

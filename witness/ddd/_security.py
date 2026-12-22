@@ -8,7 +8,8 @@ import subprocess
 import sys
 import settings
 import vocab_loader
-from task_rules import STACK_KEYS, stack_table, stack_terms, strategy_layers
+from task_rules import STACK_KEYS, correlation_declaration, stack_table, stack_terms, strategy_layers
+from ._specs import duty_owner_errors
 from ._vocab import (
     RISK_ACCEPTED_PREFIXES,
     SECURITY_CAPABILITY_RE,
@@ -57,8 +58,8 @@ def security_risks(slug):
 def _security_risk_errors(spec, declared):
     """Every risk cites a control this spec declares, or owns its exposure out loud.
 
-    `mitigation` is the field that ties a finding back to a rule, and until now nothing resolved it:
-    only `duties[].spec_ref` was required to point at a declared entry, so a risk could dangle off
+    `mitigation` is the field that ties a finding back to a rule, so it must be resolved:
+    otherwise only `duties[].spec_ref` was required to point at a declared entry, so a risk could dangle off
     the edge of the artifact - invisible to duty closure, invisible to the claim gate, invisible to
     the drain. Accepting a risk is legal (it is the posture rule's own "never weaken a control to fit
     an implementation: record the conflict" branch), but it must be marked as accepted and state what
@@ -143,12 +144,57 @@ def _strategy_v2_problems(strategy, name):
                                 "retry from a correction: revision|no-op|reject) or state why "
                                 "the axis is moot and drop the key")
     obs = strategy.get("observability")
-    correlation = obs.get("correlation") if isinstance(obs, dict) else None
-    # a v1 strategy may carry `correlation` in any prose shape: only a declared
-    # `mechanism` key is judged
-    if isinstance(correlation, dict) and "mechanism" in correlation and not (
-            isinstance(correlation["mechanism"], str) and correlation["mechanism"].strip()):
-        problems.append(f"{name}: observability.correlation.mechanism must be a non-empty string")
+    # The carrier may be the sibling `observability.correlation` object OR nested inside a
+    # `correlation_key` object (`{name, correlation{...}}` - the shape a session reaches for when
+    # it writes the key as an object). ONE resolver answers both, so this gate, the install-duty
+    # law (rule (t)) and the typed-field binding all see the same carrier. Tolerating WHERE the
+    # architect wrote the mechanism never invents WHETHER one exists: a key with no carrier on
+    # either path is still refused below, and the sibling shape is still validated where present.
+    correlation_key, correlation = correlation_declaration(obs)
+    if isinstance(obs, dict) and obs.get("correlation") is not None \
+            and not isinstance(obs.get("correlation"), dict):
+        problems.append(f"{name}: `observability.correlation` must be an object with only "
+                        "mechanism and posture")
+    if isinstance(correlation, dict):
+        unknown = sorted(set(correlation) - {"mechanism", "posture"})
+        if unknown:
+            problems.append(f"{name}: observability.correlation declares unknown keys "
+                            f"{unknown} - only mechanism and posture are its vocabulary")
+        mechanism = str(correlation.get("mechanism") or "").strip()
+        if "mechanism" in correlation and not mechanism:
+            problems.append(f"{name}: observability.correlation.mechanism must be a non-empty string")
+        posture = str(correlation.get("posture") or "").strip()
+        if posture and posture not in settings.CORRELATION_POSTURES:
+            problems.append(f"{name}: observability.correlation.posture must be one of "
+                            f"{list(settings.CORRELATION_POSTURES)}")
+        if posture == "installed" and not mechanism:
+            problems.append(f"{name}: posture 'installed' says a unit schedules the carrier, so "
+                            "name the carrier: `mechanism` is the field the plan-level duty law "
+                            "schedules the install from")
+        if posture == "ambient" and mechanism:
+            problems.append(f"{name}: `mechanism` names a carrier while posture says the "
+                            "platform needs none - state one carrier story")
+    # THE CORRELATION KEY OPENS THE CARRIER QUESTION - decide it HERE, at the phase that
+    # types the floor. The floor makes a correlation key mandatory; the plan-level duty law
+    # can only ask a plan to install a mechanism it can READ, and this is the object that
+    # states it. Left optional, that law fires exactly when an architect volunteers the field
+    # and sleeps on every strategy that spells the key alone - which is the hole it was
+    # written for (a key stamped on log lines by hand, never carried across the async
+    # boundary, every gate green). So the carrier is declared, never inferred: name the
+    # mechanism (posture installed, or the mechanism alone), or declare that the platform
+    # carries the key with nothing to install (posture ambient).
+    if correlation_key and not (isinstance(correlation, dict)
+                                and (str(correlation.get("mechanism") or "").strip()
+                                     or str(correlation.get("posture") or "").strip())):
+        problems.append(
+            f"{name}: the strategy's observability floor names a correlation key "
+            f"('{correlation_key}') but states no carrier for it - "
+            "type `observability.correlation`: `mechanism` (the stack's own word for what "
+            "carries the key across the plan's async boundaries, and the field the "
+            "plan-level law schedules the install duty from), or `posture: ambient` when the "
+            "platform carries it with nothing to install. A key with no declared carrier is a "
+            "promise no unit is obliged to keep; the plan cannot be graded against a spelling "
+            "it was never shown")
     return problems
 
 
@@ -190,10 +236,8 @@ def validate_strategy(slug):
     # (0) THE STACK IS NAMED IN A FIELD THE ENGINE READS, not only in prose. Three consumers
     # resolve from it: the planner brief's tech-stack skill paths, the phase-2 mapping-table
     # map, and the language-keyed plan rules. A strategy that describes its stack in
-    # sentences leaves all three blind - observed live 2026-12-03: the phase-1 session wrote a
-    # strategy that passed every gate it was shown, omitted the table (no gate asked, and the
-    # profile never named the key), the planner then resolved no tech-stack skill, and the wave
-    # parked after two sessions of two calls each. This asks that A stack be NAMED, never WHICH
+    # strategy and omit it; the planner then resolves no tech-stack skill and the wave
+    # parks. This asks that A stack be NAMED, never WHICH
     # stack: the values come from the description or the chosen tech-stack skill.
     contexts = [str(name).strip() for name in (strategy.get("bounded_contexts") or [])
                 if str(name).strip()] if isinstance(strategy.get("bounded_contexts"), list) else []
@@ -241,16 +285,15 @@ def validate_strategy(slug):
         if not isinstance(surface["operations"], list) or not surface["operations"]:
             problems.append(f"{label}.operations must be a non-empty list "
                             "(GET, POST, consume, schedule, cli, internal-call, ...)")
-        # ROUTE JOIN AUTHORITY (2026-11-24 v4 live): per-context sessions must cite the
+        # ROUTE JOIN AUTHORITY: per-context sessions must cite the
         # SAME route spelling or the batch literal-join dies on the difference - so the
         # table, not each session's guess, is the authority. An `http` surface without a
         # tabled method+path cannot be planned honestly by two sessions.
         if str(surface["kind"]).strip() == "http":
             if not str(surface.get("method") or "").strip():
                 problems.append(f"{label}: kind 'http' tables no `method` - the verb is a "
-                                "plan fact, not a per-session guess (2026-11-24 v4: one "
-                                "session guessed GET /telemetry/stream, the owning session "
-                                "served GET /telemetry/stream/windows, the batch died)")
+                                "plan fact, not a per-session guess (two sessions that guess "
+                                "different routes for one surface kill the batch)")
             if not str(surface.get("path") or "").strip().startswith("/"):
                 problems.append(f"{label}: kind 'http' tables no `path` starting with '/' "
                                 "- the full path is a plan fact owned by phase 1")
@@ -264,11 +307,11 @@ def validate_strategy(slug):
                             "`contexts_without_inbound` reason: a context nobody surfaced "
                             "gets no authorization row, and an undefended surface is found "
                             "by its first caller, not by this run")
-    # STEP-LOG FLOOR SHAPE LAW (2026-11-20 root fix): the floor may be spelled as a flat
+    # STEP-LOG FLOOR SHAPE LAW: the floor may be spelled as a flat
     # list of step strings OR as the per-context mapping {context: [logs]} - and NOTHING
     # ELSE. Every consumer flattens both shapes, but an ambiguous contract at the WRITE
-    # boundary is where a silent skip is born: the live board's dict floor passed a
-    # list-only reader and four promised logs went unclaimed with every gate green. A
+    # boundary is where a silent skip is born: a dict floor passing a list-only reader
+    # leaves promised logs unclaimed with every gate green. A
     # shape the flattener cannot read is refused HERE, while the strategy is still the
     # only file the session owns.
     obs = strategy.get("observability")
@@ -298,7 +341,7 @@ def validate_strategy(slug):
     if not language:
         # The gate demands exactly what the readers can use - and nothing else. A language is
         # what `tech-stack/<language>-*` resolves from, so without it the planner brief carries
-        # no skill at all and the wave parks (live 2026-12-03). A FRAMEWORK is not demanded:
+        # no skill at all and the wave parks. A FRAMEWORK is not demanded:
         # it only unlocks the architect mapping tables, and a plan without them is still a plan.
         # Naming no stack here is not a legal posture either - that is what makes the next
         # phase fail silently instead of saying so.
@@ -353,11 +396,9 @@ def _security_leaks(spec):
 def _security_capability_tokens():
     """The CLOSED security capability vocabulary, parsed live from the security-strategy
     skill's family table under the 'Capability tokens' anchor (carrier, not board state -
-    same resolution law as _performance_capability_tokens). 2026-12-02 v4 symmetry: the
-    performance layer refuses a coined token since v4, but the security gate only judged
-    the SHAPE, so a live spec coined `session-access-check`, the architect table missed it,
-    the digest carried table_row null, and the seed's core 403 rule was planned as a plain
-    port with no mechanism. If the table cannot be parsed the check FAILS OPEN - the skill
+    same resolution law as _performance_capability_tokens). A coined token has no
+    architect-table row, so its duty would be planned with no mechanism. If the table
+    cannot be parsed the check FAILS OPEN - the skill
     text stays the single source."""
     if _security_capability_tokens.cache is None:
         _security_capability_tokens.cache = vocab_loader.tokens("security")
@@ -365,14 +406,10 @@ def _security_capability_tokens():
 
 def _security_capability_errors(spec):
     """Every capability token must look like a capability: lowercase kebab, 1-4 words, and
-    every credential the matrix relies on must be DISCHARGED (2026-11-24 seed-002: the
-    stream surface's row addressed a principal whose `credential_capability` no duty
-    carried - duty coverage stayed complete, every claim gate stayed green, and the
-    decomposition scheduled a scope-check over a principal nothing could ever authenticate:
-    no consumer chain was ever planned and the sibling context's deny-by-default wall
-    closed the surface for good. An authenticated principal whose credential proves nobody
-    is a row no unit can answer; the gate refuses it HERE, where the spec is law, instead
-    of billing a drain against a guard on an unbuilt road)."""
+    every credential the matrix relies on must be DISCHARGED: a principal whose
+    `credential_capability` no duty carries is a row no unit can answer (duty coverage
+    looks complete while nothing could ever authenticate it); the gate refuses it HERE,
+    where the spec is law."""
     problems = []
     closed = _security_capability_tokens()
     for duty in (spec.get("duties") or []):
@@ -387,8 +424,7 @@ def _security_capability_errors(spec):
                 f"duty {duty.get('spec_ref', '?')}: capability {token!r} is outside the closed "
                 "security token vocabulary parsed from the security-strategy skill's family "
                 "table - a token the table does not name has no mapping-table row, and "
-                "'closest row' is how a duty gets a foreign mechanism (2026-12-02 live: "
-                "session-access-check). Name an existing token, or file the undecided thing "
+                "'closest row' is how a duty gets a foreign mechanism. Name an existing token, or file the undecided thing "
                 "as a risk/open question, never coin a term")
         kind = str(duty.get("unit_kind", "")).strip()
         if kind not in SECURITY_UNIT_KINDS:
@@ -430,8 +466,8 @@ def _security_capability_errors(spec):
     return problems
 
 def _security_strategy_errors(slug, spec, rows):
-    """Spec-vs-strategy completeness (Gap A, 2026-11-18): the spec gate used to judge its
-    artifact in isolation, so a lawful table could cover a fraction of the plan.
+    """Spec-vs-strategy completeness: a spec gate judging its
+    artifact in isolation lets a lawful table cover only a fraction of the plan.
 
     `validate_security_spec` refused an EMPTY matrix, which is not the same law as the
     skill's ("One matrix row each, no row omitted"): a domain with four inbound surfaces
@@ -583,6 +619,7 @@ def validate_security_spec(slug):
     duties = [duty for duty in (spec.get("duties") or []) if isinstance(duty, dict)]
     if not duties:
         problems.append("duties is empty: nothing in the spec reaches a scheduled unit")
+    problems.extend(duty_owner_errors(spec, slug))
     pair_owner = {}
     for duty in duties:
         ref = str(duty.get("spec_ref", "")).strip()
@@ -600,10 +637,8 @@ def validate_security_spec(slug):
         # merge it via covers. The same pair in two DIFFERENT contexts is two duties, each
         # naming its owner_context: two semaphores in two contexts are two enforcing units.
         owner = str(duty.get("owner_context", "")).strip()
-        if owner and owner not in strategy_contexts(slug):
-            problems.append(f"duty {ref}: owner_context {owner!r} is not one of the strategy's "
-                            "bounded_contexts - spell the name exactly, or omit the field for "
-                            "a duty that spans contexts")
+        # (owner naming is judged once, by ddd._specs.duty_owner_errors, which both rungs of
+        # the join - missing and off-vocabulary - read from the strategy's contexts)
         pair = (str(duty.get("capability", "")).strip(),
                 str(duty.get("unit_kind", "")).strip(), owner)
         if all(pair[:2]) and pair in pair_owner:
@@ -618,11 +653,9 @@ def validate_security_spec(slug):
         if rid and rid not in claimed:
             problems.append(f"{rid}: rule with no owning duty - a rule nobody schedules is prose, "
                             "and the decomposition is refused until one unit claims it")
-    # (2026-11-25 cold6 audit, DC closure) A PII data class whose masking posture
+    # DC closure: a PII data class whose masking posture
     # PROMISES work ("partial", "yes", anything but "none") and which no duty claims
-    # is a redaction obligation scheduled nowhere: the board can be lawful today only
-    # because a prose duty text happens to mention the class - the same implicit
-    # binding the (y)-discharge hole was. Retention/deletion postures carry their own
+    # is a redaction obligation scheduled nowhere. Retention/deletion postures carry their own
     # decision in the value ("operator-defined" rides the visible risk channel);
     # masking does not, so the claim must be a machine edge.
     for entry in [e for e in (spec.get("data_classification") or []) if isinstance(e, dict)]:

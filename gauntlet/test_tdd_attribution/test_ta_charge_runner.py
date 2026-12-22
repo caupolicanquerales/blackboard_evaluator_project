@@ -318,4 +318,11 @@ def test_l_session_policy(engine_world):
           and sp.for_agent(evaluator).observe(edit("/p/src/main/java/a/A.java")) is None)
     check("L8 grep with generics is not mistaken for a redirect",
           sp.for_agent(coder).observe(bash('grep -n "Map<String, X>" /p/src/test/A.java | head')) is None)
+    # a pipe INSIDE a quoted argument is part of the argument, not a command boundary: a
+    # read-only grep alternation is one allowed segment, never a bogus tail segment that kills a
+    # compliant session and cascades its dependents. An UNQUOTED pipe/&& still splits, so the
+    # build behind it dies - the teeth stand.
+    check("L8b quoted pipe is an argument (grep alternation survives), unquoted && still splits",
+          sp.for_agent(tester).observe(bash("grep -E 'junit|assertj' /p/pom.xml")) is None
+          and bool(sp.for_agent(tester).observe(bash("grep -E junit|assertj && ./mvnw test"))))
     check("L9 other roles are untouched", sp.for_agent("agent-container") is None)

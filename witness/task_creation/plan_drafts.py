@@ -1,9 +1,9 @@
 """plan_drafts - the draft lifecycle and THE TASK-CREATION CONTRACT.
 
 FACT/LAW/VERDICT state machine, draft paths, sidecars, plan-input snapshots.
-Split from task_queue.py (2026-11-26) so a future incident names its own module:
-wrong freshness verdict -> this file; wrong queue records -> plan_board; wrong
-rewrites -> plan_wiring; wrong refusal -> plan_laws; wrong flow -> task_queue."""
+Fault routing: wrong freshness verdict -> this file; wrong queue records ->
+plan_board; wrong rewrites -> plan_wiring; wrong refusal -> plan_laws; wrong
+flow -> task_queue."""
 
 import json
 import re
@@ -151,10 +151,10 @@ def draft_meta_path(slug, context):
     return draft_dir() / f"{slug}-{ddd.context_stem(context)}.draft-meta.json"
 
 
-def stamp_draft_meta(slug, context, clean=True, state="rejected"):
+def stamp_draft_meta(slug, context, clean=True, state="rejected", reasons=()):
     """claim writes the sidecar: the FACT hashes the draft was drafted under, the LAW
-    version that judged it, and the claim VERDICT (R2 2026-11-25 content-freshness;
-    2026-11-26 fact/law/verdict split): 'clean' lets the next launch skip the session,
+    version that judged it, and the claim VERDICT: 'clean' lets the next launch skip
+    the session,
     'rejected'/'broken' escalate it to a real re-draft - bounded by MAX_REDRAFTS.
     Re-draft attempts survive a re-stamp (they count launches, not claims)."""
     path = draft_meta_path(slug, context)
@@ -176,10 +176,31 @@ def stamp_draft_meta(slug, context, clean=True, state="rejected"):
                                     "claim": "clean" if clean else state,
                                     "law": LAW_VERSION,
                                     "attempts": attempts,
-                                    # 1 = prose-only draft, 2 = carries typed M4 fields
+                                    "reasons": [str(r) for r in reasons][:40],
+                                    # 1 = prose-only draft, 2 = carries typed fields
                                     "schema_gen": typed_fields.schema_gen(batch)}, indent=1),
                         encoding="utf-8")
     except OSError:
+        pass
+
+
+def refusal_reasons(slug, context):
+    """The lines the claim gate refused this draft with, for the session that redrafts it."""
+    try:
+        meta = json.loads(draft_meta_path(slug, context).read_text(encoding="utf-8"))
+        return [str(r) for r in meta.get("reasons") or []]
+    except (OSError, ValueError, AttributeError):
+        return []
+
+
+def restamp_inputs(slug, context):
+    """An accepted strategy amendment must not turn kept drafts 'stale' on the next launch."""
+    path = draft_meta_path(slug, context)
+    try:
+        meta = json.loads(path.read_text(encoding="utf-8"))
+        meta["input_hashes"] = _input_hashes(slug)
+        path.write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    except (OSError, ValueError):
         pass
 
 
@@ -254,14 +275,9 @@ def draft_is_fresh(slug, context):
     return draft_state(slug, context) == "fresh"
 
 
-# THE GAP CHANNEL IS GONE (2026-11-25 root restructure): `missing_coordinates` and
-# `config_paths` existed only because the build manifest and the config unit belonged to
-# "whichever context drafted first" - a later context could not edit A's file and needed
-# a side channel. PHASE 1.5 owns the singletons deterministically (engine-queued
-# manifest; ROOT-pass config unit and gate), so the channels had no reason to exist and
-# no engine code mutates another draft for them. `apply_coordinate_gaps` is kept as a
-# frozen no-op ONLY so an OLD board's lingering .gaps.json files stay readable: the
-# engine clears those drafts as stale anyway (their plan inputs moved).
+# The singletons (build manifest, config unit, gate) are owned by the engine and ROOT
+# pass, so no gap side channel exists. `apply_coordinate_gaps` remains a no-op for
+# callers of older boards.
 
 
 def apply_coordinate_gaps(slug, contexts):

@@ -1,0 +1,1715 @@
+[
+ {
+  "id": "T1-003",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/session/domain/ChatSessionTest.java",
+  "export": "ChatSessionTest",
+  "intent": "ChatSessionTest proves every session binds exactly one user and one tenant: null or blank userId and tenantId are rejected, a valid session keeps all five components unchanged, version 0 is accepted and a negative version is rejected. Plain unit test, no Spring context.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.session.domain",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T2-003",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-003",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/session/domain/ChatSession.java",
+  "export": "ChatSession",
+  "intent": "Record ChatSession(sessionId, userId, tenantId, createdAt, version) in the domain layer. The compact constructor enforces the one-user, one-tenant invariant (non-blank userId and tenantId) and version >= 0. No framework or persistence annotations.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.session.domain",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T3-003",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-003"
+  ],
+  "kind": "refactor",
+  "path": "src/main/java/com/blackboard/aichat/session/domain/ChatSession.java",
+  "export": "ChatSession",
+  "intent": "Refactor ChatSession: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-004",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-003"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/session/application/ChatSessionStoreTest.java",
+  "export": "ChatSessionStoreTest",
+  "intent": "ChatSessionStoreTest checks the outbound port contract through a small fake defined inside the test: insert returns the stored session, permits is false for a foreign user or a foreign tenant, and listOwned returns only the given owner's rows in keyset order, treating a null cursor as the first page. Plain unit test.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.session.application",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatSession",
+     "task_id": "T2-003"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "Mono<ChatSession> insert(ChatSession session)",
+     "returns": "Mono<ChatSession>",
+     "semantics": "session non-null; emits the stored session"
+    },
+    {
+     "signature": "Mono<Boolean> permits(String sessionId, String userId, String tenantId)",
+     "returns": "Mono<Boolean>",
+     "semantics": "all arguments non-null; true only when one row matches session, user and tenant"
+    },
+    {
+     "signature": "Flux<ChatSession> listOwned(String userId, String tenantId, Instant afterCreatedAt, String afterSessionId, int limit)",
+     "returns": "Flux<ChatSession>",
+     "semantics": "userId and tenantId non-null; afterCreatedAt and afterSessionId both null for the first page or both set for keyset continuation; limit <= 0 or above the configured page maximum is bounded by the adapter"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T2-004",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-004",
+   "T0-001",
+   "T2-003"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/session/application/ChatSessionStore.java",
+  "export": "ChatSessionStore",
+  "intent": "Outbound port ChatSessionStore, the only persistence seam of Chat Session Management services. Methods: insert, permits (strong read with owner and tenant as arguments) and listOwned (keyset page by owner and tenant). Imports only reactor.core.publisher and java.*; the repository adapter implements it.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.session.application",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatSession",
+     "task_id": "T2-003"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "Mono<ChatSession> insert(ChatSession session)",
+     "returns": "Mono<ChatSession>",
+     "semantics": "session non-null; emits the stored session"
+    },
+    {
+     "signature": "Mono<Boolean> permits(String sessionId, String userId, String tenantId)",
+     "returns": "Mono<Boolean>",
+     "semantics": "all arguments non-null; true only when one row matches session, user and tenant"
+    },
+    {
+     "signature": "Flux<ChatSession> listOwned(String userId, String tenantId, Instant afterCreatedAt, String afterSessionId, int limit)",
+     "returns": "Flux<ChatSession>",
+     "semantics": "userId and tenantId non-null; afterCreatedAt and afterSessionId both null for the first page or both set for keyset continuation; limit <= 0 or above the configured page maximum is bounded by the adapter"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T3-004",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-004"
+  ],
+  "kind": "refactor",
+  "path": "src/main/java/com/blackboard/aichat/session/application/ChatSessionStore.java",
+  "export": "ChatSessionStore",
+  "intent": "Refactor ChatSessionStore: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-005",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/session/application/ChatSessionCreatedTest.java",
+  "export": "ChatSessionCreatedTest",
+  "intent": "ChatSessionCreatedTest constructs the record with real values and asserts every component is carried unchanged: sessionId, userId, tenantId, createdAt and correlationId. A null sessionId or correlationId is rejected. Plain unit test.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.session.application",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T2-005",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-005",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/session/application/ChatSessionCreated.java",
+  "export": "ChatSessionCreated",
+  "intent": "Record ChatSessionCreated(sessionId, userId, tenantId, createdAt, correlationId): the in-process domain event published when a Chat Session is created. Consumer: Agent Turn Orchestration, which reacts to it asynchronously. Immutable; no framework types.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.session.application",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T3-005",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-005"
+  ],
+  "kind": "refactor",
+  "path": "src/main/java/com/blackboard/aichat/session/application/ChatSessionCreated.java",
+  "export": "ChatSessionCreated",
+  "intent": "Refactor ChatSessionCreated: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-006",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/session/application/AccessDecisionTest.java",
+  "export": "AccessDecisionTest",
+  "intent": "AccessDecisionTest asserts the record carries sessionId and the permitted flag unchanged for both true and false, and rejects a null sessionId. Plain unit test.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.session.application",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T2-006",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-006",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/session/application/AccessDecision.java",
+  "export": "AccessDecision",
+  "intent": "Record AccessDecision(sessionId, permitted): the synchronous answer of Chat Session Management to Agent Turn Orchestration on whether the signed-in member may use one session. Immutable; no framework types.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.session.application",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T3-006",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-006"
+  ],
+  "kind": "refactor",
+  "path": "src/main/java/com/blackboard/aichat/session/application/AccessDecision.java",
+  "export": "AccessDecision",
+  "intent": "Refactor AccessDecision: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-007",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/shared/redaction/RedactionPortTest.java",
+  "export": "RedactionPortTest",
+  "intent": "RedactionPortTest uses an in-test fake to assert the port contract: mask returns a non-null value that differs from the raw identifier, and a null argument is rejected by implementations that honor the contract. Plain unit test.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.shared.redaction",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "String mask(String identifier)",
+     "returns": "String",
+     "semantics": "identifier non-null; the returned value never equals the raw identifier"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T2-007",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-007",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/shared/redaction/RedactionPort.java",
+  "export": "RedactionPort",
+  "intent": "Application port RedactionPort with String mask(String identifier): masks a session or audit actor identifier for logs and exports. Services call it BEFORE any audit or step-log write. Reactor-free, no framework imports.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.shared.redaction",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "String mask(String identifier)",
+     "returns": "String",
+     "semantics": "identifier non-null; the returned value never equals the raw identifier"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T3-007",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-007"
+  ],
+  "kind": "refactor",
+  "path": "src/main/java/com/blackboard/aichat/shared/redaction/RedactionPort.java",
+  "export": "RedactionPort",
+  "intent": "Refactor RedactionPort: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-008",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-007"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/shared/redaction/IdentifierRedactorTest.java",
+  "export": "IdentifierRedactorTest",
+  "intent": "IdentifierRedactorTest asserts the DC-01 log-redaction duty: the masked output never equals the raw identifier, the same input masks to the same output, distinct inputs of equal length mask to distinct outputs, and a null identifier is rejected. Plain unit test.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.shared.redaction",
+   "implements": [
+    "RedactionPort"
+   ],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "String mask(String identifier)",
+     "returns": "String",
+     "semantics": "identifier non-null; the output never equals the raw identifier"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T2-008",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-008",
+   "T0-001",
+   "T2-007"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/shared/redaction/IdentifierRedactor.java",
+  "export": "IdentifierRedactor",
+  "intent": "Infrastructure adapter implementing RedactionPort for the DC-01 log-redaction duty. Keeps the first two and last two characters of an identifier longer than six characters and replaces the middle with asterisks; shorter identifiers become all asterisks. Deterministic, no configuration, no logger.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.shared.redaction",
+   "implements": [
+    "RedactionPort"
+   ],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "String mask(String identifier)",
+     "returns": "String",
+     "semantics": "identifier non-null; the output never equals the raw identifier"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T3-008",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-008"
+  ],
+  "kind": "refactor",
+  "path": "src/main/java/com/blackboard/aichat/shared/redaction/IdentifierRedactor.java",
+  "export": "IdentifierRedactor",
+  "intent": "Refactor IdentifierRedactor: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-009",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/shared/audit/AuditPortTest.java",
+  "export": "AuditPortTest",
+  "intent": "AuditPortTest uses a recording in-test fake to assert the port exposes one record operation taking six arguments, and that each value reaches the fake unchanged and in call order. Plain unit test.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.shared.audit",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "Mono<Void> record(String actorUserId, String tenantId, String actionName, String outcome, Instant occurredAt, String correlationId)",
+     "returns": "Mono<Void>",
+     "semantics": "actorUserId, tenantId, actionName, outcome, occurredAt and correlationId non-null; actorUserId already masked"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T2-009",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-009",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/shared/audit/AuditPort.java",
+  "export": "AuditPort",
+  "intent": "Application audit port AuditPort with Mono<Void> record(actorUserId, tenantId, actionName, outcome, occurredAt, correlationId). Callers pass actorUserId already masked by RedactionPort; occurredAt and correlationId are mandatory. Append-only: no update or delete operation.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.shared.audit",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "Mono<Void> record(String actorUserId, String tenantId, String actionName, String outcome, Instant occurredAt, String correlationId)",
+     "returns": "Mono<Void>",
+     "semantics": "actorUserId, tenantId, actionName, outcome, occurredAt and correlationId non-null; actorUserId already masked"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T3-009",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-009"
+  ],
+  "kind": "refactor",
+  "path": "src/main/java/com/blackboard/aichat/shared/audit/AuditPort.java",
+  "export": "AuditPort",
+  "intent": "Refactor AuditPort: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-010",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-005",
+   "T1-009"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/shared/audit/AuditTrailAdapterTest.java",
+  "export": "AuditTrailAdapterTest",
+  "intent": "AuditTrailAdapterTest executes the real V4__create_audit_trail.sql against the embedded substitute and asserts a recorded entry reads back with every NOT NULL column set and a generated audit_id. A second record with identical fields inserts a second row, proving append-only behavior. An extra mocked DatabaseClient shape case is permitted beside it.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.shared.audit",
+   "implements": [
+    "AuditPort"
+   ],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "Mono<Void> record(String actorUserId, String tenantId, String actionName, String outcome, Instant occurredAt, String correlationId)",
+     "returns": "Mono<Void>",
+     "semantics": "all arguments non-null; one row inserted per call"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T2-010",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-010",
+   "T0-001",
+   "T0-005",
+   "T2-009"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/shared/audit/AuditTrailAdapter.java",
+  "export": "AuditTrailAdapter",
+  "intent": "Infrastructure adapter implementing AuditPort: inserts one row into audit_trail through DatabaseClient, binding every value as a parameter, with audit_id generated as a UUID. Performs no update or delete. The write is awaited in the reactive chain of the calling service; reactive and non-blocking.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.shared.audit",
+   "implements": [
+    "AuditPort"
+   ],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "Mono<Void> record(String actorUserId, String tenantId, String actionName, String outcome, Instant occurredAt, String correlationId)",
+     "returns": "Mono<Void>",
+     "semantics": "all arguments non-null; one row inserted per call"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T3-010",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-010"
+  ],
+  "kind": "refactor",
+  "path": "src/main/java/com/blackboard/aichat/shared/audit/AuditTrailAdapter.java",
+  "export": "AuditTrailAdapter",
+  "intent": "Refactor AuditTrailAdapter: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-011",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-002",
+   "T1-001",
+   "T1-003",
+   "T1-004"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/session/infrastructure/ChatSessionRepositoryTest.java",
+  "export": "ChatSessionRepositoryTest",
+  "intent": "ChatSessionRepositoryTest runs the real V1__create_chat_sessions.sql against the embedded substitute. Asserts: insert reads back every column with version 0; permits is true only for the exact owner and tenant and false for a foreign tenant or a foreign user (cross-owner, SI-01); listOwned keyset continuation returns the next rows; a requested limit of 500 returns at most the configured page maximum (PB-02, deterministic count).",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.session.infrastructure",
+   "implements": [
+    "ChatSessionStore"
+   ],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "Mono<ChatSession> insert(ChatSession session)",
+     "returns": "Mono<ChatSession>",
+     "semantics": "session non-null; version written as 0 on first insert"
+    },
+    {
+     "signature": "Mono<Boolean> permits(String sessionId, String userId, String tenantId)",
+     "returns": "Mono<Boolean>",
+     "semantics": "all arguments non-null; byIdAndTenant strong read"
+    },
+    {
+     "signature": "Flux<ChatSession> listOwned(String userId, String tenantId, Instant afterCreatedAt, String afterSessionId, int limit)",
+     "returns": "Flux<ChatSession>",
+     "semantics": "afterCreatedAt and afterSessionId both null or both set; limit bounded to the configured page maximum"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "ai-chat.session.list-page-max",
+     "kind": "value"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-011",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-011",
+   "T0-001",
+   "T0-002",
+   "T2-001",
+   "T2-003",
+   "T2-004"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/session/infrastructure/ChatSessionRepository.java",
+  "export": "ChatSessionRepository",
+  "intent": "ChatSessionRepository implements ChatSessionStore. AZ-02 owner-scoped-query and SI-01 tenant-scoped-query: permits and listOwned are the lookups, performed by byIdAndTenant with user and tenant bound as PARAMETERS through DatabaseClient.bind, never concatenated SQL. PB-02 page-size-limit: listOwned binds LIMIT from min(requested, ai-chat.session.list-page-max); requested <= 0 uses the configured maximum. Keyset on (created_at, session_id). Reactive, non-blocking.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.session.infrastructure",
+   "implements": [
+    "ChatSessionStore"
+   ],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "Mono<ChatSession> insert(ChatSession session)",
+     "returns": "Mono<ChatSession>",
+     "semantics": "session non-null; version written as 0 on first insert"
+    },
+    {
+     "signature": "Mono<Boolean> permits(String sessionId, String userId, String tenantId)",
+     "returns": "Mono<Boolean>",
+     "semantics": "all arguments non-null; byIdAndTenant strong read"
+    },
+    {
+     "signature": "Flux<ChatSession> listOwned(String userId, String tenantId, Instant afterCreatedAt, String afterSessionId, int limit)",
+     "returns": "Flux<ChatSession>",
+     "semantics": "afterCreatedAt and afterSessionId both null or both set; limit bounded to the configured page maximum"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "ai-chat.session.list-page-max",
+     "kind": "value"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-011",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-011"
+  ],
+  "kind": "refactor",
+  "path": "src/main/java/com/blackboard/aichat/session/infrastructure/ChatSessionRepository.java",
+  "export": "ChatSessionRepository",
+  "intent": "Refactor ChatSessionRepository: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-012",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/session/application/SessionEventPublisherTest.java",
+  "export": "SessionEventPublisherTest",
+  "intent": "SessionEventPublisherTest uses an in-test fake to assert publish(ChatSessionCreated) is the only operation and that the fake receives the exact event instance, including its correlationId. A null event is rejected. Plain unit test.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.session.application",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatSessionCreated",
+     "task_id": "T2-005"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "Mono<Void> publish(ChatSessionCreated event)",
+     "returns": "Mono<Void>",
+     "semantics": "event non-null"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T2-012",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-012",
+   "T0-001",
+   "T2-005"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/session/application/SessionEventPublisher.java",
+  "export": "SessionEventPublisher",
+  "intent": "Application port publishing ChatSessionCreated in-process. Consumers, such as Agent Turn Orchestration, are notified asynchronously and eventually. Reactor types only; no framework imports.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.session.application",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatSessionCreated",
+     "task_id": "T2-005"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "Mono<Void> publish(ChatSessionCreated event)",
+     "returns": "Mono<Void>",
+     "semantics": "event non-null"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T3-012",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-012"
+  ],
+  "kind": "refactor",
+  "path": "src/main/java/com/blackboard/aichat/session/application/SessionEventPublisher.java",
+  "export": "SessionEventPublisher",
+  "intent": "Refactor SessionEventPublisher: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-013",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-005",
+   "T1-012"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/session/infrastructure/SpringSessionEventPublisherTest.java",
+  "export": "SpringSessionEventPublisherTest",
+  "intent": "SpringSessionEventPublisherTest uses a mocked ApplicationEventPublisher and asserts publish forwards the exact ChatSessionCreated instance exactly once and completes empty without blocking. A null event is rejected.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.session.infrastructure",
+   "implements": [
+    "SessionEventPublisher"
+   ],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "Mono<Void> publish(ChatSessionCreated event)",
+     "returns": "Mono<Void>",
+     "semantics": "event non-null; forwarded as the same instance"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T2-013",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-013",
+   "T0-001",
+   "T2-005",
+   "T2-012"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/session/infrastructure/SpringSessionEventPublisher.java",
+  "export": "SpringSessionEventPublisher",
+  "intent": "Infrastructure adapter implementing SessionEventPublisher by delegating to Spring's ApplicationEventPublisher inside Mono.fromRunnable. In-process listeners, such as Agent Turn Orchestration, run after the publish. The event is forwarded unchanged; non-blocking.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.session.infrastructure",
+   "implements": [
+    "SessionEventPublisher"
+   ],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "Mono<Void> publish(ChatSessionCreated event)",
+     "returns": "Mono<Void>",
+     "semantics": "event non-null; forwarded as the same instance"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T3-013",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-013"
+  ],
+  "kind": "refactor",
+  "path": "src/main/java/com/blackboard/aichat/session/infrastructure/SpringSessionEventPublisher.java",
+  "export": "SpringSessionEventPublisher",
+  "intent": "Refactor SpringSessionEventPublisher: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-014",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-004",
+   "T1-007",
+   "T1-009"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/session/application/SessionAccessServiceTest.java",
+  "export": "SessionAccessServiceTest",
+  "intent": "SessionAccessServiceTest with fakes asserts: the exact owner and tenant gets permitted=true with no audit and no counter; a foreign tenant or foreign user gets permitted=false (cross-owner, answered 403 by the caller). A refusal increments ai_chat.session.access_refused once in a SimpleMeterRegistry, records one audit entry with a masked actor and outcome refused, and logs step 'session access refused' through a ListAppender. A null correlationId is rejected.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.session.application",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatSessionStore",
+     "task_id": "T2-004"
+    },
+    {
+     "type": "RedactionPort",
+     "task_id": "T2-007"
+    },
+    {
+     "type": "AuditPort",
+     "task_id": "T2-009"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "Mono<AccessDecision> decide(String sessionId, String userId, String tenantId, String correlationId)",
+     "returns": "Mono<AccessDecision>",
+     "semantics": "all arguments non-null; permitted only on an exact owner and tenant match"
+    }
+   ],
+   "meters": [
+    {
+     "name": "ai_chat.session.access_refused",
+     "duty": "owns"
+    }
+   ],
+   "routes": [],
+   "config": []
+  },
+  "observability": {
+   "step_logs": [
+    "session access refused"
+   ]
+  }
+ },
+ {
+  "id": "T2-014",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-014",
+   "T0-001",
+   "T2-004",
+   "T2-006",
+   "T2-007",
+   "T2-009"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/session/application/SessionAccessService.java",
+  "export": "SessionAccessService",
+  "intent": "SessionAccessService answers decide(sessionId, userId, tenantId, correlationId) with AccessDecision by calling ChatSessionStore.permits, using owner and tenant from proof only. On refusal: AZ-01 audit-event through AuditPort with the RedactionPort-masked actor and outcome refused, counts ai_chat.session.access_refused once, and logs step 'session access refused' with masked identifiers. Non-blocking; no block().",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.session.application",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatSessionStore",
+     "task_id": "T2-004"
+    },
+    {
+     "type": "RedactionPort",
+     "task_id": "T2-007"
+    },
+    {
+     "type": "AuditPort",
+     "task_id": "T2-009"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "Mono<AccessDecision> decide(String sessionId, String userId, String tenantId, String correlationId)",
+     "returns": "Mono<AccessDecision>",
+     "semantics": "all arguments non-null; permitted only on an exact owner and tenant match"
+    }
+   ],
+   "meters": [
+    {
+     "name": "ai_chat.session.access_refused",
+     "duty": "owns"
+    }
+   ],
+   "routes": [],
+   "config": []
+  },
+  "observability": {
+   "step_logs": [
+    "session access refused"
+   ]
+  }
+ },
+ {
+  "id": "T3-014",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-014"
+  ],
+  "kind": "refactor",
+  "path": "src/main/java/com/blackboard/aichat/session/application/SessionAccessService.java",
+  "export": "SessionAccessService",
+  "intent": "Refactor SessionAccessService: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-015",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-003",
+   "T1-004",
+   "T1-005",
+   "T1-007",
+   "T1-009",
+   "T1-012",
+   "T1-018"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/session/application/CreateChatSessionServiceTest.java",
+  "export": "CreateChatSessionServiceTest",
+  "intent": "CreateChatSessionServiceTest with fakes and a fixed Clock asserts: the created session carries the proven userId and tenantId and version 0; ChatSessionCreated is published once with the same sessionId and correlationId; the audit fake receives the masked actor with outcome created; ai_chat.session.created is counted once in a SimpleMeterRegistry; a ListAppender sees step 'session created'. A null userId is rejected, and a store failure publishes nothing.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.session.application",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatSessionStore",
+     "task_id": "T2-004"
+    },
+    {
+     "type": "SessionEventPublisher",
+     "task_id": "T2-012"
+    },
+    {
+     "type": "RedactionPort",
+     "task_id": "T2-007"
+    },
+    {
+     "type": "AuditPort",
+     "task_id": "T2-009"
+    },
+    {
+     "type": "Clock",
+     "task_id": "T2-018"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "Mono<ChatSession> create(String userId, String tenantId, String correlationId)",
+     "returns": "Mono<ChatSession>",
+     "semantics": "all arguments non-null; userId and tenantId non-blank; emits the session after the insert"
+    }
+   ],
+   "meters": [
+    {
+     "name": "ai_chat.session.created",
+     "duty": "owns"
+    }
+   ],
+   "routes": [],
+   "config": []
+  },
+  "observability": {
+   "step_logs": [
+    "session created"
+   ]
+  }
+ },
+ {
+  "id": "T2-015",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-015",
+   "T0-001",
+   "T2-003",
+   "T2-004",
+   "T2-005",
+   "T2-007",
+   "T2-009",
+   "T2-012",
+   "T2-018"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/session/application/CreateChatSessionService.java",
+  "export": "CreateChatSessionService",
+  "intent": "CreateChatSessionService.create(userId, tenantId, correlationId) mints a ChatSession with a random UUID sessionId, Clock instant as createdAt and version 0, then: inserts through ChatSessionStore, publishes ChatSessionCreated through SessionEventPublisher, records AZ-01 audit-event (outcome created) with the RedactionPort-masked actor through AuditPort, counts ai_chat.session.created, and logs step 'session created' with masked identifiers. Owner bound from the proof arguments only.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.session.application",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatSessionStore",
+     "task_id": "T2-004"
+    },
+    {
+     "type": "SessionEventPublisher",
+     "task_id": "T2-012"
+    },
+    {
+     "type": "RedactionPort",
+     "task_id": "T2-007"
+    },
+    {
+     "type": "AuditPort",
+     "task_id": "T2-009"
+    },
+    {
+     "type": "Clock",
+     "task_id": "T2-018"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "Mono<ChatSession> create(String userId, String tenantId, String correlationId)",
+     "returns": "Mono<ChatSession>",
+     "semantics": "all arguments non-null; userId and tenantId non-blank; emits the session after the insert"
+    }
+   ],
+   "meters": [
+    {
+     "name": "ai_chat.session.created",
+     "duty": "owns"
+    }
+   ],
+   "routes": [],
+   "config": []
+  },
+  "observability": {
+   "step_logs": [
+    "session created"
+   ]
+  }
+ },
+ {
+  "id": "T3-015",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-015"
+  ],
+  "kind": "refactor",
+  "path": "src/main/java/com/blackboard/aichat/session/application/CreateChatSessionService.java",
+  "export": "CreateChatSessionService",
+  "intent": "Refactor CreateChatSessionService: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-016",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-003",
+   "T1-004"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/session/application/ListChatSessionsServiceTest.java",
+  "export": "ListChatSessionsServiceTest",
+  "intent": "ListChatSessionsServiceTest asserts the service forwards userId, tenantId, the keyset cursor and the limit to ChatSessionStore.listOwned unchanged and returns its rows in order. A null userId or tenantId is rejected before any store call, so identity comes only from proof arguments. Plain unit test with a fake store.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.session.application",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatSessionStore",
+     "task_id": "T2-004"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "Flux<ChatSession> list(String userId, String tenantId, Instant afterCreatedAt, String afterSessionId, int limit)",
+     "returns": "Flux<ChatSession>",
+     "semantics": "userId and tenantId non-null; cursor pair both null or both set; limit passed through unchanged"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "test_rows": [
+    {
+     "ref": "AZ-02",
+     "case": "cross-owner"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-016",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-016",
+   "T0-001",
+   "T2-003",
+   "T2-004"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/session/application/ListChatSessionsService.java",
+  "export": "ListChatSessionsService",
+  "intent": "ListChatSessionsService.list(userId, tenantId, afterCreatedAt, afterSessionId, limit) delegates the list own chat sessions surface to ChatSessionStore.listOwned. Owner and tenant come only from proof arguments, never client input; the limit is passed through and bounded by the repository's configured maximum. Argument checks only; no other business logic.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.session.application",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatSessionStore",
+     "task_id": "T2-004"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "Flux<ChatSession> list(String userId, String tenantId, Instant afterCreatedAt, String afterSessionId, int limit)",
+     "returns": "Flux<ChatSession>",
+     "semantics": "userId and tenantId non-null; cursor pair both null or both set; limit passed through unchanged"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "test_rows": [
+    {
+     "ref": "AZ-02",
+     "case": "cross-owner"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-016",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-016"
+  ],
+  "kind": "refactor",
+  "path": "src/main/java/com/blackboard/aichat/session/application/ListChatSessionsService.java",
+  "export": "ListChatSessionsService",
+  "intent": "Refactor ListChatSessionsService: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-017",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-001"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/session/infrastructure/SessionCreationRateLimiterTest.java",
+  "export": "SessionCreationRateLimiterTest",
+  "intent": "SessionCreationRateLimiterTest, with the configured rate supplied through a test property source and a controllable clock, asserts PB-01 rate-limit: admitted creations per member stop at the configured count and the next attempt returns false; another member keeps an independent budget; a null userId is rejected. Plain unit test.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.session.infrastructure",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "Mono<Boolean> tryAcquire(String userId)",
+     "returns": "Mono<Boolean>",
+     "semantics": "userId non-null; true when a token was taken for this member"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "ai-chat.session.create-rate-limit-per-member",
+     "kind": "value"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-017",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-017",
+   "T0-001",
+   "T2-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/session/infrastructure/SessionCreationRateLimiter.java",
+  "export": "SessionCreationRateLimiter",
+  "intent": "SessionCreationRateLimiter is the PB-01 rate-limit permit guard, a token bucket per member. Capacity and refill come from ai-chat.session.create-rate-limit-per-member; burst equals that same value. tryAcquire emits false when the member's bucket is empty. Full buckets are removed, so the map holds only active members. Non-blocking, Mono.fromSupplier.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.session.infrastructure",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "Mono<Boolean> tryAcquire(String userId)",
+     "returns": "Mono<Boolean>",
+     "semantics": "userId non-null; true when a token was taken for this member"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "ai-chat.session.create-rate-limit-per-member",
+     "kind": "value"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-017",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-017"
+  ],
+  "kind": "refactor",
+  "path": "src/main/java/com/blackboard/aichat/session/infrastructure/SessionCreationRateLimiter.java",
+  "export": "SessionCreationRateLimiter",
+  "intent": "Refactor SessionCreationRateLimiter: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-018",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/session/infrastructure/SessionWiringConfigurationTest.java",
+  "export": "SessionWiringConfigurationTest",
+  "intent": "SessionWiringConfigurationTest boots a minimal Spring context with only this configuration (SpringJUnitConfig, no database) and asserts exactly one Clock bean exists and is UTC-based, and that reactive method security is active: a probe method annotated with @PreAuthorize denies a caller without the required role.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.session.infrastructure",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "Clock clock()",
+     "returns": "Clock",
+     "semantics": "returns the system UTC clock"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T2-018",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-018",
+   "T0-001",
+   "T0-006"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/session/infrastructure/SessionWiringConfiguration.java",
+  "export": "SessionWiringConfiguration",
+  "intent": "SessionWiringConfiguration is a @Configuration and the single provider of the Clock bean (Clock.systemUTC()) injected by CreateChatSessionService. It carries @EnableReactiveMethodSecurity, so the AZ-01 role-check @PreAuthorize on SessionController is enforced. No other beans; no secrets. SD-01 credential-rotation: member proof key material is never cached in a field; the rotation window belongs to the root configuration unit.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.session.infrastructure",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "Clock clock()",
+     "returns": "Clock",
+     "semantics": "returns the system UTC clock"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T3-018",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-018"
+  ],
+  "kind": "refactor",
+  "path": "src/main/java/com/blackboard/aichat/session/infrastructure/SessionWiringConfiguration.java",
+  "export": "SessionWiringConfiguration",
+  "intent": "Refactor SessionWiringConfiguration: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-019",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-006"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/session/api/SessionErrorHandlersTest.java",
+  "export": "SessionErrorHandlersTest",
+  "intent": "SessionErrorHandlersTest drives both handlers with a mock exchange: an unauthenticated request and a denied request are each refused (4xx), and each body carries only reason code, human-safe message and correlation key, with no stack trace and no binding detail.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.session.api",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "ServerAuthenticationEntryPoint authenticationEntryPoint()",
+     "returns": "ServerAuthenticationEntryPoint",
+     "semantics": "answers unauthenticated requests with the code-only body"
+    },
+    {
+     "signature": "ServerAccessDeniedHandler accessDeniedHandler()",
+     "returns": "ServerAccessDeniedHandler",
+     "semantics": "answers denied requests with the code-only body"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T2-019",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-019",
+   "T0-001",
+   "T0-006"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/session/api/SessionErrorHandlers.java",
+  "export": "SessionErrorHandlers",
+  "intent": "SessionErrorHandlers exposes the two beans the chain's exceptionHandling consumes for the AZ-02 error-code-only duty: a ServerAuthenticationEntryPoint and a ServerAccessDeniedHandler. Each writes a body of reason code, human-safe message and correlation key only; stack traces and binding errors never appear. Non-blocking writes.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.session.api",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "ServerAuthenticationEntryPoint authenticationEntryPoint()",
+     "returns": "ServerAuthenticationEntryPoint",
+     "semantics": "answers unauthenticated requests with the code-only body"
+    },
+    {
+     "signature": "ServerAccessDeniedHandler accessDeniedHandler()",
+     "returns": "ServerAccessDeniedHandler",
+     "semantics": "answers denied requests with the code-only body"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T3-019",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-019"
+  ],
+  "kind": "refactor",
+  "path": "src/main/java/com/blackboard/aichat/session/api/SessionErrorHandlers.java",
+  "export": "SessionErrorHandlers",
+  "intent": "Refactor SessionErrorHandlers: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-020",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-006",
+   "T1-002",
+   "T1-011",
+   "T1-015",
+   "T1-016",
+   "T1-017",
+   "T1-018"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/blackboard/aichat/session/api/SessionControllerEndToEndTest.java",
+  "export": "SessionControllerEndToEndTest",
+  "intent": "SessionControllerEndToEndTest is the request-path slice: WebTestClient drives POST and GET /api/v1/chat/sessions end-to-end against the embedded substitute with the real migrations. Asserts tabled outcomes only: 429 past the PB-01 cap; a list page above ai-chat.session.list-page-max returns at most that many rows (PB-02); other members' sessions are absent from the list (AZ-02 cross-owner); unauthenticated refused with a code-only body. Isolation: UNIQUE identity per case, fresh subject and tenant each case.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.session.api",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "CreateChatSessionService",
+     "task_id": "T2-015"
+    },
+    {
+     "type": "ListChatSessionsService",
+     "task_id": "T2-016"
+    },
+    {
+     "type": "SessionCreationRateLimiter",
+     "task_id": "T2-017"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "Mono<ResponseEntity<ChatSessionView>> create(Jwt jwt)",
+     "returns": "Mono<ResponseEntity<ChatSessionView>>",
+     "semantics": "jwt verified and non-null; answers a 2xx with a nested record ChatSessionView(sessionId, createdAt); 429 when the rate-limit guard refuses"
+    },
+    {
+     "signature": "Flux<ChatSessionView> list(Jwt jwt, Instant afterCreatedAt, String afterSessionId, int limit)",
+     "returns": "Flux<ChatSessionView>",
+     "semantics": "cursor pair both null or both set; limit 0 requests the configured maximum; rows are ChatSessionView, never entities"
+    }
+   ],
+   "meters": [],
+   "routes": [
+    {
+     "method": "POST",
+     "path": "/api/v1/chat/sessions",
+     "duty": "serves"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/chat/sessions",
+     "duty": "serves"
+    }
+   ],
+   "config": [],
+   "test_rows": [
+    {
+     "ref": "AZ-01",
+     "case": "cross-owner"
+    },
+    {
+     "ref": "AZ-02",
+     "case": "cross-owner"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-020",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-020",
+   "T0-001",
+   "T0-006",
+   "T2-002",
+   "T2-011",
+   "T2-015",
+   "T2-016",
+   "T2-017",
+   "T2-018"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/blackboard/aichat/session/api/SessionController.java",
+  "export": "SessionController",
+  "intent": "SessionController is the HTTP entry of this context for surfaces 'create chat session' (POST /api/v1/chat/sessions) and 'list own chat sessions' (GET /api/v1/chat/sessions). AZ-01 role-check: @PreAuthorize requiring the member role, enforced by @EnableReactiveMethodSecurity. P-01 bearer-jwt-proof: subject and tenant come only from the verified Jwt principal of the chain's ReactiveJwtDecoder, never headers or body. A rate-limit refusal is answered 429. Correlation is read from the Reactor Context. Delegates to CreateChatSessionService and ListChatSessionsService; the list reaches ChatSessionRepository through them.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.blackboard.aichat.session.api",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "CreateChatSessionService",
+     "task_id": "T2-015"
+    },
+    {
+     "type": "ListChatSessionsService",
+     "task_id": "T2-016"
+    },
+    {
+     "type": "SessionCreationRateLimiter",
+     "task_id": "T2-017"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "Mono<ResponseEntity<ChatSessionView>> create(Jwt jwt)",
+     "returns": "Mono<ResponseEntity<ChatSessionView>>",
+     "semantics": "jwt verified and non-null; answers a 2xx with a nested record ChatSessionView(sessionId, createdAt); 429 when the rate-limit guard refuses"
+    },
+    {
+     "signature": "Flux<ChatSessionView> list(Jwt jwt, Instant afterCreatedAt, String afterSessionId, int limit)",
+     "returns": "Flux<ChatSessionView>",
+     "semantics": "cursor pair both null or both set; limit 0 requests the configured maximum; rows are ChatSessionView, never entities"
+    }
+   ],
+   "meters": [],
+   "routes": [
+    {
+     "method": "POST",
+     "path": "/api/v1/chat/sessions",
+     "duty": "serves"
+    },
+    {
+     "method": "GET",
+     "path": "/api/v1/chat/sessions",
+     "duty": "serves"
+    }
+   ],
+   "config": [],
+   "test_rows": [
+    {
+     "ref": "AZ-01",
+     "case": "cross-owner"
+    },
+    {
+     "ref": "AZ-02",
+     "case": "cross-owner"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-020",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-020"
+  ],
+  "kind": "refactor",
+  "path": "src/main/java/com/blackboard/aichat/session/api/SessionController.java",
+  "export": "SessionController",
+  "intent": "Refactor SessionController: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent"
+ }
+]

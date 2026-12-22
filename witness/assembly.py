@@ -17,7 +17,7 @@ menu, the editable roots - lives in one skill per stack:
 `.opencode/skills/assembly-framework/<language>-<framework>/`.
 `assembly.ensure_tasks()` queues ONE stage-4 task per domain (structurally drained
 last: the engine walks stages in ascending order). No blackboard artifact:
-completion is the green boot itself, evaluated by the orchestrator, never reported
+completion is the green boot itself, evaluated by the engine, never reported
 by the agent.
 """
 import json
@@ -47,8 +47,7 @@ STACKS = stack_profile.assembly_rows()
 # Build markers whose ecosystem the pipeline knows (the ONE toolchain registry,
 # stacks.ROWS, owns this list): when one exists but no assembly probe matched, that is
 # a scaffold defect, NOT an unknown stack - the log must say which.
-import stacks as _stacks
-_ECOSYSTEM_MARKERS = _stacks.BUILD_MARKERS
+_ECOSYSTEM_MARKERS = stacks.BUILD_MARKERS
 
 
 def _read(path: Path) -> str:
@@ -89,21 +88,17 @@ def _entry_problems(service_root: Path, stack: str) -> list:
 
 
 def _coverage_problems(service_root: Path, stack: str) -> list:
-    """Hollow-boot guard (seed-002 rerun F3): the smoke test boots beside the entry, so
-    the booted context can only contain what the entry can SEE. A plan that pins one
-    code root while the scaffolded entry lands in the generator's default package
-    (Initializr's groupId is not a decision) boots green over a context with NONE of
-    the application: no controller, no wiring, dead service, 1/1 gate. Rules read the
-    STACKS row only; stacks without package grammar skip it.
+    """Hollow-boot guard: the booted context only contains what the entry can SEE. An
+    entry outside the planned code root boots green over none of the application.
+    Rules read the STACKS row only; stacks without package grammar skip it.
 
     Two halves, one exemption each:
       (1) MAIN sources under packages the entry cannot see - waivable by declaring scan
           coverage (the directive genuinely fixes component scanning);
-      (2) context-DISCOVERING tests (@SpringBootTest/@DataR2dbcTest slices) whose package
-          does not contain the entry - NOT waivable by any marker, because the upward
-          package search that locates @SpringBootConfiguration never reads scan
-          directives. The only fix is moving the composition root to the shared root
-          package of code and tests."""
+      (2) context-DISCOVERING tests (test slices) whose package does not contain the
+          entry - NOT waivable by any marker, because the upward package search never
+          reads scan directives. The only fix is moving the composition root to the
+          shared root package of code and tests."""
     row = STACKS.get(stack) or {}
     pkg_re, markers = row.get("package_regex"), row.get("coverage_markers", ())
     if not pkg_re or not row.get("entry_globs") or not row.get("entry_marker"):
@@ -139,7 +134,7 @@ def _coverage_problems(service_root: Path, stack: str) -> list:
                 f"composition root {sorted(roots)} cannot see main sources under other "
                 f"package roots [{', '.join(sorted(invisible)[:3])}]: the boot smoke test "
                 "loads a context with NONE of the application and stays green over a dead "
-                f"service (seed-002 F3) - move the entry above the code root or declare "
+                f"service - move the entry above the code root or declare "
                 f"scan coverage ({', '.join(markers)})")
     discovering = set()                   # (2) slice discovery: NO marker waives it
     for f in _matched(service_root, row.get("test_globs", ())):
@@ -147,7 +142,7 @@ def _coverage_problems(service_root: Path, stack: str) -> list:
         if not any(marker in text for marker in row.get("slice_markers", ())):
             continue
         if row.get("slice_exempt_regex") and re.search(row["slice_exempt_regex"], text):
-            continue                      # explicit classes=/@ContextConfiguration: no search
+            continue                      # explicit configuration classes: no search
         match = re.search(pkg_re, text, re.M)
         if not match:
             continue
@@ -159,13 +154,12 @@ def _coverage_problems(service_root: Path, stack: str) -> list:
             f"context-discovering test(s) under [{', '.join(sorted(discovering)[:3])}] search "
             f"UPWARDS for the configuration and cannot reach the entry {sorted(roots)} - "
             "scan directives do NOT fix this search: move the composition root to the shared "
-            "root package of the code and the tests (seed-002 rerun 13:45: two slice units "
-            "unweavable-red forever behind a green smoke test)")
+            "root package of the code and the tests")
     return problems
 
 
 def _schema_problems(service_root: Path, stack: str) -> list:
-    """db/migrations SQL must be APPLIED by something, or the schema is fiction (P0-2).
+    """db/migrations SQL must be APPLIED by something, or the schema is fiction.
 
     The runner evidence is searched per the stack row's markers; additionally an
     in-tree migrations package satisfies the rule. The assembly unit - the only stage
@@ -179,9 +173,7 @@ def _schema_problems(service_root: Path, stack: str) -> list:
     blob = blob.lower()
     if any(marker in blob for marker in row.get("schema_markers", ())):
         return _migration_alignment_problems(service_root, stack)
-    if any((service_root / d).is_dir() for d in
-           ("alembic", "migrations", "src/migrations", "src/alembic",
-            "app/migrations", "backend/migrations", "db/migrations/versions")):
+    if any((service_root / d).is_dir() for d in stacks.MIGRATION_DIRS):
         return _migration_alignment_problems(service_root, stack)
     hint = row.get("schema_hint", "declare the stack's `assembly.schema` group in its stack-profile.json")
     return [f"db/migrations/*.sql exist but nothing applies them - {hint}: "
@@ -190,7 +182,7 @@ def _schema_problems(service_root: Path, stack: str) -> list:
 
 def _configured_location_tokens(service_root: Path, stack: str) -> list:
     """Locations the RUNTIME is told to read, from the framework's own property
-    namespace (spring.flyway.locations / alembic script_location / ...). Keys outside
+    namespace (the row's `locations_keys`). Keys outside
     the runtime namespace are inert and only match inside files the probe reads."""
     row = STACKS.get(stack) or {}
     keys = row.get("locations_keys") or ()
@@ -221,7 +213,7 @@ def _resolve_location(service_root: Path, token: str, stack: str) -> list:
 
 
 def _migration_alignment_problems(service_root: Path, stack: str) -> list:
-    """seed-002 D3 step 4 (§10.5 upgrade): marker-deep became ALIGNMENT-deep.
+    """Alignment-deep schema check, not just marker presence.
 
     When db/migrations/*.sql exist and a runner is wired, every migration filename
     must be discoverable under the locations the runtime actually reads. Boot-green
@@ -245,95 +237,30 @@ def _migration_alignment_problems(service_root: Path, stack: str) -> list:
                     f"({', '.join(sorted(seen))}) carry none of them ({missing[:3]}...) - "
                     "copy the scripts under the locations folder or point the runner at "
                     "db/migrations; boot-green over an empty locations folder is a "
-                    "schema-less runtime (seed-002 D3/L3)"]
+                    "schema-less runtime"]
         return []
     # No location key configured anywhere: the migrations must at least live under a
     # conventional runner folder the marker implies (in-tree package = its own location).
-    script_suffixes = {".sql", ".py", ".ts", ".js", ".mjs", ".cjs"}
-    candidates = [f for f in _matched(service_root, ("src/main/resources/db/migration/*",
-                                                     "src/main/resources/migrations/*",
-                                                     "db/migrations/versions/*",
-                                                     "migrations/*", "src/migrations/*",
-                                                     "alembic/versions/*", "app/migrations/*"))
+    script_suffixes = {".sql", *test_gate.SOURCE_SUFFIXES}
+    candidates = [f for f in _matched(service_root, stacks.MIGRATION_GLOBS)
                   if f.suffix in script_suffixes and f.name != "__init__.py"]
     if wanted and candidates:
         return []
     return [f"db/migrations has {len(wanted)} scripts and the wired runner names no locations "
             "folder that contains them - configure the locations in the runtime property "
-            "namespace (e.g. spring.flyway.locations) pointing at a folder holding these "
-            "files (seed-002 D3: flyway.locations in an unread profile file is inert)"]
+            "namespace (the key the runtime actually reads) pointing at a folder holding these "
+            "files (a location key in an unread profile file is inert)"]
 
 
-def _detect_java(service_root: Path):
-    """Spring Boot probe: @SpringBootTest smoke class + @SpringBootApplication entry."""
-    test_root = service_root / "src" / "test" / "java"
-    main_root = service_root / "src" / "main" / "java"
-    if not (main_root.is_dir() and test_root.is_dir()):
-        return None
-    smoke = next((f for f in sorted(test_root.rglob("*Test*.java"))
-                  if "@SpringBootTest" in _read(f)), None)
-    annotated = [f for f in sorted(main_root.rglob("*.java"))
-                 if "@SpringBootApplication" in _read(f)]
-    entry = next((f for f in annotated if "public static void main" in _read(f)),
-                 annotated[0] if annotated else None)
-    if smoke is None or entry is None:
-        return None
-    runner = "./mvnw" if (service_root / "mvnw").is_file() else "mvn"
-    return {"stack": "java-springboot", "class": smoke.name[:-5],
-            "command": f"{runner} -Dtest={smoke.name[:-5]} test", "entry": entry,
-            "test_file": smoke}
-
-
-def _detect_nestjs(service_root: Path):
-    """NestJS probe: e2e spec compiled by the package's own test:e2e script."""
-    manifest = service_root / "package.json"
-    entry = service_root / "src" / "main.ts"
-    if not manifest.is_file() or not entry.is_file():
-        return None
-    try:
-        package = json.loads(manifest.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return None
-    script = next((name for name in (package.get("scripts") or {})
-                   if name.startswith("test:e2e") or name == "test-e2e"), None)
-    if script is None:
-        return None
-    test_root = service_root / "test"
-    smoke = next(iter(sorted(test_root.rglob("*.e2e-spec.ts"))), None) if test_root.is_dir() else None
-    if smoke is None:
-        return None
-    return {"stack": "typescript-nestjs", "class": smoke.name,
-            "command": f"npm run {script}", "entry": entry, "test_file": smoke}
-
-
-def _detect_fastapi(service_root: Path):
-    """FastAPI probe: the scaffold smoke test that builds the app object with TestClient."""
-    build = (service_root / "pyproject.toml").is_file() or (service_root / "requirements.txt").is_file()
-    if not build:
-        return None
-    entry = next((service_root / c / "main.py" for c in ("app", "src", "backend")
-                  if (service_root / c / "main.py").is_file()
-                  and "FastAPI" in _read(service_root / c / "main.py")), None)
-    if entry is None:
-        return None
-    tests = service_root / "tests"
-    smoke = next((f for f in sorted(tests.rglob("test_*.py"))
-                  if "TestClient" in _read(f)), None) if tests.is_dir() else None
-    if smoke is None:
-        return None
-    rel = smoke.relative_to(service_root).as_posix()
-    return {"stack": "python-fastapi", "class": smoke.name,
-            "command": f"python3 -m pytest {rel}", "entry": entry, "test_file": smoke}
-
-
-DETECTORS = (_detect_java, _detect_nestjs, _detect_fastapi)
+# One boot-smoke probe per ecosystem adapter that offers one.
+DETECTORS = stacks.smoke_probes()
 
 
 def _request_path_problems(service_root: Path, stack: str) -> list:
     """The delivered suite must send at least one REAL request through the entry
-    surface (seed-002 second drain N1: a contextLoads smoke and mocked-client adapter
-    tests stayed green while EVERY production audit write failed - nothing in the
-    verified set ever crossed controller -> store -> row). Vocabulary is row data."""
+    surface: boot-only smoke tests and mocked-client adapter tests stay green while
+    every production write fails, because nothing crosses entry -> store -> row.
+    Vocabulary is row data."""
     row = STACKS.get(stack) or {}
     markers = tuple(row.get("request_markers") or ())
     globs = tuple(row.get("request_globs") or ())
@@ -352,10 +279,8 @@ def _request_path_problems(service_root: Path, stack: str) -> list:
 
 def _test_witnesses(service_root: Path) -> str:
     """Concatenated delivered-test text: the witness surface for 'a pinned value is a
-    decision, not fiction' exemptions (2026-11-17: the config unit's frozen test asserted
-    the base-document H2 URL verbatim while the assembly probe ordered the assembler to
-    remove it - the VALUE twin of the 2026-11-16 N8 location collision; the assembler
-    broke the frozen contract and the terminal suite gate reopened the owner to undo it).
+    decision, not fiction' exemptions: a frozen test asserting a base-document value
+    forbids the assembler from removing it.
     Bounded read: test trees are small; a huge one simply witnesses nothing."""
     chunks = []
     total = 0
@@ -363,7 +288,7 @@ def _test_witnesses(service_root: Path) -> str:
         try:
             if not f.is_file() or "/test/" not in str(f).replace("\\", "/"):
                 continue
-            if f.suffix.lower() not in (".java", ".kt", ".groovy", ".ts", ".js", ".py", ".go"):
+            if f.suffix.lower() not in test_gate.SOURCE_SUFFIXES:
                 continue
             size = f.stat().st_size
             if size > 256_000 or total + size > 4_000_000:
@@ -376,19 +301,15 @@ def _test_witnesses(service_root: Path) -> str:
 
 
 def _base_config_problems(service_root: Path, stack: str) -> list:
-    """Embedded-substitute discipline in the BASE configuration document (second-drain
-    N3): a substitute datasource spelled as a LITERAL base value is production wiring
+    """Embedded-substitute discipline in the BASE configuration document: a substitute
+    datasource spelled as a LITERAL base value is production wiring
     fiction - the substitute belongs in the test-profile document behind the activation
     route, the base carries ${...} placeholders.
-    SCOPE NOTE (2026-11-16 livelock): migration LOCATION portability (filesystem: vs
-    classpath:) is enforced at EMIT time (plan rule r), never here - the delivered
-    config unit's FROZEN test pins the location string it was planned with, so a
-    second gate demanding a different value at assembly time asks the assembler to
-    break a contract it may not touch: two gates, one truth, enforced where the agent
-    can still fix it. The SAME doctrine governs substitute VALUES (2026-11-17): when a
-    delivered test asserts the exact base value verbatim, the plan and its contract
-    DECIDED the embedded-default posture (boot offline without env vars) - it is a
-    disclosed decision, not fiction, and this probe goes silent for that line.
+    SCOPE NOTE: migration LOCATION portability is enforced at EMIT time (plan rule r),
+    never here - a delivered unit's FROZEN test pins the planned string, and a second
+    gate demanding a different value asks the assembler to break a contract it may not
+    touch. Likewise, when a delivered test asserts the exact base value verbatim, the
+    embedded default was DECIDED by the plan and this probe is silent for that line.
     Row-data vocabulary; profile segments (after `---`) are exempt - the substitute
     belongs exactly there."""
     row = STACKS.get(stack) or {}
@@ -426,7 +347,7 @@ def _base_config_problems(service_root: Path, stack: str) -> list:
                     problems.append(
                         f"{f.name}: base document carries the embedded substitute "
                         f"({line.strip()[:90]}) - production fiction whether spelled as a "
-                        "literal default or inside a ${VAR:h2://...} fallback: the base "
+                        "literal default or inside a ${VAR:...} fallback: the base "
                         "value must be a bare ${...} placeholder (or the production "
                         "store the description names), and the substitute reaches the "
                         "boot ONLY through the test-profile document + activation route "
@@ -436,23 +357,19 @@ def _base_config_problems(service_root: Path, stack: str) -> list:
 
 
 def _config_format_problems(service_root: Path, stack: str) -> list:
-    """Plan rule (v), delivered-time machine half (2026-11-16 tree finding, fixed
-    2026-11-17): a structured configuration document (YAML-family) spelled as a flat
-    list of dotted property keys is the PROPERTIES form smuggled into YAML - the
-    runtime binder accepts it (loaders flatten nested and flat spellings to identical
-    property paths) but the file no longer carries the format its KIND defines, and a
-    human reader reports it as a bug. FORMAT CARRIES NO VALUES: re-serialization is
-    therefore the ARGUED exception to the (r) "never relitigate at a delivered gate"
-    doctrine - (r) demanded a different VALUE against a frozen string, this demands a
-    different SHAPE: same keys, same values, no test edits (the tester contract pins
-    config oracles to the runtime loader, which flattens both forms; a test that could
-    see the difference would itself violate that contract). Text-shape detection only,
+    """Plan rule (v), delivered-time machine half: a structured configuration document
+    (YAML-family) spelled as a flat list of dotted property keys is the PROPERTIES form
+    smuggled into YAML - the runtime binder accepts it but the file no longer carries
+    the format its KIND defines. FORMAT CARRIES NO VALUES: re-serialization is
+    therefore the exception to the (r) "never relitigate at a delivered gate"
+    doctrine - same keys, same values, no test edits (config oracles go through the
+    runtime loader, which flattens both forms). Text-shape detection only,
     opt-in per stack row (`config_doc_globs`); never a value rule."""
     row = STACKS.get(stack) or {}
     globs = tuple(row.get("config_doc_globs") or ())
     problems = []
     # a root-level (unindented) assignment whose KEY contains dots: in a native
-    # nested document root keys are NAMESPACES (spring:, telemetry:); a dotted root
+    # nested document root keys are NAMESPACES; a dotted root
     # key = a flattened property path (index segments like `boundaries[0]` included).
     # Comments, sequence items, '---' and indented (nested) lines are skipped; URLs in
     # values never reach the key position ([^\s:=]+ stops at the first separator).
@@ -524,9 +441,9 @@ def ensure_tasks(report=print):
     for service in services:
         slug = service.name
         # error/ counts: a QUARANTINED stage-4 task still owns the domain's assembly. Reading
-        # only queue+complete re-emitted a fresh T4 on the next tick (reusing the quarantined
-        # id), which re-ran the boot gate forever and kept the queue non-empty, so the terminal
-        # suite gate never fired. Recovery is `board.py retry`, never a respawn.
+        # only queue+complete would re-emit a fresh T4 on the next tick (reusing the
+        # quarantined id), re-running the boot gate forever and keeping the queue non-empty
+        # so the terminal suite gate never fires. Recovery is `board.py retry`, never a respawn.
         index = task_queue.load_index(include_error=True)
         if any(t.get("project") == slug and t.get("stage") == settings.ASSEMBLY_STAGE
                for t in index.values()):

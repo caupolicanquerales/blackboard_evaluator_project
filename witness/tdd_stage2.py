@@ -1,6 +1,6 @@
 """tdd_stage2 - the event-driven green phase (stage 2), shared by its four watchers.
 
-The retired `execute_with_tdd` loop (`invoke -> weave -> gate -> retry`) lived inside one
+The `execute_with_tdd` loop (`invoke -> weave -> gate -> retry`) would live inside one
 process under one lock. Each step is now an artifact on the board and each artifact has its own
 watcher, so no process calls another and every step is claimed, tracked and billed alone:
 
@@ -15,7 +15,7 @@ watcher, so no process calls another and every step is claimed, tracked and bill
     agent-coder    wakes again on a red verdict / bounced payload that carries feedback
 
 This module holds the pure board predicates (what is owed, what is stale) and the single
-decision procedure `charge_failure` - the attempt-ledger semantics of the old loop: contract
+decision procedure `charge_failure` - the attempt-ledger semantics: contract
 scoped budget, failure-signature short circuit, informed grants capped by MAX_INFORMED_GRANTS.
 """
 import hashlib
@@ -93,6 +93,25 @@ def jar_sha(kind):
     jar = base if base.is_file() else base / "target" / name
     digest = sha_file(jar)
     return digest[:16] if digest else "no-jar"
+
+
+def weaver_identity():
+    """Identity of the whole weaver: its executable AND the dispatcher that drives it. A fix in
+    either makes an earlier refusal of the same payload worth re-judging."""
+    scripts = sorted(settings.CODE_WEAVER_DISPATCHER.parent.rglob("*.py"))
+    return sha_bytes(jar_sha("weaver"), *(sha_file(p) for p in scripts))[:16]
+
+
+def rejection_is_stale(result):
+    """True when a weave result refused its payload under a DIFFERENT weaver than today's."""
+    return (result.get("outcome") in ("payload_invalid", "rejected_charged")
+            and bool(result.get("weaver_sha")) and result["weaver_sha"] != weaver_identity())
+
+
+def discard_stale_verdict(task_id):
+    """Drop the verdict a stale rejection produced, so the gate judges the re-woven payload."""
+    if rejection_is_stale(weave_result(task_id)) and verdict(task_id).get("payload_sha") == payload_sha(task_id):
+        (settings.GREEN_VERDICTS_DIR / f"{task_id}.json").unlink(missing_ok=True)
 
 
 # --------------------------------------------------------------------------- ast contract
@@ -173,8 +192,7 @@ def verdict(task_id):
 #                       session failure recorded as a red).
 #
 # So green-gate is the sole writer of the `complete/` move; the charge and the verdict are written
-# by one function each, invoked by the detecting role. This is the accurate shape of the old claim
-# "green-gate is the only writer of the charge" (P2): the exclusive, must-not-race invariant is the
+# by one function each, invoked by the detecting role. The exclusive, must-not-race invariant is the
 # `complete/` move, and that is green-gate's alone.
 
 def write_verdict(task, status, reason="", **extra):
@@ -230,7 +248,7 @@ def record_bounce(task):
 def charge_failure(task, reason):
     """Charge one failed attempt. Returns ("retry", feedback) or ("quarantine", detail).
 
-    The old loop's rules, unchanged: attempts are per CONTRACT (MAX_TDD_RETRIES), a failure whose
+    Attempts are per CONTRACT (MAX_TDD_RETRIES), a failure whose
     signature repeats a recorded one ends the unit early, and the lifecycle ledger counts the charge.
     """
     _ledger, contract, consumed, bounces, last = ledger_state(task)
@@ -301,7 +319,7 @@ def complete_unit(task):
 
 
 def quarantine_unit(task, detail):
-    """Quarantine a failed stage-2 unit exactly as the retired drain did: record, rollback, cascade."""
+    """Quarantine a failed stage-2 unit: record, rollback, cascade."""
     import dispatchers
     import tdd_engine
     file = _queue_file(task["id"])
@@ -336,7 +354,7 @@ def quarantine_unit(task, detail):
     return True
 
 
-# --------------------------------------------------------------------------- operator isolation (P1)
+# --------------------------------------------------------------------------- operator isolation
 def poisoned_test_rel(record):
     """This unit's frozen test (its T1's `test_path`): the file whose references to the unit's
     now-absent class keep the module from compiling once the unit is quarantined."""
@@ -352,8 +370,8 @@ def isolate_domain(project, apply=False, note=""):
     exhausted, so the healthy units can gate.
 
     A quarantined sibling whose payload was discarded leaves its frozen test in the module, and
-    that test references the sibling's absent class - so Surefire cannot compile and every healthy
-    sibling is held forever. The one-wave gate is correct to hold, but it is silent (that is P1).
+    that test references the sibling's absent class - so the module cannot compile and every healthy
+    sibling is held forever. The one-wave gate is correct to hold, but it is silent.
     This marks each such sibling ISOLATED (green-gate stops holding on it) and, with `--apply`,
     MOVES its frozen test aside to `<project>/.isolated/` so the module compiles without it. The
     move is recorded on the sibling's error record (`isolated_test` / `isolated_test_backup`), so it

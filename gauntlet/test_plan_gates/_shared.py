@@ -1,11 +1,11 @@
 """test_plan_gates - the PLANNING boundary: what the board accepts.
 
-Ported from the monolithic gauntlet (layer split, 2026-12-03). Every check runs
+Ported from the monolithic gauntlet. Every check runs
 through a PUBLIC boundary - task_queue emit/lint/claim, the ddd spec gates, the
 plan drivers - judged on returned refusal strings and files moved on the board.
 No assertion reads witness source or profile prose: that class of check now lives
 in the registry-driven test_agent_contracts.py and the SpecContract suite.
-Sections keep their incident history inline."""
+Sections state the behaviour they pin inline."""
 
 import contextlib
 import io
@@ -41,13 +41,15 @@ import workspace
 
 # --- shared builders and plan-shaped constants (module scope on purpose:
 
-#     the sections are one chained incident suite; promoting the vocabulary
+#     the sections are one chained suite; promoting the vocabulary
 
 #     makes every chunk independently runnable and kills the duplicate defs
 
 #     the AST split left behind) ---
 
-FULL_FLOOR = {"correlation_key": "cid", "step_logs": ["packet received (IngressPacket)"],
+FULL_FLOOR = {"correlation_key": "cid",
+              "correlation": {"posture": "ambient"},
+              "step_logs": ["packet received (IngressPacket)"],
               "audit_trail": {"port": "Audit.record(A)"},
               "metrics": [{"name": "packets.received", "type": "counter", "tags": []},
                           # placeholder counter so floors that swap in the generic
@@ -126,7 +128,7 @@ xs = settings.ROOT / "xs-service"
 
 def xs_tree():
     """The delivered Java service tree the substrate gates inspect. Every section that
-    READS it seeds it first (2026-12-03: it was built inside section b, so c and d passed
+    READS it seeds it first (building it inside one section would let others pass
     only in module order - a FileNotFoundError where a verdict belongs)."""
     for _d in ("src/main/java/com/a", "src/test/java/com/a", "src/main/resources"):
         (xs / _d).mkdir(parents=True, exist_ok=True)
@@ -163,7 +165,7 @@ Z_PERMIT_HINTS = {"package": "com.surf.permit", "implements": [], "dependencies"
                                "semantics": "true admits the turn, false denies it at capacity"}]}
 
 _clm_t = gtask("T1-682", "Admit", 1, deps=("T0-681",), project=CLM,
-               path="src/test/java/clm/AdmitTest.java", hints=_clm_h,
+               path="src/test/java/com/clm/a/AdmitTest.java", hints=_clm_h,
                intent="asserts admission")
 
 _clm_u = gtask("T2-682", "Admit", 2, deps=("T1-682",), project=CLM, hints=_clm_h,
@@ -221,22 +223,38 @@ def sec_spec(mutate=None):
                          "never_expose": ["stack traces"], "security_audit_events": []},
         "duties": [
             {"spec_ref": "AZ-01", "obligation": "admit only rows the caller owns within its tenant",
-             "capability": "tenant-scoped-query", "unit_kind": "ownership-predicate"},
+             "capability": "tenant-scoped-query", "unit_kind": "ownership-predicate",
+             "owner_context": "Intake"},
             {"spec_ref": "AZ-02", "obligation": "scope every read by the caller's tenant",
-             "capability": "tenant-scoped-query", "unit_kind": "policy-adapter"},
+             "capability": "tenant-scoped-query", "unit_kind": "policy-adapter",
+             "owner_context": "Intake"},
             {"spec_ref": "SI-01", "obligation": "decide admission at the boundary, failing closed",
-             "capability": "deny-by-default", "unit_kind": "policy-port"},
+             "capability": "deny-by-default", "unit_kind": "policy-port",
+             "owner_context": "Intake"},
             {"spec_ref": "DC-01", "obligation": "mask classified fields on every egress surface",
-             "capability": "log-redaction", "unit_kind": "redaction"},
-            # 2026-11-24 principal law: an in-matrix principal's credential_capability must be
-            # discharged by SOME duty (seed-002: bearer-jwt-proof had no duty, so no consumer
-            # chain was ever scheduled and the scope-check guarded an unauthenticated road).
+             "capability": "log-redaction", "unit_kind": "redaction", "owner_context": "Intake"},
+            # principal law: an in-matrix principal's credential_capability must be
+            # discharged by SOME duty (with none, no consumer
+            # chain is scheduled and the scope-check guards an unauthenticated road).
             {"spec_ref": "AZ-01", "obligation": "establish the device proof before any row decides",
-             "capability": "device-credential-proof", "unit_kind": "credential-handling"}],
+             "capability": "device-credential-proof", "unit_kind": "credential-handling",
+             "owner_context": "Intake"}],
         "risks": [{"id": "R-01", "risk": "credential reuse", "likelihood": "medium",
                    "impact": "high", "mitigation": "SD-01 rotation", "residual": "rotation window"}],
         "open_questions": [],
     }
+    # a section may have installed its own strategy for this slug: the duty join keys against
+    # THAT vocabulary, so the fixture follows it instead of asserting a name of its own
+    _ctx = None
+    try:
+        _strat = json.loads((settings.COMPLETE_DIR / f"execution-strategy-{SEC_SLUG}.json")
+                            .read_text(encoding="utf-8"))
+        _ctx = [str(c).strip() for c in (_strat.get("bounded_contexts") or []) if str(c).strip()]
+    except (OSError, ValueError):
+        _ctx = None
+    if _ctx:
+        for duty in spec["duties"]:
+            duty["owner_context"] = _ctx[0]
     if mutate:
         mutate(spec)
     SEC_FILE.write_text(json.dumps(spec))
@@ -305,14 +323,14 @@ def z_board(entry_hints=Z_ENTRY_HINTS, entry_deps=("T1-672",), guard_stage=2, te
     guard_intent = ("Enforce AZ-01 with the tenant-scoped-query ownership predicate at the lookup")
     if guard_stage == 3:
         guard = gtask("T3-673", "Guard", 3, deps=("T0-671",), intent=guard_intent,
-                      project=Z_SLUG, path="src/main/java/surf/Guard.java", hints=Z_GUARD_HINTS)
+                      project=Z_SLUG, path="src/main/java/com/surf/guard/Guard.java", hints=Z_GUARD_HINTS)
     elif guard_stage == 1:
         guard = gtask("T1-673", "GuardTest", 1, deps=("T0-671",), intent=guard_intent,
-                      project=Z_SLUG, path="src/test/java/surf/GuardTest.java",
+                      project=Z_SLUG, path="src/test/java/com/surf/guard/GuardTest.java",
                       hints=Z_GUARD_HINTS)
     else:
         guard = gtask("T2-673", "Guard", 2, deps=("T0-671",), intent=guard_intent,
-                      project=Z_SLUG, path="src/main/java/surf/Guard.java", hints=Z_GUARD_HINTS)
+                      project=Z_SLUG, path="src/main/java/com/surf/guard/Guard.java", hints=Z_GUARD_HINTS)
         guard["observability"] = {"step_logs": ["packet received (IngressPacket)"]}
     # a test intent that spells the cross-owner case ALSO carries it as the typed `test_rows`
     # entry (M5: the CROSS_OWNER prose scraper is deleted; the field is the claim)
@@ -322,11 +340,11 @@ def z_board(entry_hints=Z_ENTRY_HINTS, entry_deps=("T1-672",), guard_stage=2, te
     entry_tester = gtask("T1-672", "EntryTest", 1, deps=("T0-671",),
                          intent=tester_intent or ("End-to-end request-path slice drives the "
                                                   "intake write surface and asserts the stored row"),
-                         project=Z_SLUG, path="src/test/java/surf/EntryTest.java",
+                         project=Z_SLUG, path="src/test/java/com/surf/entry/EntryTest.java",
                          hints=tester_hints)
     entry = gtask("T2-672", "EntryHandler", 2, deps=entry_deps,
                   intent="POST /api/samples: the intake write surface accepts the device packet",
-                  project=Z_SLUG, path="src/main/java/surf/EntryHandler.java",
+                  project=Z_SLUG, path="src/main/java/com/surf/entry/EntryHandler.java",
                   hints=entry_hints)
     entry["layer"] = "interface"
     scaffold = gtask("T0-671", "Scaffold", 0, project=Z_SLUG, path="pom.xml",
@@ -345,11 +363,12 @@ def z_reset():
 def voc_pair(num, facade_hints, cons_hints, cons_intent=None, cons_sem=None):
     cons_intent = cons_intent or ("answers POST /voc/ingest, counting each accepted sample")
     facade_t = gtask(f"T1-{num}", "FacadeTest", 1, deps=("T0-640",), project=VOC_SLUG,
-                     path=f"src/test/java/voc/Facade{num}Test.java", hints=facade_hints)
+                     path=f"src/test/java/{facade_hints['package'].replace('.', '/')}/Facade{num}Test.java",
+                     hints=facade_hints)
     facade = gtask(f"T2-{num}", "Facade", 2, deps=(f"T1-{num}",), project=VOC_SLUG,
                    hints=facade_hints)
     cons_t = gtask(f"T1-{num + 1}", "UseCaseTest", 1, deps=("T0-640",), project=VOC_SLUG,
-                   path=f"src/test/java/voc/UseCase{num + 1}Test.java",
+                   path=f"src/test/java/{cons_hints['package'].replace('.', '/')}/UseCase{num + 1}Test.java",
                    intent=cons_intent, hints=cons_hints)
     cons = gtask(f"T2-{num + 1}", "UseCase", 2, deps=(f"T1-{num + 1}", f"T2-{num}"),
                  project=VOC_SLUG, intent=cons_intent, hints=cons_hints)
@@ -395,11 +414,14 @@ def ai_spec(**over):
                         "capability": "offline-model-port"}],
         "duties": [
             {"spec_ref": "AC-01", "obligation": "own the versioned prompt contract",
-             "capability": "prompt-contract", "unit_kind": "prompt-contract"},
+             "capability": "prompt-contract", "unit_kind": "prompt-contract",
+             "owner_context": "Ask"},
             {"spec_ref": "AC-02", "obligation": "validate the output schema at the port",
-             "capability": "structured-output-guard", "unit_kind": "output-validator"},
+             "capability": "structured-output-guard", "unit_kind": "output-validator",
+             "owner_context": "Ask"},
             {"spec_ref": "AM-01", "obligation": "ship the offline stand-in with the port",
-             "capability": "offline-model-port", "unit_kind": "offline-stub"}],
+             "capability": "offline-model-port", "unit_kind": "offline-stub",
+             "owner_context": "Ask"}],
         "risks": [], "open_questions": []}
     spec.update(over)
     (settings.COMPLETE_DIR / f"ai-spec-{AIS}.json").write_text(json.dumps(spec))
@@ -431,13 +453,17 @@ def ma_spec():
          "capability": "loop-budget-cap", "roles": ["AR-01", "AR-02"]}]
     spec["duties"] += [
         {"spec_ref": "AC-03", "obligation": "the router enumerates AR-01 -> AR-02 edges",
-         "capability": "agent-handoff", "unit_kind": "orchestration-router"},
+         "capability": "agent-handoff", "unit_kind": "orchestration-router",
+         "owner_context": "Ask"},
         {"spec_ref": "AC-04", "obligation": "propose/execute split persisted",
-         "capability": "human-approval-gate", "unit_kind": "approval-gate"},
+         "capability": "human-approval-gate", "unit_kind": "approval-gate",
+         "owner_context": "Ask"},
         {"spec_ref": "AC-05", "obligation": "tools delegate only",
-         "capability": "tool-call-guard", "unit_kind": "tool-guard"},
+         "capability": "tool-call-guard", "unit_kind": "tool-guard",
+         "owner_context": "Ask"},
         {"spec_ref": "AM-02", "obligation": "governor counts turns on the cycle",
-         "capability": "loop-budget-cap", "unit_kind": "loop-governor"}]
+         "capability": "loop-budget-cap", "unit_kind": "loop-governor",
+         "owner_context": "Ask"}]
     (settings.COMPLETE_DIR / f"ai-spec-{AIS}.json").write_text(json.dumps(spec))
     return spec
 

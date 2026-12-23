@@ -17,8 +17,8 @@ other watcher has (wake, claim, fact-hashed park, loud refusal, per-role attempt
 delegates the wave. Copying the draft/claim/emit order here would create a second
 representation of one rule, which is precisely what this suite was redesigned to remove.
 
-A domain whose tasks are ALREADY queued is not re-planned, even when `planning_claim_gaps`
-says those tasks predate the specs: that is an operator decision (`--replan <slug>` archives
+A domain whose tasks are ALREADY queued is not re-planned: that is an operator decision
+(`--replan <slug>` archives
 the plan), and a watcher that archived human work on a timer would be the loudest silent data
 loss in the system.
 """
@@ -58,7 +58,7 @@ def build_brief(slug):
             "DRAFT CHANNEL: {dd}\n"
             "CONTEXTS: {cx}\n").format(
         s=slug, r=r, d=d, m=m, sp=specs, sc=task_queue.scaffold_task_id(slug),
-        dd=str(ddd.tmp_base() / "tasks"),
+        dd=str(task_queue.planner_draft_dir()),
         cx=", ".join([ddd.ROOT_CONTEXT] + ddd.context_draft_order(slug)))
 
 
@@ -94,7 +94,7 @@ class Planner(_lib.Agent):
     def route(self, reason):
         """The producer of any board artifact a refusal names.
 
-        The draft-channel paths a planner refusal usually quotes (/tmp/tasks/...) have no
+        The draft-channel paths a planner refusal usually quotes have no
         profile owner, so this returns '' for them and the wake-time blocker lines above stay
         the authority; it exists for the cases where a refusal does name an upstream artifact,
         which is exactly when a symptom-only note sent an operator to the wrong watcher

@@ -34,7 +34,7 @@ export SWARM_SUPERVISOR_MODEL=  # model for the 8 planning roles (unset = the op
 export SWARM_MODEL=             # model for agent-container (and for the drain roles below)
 export PYTHONUNBUFFERED=1       # redirected stdout is BLOCK-buffered by default: a log that
                                 # looks empty is not an idle watcher (this trap cost two
-                                # inspections; read /tmp/tasks mtimes and the claim sidecars too)
+                                # inspections; read <board>/drafts mtimes and the claim sidecars too)
 mkdir -p /tmp/opencode/watcher-logs && \
 for w in \
     watchers/domain-boundary-discovery-specialist.py \
@@ -203,7 +203,7 @@ any stop/relaunch cycle with:
     git status --short blackboard        # clean = the board is exactly what is committed
     git checkout -- blackboard/          # one-command recovery of a lost or damaged board
 The read-only surface above is idempotent by contract (`--status`, witness/status.py,
-doctor.py, board.py tree-report / migrate-typed --dry-run / release-dead write no board
+doctor.py, board.py tree-report / release-dead write no board
 byte); a board that moved while nothing was launched has an external cause, and a commit
 is what makes it survivable.
 
@@ -235,11 +235,6 @@ NOTES
     watchers/board.py release-dead                        reclaim locks whose holder died
     watchers/board.py retry [ids...] [--override-budget] restore quarantined units; only
                                                         --override-budget lifts a hard cap
-    watchers/board.py migrate-typed <slug> --dry-run|--apply  gen-1 prose drafts -> gen-2 typed
-                                                        fields at zero billing (the emit path
-                                                        binds the same fields itself since
-                                                        2026-12-17; this verb is for boards
-                                                        already emitted)
     watchers/board.py tree-report / retire-foreign [--apply names...]  project trees the board
                                                         does not own -> projects/_retired/
     watchers/board.py isolate-domain <project> [--apply] --note "..."  quarantine one domain's
@@ -267,15 +262,12 @@ NOTES
   and the gate each own one step of it); no watcher calls another and no unit is billed under
   another unit's lock (cross-unit batching is gone). The tool watchers run no model:
   `--status` shows `tool:<name>`, and every run is a `tool-run` line in ledger/swarm.jsonl.
-- WHAT REFUSES A RELAUNCH (plan-tier laws, since 2026-12-17, all at emit/claim/lint and none
-  on resume): one product name per project tree (a name the pipeline selects and attributes by
-  cannot have two owners); a record's declared namespace must be the location its path encodes
-  (roots come from the tech-stack profile's source_roots, silence by declared absence); every
-  runtime key a record names in prose must be tabled in some unit's ast_hints.config (prose
-  keys also keep the reader/connection pairing blind); a strategy that names a correlation key
-  must declare its carrier (observability.correlation mechanism, or posture ambient). The
-  emitted drafts additionally gain their typed fields from the engine before the batch, so an
-  emit ships gen-2 bytes.
+- WHAT REFUSES A RELAUNCH (the minimal queue gate, at emit/claim/lint and none on resume):
+  record schema (required keys, stage/id/agent/kind consistency), a path that escapes the
+  project, a duplicate id, an unresolvable dependsOn, a dependency cycle. That is ALL it
+  refuses - an unexpected field, an untabled literal or a ghost sibling anchor is emitted,
+  and security-claim findings print as [advice]. What a plan MEANS is judged by the
+  execution gates that compile and run it, never at emit.
 - Ledger of every claim/done/refused/park/replanned/retasked: blackboard/ledger/swarm.jsonl.
 - A graded run is reproducible by recording THREE values: the backend plus the
   two model names (SWARM_SUPERVISOR_MODEL, SWARM_MODEL). The profiles stay

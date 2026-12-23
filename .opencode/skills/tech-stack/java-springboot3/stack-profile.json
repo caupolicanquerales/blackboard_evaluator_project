@@ -105,21 +105,6 @@
     "application.properties"
   ],
   "config_trigger_pattern": "@(?:ConfigurationProperties|Value)\\b|application\\.(?:ya?ml|properties)",
-  "signal_forms": [
-    "boolean",
-    "java.lang.boolean",
-    "Mono<Boolean>",
-    "Flux<Boolean>",
-    "Observable<Boolean>",
-    "Publisher<Boolean>",
-    "Mono<java.lang.boolean>",
-    "Result<Boolean>"
-  ],
-  "publisher_forms": [
-    "Flux<",
-    "Observable<",
-    "Publisher<"
-  ],
   "assembly": {
     "framework": "java-springboot",
     "skill": "assembly-framework/java-springboot/SKILL.md",

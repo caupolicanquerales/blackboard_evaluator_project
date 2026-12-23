@@ -22,8 +22,8 @@ The default layer judges BEHAVIOR and STRUCTURE only:
     NO assertion reads prompt prose; rewriting any .md breaks ZERO tests)
   * the whole pipeline runs end to end three ways      (test_smoke_e2e/: happy
     path, informed-retry failure loop, bounded park/hard-stop + healing)
-The --deep layer keeps the per-law suites (the ones that refuse a specific
-board shape); they are engine behavior tests, so they survive prompt refactors too.
+The --deep layer adds the planner and security suites; they are engine behavior
+tests, so they survive prompt refactors too.
 
 Rule of the repo: any fix to witness/ or .opencode/skills/ ships WITH a case
 here. A bug that reaches a live run is a gauntlet gap, not an unlucky language shape.
@@ -118,8 +118,6 @@ def integrity_verdict(name, before, after):
         "   !! the live blackboard changed during this pass - forbidden")
 
 failures = []
-# the suites pin the text detectors; test_pt_text_policy pins the non-blocking default
-os.environ.setdefault("SWARM_TEXT_LAWS", "enforce")
 
 for suite in SUITES:
     print(f"== {suite.name}")

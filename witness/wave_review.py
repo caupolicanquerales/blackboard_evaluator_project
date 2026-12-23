@@ -7,17 +7,14 @@ invents. What remains un-declarable is OUTCOME: did the board deliver what the p
 promised? That is what this gate checks, once per converged wave:
 
   1. the strategy still validates against itself (ddd.validate_strategy),
-  2. every spec duty is discharged by a claimed, live-board unit
-     (task_queue.planning_claim_gaps over queue+complete - the same reading the emit
-     gate applies, re-run as an OUTCOME claim, never a re-parse of the drafts),
-  3. the seed's `## Acceptance` lines, when the seed carries them: each backticked
+  2. the seed's `## Acceptance` lines, when the seed carries them: each backticked
      name must appear in the plan's own declarations or delivered unit texts. No
      acceptance section = the seed opted out; the gate is vacuously green.
      Architecture style is NEVER a finding - only unmet promises.
 
 ROUTING is the anti-treadmill half, and it is deliberately finite. Every finding
-this gate can produce already names its own lawful remedy in its own text (claim gaps
-and strategy drift end with the `--replan` doctrine - replan is the ONE
+this gate can produce already names its own lawful remedy in its own text (strategy drift
+ends with the `--replan` doctrine - replan is the ONE
 operator remedy; a missing acceptance name is closed by re-planning against the seed).
 So a routed finding does exactly two things, once each:
   * FIRST sighting: trigger the remedy the finding names - `task_queue.replan_domain`
@@ -126,11 +123,6 @@ def review_domain(slug):
     reason = ddd.validate_strategy(slug)
     if reason:
         problems.append(f"{slug}: strategy drifted unlawful after planning: {reason}")
-    try:
-        gaps = task_queue.planning_claim_gaps(slug)
-    except Exception as exc:  # noqa: BLE001 - a law crash is itself a finding
-        gaps = [f"{slug}: claim law failed to run: {type(exc).__name__}: {exc}"]
-    problems.extend(gaps)
     haystack = _board_haystack(slug)
     for line in acceptance_lines(slug):
         names = re.findall(r"`([^`]+)`", line) or [line]

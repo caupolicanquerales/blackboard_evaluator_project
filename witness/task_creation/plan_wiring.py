@@ -139,78 +139,8 @@ def resolve_sibling_anchors(slug, contexts):
     return problems, notes
 
 
-def bind_cross_owner_test_rows(slug, contexts, index):
-    """Deterministic y3 seeding - the engine binding that answers the security law's
-    fully-specified remedy. When drafted units ship without the typed cross-owner row,
-    every enforcement pair bounces a billed repair round at the batch, each round can
-    expose the class the previous one masked, and the wave starves its emit on bookkeeping
-    a script closes for free.
-
-    The law (`plan_laws._security_reach_errors`) remains the single judge; it hands the
-    SAME tuple its refusal names - `{ref: <row>, case: cross-owner}` onto the paired
-    tester - through `security_cross_owner_seeds`. Applying it here is bookkeeping, not
-    judgment: the ref comes from the spec's authorization matrix, the case from the
-    closed `TEST_ROW_CASES` vocabulary, and the tester from the law's own pair join.
-    The table is written onto BOTH stages of the unit number, so the taught T1/T2 table
-    identity survives the seeding (the law reads the tester side). A y3 gap with no
-    paired tester in the drafts is a real plan defect: it is not seeded, the ERR stands,
-    and the routed repair rounds own it. Rewrites only files whose records changed.
-    Returns notes for the wave's `[wire]` line."""
-    from plan_laws import security_cross_owner_seeds   # lazy: plan_laws imports THIS module
-    batches = {}
-    for context in contexts:
-        path = draft_path(slug, context)
-        try:
-            batch = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            continue
-        if not isinstance(batch, list):
-            batch = [batch]
-        batches[context] = {"path": path, "batch": batch, "dirty": False}
-    staged = [record for state in batches.values() for record in state["batch"]
-              if isinstance(record, dict)]
-    seeds = security_cross_owner_seeds(staged, index)
-    if not seeds:
-        return []
-    by_num = {}
-    for context, state in batches.items():
-        for record in state["batch"]:
-            if not isinstance(record, dict):
-                continue
-            mark = str(record.get("id", "")).rsplit("-", 1)
-            if (len(mark) == 2 and mark[1].isdigit()
-                    and int(record.get("stage") or 0) in (1, 2)):
-                by_num.setdefault(mark[1], []).append((context, record))
-    notes = []
-    for tester_id, rid in seeds:
-        num = str(tester_id).rsplit("-", 1)[-1]
-        for context, record in by_num.get(num, ()):
-            hints = record.get("ast_hints")
-            if not isinstance(hints, dict):
-                hints = record["ast_hints"] = {}
-            rows = hints.get("test_rows")
-            if not isinstance(rows, list):
-                rows = hints["test_rows"] = []
-            if any(isinstance(e, dict) and str(e.get("ref", "")).strip() == rid
-                   and str(e.get("case", "")).strip() == "cross-owner" for e in rows):
-                continue
-            rows.append({"ref": rid, "case": "cross-owner"})
-            batches[context]["dirty"] = True
-            notes.append(f"{record.get('id')} += test_row {rid} (cross-owner)")
-    for state in batches.values():
-        if state["dirty"]:
-            state["path"].write_text(json.dumps(state["batch"], indent=1), encoding="utf-8")
-    return notes
-
-
-
-
 def _claim_norm(text) -> str:
     return " ".join(str(text or "").strip().lower().rstrip(".").split())
-
-
-OBSERVABILITY_SURFACES = settings.OBSERVABILITY_SURFACES   # ONE definition, in settings
-ROUTE_PROSE_RE = re.compile(r"(?<![\w/:.\-])(/[A-Za-z][\w{}-]*(?:/(?::(?=\w))?[\w{}.*-]+(?::[\w]+\})?)*)")
 
 
 def _config_canon(path):
@@ -219,113 +149,6 @@ def _config_canon(path):
     itself reads them."""
     return ".".join(re.sub(r"(?<=[a-z0-9])([A-Z])", r"-\1", str(path).strip()).lower()
                     .split("."))
-
-
-def _signature_param_text(signature):
-    text = str(signature or "")
-    return text[text.index("("):] if "(" in text else ""
-
-
-def _config_entry_shape(record):
-    """(path, kind, fields, value) - value joins the shape tuple: the seeded
-    DEFAULT is part of the one-owner fact (rule (l)'s impossible pair made mechanical:
-    two binders of one path may differ only where one of them spells no value)."""
-    return [(str(e.get("path")), str(e.get("kind")),
-             tuple(sorted(_config_canon(f) for f in (e.get("fields") or []))),
-             ("" if e.get("value") is None else str(e.get("value")).strip()))
-            for e in _z_tables(record, "config") if isinstance(e, dict) and e.get("path")]
-
-
-def wire_root_gate(staged, index):
-    """PHASE 1.5 composition closure: the ROOT gate is drafted BEFORE the
-    bounded contexts, so the managers, handlers and credential stores that live INSIDE
-    the admission chain - claimed by contexts that do not exist yet - can never be
-    typed into its table at drafting time. At the batch they are all visible, and the
-    join is pure data: every claimed duty whose digest row is a chain-composition row
-    (the mechanism cells name the root chain - a composition chain in every stack's
-    vocabulary) or is UNATTRIBUTED (no surface owns it: the gate is its natural host)
-    adds its claimant's product to the gate's collaborator table and its code-task id
-    to dependsOn, mirrored onto the twin (z4). Under-pinning the gate leaves the chain
-    unconstructible (the join refuses that); over-pinning costs one import in a test
-    that never uses it - so every chain-role claimant is pinned, and the gate
-    still cites no address (routes belong to hydrate_batch's root_gate injection)."""
-    world = dict(index)
-    world.update({str(t.get("id")): t for t in staged if isinstance(t, dict) and t.get("id")})
-    twins = {}
-    for record in world.values():
-        if isinstance(record, dict) and int(record.get("stage") or 0) in (1, 2):
-            twins.setdefault(_unit_family(record), {})[int(record["stage"])] = record
-    staged_ids = {str(t.get("id")) for t in staged if isinstance(t, dict) and t.get("id")}
-    notes = []
-    gates = [t for t in staged if isinstance(t, dict) and t.get("root_gate")
-             and str(t.get("id")) in staged_ids
-             and int(t.get("stage") or 0) == settings.TDD_STAGE]
-    for gate in gates:
-        slug = str(gate.get("project", ""))
-        try:
-            digest = json.loads(ddd.phase2_digest_path(slug).read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            notes.append(f"{gate.get('id')}: root gate kept as drafted - no readable "
-                         "digest to close its chain composition")
-            continue
-        surfaces = digest.get("surfaces") or []
-        rules_map = digest.get("rules") or {}
-        stage2_claims = [t for t in staged if isinstance(t, dict)
-                         and int(t.get("stage") or 0) == settings.TDD_STAGE]
-        pinned = {str(d.get("task_id")) for d in _z_tables(gate, "dependencies")
-                  if isinstance(d, dict)}
-        for duty in digest.get("duties") or []:
-            if not isinstance(duty, dict):
-                continue
-            ref = str(duty.get("spec_ref") or "").strip()
-            cap = str(duty.get("capability") or "").strip()
-            if not ref or not cap:
-                continue
-            row = duty.get("table_row") or {}
-            cells = " ".join(str(c) for c in (row.get("cells") or [])).lower()
-            attributed = _duty_context_probe(duty, rules_map, surfaces)
-            chain_role = "chain" in cells
-            if not (chain_role or attributed is None):
-                continue
-            claimant = next((t for t in stage2_claims
-                             if ref in str(t.get("intent") or "")
-                             and cap in str(t.get("intent") or "")), None)
-            if claimant is None or str(claimant.get("id")) in pinned \
-                    or _unit_family(claimant) == _unit_family(gate):
-                continue
-            product = tasks.exported_product(claimant) or str(claimant.get("export"))
-            entry = {"type": str(product), "task_id": str(claimant.get("id"))}
-            for holder in (gate, twins.get(_unit_family(gate), {}).get(1)):
-                if isinstance(holder, dict) and isinstance(holder.get("ast_hints"), dict):
-                    table = holder["ast_hints"].setdefault("dependencies", [])
-                    if not any(isinstance(e, dict) and str(e.get("task_id")) == entry["task_id"]
-                               for e in table):
-                        table.append(dict(entry))
-            depends = gate.setdefault("dependsOn", [])
-            if entry["task_id"] not in [str(d) for d in depends]:
-                depends.append(entry["task_id"])
-            pinned.add(entry["task_id"])
-            notes.append(f"{gate.get('id')}: chain composition closed - pins {product} "
-                         f"({entry['task_id']}, duty {ref}) claimed by the batch")
-    return notes
-
-
-def _duty_context_probe(duty, rules_map, surfaces):
-    """The digest's own attribution rule, re-evaluated for the gate wire (unattributed
-    duties are the ROOT's; a duty with a surface belongs to a bounded context)."""
-    owner = str(duty.get("owner_context") or "").strip()
-    if owner:
-        return owner
-    entry = (rules_map.get(str(duty.get("spec_ref", ""))) or {}).get("entry") or {}
-    surface = str(entry.get("surface") or "").strip()
-    if surface:
-        norm = ddd.norm_surface(surface)
-        for s in surfaces:
-            if isinstance(s, dict) and ddd.norm_surface(s.get("name")) == norm:
-                ctx = str(s.get("context") or "").strip()
-                if ctx:
-                    return ctx
-    return None
 
 
 def wire_pin_edges(staged, index):
@@ -348,198 +171,14 @@ def wire_pin_edges(staged, index):
             prod = world.get(pid)
             if (pid and pid not in have and isinstance(prod, dict)
                     and int(prod.get("stage") or 0) == settings.TDD_STAGE
-                    and pid != str(task.get("id"))):
+                    and pid != str(task.get("id"))
+                    and not tasks.depends_transitively(pid, str(task.get("id")), world)):
                 depends.append(pid)
                 have.add(pid)
                 notes.append(f"{task.get('id')}: dependsOn += {pid} "
                              "(pin edge wired by the engine - the table already owned it)")
     return notes
 
-
-def _pin_simple(name):
-    """The identifier a pin spells, stripped of package qualification and generics -
-    the same projection the anchor index uses, so a pin and an export that mean one
-    product are ONE string."""
-    s = str(name or "").strip().split("<", 1)[0].strip()
-    return s.rsplit(".", 1)[-1]
-
-
-def pin_provider_errors(staged, index):
-    """A collaborator pin states two facts: the PRODUCT (`type`) and the UNIT that
-    delivers it (`task_id`). The unit must provide the product - by its own exported
-    name or by a supertype it declares. Drafting renames (an identity collision resolved
-    in one draft) move an export without moving every reference to it in the same files,
-    and a pin whose type no longer belongs to its producer hands the tester one table
-    and the coder another: the pair freezes two contracts, which no payload satisfies
-    (the pair-defect contradiction again, at the reference tier). Refused HERE because both
-    bytes are engine-visible at the batch and the answer is a one-line edit in the
-    consumer's own file: restate the type to what the pointed unit provides, or move the
-    pin to the unit that provides this type. The consumer never edits a foreign draft;
-    the line names no foreign id so routing stays on the answerable file.
-
-    The supertype surface is judged with the same containment: a stage-2 unit that
-    declares `implements S` while the board's deliverer of S spells a table DISJOINT from
-    its own can never satisfy S at compile time - the emptiness rule (an implemented
-    supertype with no table at all) already refuses the degenerate case; this closes the
-    contradictory one. Only when both tables are non-empty and share no member name, so
-    an overload- or alias-shaped lawful table never bounces."""
-    world = dict(index)
-    world.update({str(t.get("id")): t for t in staged
-                  if isinstance(t, dict) and t.get("id")})
-    delivered = {}
-    for rec in world.values():
-        if isinstance(rec, dict) and int(rec.get("stage") or 0) == 2:
-            exp = _pin_simple(tasks.exported_product(rec) or rec.get("export"))
-            if exp:
-                delivered.setdefault(exp, rec)
-    errors = []
-    for task in staged:
-        if not isinstance(task, dict) or int(task.get("stage") or 0) not in (1, 2):
-            continue
-        hints = task.get("ast_hints") if isinstance(task.get("ast_hints"), dict) else {}
-        for pin in hints.get("dependencies") or []:
-            if not isinstance(pin, dict):
-                continue
-            pid = str(pin.get("task_id") or "").strip()
-            ptype = _pin_simple(pin.get("type"))
-            prod = world.get(pid)
-            if not (pid and ptype and isinstance(prod, dict)):
-                continue
-            if int(prod.get("stage") or 0) not in (1, 2):
-                continue  # scaffold/assembly deliverables are not product tables
-            provided = {_pin_simple(tasks.exported_product(prod) or prod.get("export"))}
-            provided |= {_pin_simple(s) for s in (prod.get("ast_hints") or {}).get("implements") or []}
-            provided.discard("")
-            if ptype not in provided:
-                # Disclose what the world actually answers: a real producer id when one
-                # exists, or the honest alternative when none does (schedule the product,
-                # or drop the task_id - an external type has no producing unit, and a pin
-                # to a stranger orders and contracts nothing). Without this sentence a
-                # repair hunts the symbol table for an id that was never there.
-                answer = delivered.get(ptype)
-                tail = (f"the product is delivered by {answer.get('id')}, move the pin there"
-                        if answer is not None else
-                        f"NO unit of this plan delivers {pin.get('type')!r}: either the "
-                        "producing unit was never scheduled (add it to this file - it is "
-                        "this unit's own product gap), or the type is external "
-                        "(framework/JDK), and an external collaborator carries NO task_id")
-                errors.append(
-                    f"{task.get('id')}: pins {pin.get('type')!r} at {pid}, which provides "
-                    f"{sorted(provided) or ['(no product)']} - the pin's type must be the "
-                    "producer's product: restate the type to what this unit delivers, or "
-                    + tail + ". A pin whose type and producer disagree freezes the tester "
-                    "and the coder on two different contracts (rule (k))")
-        if int(task.get("stage") or 0) != 2:
-            continue
-        own_names = {str(m.get("signature", "")).split("(")[0].split()[-1]
-                     for m in hints.get("methods") or [] if isinstance(m, dict)}
-        for sup in hints.get("implements") or []:
-            sup_simple = _pin_simple(sup)
-            source = delivered.get(sup_simple)
-            if source is None or str(source.get("id")) == str(task.get("id")):
-                continue
-            sup_names = {str(m.get("signature", "")).split("(")[0].split()[-1]
-                         for m in (source.get("ast_hints") or {}).get("methods") or []
-                         if isinstance(m, dict)}
-            if sup_names and own_names and not (own_names & sup_names):
-                # Name the answer the batch can see: when exactly ONE delivered product's
-                # surface this unit's own table DOES share, the honest repair is one edit
-                # and needs no inference (a session that has to guess which port it meant
-                # is how a bounded round is spent rewriting the same line).
-                matches = sorted(name for name, src in delivered.items()
-                                 if name != sup_simple
-                                 and {str(m.get("signature", "")).split("(")[0].split()[-1]
-                                      for m in (src.get("ast_hints") or {}).get("methods") or []
-                                      if isinstance(m, dict)} & own_names)
-                hint = (f" - the plan's product '{matches[0]}' is the table your own surface "
-                        f"matches; declare that port instead" if len(matches) == 1 else "")
-                errors.append(
-                    f"{task.get('id')}: declares it implements {sup!r}, whose delivered "
-                    f"table spells {sorted(sup_names)}, while its own table spells "
-                    f"{sorted(own_names)} - no shared member, so the pair can never "
-                    "compile as supertype/implementation: align the table to the "
-                    f"supertype's surface, or declare the port this unit actually "
-                    f"implements{hint} (rule (k))")
-    return errors
-
-
-def wire_config_coverage(staged, index):
-    """PHASE 1.5 completion: the configuration-artifact unit's table
-    is the UNION of every path the board tables, copied VERBATIM from the binding
-    entries - a value the binder spells fills an empty seed slot; conflicting values
-    are left to the z5 join to refuse (one path, one fact). Sessions never copy a path
-    into the config unit and never patch it through a gaps file: the coverage is a
-    wire, disclosed like the manifest edges."""
-    world = dict(index)
-    world.update({str(t.get("id")): t for t in staged if isinstance(t, dict) and t.get("id")})
-    notes, errors = [], []
-    batch_ids = {str(t.get("id")) for t in staged if isinstance(t, dict) and t.get("id")}
-    projects = {str(t.get("project", "")) for t in staged if isinstance(t, dict) and t.get("project")}
-    for slug in sorted(projects):
-        hosts = [t for t in staged if isinstance(t, dict)
-                 and int(t.get("stage") or 0) == settings.TDD_STAGE
-                 and str(t.get("project", "")) == slug
-                 and tasks._path_is_config_artifact(t.get("path"))]
-        if not hosts:
-            continue  # no host in THIS batch: the join below refuses bound-but-unhosted
-                      # paths only when a config unit exists nowhere on the board
-        if any(str(t.get("id")) not in batch_ids
-               and int(t.get("stage") or 0) == settings.TDD_STAGE
-               for t in index.values() if isinstance(t, dict)
-               and str(t.get("project", "")) == slug
-               and tasks._path_is_config_artifact(t.get("path"))):
-            # a DELIVERED config unit is frozen - emit_tasks folds the batch's own
-            # records into `index` while staging, so "delivered" must mean "on the
-            # board and NOT in this batch" (else the batch's own host is never wired)
-            continue  # coverage of a delivered artifact moves with --replan
-        host = hosts[0]
-        table = host.setdefault("ast_hints", {}).setdefault("config", [])
-        # the twin mirror (z4): records arrive from disk as SEPARATE dicts, so every
-        # wired entry lands on the unit's stage-1 twin too - the pair must stay one table
-        twin = next((r for r in world.values() if isinstance(r, dict)
-                     and int(r.get("stage") or 0) == 1
-                     and _unit_family(r) == _unit_family(host)
-                     and str(r.get("project", "")) == slug), None)
-        def _host_tables():
-            yield table
-            if isinstance(twin, dict):
-                yield twin.setdefault("ast_hints", {}).setdefault("config", [])
-        seeded = {}
-        for holder in _host_tables():
-            for entry in holder:
-                if isinstance(entry, dict) and entry.get("path"):
-                    seeded.setdefault(_config_canon(entry["path"]), []).append(entry)
-        for record in world.values():
-            if (not isinstance(record, dict) or record is host
-                    or int(record.get("stage") or 0) != settings.TDD_STAGE
-                    or str(record.get("project", "")) != slug):
-                continue
-            for entry in _z_tables(record, "config"):
-                if not (isinstance(entry, dict) and entry.get("path")):
-                    continue
-                canon = _config_canon(entry["path"])
-                if canon not in seeded:
-                    refs = []
-                    for holder in _host_tables():
-                        match = next((e for e in holder if isinstance(e, dict)
-                                      and _config_canon(e.get("path")) == canon), None)
-                        if match is None:
-                            match = json.loads(json.dumps(entry))
-                            holder.append(match)
-                        refs.append(match)
-                    seeded[canon] = refs
-                    notes.append(f"{host.get('id')}: tables {entry['path']} copied from "
-                                f"{record.get('id')} (config coverage wired by the engine)")
-                elif (str(entry.get("value") or "").strip()
-                      and seeded[canon]
-                      and all(str(e.get("value") or "").strip() == "" for e in seeded[canon])):
-                    # the value a binder spells fills the EMPTY seed slot on every host-side
-                    # copy at once - updating one half would break the z4 pair identity
-                    for e in seeded[canon]:
-                        e["value"] = entry["value"]
-                    notes.append(f"{host.get('id')}: {entry['path']} default seeded from "
-                                f"{record.get('id')}'s tabled value")
-    return notes, errors
 
 def _unit_family(record):
     """The number one unit's T1/T2/T3 records share - owners are counted per unit. The typed
@@ -556,21 +195,6 @@ def _route_key(method, path):
     return (str(method or "").strip().upper(), "/" + str(path or "").strip().strip("/"))
 
 
-def _route_prose(text):
-    """Route-shaped literals in a unit's text: leading-slash, >=2 segments, first alphabetic.
-    File paths (extension in the last segment) stay rule (a)'s territory; media types,
-    placeholders and relative paths cannot match (the lookbehind eats their preceding char)."""
-    found = []
-    for match in ROUTE_PROSE_RE.finditer(str(text or "")):
-        literal = match.group(1).rstrip("/")
-        last = literal.rsplit("/", 1)[-1]
-        if ".." in literal or re.search(r"\.\w{1,5}$", last):
-            continue
-        if literal not in found:
-            found.append(literal)
-    return found
-
-
 def _closest_spelling(name, candidates):
     import difflib
     near = difflib.get_close_matches(str(name), sorted(candidates), n=1, cutoff=0.75)
@@ -581,11 +205,6 @@ def _z_tables(record, key):
     hints = record.get("ast_hints") if isinstance(record.get("ast_hints"), dict) else {}
     entries = hints.get(key)
     return entries if isinstance(entries, list) else []
-
-
-def _z_has_table(record, key):
-    hints = record.get("ast_hints") if isinstance(record.get("ast_hints"), dict) else {}
-    return isinstance(hints.get(key), list)
 
 
 def mirror_pair_tables(records):
@@ -615,33 +234,9 @@ def mirror_pair_tables(records):
     return mirrored
 
 
-def _strategy_meter_floor(slug):
-    """The strategy's floor meter names - the same flattening the batch join uses."""
-    strategy = {}
-    try:
-        strategy = json.loads((settings.COMPLETE_DIR
-                               / f"execution-strategy-{slug}.json").read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return set()
-    obs = strategy.get("observability") if isinstance(strategy, dict) else {}
-    floor = set()
-    for entry in (obs or {}).get("metrics") or []:
-        name = str((entry or {}).get("name") if isinstance(entry, dict) else entry).strip()
-        if name:
-            floor.add(name)
-    return floor
-
-
-
-# THE WRITABLE CHANNEL: a stage-1/2 `path` is the file its agent creates, and the only
-# writers are the language weavers (sources) and the text-payload route for config
-# documents. Templates/docs have no writer, so _writable_channel_errors refuses them:
-# such a contract belongs in a source type or the config document.
 def _wire_manifest_edges(staged, index):
     """Build-manifest edges are MECHANICAL: a context drafted before the manifest was
-    scheduled cannot depend on it, so Python joins the edge BEFORE the gate runs and
-    discloses every append; `_manifest_order_errors` keeps its teeth as the
-    assertion."""
+    scheduled cannot depend on it, so Python joins the edge and discloses every append."""
     world = dict(index)
     world.update({str(task.get("id")): task for task in staged
                   if isinstance(task, dict) and task.get("id")})
@@ -982,110 +577,6 @@ def hydrate_batch(batch, slug, world):
                              "surface of the composition root (y4 hydration; a session "
                              "never cites a foreign address itself)")
     return problems, notes
-
-
-def _wire_guard_visibility(staged, index):
-    """Rule (z6) as a WIRING, not a typing job: a surface unit that serves a
-    route some guard cites must pin every project product the guard's own table declares,
-    or no slice importing the chain can construct it. The graph walk that computes the
-    missing set is deterministic. Python appends the missing collaborator entries to
-    BOTH twins' tables and the producer's code-task id to the surface's dependsOn, then
-    `_shared_literal_errors` keeps its teeth as the assertion it was written to be.
-
-    The walk NEVER closes an edge the graph already answers the other way: a pin that turns
-    the schedule into a cycle is a demand no session can answer (the drain orders units only
-    by `dependsOn`, so one unit of the pair can never run first). Such a pair is DISCLOSED
-    instead - the law keeps its teeth on the chain, the wiring keeps the board schedulable."""
-    world = dict(index)
-    world.update({str(task.get("id")): task for task in staged
-                  if isinstance(task, dict) and task.get("id")})
-    twins = {}
-    for record in world.values():
-        if isinstance(record, dict) and int(record.get("stage") or 0) in (1, 2):
-            twins.setdefault(_unit_family(record), {})[
-                int(record["stage"])] = record
-    by_product = {}
-    for record in world.values():
-        if isinstance(record, dict) and int(record.get("stage") or 0) == settings.TDD_STAGE:
-            product = tasks.exported_product(record)
-            if product:
-                by_product.setdefault(str(product).lower(), record)
-    served_by_family = {}
-    for record in world.values():
-        if not isinstance(record, dict):
-            continue
-        for entry in _z_tables(record, "routes"):
-            if isinstance(entry, dict) and entry.get("duty") == "serves":
-                served_by_family.setdefault(_unit_family(record), set()).add(
-                    _route_key(entry.get("method"), entry.get("path")))
-    notes = []
-    staged_ids = {str(t.get("id")) for t in staged if isinstance(t, dict)}
-    for record in staged:
-        if not isinstance(record, dict) or int(record.get("stage") or 0) != settings.TDD_STAGE:
-            continue
-        family = _unit_family(record)
-        if family not in served_by_family:
-            continue
-        pinned = {str(d.get("task_id")) for d in _z_tables(record, "dependencies")
-                  if isinstance(d, dict)}
-        for guard in world.values():
-            if (guard is record or not isinstance(guard, dict)
-                    or int(guard.get("stage") or 0) != settings.TDD_STAGE):
-                continue
-            guard_cites = {_route_key(e.get("method"), e.get("path"))
-                           for e in _z_tables(guard, "routes")
-                           if isinstance(e, dict) and e.get("duty") == "uses"}
-            if not (guard_cites & served_by_family[family]):
-                continue
-            wanted = []
-            for dep in _z_tables(guard, "dependencies"):
-                if isinstance(dep, dict):
-                    name = str(dep.get("type", "")).rsplit(".", 1)[-1]
-                    if name.lower() in by_product:
-                        wanted.append((name, str(dep.get("task_id"))))
-            for member in _z_tables(guard, "methods"):
-                if isinstance(member, dict):
-                    for token in tasks.CAMEL_TYPE_RE.findall(
-                            _signature_param_text(member.get("signature"))):
-                        if token.lower() in by_product:
-                            wanted.append((token,
-                                           str(tasks.exported_product(by_product[token.lower()]))))
-            for name, _hint in wanted:
-                producer = by_product.get(name.lower())
-                if producer is None:
-                    continue
-                pid = str(producer.get("id"))
-                if (pid in pinned or pid == str(record.get("id"))
-                        or _unit_family(producer) == family):
-                    continue
-                if tasks.depends_transitively(pid, str(record.get("id")), world):
-                    # closing this edge would cycle the schedule: the producer already
-                    # reaches this surface along the plan's own edges, so the chain the
-                    # law guards is reachable - it is disclosed, never re-cut
-                    notes.append(f"{record.get('id')}: {name} ({pid}) already runs "
-                                 "downstream of this surface - the edge was NOT added (it "
-                                 "would cycle the drain); order the guard before the entry "
-                                 "or move the duty onto the unit the request reaches first")
-                    continue
-                entry = {"type": name, "task_id": pid}
-                for holder in (record, twins.get(family, {}).get(1)):
-                    if isinstance(holder, dict) and isinstance(holder.get("ast_hints"), dict):
-                        table = holder["ast_hints"].setdefault("dependencies", [])
-                        if not any(isinstance(e, dict) and str(e.get("task_id")) == pid
-                                   for e in table):
-                            table.append(dict(entry))
-                depends = record.setdefault("dependsOn", [])
-                if pid not in [str(d) for d in depends]:
-                    depends.append(pid)
-                pinned.add(pid)
-                notes.append(f"{record.get('id')}: dependsOn += {pid} and pins {name} "
-                             "(guard chain closed by the engine - z6, mechanical)")
-    return notes
-
-
-def enforcers_text(staged):
-    return " ".join(json.dumps(r) for r in staged
-                    if isinstance(r, dict) and int(r.get("stage") or 0) == 2)
 
 
 def synthesize_triples(batch):

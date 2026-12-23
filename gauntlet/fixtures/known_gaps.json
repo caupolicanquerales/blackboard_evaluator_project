@@ -1,6 +1,5 @@
 {
   "profile_absent": {},
-  "channel_refused_tails": [],
   "gh_tool_overgrant": [
     "agent-container"
   ]

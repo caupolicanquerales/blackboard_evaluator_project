@@ -4,6 +4,11 @@ Default read. `SKILL.md` = one-line invariants keyed by the `ERR` pointer's lett
 open it ONLY for shapes this map does not summarize. `DECISIONS.md` = history, never
 read.
 
+**What the gate refuses:** only record schema, unsafe paths, duplicate ids, unresolvable
+`dependsOn` and cycles. Everything else below (including any "refused" wording) is drafting
+guidance that the engine reports as `[advice]` or does not check, so coverage of your slice
+is your responsibility.
+
 ## Draft record - what you write
 
 TWO honest shapes, one shape per file, both expanded through ONE validator. The

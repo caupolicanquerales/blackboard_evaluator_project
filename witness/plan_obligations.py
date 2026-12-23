@@ -131,15 +131,6 @@ def migration_files(slug):
                for rec in declared)
 
 
-def strategy_phase_gaps(slugs):
-    """Domains whose strategy file is on disk but whose stage-0 scaffold task never
-    landed - the resumable partial state (the strategy file survived but T0 did not;
-    skipping phase 1 on `database_slugs()` alone would make every relaunch die again at
-    zero sessions, unable to heal the state it was handed)."""
-    return [slug for slug in slugs if task_queue.scaffold_task_id(slug) == settings.SCAFFOLD_NONE]
-
-
-
 def planner_blockers(slug):
     """WHY this domain is not ready, each gap naming the watcher that closes it - the law
     every refusal here follows (every stop names the WATCHER to run, never a scheduler)."""
@@ -201,7 +192,7 @@ def _planner(slug):
                       "emit from the kept drafts")
     return Reason("unplanned",
                   f"{slug}: the planner wave left no stage 1..3 task on the board - inspect the "
-                  f"drafts under {ddd.tmp_base() / 'tasks'} and the claim-gate refusals above")
+                  f"drafts under {task_queue.planner_draft_dir()} and the claim-gate refusals above")
 
 
 # ----------------------------------------------------------------------- other roles

@@ -24,9 +24,9 @@ ENGINE_PROFILE_KEYS = (
     "config_file_tails", "config_trigger_pattern", "handler.surface_pattern", "handler.marker_hint",
     "packaged_schema.cwd_relative_location_pattern", "packaged_schema.packaged_location_hint",
     "packaged_schema.packaged_location_prefix", "packaged_schema.runner_vocabulary_pattern",
-    "packaged_schema.script_name_pattern", "publisher_forms", "request_array_types",
+    "packaged_schema.script_name_pattern", "request_array_types",
     "request_stream_types", "reserved_name_segments", "self_registration_pattern",
-    "signal_forms", "substrate_pattern", "type_name_pattern",
+    "substrate_pattern", "type_name_pattern",
 )
 BUDGET_EXEMPT = ("agent-planner-architect", "agent-strategy-architect")
 
@@ -109,28 +109,10 @@ def test_drift_pins(engine_world):
     chk("D7 every profile's `assembly` block declares every group (a dict, or an explicit null)",
         not a_unlisted, str(a_unlisted))
 
-    refused = []
-    for name, prof in profiles.items():
-        for tail in stack_profile.words(prof, "config_file_tails"):
-            task = {"id": "x", "stage": settings.TDD_STAGE, "path": f"src/{tail}"}
-            if _writable_refused(task) and tail not in GAPS["channel_refused_tails"]:
-                refused.append(f"{name}:{tail}")
-    chk("D8 every config_file_tails entry passes the writable-channel gate or is allowlisted",
-        not refused, str(refused))
-
-    all_tails = {t for prof in profiles.values() for t in stack_profile.words(prof, "config_file_tails")}
-    c_stale = [t for t in GAPS["channel_refused_tails"]
-               if t not in all_tails or not _writable_refused({"id": "x", "stage": settings.TDD_STAGE,
-                                                               "path": f"src/{t}"})]
     g_stale = [r for r in GAPS["gh_tool_overgrant"] if not (gh.get(r) and not oc.get(r))]
     chk("D9 ratchet: no known_gaps.json entry is already resolved",
-        not (stale or a_stale or c_stale or g_stale),
-        f"profile={stale} assembly={a_stale} channel={c_stale} gh={g_stale}")
-
-
-def _writable_refused(task):
-    from task_creation.plan_laws import _structural
-    return bool(_structural._writable_channel_errors([task]))
+        not (stale or a_stale or g_stale),
+        f"profile={stale} assembly={a_stale} gh={g_stale}")
 
 
 def _renderer():

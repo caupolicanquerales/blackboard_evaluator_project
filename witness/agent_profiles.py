@@ -30,7 +30,7 @@ PROFILE_DIRS = ((REPO / ".opencode" / "agents", ".md"),
 
 # Grant patterns that are not repository paths: a bare wildcard, an absolute or a
 # tmp/world-sandbox path. They say nothing about artifact ownership.
-NON_ARTIFACT = ("*", "/tmp/**", "~/**", "**")
+NON_ARTIFACT = ("*", "/tmp/**", "~/**", "**", "blackboard/drafts/**")
 
 # Where a board artifact lives. A grant anchored anywhere else is a SOURCE-tree capability
 # (`**/src/main/**` lets the assembly agent build, and `**/*spec*` lets the tester name a

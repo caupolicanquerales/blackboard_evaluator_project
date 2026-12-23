@@ -1,18 +1,11 @@
 """task_identity - what a task record IS: ids, file names, exports,
-produced types, observability entries, stage-0 family membership, ast_hints
-schema, and the type-shape grammar (publisher/signal/simple returns).
+observability entries, stage-0 family membership, ast_hints
+schema, and the type-shape test.
 The base layer: nothing here references another task_* module."""
 
 import json
 import re
 import settings
-
-
-CAMEL_TYPE_RE = re.compile(r"\b[A-Z][A-Za-z0-9]{2,}\b")
-
-# Plan validity: duties without an owning artifact, config-less runtime plans and
-# request-encoding contradictions cannot pass a frozen test, so EMIT refuses them.
-# Framework vocabulary lives in the skills, not in these tables.
 
 
 def step_log_entries(value):
@@ -25,86 +18,6 @@ def step_log_entries(value):
                 out.extend(logs)
         return out
     return value if isinstance(value, list) else []
-UNCONSTRUCTIBLE_RE = re.compile(
-    r"private\s+(?:final\s+)?constructor|utility\s+class|non[-\s]instantiable", re.I)
-STATIC_CALL_RE = re.compile(r"\b([A-Z][A-Za-z0-9]{2,})\.([a-z][A-Za-z0-9]*)\(")
-
-# --- Mechanized plan rules (k)/(m)/(n).
-# (k) SOURCE CLOSURE: a tabled method returning a stream/publisher needs a consumer;
-#     an unpinned source passes its own tests and boot yet never executes.
-# (m) SIGNALLING RETURN: a boolean/status return must state BOTH outcomes in
-#     `semantics`, or the coder discards the false branch.
-# (n) REGISTRATION XOR: a factory-produced type must not also self-register, or
-#     container precedence decides which definition wins.
-# The stack profile declares publisher_forms / signal_forms (data, not code).
-def _norm_forms(forms):
-    return [str(f).strip().lower().replace(" ", "") for f in forms if str(f).strip()]
-
-
-def _publisher_forms(project=""):
-    """The classification vocabulary: the planned stack's declared forms (stack-profile.json);
-    with no project, the union over every installed profile. No profile = no forms: the law
-    is silent by declared absence, never a language default."""
-    import stack_profile
-    profile = stack_profile.for_slug(str(project)) if project else {}
-    if profile:
-        return _norm_forms(stack_profile.words(profile, "publisher_forms"))
-    return _norm_forms(stack_profile.all_words("publisher_forms"))
-
-
-def _returns_publisher(returns, project=""):
-    text = str(returns or "").strip().lower().replace(" ", "")
-    # SUBSTRING, not startswith: a stream wrapped in a response envelope is still a
-    # publisher and needs a consumer or a tabled out-of-process boundary.
-    return any(form in text for form in _publisher_forms(project))
-
-
-def _signal_forms(project=""):
-    import stack_profile
-    profile = stack_profile.for_slug(str(project)) if project else {}
-    if profile:
-        return set(_norm_forms(stack_profile.words(profile, "signal_forms")))
-    return set(_norm_forms(stack_profile.all_words("signal_forms")))
-
-
-def _returns_signal(returns, project=""):
-    return str(returns or "").strip().lower().replace(" ", "") in _signal_forms(project)
-
-
-def _simple_return_type(returns):
-    """The bare type name of a return spelling (generics/arrays/package stripped):
-    `Box<Item>`, `Item[]`, `pkg.Item` -> Box/Item/Item."""
-    text = str(returns or "").strip()
-    text = re.sub(r"<.*>", "", text).replace("[]", "").strip()
-    return text.rsplit(".", 1)[-1]
-
-
-def _table_signatures(hints):
-    for method in (hints or {}).get("methods") or []:
-        yield str(method.get("signature", "")) if isinstance(method, dict) else str(method)
-
-
-def _member_name(signature):
-    """The called name of a table signature: 'String headerName()' -> 'headerName';
-    'Foo(Bar b)' -> 'Foo' (constructor shape). Grammar-free: split before '(', last token."""
-    head = signature.split("(")[0].strip()
-    return head.rsplit(" ", 1)[-1] if head else ""
-
-
-def _is_static(signature):
-    return "static" in signature.split("(")[0].split()
-
-
-def _instance_members(hints, product):
-    """Non-constructor, non-static members the table binds as instance."""
-    names = []
-    for signature in _table_signatures(hints):
-        if "(" not in signature:
-            continue
-        name = _member_name(signature)
-        if name and name != product and not _is_static(signature):
-            names.append(name)
-    return names
 
 
 def is_type_shape(name, project=""):
@@ -137,21 +50,6 @@ def exported_product(task):
             name = name[:open_generic]
         return name.split(".")[-1]
     return None
-
-
-def produced_types(task):
-    """Types a task's text NAMES (export + CamelCase words of the intent).
-
-    Advisory only (unit briefs). Never use this to decide that a type has a producer:
-    use exported_product — a task creates exactly one file.
-    """
-    names = set()
-    export = task.get("export")
-    if isinstance(export, str) and export.strip():
-        names.add(export.strip().split(".")[-1])
-    names.update(name for name in CAMEL_TYPE_RE.findall(str(task.get("intent", "")))
-                 if is_type_shape(name, str(task.get("project", ""))))
-    return names
 
 
 def task_sort_key(task):

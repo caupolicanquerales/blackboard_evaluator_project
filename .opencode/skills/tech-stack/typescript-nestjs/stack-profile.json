@@ -103,17 +103,6 @@
     ".env"
   ],
   "config_trigger_pattern": "ConfigModule|ConfigService\\.forRoot|registerAs",
-  "publisher_forms": [
-    "Observable<",
-    "ReadableStream",
-    "AsyncGenerator",
-    "AsyncIterable"
-  ],
-  "signal_forms": [
-    "boolean",
-    "Promise<Boolean>",
-    "Observable<Boolean>"
-  ],
   "assembly": {
     "framework": "typescript-nestjs",
     "skill": "assembly-framework/typescript-nestjs/SKILL.md",

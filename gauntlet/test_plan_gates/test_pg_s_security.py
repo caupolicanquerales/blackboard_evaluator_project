@@ -178,25 +178,6 @@ def test_sep_concerns(engine_world):
     check("S12 emit ACCEPTS a decomposition that claims every duty by token",
           rc is None or not any("security duty" in line for line in str(rc).splitlines()), str(rc)[:260])
     sec_reset()
-    rc = emit([t for t in SEC_BOARD if t["id"] != "T2-502"])
-    check("S13 an unclaimed security duty is REFUSED naming the token (the rule would ship in no "
-          "unit while every per-unit gate stays green)",
-          any("security duty AZ-02" in line for line in str(rc).splitlines()), str(rc)[:260])
-    bare = [dict(t) for t in SEC_BOARD]
-    bare[3]["intent"] = ("Enforce the read path per AZ-02 and DC-01 with a scoped query and masked "
-                         "output")  # ids named, capability tokens paraphrased away
-    sec_reset()
-    rc = emit(bare)
-    check("S14b a claim that cites the duty id but never names its capability token is REFUSED "
-          "(a citation is not a mapping: the duty looks covered and nothing was realized)",
-          any("citation, not a mapping" in line for line in str(rc).splitlines()), str(rc)[:280])
-    shifted = [dict(t) for t in SEC_BOARD]
-    shifted[3]["intent"] = "Enforce AZ-07 on the read path"
-    sec_reset()
-    rc = emit(shifted)
-    check("S14 a spec_ref the spec never declared is REFUSED too (one plan, one vocabulary)",
-          any("security entry AZ-07" in line for line in str(rc).splitlines()), str(rc)[:260])
-    sec_reset()
     rc = emit([t for t in SEC_BOARD if int(t["stage"]) == 0])
     check("S15 skip (b): a stage-0-only batch is never refused for duties it cannot claim - the "
           "database step would otherwise livelock on a board whose spec arrived late",

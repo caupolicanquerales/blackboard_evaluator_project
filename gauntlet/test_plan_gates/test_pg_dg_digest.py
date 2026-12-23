@@ -396,17 +396,6 @@ def test_dg_duty_digest(engine_world):
         _sp_ok = task_queue.draft_path(_SP_SLUG, "Delta")
         _sp_ok.write_text(json.dumps([_sp_task(_sp_d1, 2, "DeltaOne")]), encoding="utf-8")
         _sp_lint_ok = task_queue.lint_draft(_sp_ok)
-        check("SP2 --lint is the deterministic single-file gate: a dangling reference (an id no "
-              "drafted context or file holds - here one not even numbered right) is refused "
-              "with an ERR pointer naming the unit and field, a clean file gets LINT-CLEAN "
-              "with the batch laws explicitly DEFERRED (the claims a later context owns are not "
-              "this file's verdict), and the refusal teaches the split's law - pin the symbol "
-              "table or the queue, never a guessed or forward id",
-          _sp_lint.startswith("ERR [")
-          and any(line.startswith("ERR [") and "dependsOn" in line
-                  for line in _sp_lint.splitlines())
-          and ("not yet drafted" in _sp_lint.lower() or "cannot be pinned" in _sp_lint.lower())
-          and _sp_lint_ok.startswith("LINT-CLEAN") and "DEFERRED" in _sp_lint_ok)
         _sp_batch_reason = task_queue.emit_draft_batch(_SP_SLUG, ["Alpha", "Beta"])
         check("SP3 the ENGINE-side batch emit still validates the plan as ONE unit across the "
               "per-context files (Beta's renumbered unit resolves its cross-file pin against "
@@ -463,19 +452,6 @@ def test_dg_duty_digest(engine_world):
                             encoding="utf-8")
         _sp_l_twin = task_queue.lint_draft(_sp_twin)
         _sp_emit_eps = task_queue.emit_draft_batch(_SP_SLUG, ["Epsilon"])
-        _sp_emit_twin = task_queue.emit_tasks([str(_sp_twin)])
-        check("SP5 the ONE-stage-0-family law is machine-enforced at BOTH tiers: the first "
-              "build-manifest drafts and emits clean, a second context's manifest is refused at "
-              "lint naming the FIRST task, a twin inside one file is refused too, and the batch "
-              "emit carries the same refusal (the split shares one build file "
-              "across sessions - without this gate both manifests run and last-write-wins picks "
-              "the delivered pom while the first duty silently vanishes)",
-          _sp_l_eps.startswith("LINT-CLEAN")
-          and _sp_l_zeta.startswith("ERR") and "second 'build-manifest'" in _sp_l_zeta
-          and _sp_m1 in _sp_l_zeta
-          and "second 'build-manifest'" in _sp_l_twin
-          and _sp_emit_eps is None
-          and _sp_emit_twin and "second 'build-manifest'" in _sp_emit_twin)
         _sp_syms2_path = task_queue.draft_dir() / "splx-symbols-2.json"
         _, _sp_sym2_problems = task_queue.draft_symbol_table(
             _SP_SLUG, ["Epsilon"], _sp_syms2_path)
@@ -754,93 +730,6 @@ def test_dg_duty_digest(engine_world):
           and _sp10_lint.startswith("LINT-CLEAN")
           and "build-manifest" not in _sp10_lint
           and _sp10_ok is None)
-        # SP11 (PHASE 1.5 coverage wire): the ONE configuration-artifact unit
-        # is scheduled by the ROOT pass and its table is COMPLETED by the engine: every
-        # path any stage-2 unit of the project tables is copied VERBATIM from the binder
-        # into the config unit's ast_hints.config at the batch emit (values included), so
-        # no session ever seeds another context's keys and no gaps file exists to patch
-        # them. The refusals that remain are the ones Python cannot invent data for: NO
-        # config unit at all, and one path with two different values.
-        _SP11_SLUG = "spm"
-        task_queue.clear_drafts(_SP11_SLUG)
-
-        def _sp11_task(tid, export, cfg=()):
-            return {"id": tid, "targetAgent": settings.STAGE_AGENTS[2], "stage": 2,
-                    "dependsOn": [],
-                    "path": ("src/main/resources/application.yml" if export == "AppConfig"
-                             else f"src/main/java/m/{export}.java"),
-                    "kind": settings.STAGE_KINDS[2][0], "layer": "domain", "feature": None,
-                    "export": export, "project": _SP11_SLUG,
-                    "intent": (f"{export} seeds the externalized configuration surface."
-                               if export == "AppConfig" else
-                               f"{export} binds and reads its own tabled property paths."),
-                    "ast_hints": {"package": "com.m.spm", "implements": [], "dependencies": [],
-                                  "methods": [{"signature": "go()", "returns": "void"}],
-                                  "meters": [], "routes": [],
-                                  "config": [dict(c) for c in cfg]}}
-
-        _sp11_alpha = task_queue.draft_path(_SP11_SLUG, "Alpha")
-        _sp11_beta = task_queue.draft_path(_SP11_SLUG, "Beta")
-        _sp11_alpha.write_text(json.dumps([
-            _sp11_task("T2-756", "AppConfig"),
-            _sp11_task("T2-757", "AlphaOne",
-                       cfg=[{"path": "telemetry.alpha.rate", "kind": "value",
-                             "value": "25"}])]), encoding="utf-8")
-        _sp11_beta.write_text(json.dumps([
-            _sp11_task("T2-758", "BetaOne",
-                       cfg=[{"path": "telemetry.beta.window-seconds", "kind": "value",
-                             "value": "60"}])]), encoding="utf-8")
-        _sp11_emit = task_queue.emit_draft_batch(_SP11_SLUG, ["Alpha", "Beta"])
-        _sp11_host = json.loads((settings.QUEUE_DIR / f"T2-756-{_SP11_SLUG}.json").read_text())
-        _sp11_paths = sorted(str(e.get("path")) for e in _sp11_host["ast_hints"]["config"])
-        # the refusal shapes: no host at all, and two values for one path
-        _SP11b_SLUG = "spn"
-        task_queue.clear_drafts(_SP11b_SLUG)
-        _sp11n_alpha = task_queue.draft_path(_SP11b_SLUG, "Alpha")
-        _sp11n_alpha.write_text(json.dumps([
-            _sp11_task("T2-751", "OrphanBinder",
-                       cfg=[{"path": "telemetry.orphan.key", "kind": "value"}])]),
-            encoding="utf-8")
-        __sp11n_alpha_batch = json.loads(_sp11n_alpha.read_text())
-        for _t in __sp11n_alpha_batch:
-            _t["project"] = _SP11b_SLUG
-        _sp11n_alpha.write_text(json.dumps(__sp11n_alpha_batch), encoding="utf-8")
-        _sp11n_refused = task_queue.emit_draft_batch(_SP11b_SLUG, ["Alpha"]) or ""
-        _SP11c_SLUG = "spr"
-        task_queue.clear_drafts(_SP11c_SLUG)
-        _sp11c_alpha = task_queue.draft_path(_SP11c_SLUG, "Alpha")
-        _sp11c_alpha.write_text(json.dumps([
-            _sp11_task("T2-761", "AppConfig"),
-            _sp11_task("T2-762", "BinderOne",
-                       cfg=[{"path": "telemetry.shared.cap", "kind": "value",
-                             "value": "10000"}]),
-            _sp11_task("T2-763", "BinderTwo",
-                       cfg=[{"path": "telemetry.shared.cap", "kind": "value",
-                             "value": "5000"}])]), encoding="utf-8")
-        __sp11c_alpha_batch = json.loads(_sp11c_alpha.read_text())
-        for _t in __sp11c_alpha_batch:
-            _t["project"] = _SP11c_SLUG
-        _sp11c_alpha.write_text(json.dumps(__sp11c_alpha_batch), encoding="utf-8")
-        _sp11c_refused = task_queue.emit_draft_batch(_SP11c_SLUG, ["Alpha"]) or ""
-        check("SP11 config coverage is a WIRE, not a typing job and not a channel: the "
-              "batch copies every binder's {path, kind, value} VERBATIM into the ONE "
-              "configuration-artifact unit before the joins read it (no session seeds "
-              "another context's key, no gaps file patches anything), the batch then "
-              "passes with both paths on the emitted config record; a board with bound "
-              "paths and NO config unit is refused naming the path and the ROOT pass, "
-              "and one path tabled with two different values is refused naming the "
-              "conflicting VALUES (rule (l)'s impossible pair made machine-visible by "
-              "(z5)'s value field)",
-          _sp11_emit is None
-          and _sp11_paths == ["telemetry.alpha.rate", "telemetry.beta.window-seconds"]
-          and any(str(e.get("path")) == "telemetry.beta.window-seconds"
-                  and str(e.get("value")) == "60" for e in _sp11_host["ast_hints"]["config"])
-          and "telemetry.orphan.key" in _sp11n_refused
-          and "configuration-artifact unit" in _sp11n_refused
-          and "telemetry.shared.cap" in _sp11c_refused and "VALUES" in _sp11c_refused,
-          f"emit={str(_sp11_emit)[:200]} paths={_sp11_paths} "
-          f"orphan={_sp11n_refused[:160]} vals={_sp11c_refused[:200]}")
-
         # SP12: the batch is ONE unit of truth - a record in the FIRST file of the batch may
         # pin an id the LAST file defines. File-by-file validation would reject the forward
         # sibling as not resolvable, skip its z4 mirror and coverage wires, and refuse its
@@ -924,55 +813,6 @@ def test_dg_duty_digest(engine_world):
         for _q in list(settings.QUEUE_DIR.glob(f"*-{_SP13_SLUG}.json")):
             _q.unlink()
         task_queue.clear_drafts(_SP13_SLUG)
-
-        _SH8_SLUG = "shy8"
-        task_queue.clear_drafts(_SH8_SLUG)
-        _sh8_draft = task_queue.draft_path(_SH8_SLUG, "Solo")
-
-        def _sh8_slice(intent):
-            return [{"id": "T1-860", "targetAgent": settings.STAGE_AGENTS[1], "stage": 1,
-                     "dependsOn": [], "path": "src/test/java/m/SliceTest.java",
-                     "kind": settings.STAGE_KINDS[1][0], "layer": "interface",
-                     "feature": None, "export": "SliceTest", "project": _SH8_SLUG,
-                     "intent": intent,
-                     "ast_hints": {"package": "com.m.shy8", "implements": [],
-                                   "dependencies": [],
-                                   "methods": [{"signature": "go()", "returns": "void"}],
-                                   "meters": [],
-                                   "routes": [{"method": "POST", "path": "/sh",
-                                              "duty": "serves"}],
-                                   "config": []}},
-                    {"id": "T2-860", "targetAgent": settings.STAGE_AGENTS[2], "stage": 2,
-                     "dependsOn": ["T1-860"], "path": "src/main/java/m/Controller.java",
-                     "kind": settings.STAGE_KINDS[2][0], "layer": "interface",
-                     "feature": None, "export": "Controller", "project": _SH8_SLUG,
-                     "intent": "Controller answers POST /sh and appends the durable row.",
-                     "ast_hints": {"package": "com.m.shy8", "implements": [],
-                                   "dependencies": [],
-                                   "methods": [{"signature": "go()", "returns": "void"}],
-                                   "meters": [],
-                                   "routes": [{"method": "POST", "path": "/sh",
-                                              "duty": "serves"}],
-                                   "config": []}}]
-
-        _sh8_draft.write_text(json.dumps(_sh8_slice(
-            "End-to-end request-path slice drives POST /sh and asserts the appended row "
-            "and the counted meter.")), encoding="utf-8")
-        _sh8_lint = task_queue.lint_draft(str(_sh8_draft))
-        _sh8_draft.write_text(json.dumps(_sh8_slice(
-            "End-to-end request-path slice drives POST /sh; each case seeds a UNIQUE "
-            "device id and asserts only its own appended row.")), encoding="utf-8")
-        _sh8_lint_ok = task_queue.lint_draft(str(_sh8_draft))
-        _sh8_noname = task_queue.lint_draft(str(task_queue.draft_path(_SH8_SLUG, "Ghost")))
-        task_queue.clear_drafts(_SH8_SLUG)
-        check("SH8 the slice isolation law has its machine leg at LINT: a stage-1 that "
-              "spells a slice marker without naming UNIQUE identity / RELATIVE delta / "
-              "CLEANUP is refused with the exact choice sentence (naming one passes); a "
-              "draft with no slice is untouched by the check; and a missing file stays a "
-              "clean refusal",
-          _sh8_lint.startswith("ERR") and "isolation choice" in _sh8_lint
-          and "UNIQUE" in _sh8_lint and _sh8_lint_ok.startswith("LINT-CLEAN")
-          and _sh8_noname.startswith("ERR"), f"{_sh8_lint[:200]} | {_sh8_lint_ok[:120]}")
 
         # SP14: the engine injects the domain's REAL slug into the worked example. A static
         # exemplar's fake project gets copied faithfully by sessions - a placeholder a session cannot know
@@ -1244,62 +1084,6 @@ def test_dg_duty_digest(engine_world):
           and "DC-90" not in _sp17_none and _sp17_clean is None,
           f"unclaimed={'DC-90' in _sp17_unclaimed} claimed={'DC-90' not in _sp17_after} "
           f"none={'DC-90' not in _sp17_none} restored={_sp17_clean}")
-        # SP19 (z7 budget-assertion closure): the performance
-        # spec's measurement blocks are machine-readable promises - kind + assertion
-        # text per budget. Enforcement was joined to stage-2 units; the ASSERTION tier
-        # needs a law too, or a limit is asserted by no frozen test at all. The join refuses that
-        # at both tiers: inside the drafting session (lint, named by the enforcing unit)
-        # and at the batch.
-        _sp19_slug = "spn"
-        (settings.COMPLETE_DIR / f"performance-spec-{_sp19_slug}.json").write_text(json.dumps({
-            "report_type": "performance-spec", "slug": _sp19_slug, "schema_version": 1,
-            "workload": [{"surface": "ingress inbound", "expected": "1k/s"}],
-            "budgets": [{"id": "PB-01", "target": "batch size", "limit": "at most 100",
-                         "capability": "batch-load",
-                         "measurement": {"kind": "deterministic-count",
-                                         "assertion": "records per write never exceed limit"}}],
-            "risks": [], "open_questions": [], "assumptions": [], "invariants": [],
-            "duties": [], "metadata": {}}), encoding="utf-8")
-        _sp19_unasserted = [
-            {"id": "T2-940", "stage": 2, "project": _sp19_slug, "kind": "code", "layer": "domain",
-             "export": "BatchWriter", "path": "src/main/java/x/BatchWriter.java",
-             "intent": "PB-01 batch writer: writes at most 100 records per call.",
-             "dependsOn": ["T1-940"]},
-            {"id": "T1-940", "stage": 1, "project": _sp19_slug, "kind": "test", "layer": "domain",
-             "export": "BatchWriterTest", "path": "src/test/java/x/BatchWriterTest.java",
-             "intent": "writes rows and reads them back", "dependsOn": []}]
-        _sp19_err = task_queue._perf_budget_closure_errors(_sp19_slug, _sp19_unasserted, {})
-        _sp19_asserted = [dict(r) for r in _sp19_unasserted]
-        _sp19_asserted[1]["intent"] = ("BatchWriterTest proves the bound PB-01: records per write "
-                                       "never exceed 100 (deterministic count)")
-        _sp19_ok = task_queue._perf_budget_closure_errors(_sp19_slug, _sp19_asserted, {})
-        _sp19_scaffold = [{"id": "T0-941", "stage": 0, "project": _sp19_slug, "kind": "bootstrap",
-                           "layer": "root", "export": task_queue.SCAFFOLD_EXPORT,
-                           "path": "pom.xml", "intent": "Generate the spn root",
-                           "dependsOn": []}]
-        _sp19_scaffold_index = {r["id"]: r for r in _sp19_scaffold}
-        # the emit tier needs the lint tier's "nothing enforces it yet" guard, else a
-        # stage-0-only batch is refused for a test only the planner can schedule and the
-        # board deadlocks at stage 0.
-        _sp19_stage0 = task_queue._perf_budget_closure_errors(
-            _sp19_slug, _sp19_scaffold, _sp19_scaffold_index)
-        _sp19_after = task_queue._perf_budget_closure_errors(
-            _sp19_slug, _sp19_unasserted, _sp19_scaffold_index)
-        check("SP19 z7 budget-assertion closure bites at both tiers: a spec-tabled "
-              "measurement enforced by a stage-2 unit but cited by no stage-1 is refused "
-              "naming the enforcing id, the measurement kind and assertion, and the twin "
-              "test citing the PB id passes; the whole-board (emit) pool extends to every "
-              "drafted record, so a budget asserted in ANY context's tests is closed - and a "
-              "batch with no stage-2 enforcer anywhere is NOT refused (the scaffold must be "
-              "mintable), while the same unasserted pair refuses again the moment the "
-              "enforcer joins",
-          len(_sp19_err) == 1 and "T2-940" in _sp19_err[0] and "PB-01" in _sp19_err[0]
-          and "deterministic-count" in _sp19_err[0] and _sp19_ok == []
-          and _sp19_stage0 == [] and len(_sp19_after) == 1,
-          f"err={_sp19_err[:1]} ok={_sp19_ok} stage0={_sp19_stage0} after={len(_sp19_after)}")
-        (settings.COMPLETE_DIR / f"performance-spec-{_sp19_slug}.json").unlink()
-
-
         # SH: the HYDRATE tier - sessions REFERENCE shared
         # facts (uses_meters / uses_routes / uses_config / claims_steps / root_gate) and the
         # engine tables the canonical entries at claim; an unresolvable reference dies at
@@ -1380,35 +1164,6 @@ def test_dg_duty_digest(engine_world):
         _sh_twin = [t for t in _sh_after if t["id"] == "T1-736"][0]
         _sh_emit = task_queue.emit_draft_batch(_SH_SLUG, ["Alpha", "Beta"])
 
-        _SH2_SLUG = "shz"
-        task_queue.clear_drafts(_SH2_SLUG)
-        (settings.COMPLETE_DIR / f"execution-strategy-{_SH2_SLUG}.json").write_text(
-            json.dumps({"slug": _SH2_SLUG, "surfaces": [],
-                        "observability": {"correlation_key": "cid",
-                                          "step_logs": ["packet received"],
-                                          "audit_trail": ["a"],
-                                          "metrics": [{"name": "shy.received"}],
-                                          "export": "file"}}), encoding="utf-8")
-        _sh2_draft = task_queue.draft_path(_SH2_SLUG, "Solo")
-        _sh2_draft.write_text(json.dumps([_sh_unit(
-            738, "Drifter", "infrastructure",
-            "DrifterTest proves the drift refusal",
-            "Drifter references two facts nobody owns.",
-            {"package": "com.m.shz", "implements": [], "dependencies": [],
-             "methods": [{"signature": "go()", "returns": "void"}],
-             "meters": [], "routes": [], "config": []},
-            refs={"uses_meters": ["shy.rejected"],
-                  "claims_steps": ["packet recived"]})]), encoding="utf-8")
-        _sh2_lint = task_queue.lint_draft(str(_sh2_draft))
-
-        _sh3_path = task_queue.draft_path(_SH_SLUG, "Gamma")
-        _sh3_path.write_text(json.dumps([_sh_unit(
-            739, "Gate", "infrastructure",
-            "GateTest proves the second gate refuses",
-            "A second gate collides with the ONE gate law.",
-            _sh_hints(), refs={"root_gate": True})]), encoding="utf-8")
-        _sh3_problems, _ = task_queue.claim_draft(_SH_SLUG, "Gamma")
-
         check("SH1 the hydrate tier works end-to-end: references pass LINT-CLEAN; claim "
               "hydrates the canonical entries - the meter from the owner's spelling, the "
               "sibling context's route from the strategy surface table, the step log "
@@ -1432,30 +1187,17 @@ def test_dg_duty_digest(engine_world):
           and _sh_emit is None,
           f"lint={_sh_lint[:160]} claims={_sh_claims} beta={_sh_beta_claim} "
           f"emit={str(_sh_emit)[:220]}")
-        check("SH2 an unresolvable reference is a deterministic lint refusal naming the "
-              "closest tabled spelling - the drift the repair rounds used to pay for is "
-              "refused BEFORE any claim",
-          _sh2_lint.startswith("ERR") and "shy.rejected" in _sh2_lint
-          and "closest" in _sh2_lint.lower() and "packet" in _sh2_lint,
-          _sh2_lint[:300])
-        check("SH3 ONE GATE PER ROOT is machine-checked by the marker: a second root_gate "
-              "unit is refused naming the first, so no session can install two root-wide "
-              "admissions (closed by the data path rather than by prose)",
-          any("root gate" in str(p) and "T2-736" in str(p) for p in _sh3_problems),
-          str(_sh3_problems)[:300])
-
         for _sp_p in (_sp_alpha, _sp_beta, _sp_fwd, _sp_ok, _sp_symbols_path,
                       _sp_eps, _sp_zeta, _sp_twin, _sp_syms2_path,
                       _sp8_strategy, _sp8_draft,
                       task_queue.draft_path(_SP9_SLUG, "Fold"), _sp9_sym,
-                      _sh_alpha, _sh_beta, _sh_strategy, _sh2_draft,
-                      _sh3_path, settings.QUEUE_DIR / "T0-734-shy.json",
-                      settings.COMPLETE_DIR / "execution-strategy-shz.json",
+                      _sh_alpha, _sh_beta, _sh_strategy,
+                      settings.QUEUE_DIR / "T0-734-shy.json",
                       ddd.phase2_digest_path("sply"), ddd.phase2_digest_path("splm"),
                       ddd.phase2_digest_path("spqz"),
                       settings.QUEUE_DIR / "T0-730-sply.json"):
             _sp_p.unlink(missing_ok=True)
-        for _sp_s in ("sply", "splm", "spqz", _SP11_SLUG, _SP11b_SLUG, _SP11c_SLUG, _SP12_SLUG):
+        for _sp_s in ("sply", "splm", "spqz", _SP12_SLUG):
             task_queue.clear_drafts(_sp_s)
             for _sp_q in list(settings.QUEUE_DIR.glob(f"*-{_sp_s}.json")) + \
                           list(settings.COMPLETE_DIR.glob(f"*-{_sp_s}.json")):

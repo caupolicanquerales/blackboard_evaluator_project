@@ -13,7 +13,6 @@ lines), and the guard converts any failure inside a test's
 span into an assertion on that test - so pytest's exit code and its per-test
 report stay truthful without rewriting hundreds of checks into bare asserts.
 """
-import os
 import sys
 import shutil
 from pathlib import Path
@@ -36,8 +35,6 @@ import gauntlet_lib                    # noqa: E402
 # the redirected settings, never the live repo. The fixture hands the same world
 # to every test (session scope - law modules cache module state once).
 _WORLD = gauntlet_lib.boot()
-# the existing pins exercise the text detectors; test_pt_text_policy pins the default
-os.environ.setdefault("SWARM_TEXT_LAWS", "enforce")
 
 
 @pytest.fixture(scope="session")

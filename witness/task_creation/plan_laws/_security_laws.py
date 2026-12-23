@@ -1,30 +1,17 @@
-"""plan_laws._security_laws: _strategy_language, _security_spec, _security_declared_ids, _security_secret_inventory, _unit_text ..."""
-import sys
-from importlib import import_module as _im
+"""plan_laws._security_laws: does the plan claim, wire and assert every duty of the
+domain's security spec? Advisory: the findings are reported, never refused."""
 import json
 import re
-from pathlib import Path
 import settings
 import ddd
 import tasks
 import typed_fields
-import telemetry
-import test_gate
-from plan_board import BUILD_MANIFEST_EXPORT, SCAFFOLD_EXPORT, load_index
-from plan_wiring import OBSERVABILITY_SURFACES, _claim_norm, _closest_spelling, _config_canon, _config_entry_shape, _route_key, _route_prose, _signature_param_text, _unit_family, _z_has_table, _z_tables, enforcers_text
-from ._vocab import (
-    SECURITY_REF_RE,
-    SECURITY_TOKEN_SECTIONS,
-    SECURITY_TRACE_FIELDS,
-)
-PKG = sys.modules[__package__]  # patched names resolve through the package attribute (gauntlet patch identity)
-_SIB = {
-}
 
+SECURITY_REF_RE = re.compile(r"\b(?:TB|P|DC|AZ|SI|SD|R|AS)-\d{2}\b")
+SECURITY_TOKEN_SECTIONS = ("trust_boundaries", "principals", "data_classification",
+                           "authorization_matrix", "invariants")
+SECURITY_TRACE_FIELDS = ("intent",)
 
-def _strategy_language(slug):
-    # shared with the (k)/(m)/(n) plan rules - one strategy reader, one vocabulary key
-    return tasks.strategy_language(slug)
 
 def _security_spec(slug):
     """The domain's security spec, or None when the phase never wrote one (legacy board).
@@ -108,7 +95,7 @@ def _pins(entry_unit, product_unit, by_id):
         return True
     return tasks.depends_transitively(str(entry_unit.get("id", "")), product_id, by_id)
 
-def _security_reach_errors(slug, spec, claims, by_id, seeds_out=None):
+def _security_reach_errors(slug, spec, claims, by_id):
     """The claim gate proves a duty was CLAIMED; this proves it was claimed
     BY THE UNIT THAT RUNS ON THE DEFENDED PATH. Three refusals, all field comparisons on the
     plan's own vocabulary (no source is read):
@@ -219,20 +206,11 @@ def _security_reach_errors(slug, spec, claims, by_id, seeds_out=None):
             typed_pair = tester_by_id.get(str(entry.get("pairs") or "").strip())
             pair = [typed_pair] if typed_pair is not None \
                 else (testers.get(mark[-1], []) if len(mark) == 2 else [])
-            # STRICT_TYPED_FIELDS: the pair carries a `test_rows` entry {ref: rid, case:
-            # cross-owner}; the CROSS_OWNER prose scraper is gone.
+            # The pair carries a typed `test_rows` entry {ref: rid, case: cross-owner}.
             typed_row = any(isinstance(e, dict) and str(e.get("ref", "")).strip() == rid
                             and e.get("case") in settings.TEST_ROW_CASES
                             for tester in pair for e in typed_fields.typed_list(tester, "test_rows"))
             if not typed_row:
-                if seeds_out is not None:
-                    # The refusal's remedy is FULLY SPECIFIED here - the ref, the case and
-                    # the paired tester are all known - so hand the same tuple to the
-                    # engine's binding pass (plan_wiring.bind_cross_owner_test_rows): rows
-                    # Python can add are not plan defects and should not bill a session.
-                    for tester in pair:
-                        if isinstance(tester, dict) and tester.get("id"):
-                            seeds_out.append((str(tester["id"]), rid))
                 errors.append(
                     f"{slug}/{entry.get('id')}: {rid} is enforced on the request path but the "
                     "paired stage-1 test never carries the row and its CROSS-OWNER case - add "
@@ -242,7 +220,7 @@ def _security_reach_errors(slug, spec, claims, by_id, seeds_out=None):
                     "is a rule no request ever meets")
     return errors
 
-def _security_claim_errors(staged, index, seeds_out=None):
+def _security_claim_errors(staged, index):
     """SECURITY DUTY CLAIM COVERAGE - the step-log completeness hole,
     one artifact later. The security spec tables what must hold; if the decomposition never
     claims a duty, that rule exists in no unit, ships in no code, and every per-unit gate
@@ -369,83 +347,5 @@ def _security_claim_errors(staged, index, seeds_out=None):
             errors.append(
                 f"{slug}: unit(s) {sorted(set(owners))} name security entry {token} the spec never "
                 f"declares - fix the plan or the spec, never both silently")
-        errors.extend(_security_reach_errors(slug, spec, claims, by_id, seeds_out))
+        errors.extend(_security_reach_errors(slug, spec, claims, by_id))
     return errors
-
-def security_cross_owner_seeds(staged, index):
-    """Run the claim law once and return its FULLY-SPECIFIED y3 remedies as
-    [(tester_id, row_ref)]: the same loop `_security_reach_errors` already judges,
-    handing its own remedy to the caller instead of only to the refusal text. This is
-    not a second law - one detection, one remedy, no drift - and it lets
-    `plan_wiring.bind_cross_owner_test_rows` close the bookkeeping in the drafts at
-    zero sessions. A y3 gap with NO paired tester on the board is a real plan defect:
-    it never lands in this list, the ERR stands, and the routed repair rounds own it."""
-    seeds = []
-    _security_claim_errors(staged, index, seeds_out=seeds)
-    return seeds
-
-def _planning_claim_lines(slug, units):
-    """Unclaimed performance/AI duties for one domain, read over `units` (all records of
-    the project the caller can see). The claim law is the (y1) FORM - the pair (spec_ref +
-    capability) VERBATIM inside one STAGE-2 unit's text - and deliberately not (y2)/(y3):
-    a load-shed or a model-port duty has no surface-reach geometry the way an ownership
-    predicate does, and inventing one would refuse lawful placements. Phase-order hole
-    (V6b doctrine): until the domain has any stage-2 unit, nothing is demanded.
-    A spec the phase never wrote is not this gate's subject (the pipeline already stops
-    on a missing mandatory spec; an AI spec is optional by directive)."""
-    lines = []
-    for label, path in (("performance", ddd.performance_spec_path(slug)),
-                        ("AI", ddd.ai_spec_path(slug))):
-        try:
-            spec = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            continue
-        if not isinstance(spec, dict):
-            continue
-        duties = [duty for duty in (spec.get("duties") or []) if isinstance(duty, dict)]
-        stage2 = [u for u in units if int(u.get("stage") or 0) == settings.TDD_STAGE]
-        if not duties or not stage2:
-            continue
-        for duty in duties:
-            ref = str(duty.get("spec_ref", "")).strip()
-            cap = str(duty.get("capability", "")).strip()
-            if not ref or not cap:
-                continue
-            claimed = any(ref in _unit_text(unit)
-                          and re.search(r"\b" + re.escape(cap) + r"\b", _unit_text(unit))
-                          for unit in stage2)
-            if not claimed:
-                lines.append(
-                    f"{slug}: {label} duty {ref} ({cap}) is claimed by no stage-2 unit - "
-                    "the plan cannot discharge a rule it was never shown: copy spec_ref and "
-                    "capability VERBATIM into the intent of the unit that enforces it (the "
-                    "claim law of the (y) family; the machine enforces the claim, the "
-                    "placement stays the architect's) - if this spec arrived after its "
-                    f"decomposition, relaunch with --replan {slug}")
-    return lines
-
-def planning_claim_gaps(slug):
-    """One domain's unclaimed performance/AI duties OVER THE LIVE BOARD (same reading the
-    emit gate applies, same role `security_claim_gaps` plays for the security spec)."""
-    index = load_index()
-    units = [record for record in index.values()
-             if isinstance(record, dict) and str(record.get("project", "")) == slug]
-    return _planning_claim_lines(slug, units)
-
-def security_claim_gaps(slug):
-    """One domain's security-claim gaps OVER THE LIVE BOARD (queue + complete; quarantined
-    records are invisible, exactly as the drain sees them).
-
-    Same reading `_security_claim_errors` applies to an emit batch, so the pipeline can
-    answer a question the emit gate structurally cannot: is a spec that arrived AFTER its
-    decomposition actually discharged? [] means every duty is claimed, implemented,
-    reachable from the surface it defends, and asserted at that surface.
-    """
-    index = load_index()
-    live = [record for record in index.values()
-            if isinstance(record, dict) and str(record.get("project", "")) == slug]
-    return _security_claim_errors(live, index)
-
-# _SIB names are bound by the package __init__ once every submodule exists: module
-# __getattr__ (PEP 562) does not intercept LOAD_GLOBAL inside a function, and a direct
-# import would form a cycle.

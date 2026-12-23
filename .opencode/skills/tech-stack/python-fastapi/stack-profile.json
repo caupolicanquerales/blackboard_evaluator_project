@@ -89,14 +89,6 @@
     ".env"
   ],
   "config_trigger_pattern": "BaseSettings|pydantic[- ]settings|getenv",
-  "publisher_forms": [
-    "AsyncGenerator",
-    "AsyncIterator",
-    "AsyncIterable"
-  ],
-  "signal_forms": [
-    "bool"
-  ],
   "assembly": {
     "framework": "python-fastapi",
     "skill": "assembly-framework/python-fastapi/SKILL.md",

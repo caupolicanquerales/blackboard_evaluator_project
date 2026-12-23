@@ -12,7 +12,7 @@ import lifecycle
 import ddd
 import tasks
 import telemetry
-from plan_drafts import draft_dir, draft_path
+from plan_drafts import draft_dir, draft_path, planner_draft_dir
 
 
 SCAFFOLD_EXPORT = settings.SCAFFOLD_EXPORT
@@ -112,67 +112,6 @@ def scaffold_task_id(slug):
                 and str(task.get("export", "")).strip() != BUILD_MANIFEST_EXPORT:
             dependency_free.append(task_id)
     return dependency_free[0] if dependency_free else settings.SCAFFOLD_NONE
-
-
-def recover_lost_scaffold(slug):
-    """Heal a manifest-without-scaffold stage-0 board from the phase-1 draft, zero sessions.
-
-    The draft is the agent's own record, restored with a renumbered queue write and the
-    manifest re-pointed behind it. A board this cannot heal returns None and phase 1
-    re-runs; recovery never guesses."""
-    manifest = ddd.build_manifest_state(slug)
-    if not manifest or not manifest.get("id"):
-        return None  # no manifest yet: the prepass will queue behind the existing scaffold
-    for folder in (settings.QUEUE_DIR, settings.COMPLETE_DIR, settings.ERROR_DIR):
-        for file in folder.glob(f"T0-*-{slug}.json"):
-            try:
-                task = json.loads(file.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError):
-                continue
-            if (isinstance(task, dict) and str(task.get("project", "")) == slug
-                    and str(task.get("export", "")).strip() == SCAFFOLD_EXPORT):
-                return None  # board intact
-    draft = draft_dir() / f"T0-{slug}.json"
-    if not draft.is_file():
-        return None
-    try:
-        record = json.loads(draft.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return None
-    if not isinstance(record, dict) or not record.get("id") \
-            or str(record.get("export", "")).strip() != SCAFFOLD_EXPORT:
-        return None
-    # Stage-0 identity is the export marker; the record is a simple bootstrap row, so it
-    # is restored with a direct queue write (the same shape the manifest prepass uses),
-    # NOT through emit_tasks: the board is mid-repair here and a scaffold-only emit would
-    # run whole-plan joins that have no other stage-1..3 task to join against yet.
-    used = {f"T0-{f.name.split('-')[1]}" for folder in
-            (settings.QUEUE_DIR, settings.COMPLETE_DIR, settings.ERROR_DIR)
-            for f in folder.glob(f"T0-*-{slug}.json")}
-    number = 1
-    while f"T0-{number:03d}" in used:
-        number += 1
-    tid = f"T0-{number:03d}"
-    record["id"] = tid
-    record["project"] = slug
-    record["export"] = SCAFFOLD_EXPORT
-    record["dependsOn"] = []
-    destination = settings.QUEUE_DIR / f"{tid}-{slug}.json"
-    if destination.is_file():
-        return None
-    destination.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
-    manifest_file = None
-    for folder in (settings.QUEUE_DIR, settings.COMPLETE_DIR, settings.ERROR_DIR):
-        candidate = next((f for f in folder.glob(f"{manifest['id']}-{slug}.json") if f.is_file()), None)
-        if candidate:
-            manifest_file = candidate
-            break
-    if manifest_file is not None:
-        mrec = json.loads(manifest_file.read_text(encoding="utf-8"))
-        if tid not in (mrec.get("dependsOn") or []):
-            mrec["dependsOn"] = sorted({*(mrec.get("dependsOn") or []), tid})
-            manifest_file.write_text(json.dumps(mrec, indent=2) + "\n", encoding="utf-8")
-    return tid
 
 
 def database_task_ids(slug):
@@ -419,7 +358,8 @@ def _archive_plan(slug, tasks_only):
     # they are the substrate the claim gate re-adjudicates under the CURRENT law (sidecar
     # state fresh/unjudged/rejected), and deleting them would bill full re-draft sessions
     # for bytes the repair rounds can move - the whole point of the narrow rung.
-    stale_drafts = iter(()) if tasks_only else draft_dir().glob(f"{slug}-*.json")
+    stale_drafts = iter(()) if tasks_only else {
+        *draft_dir().glob(f"{slug}-*.json"), *planner_draft_dir().glob(f"{slug}-*.json")}
     for stale in (stale_drafts,
                   ddd.tmp_base().glob(f"{ddd.PHASE2_DIGEST_PREFIX}{slug}.json"),
                   ddd.tmp_base().glob(f"{ddd.PHASE2_SLICE_PREFIX}{slug}-*.json")):
@@ -432,7 +372,7 @@ def draft_world(slug, exclude=None):
     """Ids of everything a session may lawfully pin: queue + complete + the drafted
     context files already claimed for this domain (excluding one path when told)."""
     world = load_index()
-    for path in sorted(draft_dir().glob(f"{slug}-*.json")):
+    for path in sorted(planner_draft_dir().glob(f"{slug}-*.json")):
         if path == exclude or path.name.startswith(f"T0-{slug}") \
                 or path.name.endswith((".gaps.json", DB_TASKS_SUFFIX)):
             continue

@@ -2,7 +2,9 @@
 gate, done/refused/parked - and the status/CLI surface. It references no role and
 no order: the same class would run any watcher, because sequencing lives on the
 board."""
+import signal
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 from ._backend import BACKENDS, ENV_DEFAULT_BACKEND
@@ -10,9 +12,10 @@ from ._board import ROOT, ensure_dirs, family_paths, locks_dir, parks_dir
 from ._locks import _lock_record, claim, heartbeat, release
 from ._park import park, park_state
 import launch  # noqa: E402  (backends/ is on the path once ._board has run)
+import agent_runners  # noqa: E402
 from launch import CopilotArgs as _CopilotArgs  # noqa: E402
-from ._records import (attempts_bump, attempts_mark_inflight, attempts_reset, ledger, log,
-                       repeated_refusal)
+from ._records import (attempts_bump, attempts_clear_inflight, attempts_mark_inflight,
+                       attempts_reset, ledger, log, repeated_refusal)
 
 MAX_CRASHES = 3
 
@@ -168,9 +171,9 @@ class Agent:
                 else:
                     outcomes.append((key, f"brief-error: {exc}"))
                 continue
-            with heartbeat(lock):
+            with self._holding(key, lock, attempt), heartbeat(lock):
                 ok, note = self._session(message, key)
-            gate_reason = self.gate(key) if ok else (ok, note)[1]
+                gate_reason = self.gate(key) if ok else note
             if ok and gate_reason is None:
                 attempts_reset(self.role, key)
                 release(lock)
@@ -217,6 +220,26 @@ class Agent:
                 self.finish(key, False, reason)
                 outcomes.append((key, "refused"))
         return outcomes
+
+    @contextmanager
+    def _holding(self, key, lock, attempt):
+        """Say why a held session ended without an outcome. A stop signal is the operator's
+        choice and costs no crash strike; an exception stays a crash and is named. SIGKILL
+        and a power loss leave no line and still count."""
+        def stopped(signum):
+            attempts_clear_inflight(self.role, key)
+            release(lock)
+            ledger("interrupted", role=self.role, key=key, attempt=attempt,
+                   note=signal.Signals(signum).name)
+
+        unregister = agent_runners.on_death(stopped)
+        try:
+            yield
+        except BaseException as exc:
+            ledger("crashed", role=self.role, key=key, attempt=attempt, note=repr(exc)[:400])
+            raise
+        finally:
+            unregister()
 
     def _session(self, message, key=None):
         """Launch ONE headless session for self.target_agent on the resolved backend.

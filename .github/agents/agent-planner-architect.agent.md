@@ -54,9 +54,10 @@ whose copied mechanism needs a coordinate lists the build-manifest task id in it
    and bounded repair rounds carry them. One defect shape repeating across
    tasks is ONE law missed, not N typos: reread the rule, rewrite the file once,
    lint once.
-4. `LINT-CLEAN` is your exit - the slice coverage (duties, floor steps, rule values)
-   already ran inside the lint; cross-context laws are DEFERRED to the engine's
-   single `--emit`, and a refusal returns only as a bounded repair brief. Then stop.
+4. `LINT-CLEAN` is your exit. Lint checks only what the queue needs (record schema,
+   safe paths, unique ids, resolvable `dependsOn`, no cycle); covering every duty in your
+   slice is YOUR job, and `[advice]` lines never block. A refusal at the engine's `--emit`
+   returns as a bounded repair brief. Then stop.
 The TOOL BUDGET line the brief prints is your CEILING, not the target: a session needing
 more has a law to
 reread, not budget to burn; the ceiling stays generous because the SAME budget

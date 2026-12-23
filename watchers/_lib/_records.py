@@ -1,12 +1,12 @@
 """_lib records: the append-only ledger line (flock-serialized) and the atomic
 state files (attempt counters) - a reader sees the old record or the new one,
 never half of either."""
-import fcntl
 import json
 import os
 import time
 
 from ._board import attempts_dir, ensure_dirs, ledger_dir
+import board_ledger
 
 
 def log(message, **kwargs):
@@ -103,18 +103,17 @@ def repeated_refusal(role, key, reason):
     return previous == reason
 
 def ledger(event, role=None, key=None, **fields):
-    """One JSON line per transition. The append is serialized under a LOCK_EX
-    flock: concurrent watchers that finish the same instant still land whole
-    lines, never interleaved halves of two records."""
+    """One JSON line per transition (the writer is `board_ledger`, shared with the engine)."""
     ensure_dirs()
-    line = {"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "event": event,
-            "role": role, "key": str(key) if key is not None else None}
-    line.update({k: v for k, v in fields.items() if v is not None})
-    record = json.dumps(line, ensure_ascii=False) + "\n"
-    with open(ledger_dir() / "swarm.jsonl", "a", encoding="utf-8") as fh:
-        fcntl.flock(fh, fcntl.LOCK_EX)
-        try:
-            fh.write(record)
-            fh.flush()
-        finally:
-            fcntl.flock(fh, fcntl.LOCK_UN)
+    board_ledger.append(ledger_dir(), event, role=role, key=key, **fields)
+
+
+def attempts_clear_inflight(role, key):
+    """The holder is stopping on purpose: its session is not a crash."""
+    path = attempts_dir() / f"{role}.{key}.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return
+    data.pop("inflight", None)
+    _atomic_write(path, json.dumps(data))

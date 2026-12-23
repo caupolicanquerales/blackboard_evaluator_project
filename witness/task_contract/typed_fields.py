@@ -1,14 +1,6 @@
-"""typed_fields - dual-read helpers: typed task/strategy fields beside the prose they
-replace.
+"""typed_fields - typed task fields and the structured refusal line.
 
-Every gate that used to infer a fact from English (a file named in an intent, a cross-owner
-case in a test intent, a T1/T2 pair by id suffix, a mechanism promised in a sentence) now asks
-for the TYPED field first. Only when the field is absent does the prose regex answer, and then
-the gate prints `[legacy-prose] <rule>: <what answered>` so the board's remaining gen-1 drafts
-are visible (`watchers/board.py migrate-typed` upgrades them at zero billing). Both spellings
-reach the same verdict; a claim neither spelling makes is refused as before.
-
-`Refusal` is the structured `(pointer, message)` form of a rule's refusal line. It IS a `str`
+`Refusal` is the structured `(pointer, message)` form of a refusal line. It IS a `str`
 (the legacy `pointer: message` line, so every existing consumer keeps working) and also
 unpacks as a tuple through `.as_tuple()`; `normalize()` accepts either shape.
 """
@@ -61,11 +53,6 @@ def as_line(entry):
     return f"ERR [{pointer}]: {message}" if pointer else message
 
 
-def legacy_prose(rule, detail=""):
-    """The one fallback log line: a gate was satisfied (or judged) by PROSE alone."""
-    print(f"[legacy-prose] {rule}: {detail}".rstrip(": "))
-
-
 def hints_of(record):
     hints = record.get("ast_hints") if isinstance(record, dict) else None
     return hints if isinstance(hints, dict) else {}
@@ -74,30 +61,6 @@ def hints_of(record):
 def typed_list(record, key):
     value = hints_of(record).get(key)
     return value if isinstance(value, list) else []
-
-
-def norm_path(path):
-    """Path equality form: slashes, case and a leading ./ are not identity."""
-    text = str(path or "").replace("\\", "/")
-    while text.startswith(("./", "/")):
-        text = text[2:] if text.startswith("./") else text[1:]
-    return text.lower()
-
-
-def pair_of(unit, by_id, by_suffix=None):
-    """The T1 record a T2/T3 unit is paired with: the typed `pairs` id first, the id suffix
-    second (`by_suffix` maps '<num>' -> {'T1': record, ...}; built from `by_id` when absent)."""
-    ref = str(unit.get("pairs") or "").strip()
-    if ref and ref in by_id:
-        return by_id[ref]
-    num = str(unit.get("id", "")).rsplit("-", 1)[-1]
-    if by_suffix is None:
-        by_suffix = {}
-        for ident, record in by_id.items():
-            mark = str(ident).rsplit("-", 1)
-            if len(mark) == 2 and mark[1].isdigit():
-                by_suffix.setdefault(mark[1], {})[mark[0]] = record
-    return (by_suffix.get(num) or {}).get("T1")
 
 
 def schema_gen(batch):

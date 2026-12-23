@@ -12,7 +12,7 @@ WITNESS = Path(__file__).resolve().parent
 ROOT = WITNESS.parent
 
 _GATE_DIRS = ("task_contract", "task_creation", "ddd", "stacks")
-_GATE_FILES = ("stack_profile.py", "spec_contracts.py", "law_policy.py")
+_GATE_FILES = ("stack_profile.py", "spec_contracts.py")
 
 
 def law_files(role=None):

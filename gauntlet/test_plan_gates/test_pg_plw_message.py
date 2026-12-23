@@ -112,15 +112,13 @@ def test_plw_wave_messages_carry_runnable_commands(engine_world):
         be_a = PlwBackend("guilty")
         plan_wave._plan_domain_tasks(Namespace(replan=False, parallel=1), be_a,
                                      "ai-chat-agent")
-        # ---- RUN B: claimable drafts whose CROSS-CONTEXT pin the batch emit refuses ->
-        #      the BATCH-REPAIR seam (guessed sibling
-        #      names refused only at the batch).
+        # ---- RUN B: claimable drafts.
         be_b = PlwBackend("clean")
         plan_wave._plan_domain_tasks(Namespace(replan=False, parallel=1), be_b,
                                      "ai-chat-agent")
         all_msgs = be_a.messages + be_b.messages
         check("PLW1 every message the planning wave bills carries a RUNNABLE lint command: "
-              "driving plan_wave itself (claim-refusal AND batch-refusal waves, fake backend, "
+              "driving plan_wave itself (claim-refusal AND clean waves, fake backend, "
               "zero tokens) shows both LINT templates composed with the flow's own call-site "
               "value render `python3 <settings.BOARD_CLI> --lint ...` with exactly ONE "
               "interpreter token - the doubled `python3 python3` brief "
@@ -128,7 +126,6 @@ def test_plw_wave_messages_carry_runnable_commands(engine_world):
               "silently",
               len(be_a.messages) >= 2 and len(be_b.messages) >= 2
               and any(seam == "repair" for seam, _ in be_a.messages)
-              and any(seam == "repair" for seam, _ in be_b.messages)
               and all(_lint_line_ok(msg) for _, msg in all_msgs),
               f"drafts={len(be_a.messages)}+{len(be_b.messages)} "
               f"first_lints={[l for _, m in all_msgs[:2] for l in m.splitlines() if '--lint' in l][:2]}")

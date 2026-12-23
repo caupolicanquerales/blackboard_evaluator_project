@@ -323,36 +323,3 @@ def test_pg_perf_ai_phases_e(engine_world):
            "satisfied at once",
           ddd.validate_ai_spec(AIS) is None, str(ddd.validate_ai_spec(AIS))[:220])
     ai_spec()
-    clm_perf_seed()
-    for _f in list(settings.QUEUE_DIR.glob("T?-68*-clm.json")):
-        _f.unlink()
-    rc_pg = emit([_clm_scaffold, _clm_t, _clm_u])
-    check("PG9 emit REFUSES a plan whose stage-2 units never claim the performance duty "
-          "(spec_ref + capability verbatim, the (y1) claim form reused): an advisory spec is "
-          "the C-gap story repeating for load rules",
-          bool(rc_pg) and "PB-07" in str(rc_pg) and "rate-limit" in str(rc_pg)
-          and "claimed by no stage-2 unit" in str(rc_pg), str(rc_pg)[:280])
-
-
-def test_pg_perf_ai_phases_f(engine_world):
-    W = engine_world
-    ROOT = W.ROOT
-    check = W.check
-    clm_perf_seed()
-    _clm_u["intent"] = ("the guard admits the flow: PB-07 rate-limit, saturation answers "
-                        "the declared status")
-    _clm_t["intent"] = "asserts PB-07 rate-limit refuses above the bound"
-    for _f in list(settings.QUEUE_DIR.glob("T?-68*-clm.json")) + \
-            list(settings.ERROR_DIR.glob("T?-68*-clm.json")):
-        _f.unlink()
-    rc_pg = emit([_clm_scaffold, _clm_t, _clm_u])
-    check("PG10 the SAME plan ACCEPTS once the pair is spelled inside the enforcing stage-2 "
-          "unit - the gate refuses the gap, not a style (and the claim line carries --replan "
-          "as the operator remedy for a spec that arrived late)",
-          rc_pg is None, str(rc_pg)[:280])
-    check("PG11 planning_claim_gaps reads the LIVE board with the same reading the emit gate "
-          "applied: the claimed duty clears (the resume branch's question is discharge, "
-          "not parseability)",
-          task_queue.planning_claim_gaps(CLM) == []
-          and (settings.QUEUE_DIR / "T2-682-clm.json").is_file(),
-          str(task_queue.planning_claim_gaps(CLM))[:200])

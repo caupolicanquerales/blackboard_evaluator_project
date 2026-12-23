@@ -67,13 +67,24 @@ def kill_live_children():
         kill_child(proc)  # group kill: the CLI wrapper AND its native child
 
 
+_DEATH_HOOKS = []    # run with the signal number before this process dies of it
+
+
+def on_death(hook):
+    """Register `hook(signum)`; returns the function that unregisters it."""
+    _DEATH_HOOKS.append(hook)
+    return lambda: _DEATH_HOOKS.remove(hook)
+
+
 def _install_death_shim():
     # The flag flips only on a successful registration (a worker thread cannot install
     # handlers); the module-level call below installs at import time (main thread).
     if _shim_installed["done"]:
         return
-    for sig in (_signal.SIGTERM, _signal.SIGINT):
+    for sig in (_signal.SIGTERM, _signal.SIGINT, _signal.SIGHUP):
         try:
+            if sig == _signal.SIGHUP and _signal.getsignal(sig) == _signal.SIG_IGN:
+                continue  # nohup: the operator asked to survive the terminal
             _signal.signal(sig, _dying)
             _shim_installed["done"] = True
         except (ValueError, OSError):
@@ -83,6 +94,11 @@ def _install_death_shim():
 def _dying(signum, frame):
     _SHUTTING_DOWN["flag"] = True
     kill_live_children()
+    for hook in list(_DEATH_HOOKS):
+        try:
+            hook(signum)
+        except Exception as exc:
+            print(f"[signal] death hook failed: {exc}")
     _signal.signal(signum, _signal.SIG_DFL)
     import os as _os
     _os.kill(_os.getpid(), signum)

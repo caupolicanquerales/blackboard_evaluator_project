@@ -815,33 +815,11 @@ REPAIR LAWS:
   id, the claim belongs to the unit that OWES it - or the refusal is a reported flow defect.
   A fabricated T2-0NN turns a repairable pointer into a claim-grade refusal and burns the
   round.
-- A CYCLE refusal and a WIRING/GUARD refusal naming the SAME pair are ONE decision, never
-  two edits: if removing the edge that cycles also leaves a guard with no path, moving the
-  pin back re-cycles the pair - the lawful repair moves the ENFORCEMENT instead: transfer
-  the duty token, the predicate and the tabled members that spell it onto the unit that
-  performs the lookup, or onto a shared unit both sides already name, so the guard sits ON
-  the path the drain can schedule. An edge both laws demand in opposite directions is a
-  placement error at the enforcement, not a formatting error at the pin.
-- A CONFIG refusal is one of TWO shapes, and coverage copying is NOT your job: NO-UNIT (the
-  board has no configuration-artifact unit) is repaired in the ROOT draft - schedule the ONE
-  config unit there; VALUE-CONFLICT (one path, two seeded values) is repaired at the OWNING
-  binder's table - one path, one default. The engine wires every tabled path into the config
-  unit's coverage mechanically; editing a second config unit or a hand-copied seed is always
-  wrong.
-- NEVER REWORD to escape a classification, and never relabel a unit's `layer` to satisfy a
-  checker: the refusal names a missing WIRING or ASSERTION - add the pin or the cross-owner
-  case. A claim that disappears because its token was paraphrased is a dropped requirement
-  wearing a green board.
-- A literal-join refusal names an OWNER: fix the owner's entry, or make the consumer cite
-  the SAME plan fact VERBATIM. Never import another context's route into your own guard, and
-  never delete the citation - if one context's chain owns the route, the other PINS it.
+- A CYCLE refusal is a placement error: move the duty onto the unit that can be scheduled
+  first, or onto a shared unit both sides already depend on.
 - Fix ONLY what the pointers cover, in ONE grep-and-batch pass: unmentioned fields stay
   byte-identical, and N repetitions of one shape are ONE edit rule applied N times.
-- A refusal that contradicts a spec (a duty the mechanism rows cannot realize) is a reported
-  flow defect you NAME, never a spec rewrite: the operator re-runs the phase that wrote it.
-- The strategy file is NOT yours even to amend unless the refusal's own remedy names it -
-  and then the edit is a SENTENCE inside an existing field, never a new key (an invented
-  field is schema-fatal and re-plans the whole domain).
+- The strategy file is NOT yours to amend.
 """
 
 STAGE_INSTRUCTIONS = {

@@ -86,10 +86,6 @@ CODER_WRITER = SKILLS_DIR / "read-write-file-ddd" / "writer-coder-changes" / "wr
 # law. False = warn (stdout + a `warned` ledger event on strategy-<slug>); True = refuse
 # the strategy. Flip only once every stack the operators use ships a profile.
 STRICT_STACK_RESOLUTION = True
-# M5: typed task/strategy fields are LAW. With True a gate that used to be satisfied by prose
-# (a cross-owner case, a file artifact, a promised mechanism, an ingress dedup identity) now
-# needs the typed field; `watchers/board.py migrate-typed --apply` upgrades a gen-1 draft.
-STRICT_TYPED_FIELDS = True
 # Who drains stages 1-4: only the ADR-002 stage watchers remain (`agent-tester`, `agent-coder`,
 # `agent-evaluator`, `agent-assembly`). "orchestrator" named the deleted drain entry; a stage
 # watcher refuses to run under any other value rather than guess.
@@ -369,7 +365,6 @@ AST_HINT_OPTIONAL_KEYS = ("meters", "routes", "config",
                           "files",       # [path]         file artifacts this unit's duties name
                           "security",    # [{ref, capability}]  the duties this unit claims
                           "installs")    # [token]        mechanisms this unit installs
-OPTIONAL_AST_HINT_KEYS = AST_HINT_OPTIONAL_KEYS
 # per-UNIT typed claims: the T1/T2 twins share ONE interface table (mirror_pair_tables copies
 # the code side onto the test side) but each side keeps its own claims
 AST_HINT_SIDE_KEYS = ("test_rows", "files", "security", "installs")
@@ -412,11 +407,6 @@ PROJECTS_SUBDIR = "projects"
 # ADR-002: the writer verbs have exactly one home, and the brief must PRINT that home
 # (naming a command the script no longer accepts stalls the wave on an instruction).
 BOARD_CLI = "watchers/board.py"
-# FALLBACK ONLY (strict on process, permissive on
-# structure): tasks.py accepts any layer the PLAN declares in its strategy
-# `layers`; this tuple serves solely for legacy plans that declare none.
-# Do NOT widen it for a new architecture - the architecture belongs to the seed.
-LAYERS = ("root", "domain", "application", "infrastructure", "interface", "shared", "features")
 # The build manifest of each supported stack. A stage-0 bootstrap task whose path names one of
 # these files is a BUILD-MANIFEST duty: it rewrites the classpath the red-phase gap check reads.
 # The resume gate defers such a project's fatal to the per-task close-out, which re-checks AFTER

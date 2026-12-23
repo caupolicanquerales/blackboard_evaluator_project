@@ -7,19 +7,13 @@ It lives in task_creation/ because it is the engine side of the planner role:
 from pathlib import Path
 
 import settings
+import board_ledger
 import ddd
 import prompts
 import task_queue
 import workspace
-from plan_migrate import migrate_typed
-from plan_wiring import bind_cross_owner_test_rows, resolve_sibling_anchors
+from plan_wiring import resolve_sibling_anchors
 
-
-
-WAVE_TYPED_FIELDS = ("pairs", "kind", "test_rows", "security", "installs")
-# The prose claims the batch tier itself reads, bound at the emit for free. `files` is
-# excluded on purpose (see the binding pass in _batch): its law demands an owning record,
-# and an artifact an earlier phase already delivered has none.
 
 PLANNER_REPAIR_ROUNDS = 2  # engine-side refusals are ROUTED: every guilty bucket
 # gets TWO bounded repair passes over ITS OWN lines; a third pass over the same ERR text is
@@ -122,12 +116,13 @@ def _plan_domain_tasks(args, backend, slug):
         identical serial or parallel: the claim gate, not the session exit, judges."""
         symbols_path = None
         if drafted:
-            symbols_path = (task_queue.draft_dir()
+            symbols_path = (task_queue.planner_draft_dir()
                             / f"{slug}-symbols-{ddd.context_stem(context)}.json")
             symbols_path, write_problems = task_queue.draft_symbol_table(
                 slug, drafted, symbols_path)
             if write_problems:
                 return False, "; ".join(write_problems)
+        task_queue.planner_draft_dir().mkdir(parents=True, exist_ok=True)
         message = prompts.build_planner_prompt(
             workspace.get_project_root(), settings.BOARD_CLI,
             slug, context, task_queue.draft_path(slug, context), slices[context],
@@ -151,12 +146,14 @@ def _plan_domain_tasks(args, backend, slug):
         return True, ""
 
     def _claim_and_repair(context):
+        board_ledger.repair_round = None
         claim_problems, renames = task_queue.claim_draft(slug, context)
         for old, new in sorted(renames.items()):
             print(f"[id    ] {slug}: {old} -> {new} (draft ids joined to the board's number space)")
         round_left = PLANNER_REPAIR_ROUNDS
         while claim_problems and round_left:
             round_left -= 1
+            board_ledger.repair_round = PLANNER_REPAIR_ROUNDS - round_left
             print(f"[repair] {slug}/{context}: {len(claim_problems)} draft problem(s), "
                   f"{round_left} repair session(s) left")
             for line in claim_problems[:8]:
@@ -173,6 +170,7 @@ def _plan_domain_tasks(args, backend, slug):
                                "operator decision or --replan " + slug)
             claim_problems, more = task_queue.claim_draft(slug, context)
             renames.update(more)
+        board_ledger.repair_round = None
         if claim_problems:
             return False, (f"{slug}/{context}: the draft still refuses after "
                            f"{PLANNER_REPAIR_ROUNDS} repair session(s): "
@@ -253,44 +251,14 @@ def _plan_domain_tasks(args, backend, slug):
                 return False, why
     # Refusals are ROUTED: an `ERR [id]` pointer names one context file, so each bucket
     # gets its own lines, files and rounds; only cross-context lines ("domain") repair
-    # the whole batch. The batch judgment first binds sibling anchors: unresolvable
-    # pins refuse to the consumer, resolvable ones become pair edges.
+    # the whole batch. Sibling anchors are bound first; one no context answers is advice.
     def _batch():
-        problems, bound = resolve_sibling_anchors(slug, drafted)
+        unbound, bound = resolve_sibling_anchors(slug, drafted)
         for note in bound:
             print(f"[wire  ] {slug}: {note} (engine binding - sibling anchor)")
-        # ONE verdict per pass: anchor refusals used to SHORT-CIRCUIT the
-        # batch laws below, so consecutive passes counted different LAYERS (36 -> 2 -> 33):
-        # a repair that re-spelled a broken pin as a bad anchor billed a whole extra round
-        # just to reveal what the previous pass had never measured. The batch laws now run
-        # on every pass and the anchor lines ride in FRONT of its verdict. Nothing unsafe:
-        # an anchor line forces the refusal, emit writes nothing on a refusal, so an unbound
-        # context pin can never ship; the cross-owner bind degrades honestly while anchors
-        # stay unbound (its edge is wired the round the anchor resolves).
-        # The y3 remedy the security law itself names is fully specified, so it is bound
-        # HERE, not billed: rows Python can add never reach a repair round - unbound, they
-        # would bill one session per enforcement pair per round and starve the emit.
-        # Runs AFTER the anchor bind: the reach join the law makes
-        # needs sibling pins resolved, so the seed sees the batch as emit will.
-        for note in bind_cross_owner_test_rows(slug, drafted, task_queue.load_index()):
-            print(f"[wire  ] {slug}: {note} (engine binding - cross-owner test row)")
-        # What a session proved in prose, the engine types. The batch laws read the TYPED
-        # field first, so a claim that never lands in the table is a claim the emit judges
-        # twice under two spellings - and `schema_gen` says gen-2 while half the board is
-        # still prose. Every value here is derived from the record's own words and the specs
-        # the gates already consulted (plan_migrate), written only on dirty files, never
-        # overwriting a field a session typed: bookkeeping, not judgment, so it never bills.
-        # `files` is deliberately NOT bound here: the file-duty law refuses a typed artifact
-        # no record's path owns, and an artifact an earlier stage already delivered has no
-        # record to receive that duty - binding it at the emit would manufacture a refusal
-        # the repair ladder cannot answer. The whole-board verb keeps that field.
-        for context_name, changes in sorted(migrate_typed(slug, apply=True,
-                                                          fields=WAVE_TYPED_FIELDS).items()):
-            for task_id in sorted(changes):
-                print(f"[wire  ] {slug}/{context_name}: {task_id} += "
-                      f"{', '.join(sorted(changes[task_id]))} "
-                      "(engine binding - prose claim typed from the record's own words)")
-        return task_queue.emit_draft_batch(slug, drafted, problems)
+        for line in unbound:
+            print(f"[advice] {line}")
+        return task_queue.emit_draft_batch(slug, drafted)
 
     # A strategy that is already unlawful would have its whole batch emitted against it and
     # then fail the post-emit shape gate, leaving tasks on a board nobody can finish. Judged
@@ -300,6 +268,7 @@ def _plan_domain_tasks(args, backend, slug):
         return False, (f"strategy {slug} is not lawful before the batch emit - {reason}; "
                        f"nothing was emitted; relaunch with --replan {slug} if the schema "
                        "itself must change")
+    board_ledger.repair_round = None
     reason = _batch()
     # A sweep bills one session PER GUILTY BUCKET, so the global cap scales with the
     # bucket count (contexts + "domain"); the per-bucket cap and fingerprint starvation
@@ -359,7 +328,9 @@ def _plan_domain_tasks(args, backend, slug):
             progress = True
         if not progress:
             break
+        board_ledger.repair_round = total_rounds
         reason = _batch()
+    board_ledger.repair_round = None
     if reason:
         # the verdict carries ITS LINES whatever shape the refusing rule wrote them in:
         # filtering for an "ERR " prefix silently dropped verdicts whose rule phrases

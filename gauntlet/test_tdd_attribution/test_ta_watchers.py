@@ -192,3 +192,33 @@ def test_doc1_every_pin_cited_in_the_readme_exists_in_the_gauntlet(engine_world)
     cited |= set(re.findall(r"\b([A-Z]{1,4}\d{1,3}[a-z]?)\b", text))
     missing = sorted(c for c in cited if c not in defined)
     assert cited and not missing, f"README pin block cites pins no gauntlet check defines: {missing}"
+
+
+def test_a_stop_signal_is_not_a_crash_strike_and_an_error_is(engine_world, monkeypatch, tmp_path):
+    import signal
+
+    import agent_runners
+    import pytest
+
+    _board(monkeypatch, tmp_path)
+    agent = _agent(*STAGE_ROLES[1])
+    lib = importlib.import_module("_lib")
+    lib.ensure_dirs()
+
+    def crashes_after(stop):
+        lock = lib.claim(agent.role, "K", ttl=60)
+        lib.attempts_mark_inflight(agent.role, "K")
+        with agent._holding("K", lock, 1):
+            stop()
+        lib.release(lock)
+        return lib.attempts_mark_inflight(agent.role, "K")[1]
+
+    assert crashes_after(lambda: agent_runners._DEATH_HOOKS[-1](signal.SIGTERM)) == 0
+    lib.attempts_reset(agent.role, "K")
+
+    def boom():
+        raise RuntimeError("session blew up")
+
+    with pytest.raises(RuntimeError):
+        crashes_after(boom)
+    assert lib.attempts_mark_inflight(agent.role, "K")[1] == 1

@@ -52,7 +52,7 @@ flowchart LR
 | **Question it answers** | *What* must be built, in what order, against which contract? | *How* each unit is proven correct before it lands. |
 | **Who runs** | 9 LLM watchers (discovery → mapping → strategy → specs → planner → container) | 4 LLM + 3 tool watchers |
 | **Output** | A queue of typed task contracts (`blackboard/queue/`) | Delivered code, gated green (`blackboard/complete/` + `projects/`) |
-| **Failure cost** | Cheap — plan laws fire before any code or test is billed | Bounded — every stage has a hard attempt cap |
+| **Failure cost** | Cheap — the minimal queue gate refuses broken records before any code or test is billed; meaning is judged by the execution gates | Bounded — every stage has a hard attempt cap |
 
 Everything durable lives as **bytes on the blackboard** (`blackboard/`). Order emerges from
 wake predicates over those files — stigmergy, like ants following a trail — never from a
@@ -75,7 +75,7 @@ flowchart TD
   STRAT --> MAN["<b>agent-database-architect</b><br/>stage-0 migration tasks"]
   SPECS --> PLAN["<b>agent-planner-architect</b><br/>ONE session per bounded context<br/>drafts its task contract"]
   MAN --> PLAN
-  PLAN --> BATCH["<b>engine</b> ($0)<br/>claims · repairs · emits ONE batch<br/>lints ~26 plan laws"]
+  PLAN --> BATCH["<b>engine</b> ($0)<br/>claims · repairs · emits ONE batch<br/>minimal gate: schema · ids · graph"]
   BATCH --> QUEUE[("blackboard/queue<br/>T0–T4 records")]
   QUEUE --> CONT["<b>agent-container</b><br/>project scaffold + build file<br/>(Docker MCP generators)"]
 ```
@@ -97,11 +97,15 @@ flowchart TD
 **The wave, in one line.** The planner is the only role whose work is a *wave* rather than a
 turn: one session per bounded context (each sees only its own digest slice + the symbol table),
 then the **engine** claims each draft, runs bounded repair rounds, and emits the batch once.
-The `--emit` gate checks ~26 plan laws — unowned duties, prose fighting a table, contradictory
-shared literals, unreachable wiring — all before any test is frozen.
+The `--emit` gate is deliberately **minimal**: record schema, safe paths, unique ids and a
+resolvable acyclic dependency graph — the only things that would break the queue. What a plan
+*means* (naming, coverage, wiring) is judged by the execution gates that compile and run it,
+never at emit; security-claim findings and unbound sibling anchors are printed as `[advice]`
+and never block.
 
-Specs use abstract capability tokens; stack words live in *skills*, never in the law. A plan
-that spells the same shared literal two ways is refused before a session is billed.
+Specs use abstract capability tokens; stack words live in *skills*, never in the law. The
+plan gate refuses no shape: an unexpected field or an untabled literal is emitted, and the
+drain's typed verdicts — not a prose regex — decide what was wrong.
 
 ---
 
@@ -189,11 +193,12 @@ A task is a small JSON contract — everything one agent needs for one unit:
 }
 ```
 
-`ast_hints` is the contract the T1/T2 twins share **identically**: package, collaborators pinned
-to their producing tasks, and exact method signatures. A tester asserts only against it; a coder
-creates exactly it. Shared literals (meter names, routes, config paths) are **tabled, not prose**
-— one owner per name, cited verbatim by every consumer. Tasks are only ever queued through the
-writer CLI (`watchers/board.py --emit`), which validates the full schema.
+`ast_hints` is the contract the T1/T2 twins share **identically** (the engine mirrors the
+code-side table onto the test side): package, collaborators pinned to their producing tasks,
+and exact method signatures. A tester asserts only against it; a coder creates exactly it.
+`intent` is free text — an unchecked comment the plan gate never judges. Tasks are only ever
+queued through the writer CLI (`watchers/board.py --emit`), which validates the record schema,
+the ids and the dependency graph.
 
 ---
 
@@ -202,10 +207,15 @@ writer CLI (`watchers/board.py --emit`), which validates the full schema.
 **Prerequisites.** Python 3.9+ (stdlib only); one configured backend (OpenCode or Copilot CLI);
 Docker only for the MCP scaffold generators; Java 21 + Maven for the bundled AST/weaver JARs.
 
-**1. Run the gauntlet** (optional but recommended — it proves the factory itself):
+**1. Run the gauntlet** — the factory's own pre-flight, and the reason a refactor of
+the engine is safe. It replays every failure class the live runs ever exposed on
+throwaway boards: deterministic, seconds of compute, zero billed sessions. A law that
+silently stopped holding is caught here instead of mid-drain at agent-session prices.
+Add `--deep` after any `witness/` change. Design, layers and flow position:
+[`gauntlet/README.md`](gauntlet/README.md).
 
 ```bash
-python3 gauntlet/run_gauntlet.py
+python3 gauntlet/run_gauntlet.py            # add --deep after any witness/ change
 ```
 
 **2. Launch the watchers** — one process per role, any order. `WATCHERS.txt` is the full
@@ -252,11 +262,11 @@ is an operator decision made through the environment.
 | `SWARM_BACKEND` | which profile tree starts an agent id (`.opencode/` vs `.github/`) |
 | `SWARM_SEED` | the description for seed-reading watchers |
 | `SWARM_SUPERVISOR_MODEL` / `SWARM_MODEL` | model for the 8 planning roles / the drain roles (empty = the CLI's default) |
-| `BLACKBOARD_TMP_BASE` | root of the scratch channel (drafts, digests) — not the board |
+| `BLACKBOARD_TMP_BASE` | root of the scratch channel (digests, slices, drafts) — not the board. Left unset, the planner's context drafts live in `<board>/drafts/` so they survive a reboot |
 | `SWARM_WEAVER_CLASSPATH` / `SWARM_WEAVER_SEMANTIC_MODE` | turn on the weaver jar's javac semantic gate |
 
 `watchers/board.py` is the **one** writer CLI: `--lint` · `--emit` · `unpark` · `retry` ·
-`tree-report` · `migrate-typed` · `release-dead` · `retire-foreign`. The planner additionally
+`tree-report` · `release-dead` · `retire-foreign` · `isolate-domain`. The planner additionally
 carries `--replan <slug>` (archive a whole plan) and `--retask <slug>` (archive only its
 stage 1–3 records).
 
@@ -273,10 +283,11 @@ stage 1–3 records).
 │   ├── doctor.py              #   read-only X-ray of every watcher's predicates
 │   └── <role>.py × 16         #   9 plan + 4 stage + 3 tool
 ├── witness/                   # the LAW: gates, schemas, planning, TDD engine, backends
+│   └── README_witness.md      #   design, mechanisms and reasons of the law (start here)
 │   ├── ddd/                   #   discovery, context mapping, strategy, specs
 │   ├── task_creation/         #   claim, lint, batch emit, refusal routing, wiring
 │   ├── tdd_engine/ test_gate/ #   the drain decisions and the green verdict
-│   ├── task_contract/ backends/   # typed fields · session launch
+│   ├── task_contract/ backends/   # record schema · session launch
 │   ├── tdd_stage2.py          #   the event-driven green phase (coder→weaver→gate)
 │   ├── red_guard.py           #   sealed reds: scope, vacuity lint, re-run, frozen copies
 │   └── lifecycle.py           #   per-task lifetime ledger + hard caps
@@ -301,19 +312,30 @@ skill folder with a `stack-profile.json`) — never a Python edit.
 
 ## Status
 
-The gauntlet is the record: `python3 gauntlet/run_gauntlet.py --deep` re-proves, on a throwaway
-board, that every law this document describes still holds. Two laws keep it honest — **no merge
-without a case**, and every new law ships **mutation-proven** (revert the fix and exactly its
-pins must go red).
+The gauntlet is the record. It is the factory's own regression suite, and it sits
+**before** the production flow, never inside it: the same witness law and watcher
+bodies the live swarm runs are driven here on hermetic temp boards — one world per
+process, settings redirected before any test imports, the working `blackboard/`
+hashed around every suite so a test that touches it fails even when its own cases
+pass. `python3 gauntlet/run_gauntlet.py --deep` re-proves that every law this document
+describes still holds; `--shuffle` proves the suites need nothing from each other.
+What it deliberately does not judge is the model: a mocked agent proves the mock, so
+prompt quality is the other leg — `gauntlet/bench_live.py` runs the real backend on a
+benchmark seed and grades the deterministic final state (gate verdicts, queue schema,
+storm ratio, cost-per-phase from the ledger). Two laws keep the suite honest — **no
+merge without a case**, and every new law ships **mutation-proven** (revert the fix
+and exactly its pins must go red). The full design and layer map:
+[`gauntlet/README.md`](gauntlet/README.md).
 
 ### Gauntlet pins (active)
 
 <!-- pins:begin -->
 - Control plane: LF3-LF7 (law fingerprints), OB1-OB6 (one obligation), BR1-BR4 (one board root), LA1-LA4 (one launcher).
-- Typed fields and generated mirrors: AG1-AG5, TY1-TY13, QR1.
+- Generated mirrors: AG1-AG5.
 - Assembly rows and drain watchers: AS1-AS4, DW1-DW6, DOC1 (this block).
 - Run identity: BC1-BC2.
 - Event-driven stage 2: LC1-LC7 (lifecycle caps), TR1-TR8 (typed tool routing), P1-P5 (phase-3 pins).
+- Bounded wave review: RV0-RV4 (one outcome pass, replan once, quarantine once, then silence).
 <!-- pins:end -->
 
 This remains an **experimental** evaluator: agent runs create files, install dependencies, and

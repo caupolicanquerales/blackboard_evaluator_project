@@ -9,6 +9,7 @@ import json
 import re
 from pathlib import Path
 import settings
+import board_paths
 import ddd
 import tasks
 
@@ -36,14 +37,22 @@ def draft_dir():
     return ddd.tmp_base() / "tasks"
 
 
+def planner_draft_dir():
+    """Where the planner's context drafts live. They are paid-for work, so by default they
+    sit on the board, which survives a reboot; a redirected scratch channel keeps them."""
+    if ddd.tmp_base() != Path("/tmp"):
+        return draft_dir()
+    return board_paths.board_root() / "drafts"
+
+
 def draft_path(slug, context):
-    return draft_dir() / f"{slug}-{ddd.context_stem(context)}.json"
+    return planner_draft_dir() / f"{slug}-{ddd.context_stem(context)}.json"
 
 
 def clear_drafts(slug):
     """A stale draft of a previous (aborted) plan must not join this one's batch."""
     removed = []
-    for path in sorted(draft_dir().glob(f"{slug}-*.json")):
+    for path in sorted(planner_draft_dir().glob(f"{slug}-*.json")):
         if path.name.startswith(f"T0-{slug}") or path.name.endswith(".draft-meta.json"):
             continue
         path.unlink(missing_ok=True)
@@ -148,7 +157,7 @@ def _input_hashes(slug):
 
 
 def draft_meta_path(slug, context):
-    return draft_dir() / f"{slug}-{ddd.context_stem(context)}.draft-meta.json"
+    return planner_draft_dir() / f"{slug}-{ddd.context_stem(context)}.draft-meta.json"
 
 
 def stamp_draft_meta(slug, context, clean=True, state="rejected", reasons=()):

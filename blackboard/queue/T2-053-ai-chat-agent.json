@@ -1,0 +1,44 @@
+{
+  "id": "T2-053",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-053",
+    "T0-001",
+    "T2-052"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/memory/ContentRedactionAdapter.java",
+  "export": "ContentRedactionAdapter",
+  "intent": "SI-13 log-redaction redaction: RedactionPort adapter replacing summary and history content with a fixed masked marker (length only) before the audit/step-log write - never a logger call. Registered as a Spring @Component.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.memory",
+    "implements": [
+      "RedactionPort"
+    ],
+    "dependencies": [
+      {
+        "type": "RedactionPort",
+        "task_id": "T2-052"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "String redact(String content)",
+        "returns": "String"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-13",
+        "capability": "log-redaction"
+      }
+    ]
+  }
+}

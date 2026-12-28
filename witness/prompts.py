@@ -7,6 +7,8 @@ also prefixes it renders `python3 python3 ...` - a LINT line the session cannot 
 """
 import json
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import ddd
@@ -91,6 +93,13 @@ def skill_tier_map():
             out.append(f"  {settings.SKILLS_REL}/{tier}/  ({purpose})")
             out.append("      " + ", ".join(names))
     return "\n".join(out) if out else "  (no skill tree found - report it, do not search)"
+
+
+def writer_contract(kind):
+    """The shape the DDD writer accepts, asked of the writer itself so a brief cannot drift."""
+    return subprocess.run(
+        [sys.executable, str(settings.DDD_WRITER), "--emit-contract", kind],
+        capture_output=True, text=True, check=True).stdout
 
 
 def build_stack_skills_line(slug):
@@ -768,7 +777,7 @@ CONTEXT: {context}
 PROJECT ROOT (task `path` values resolve inside {sub}/{slug}/): {project_root}
 PATHS: every path printed below is a REPOSITORY path; only a task `path` INSIDE your JSON
 is domain-root-relative.
-CONTEXT FILE - ONE read, IN FULL: {context_path}
+CONTEXT FILE - ONE read, IN FULL (large: if your read tool caps file size, force the full read on the FIRST call): {context_path}
 STRATEGY: {strategy_path}
 STACK SKILLS (engine-resolved for this plan; read each ONCE, never glob a skills folder):
 {stack_skills}

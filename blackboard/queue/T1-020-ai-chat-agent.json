@@ -1,0 +1,45 @@
+{
+  "id": "T1-020",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-036"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/turn/TurnStreamBufferTest.java",
+  "export": "TurnStreamBufferTest",
+  "intent": "TurnStreamBufferTest proves with a StepVerifier slow subscriber that pending depth never exceeds 256, chunks emitted never exceed chunks requested, and overflow ends the stream and is counted.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ProgressEvent",
+        "task_id": "T2-036"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<ProgressEvent> bound(Flux<ProgressEvent> stream)",
+        "returns": "Flux<ProgressEvent>"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.turn.outcome",
+        "duty": "uses"
+      }
+    ],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.turn.stream-buffer-capacity",
+        "kind": "value"
+      }
+    ]
+  }
+}

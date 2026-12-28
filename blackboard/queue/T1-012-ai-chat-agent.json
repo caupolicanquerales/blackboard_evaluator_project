@@ -1,0 +1,48 @@
+{
+  "id": "T1-012",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/session/JwtProofConfigurationTest.java",
+  "export": "JwtProofConfigurationTest",
+  "intent": "JwtProofConfigurationTest (AZ-01 bearer-jwt-proof): the ReactiveJwtDecoder built over a local test JWK set accepts a token signed RS256 with the expected audience and rejects a tampered signature, a wrong audience and an expired token; no network.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.session",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "ReactiveJwtDecoder reactiveJwtDecoder()",
+        "returns": "ReactiveJwtDecoder"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "spring.security.oauth2.resourceserver.jwt.issuer-uri",
+        "kind": "value"
+      },
+      {
+        "path": "spring.security.oauth2.resourceserver.jwt.jws-algorithms",
+        "kind": "list"
+      },
+      {
+        "path": "spring.security.oauth2.resourceserver.jwt.audiences",
+        "kind": "list"
+      },
+      {
+        "path": "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
+        "kind": "value",
+        "value": "${CHAT_JWK_SET_URI}"
+      }
+    ]
+  }
+}

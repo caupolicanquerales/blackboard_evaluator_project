@@ -1,0 +1,36 @@
+{
+  "id": "T2-060",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-060",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/memory/SummaryRefreshGuard.java",
+  "export": "SummaryRefreshGuard",
+  "intent": "PB-15 bounded-semaphore concurrency-guard: one permit per session (Semaphore(1) per sessionId, reactive acquire, always released); awaitRefresh(sessionId) lets the Context Window read wait for the refresh in flight (SERIALIZE).",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.memory",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "<T> Mono<T> guarded(String sessionId, Mono<T> refresh)",
+        "returns": "Mono<T>",
+        "semantics": "sessionId non-null"
+      },
+      {
+        "signature": "Mono<Void> awaitRefresh(String sessionId)",
+        "returns": "Mono<Void>",
+        "semantics": "completes immediately when none in flight"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

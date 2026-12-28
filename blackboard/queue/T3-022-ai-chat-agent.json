@@ -1,0 +1,15 @@
+{
+  "id": "T3-022",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+    "T2-022"
+  ],
+  "kind": "refactor",
+  "path": "src/main/java/com/aichat/agent/turn/TurnErrorMapper.java",
+  "export": "TurnErrorMapper",
+  "intent": "Refactor TurnErrorMapper: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent"
+}

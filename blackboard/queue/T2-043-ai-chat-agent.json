@@ -1,0 +1,31 @@
+{
+  "id": "T2-043",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-043",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/turn/ToolPort.java",
+  "export": "ToolPort",
+  "intent": "Outbound port to backend tools (order status, account details, help documents search); anticorruption boundary translating tool results to a string payload. Carries the caller's user and tenant only.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "Mono<String> execute(String tool, String arguments, String userId, String tenantId)",
+        "returns": "Mono<String>",
+        "semantics": "all parameters non-null"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

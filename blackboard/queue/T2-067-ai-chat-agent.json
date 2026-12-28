@@ -1,0 +1,25 @@
+{
+  "id": "T2-067",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-067",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/history/ChatHistoryEntry.java",
+  "export": "ChatHistoryEntry",
+  "intent": "Immutable record, the published product ChatHistoryEntry read by Conversation Memory: session id, sequence, kind, content, partial flag, prompt tokens, completion tokens, nullable client message id, created at. Append-only value: no mutator; rejects null session id/kind/content and negative token counts.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.history",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "id": "T1-015",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/turn/LoopGovernorTest.java",
+  "export": "LoopGovernorTest",
+  "intent": "LoopGovernorTest proves a stub that always requests another tool is admitted exactly 5 times; the sixth request is not executed and the outcome is limit_reached.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "boolean admitToolCall()",
+        "returns": "boolean",
+        "semantics": "false once the configured bound is reached"
+      },
+      {
+        "signature": "String limitOutcome()",
+        "returns": "String"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.turn.max-tool-calls",
+        "kind": "value"
+      }
+    ]
+  }
+}

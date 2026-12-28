@@ -1,0 +1,37 @@
+{
+  "id": "T1-070",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-069"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/history/HistoryContentRedactorTest.java",
+  "export": "HistoryContentRedactorTest",
+  "intent": "HistoryContentRedactorTest proves SI-18 log-redaction: conversation text is replaced by a fixed mask, null yields the marker, and the original content never appears in the output.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.history",
+    "implements": [
+      "HistoryRedactionPort"
+    ],
+    "dependencies": [
+      {
+        "type": "HistoryRedactionPort",
+        "task_id": "T2-069"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "String redact(String content)",
+        "returns": "String"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

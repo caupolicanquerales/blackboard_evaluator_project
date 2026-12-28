@@ -1,0 +1,46 @@
+{
+  "id": "T1-019",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/turn/TurnPayloadLimitTest.java",
+  "export": "TurnPayloadLimitTest",
+  "intent": "TurnPayloadLimitTest proves a body of 8193 bytes returns 413, a body of 8192 bytes passes, and the refusal is counted.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "boolean withinLimit(long contentLength)",
+        "returns": "boolean"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.turn.outcome",
+        "duty": "uses"
+      }
+    ],
+    "routes": [
+      {
+        "method": "POST",
+        "path": "/chat/sessions/{sessionId}/messages",
+        "duty": "uses"
+      }
+    ],
+    "config": [
+      {
+        "path": "chat.turn.max-message-bytes",
+        "kind": "value"
+      }
+    ]
+  }
+}

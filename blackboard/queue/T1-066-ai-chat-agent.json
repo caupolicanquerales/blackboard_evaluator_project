@@ -1,0 +1,65 @@
+{
+  "id": "T1-066",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-062",
+    "T1-065",
+    "T1-038",
+    "T1-039"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/memory/SummaryRefreshConsumerTest.java",
+  "export": "SummaryRefreshConsumerTest",
+  "intent": "SummaryRefreshConsumerTest (request-path slice of the internal-call surface, end-to-end with stubbed ports, UNIQUE session id per case) asserts AZ-05 an admitted TurnCompleted refreshes the summary; malformed and cross-session events dropped; PB-14 pending depth never exceeds 200 and event 201 increments chat.memory.summary_refresh outcome dropped.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.memory",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "TurnCompleted",
+        "task_id": "T2-038"
+      },
+      {
+        "type": "TurnCancelled",
+        "task_id": "T2-039"
+      },
+      {
+        "type": "SummaryRefreshService",
+        "task_id": "T2-062"
+      },
+      {
+        "type": "OutcomeAdmissionPolicy",
+        "task_id": "T2-065"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "void onTurnCompleted(TurnCompleted event)",
+        "returns": ""
+      },
+      {
+        "signature": "void onTurnCancelled(TurnCancelled event)",
+        "returns": ""
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.memory.summary_refresh",
+        "duty": "uses"
+      }
+    ],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.memory.summary-queue-capacity",
+        "kind": "value",
+        "value": "200"
+      }
+    ]
+  }
+}

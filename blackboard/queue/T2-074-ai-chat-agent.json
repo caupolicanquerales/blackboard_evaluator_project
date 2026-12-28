@@ -1,0 +1,63 @@
+{
+  "id": "T2-074",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-074",
+    "T0-001",
+    "T2-067",
+    "T2-072",
+    "T2-073",
+    "T2-038"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/history/TurnOutcomeHistoryConsumer.java",
+  "export": "TurnOutcomeHistoryConsumer",
+  "intent": "Unit IS the surface 'turn outcome history consumer': gates each outcome through TurnOutcomeAdmissionPolicy (AZ-04 deny-by-default, drop on deny), maps user message, tool call, assistant reply or partial text with token counts to ChatHistoryEntry, appends via HistoryAppender. PB-10 bounded-queue: Sinks onBackpressureBuffer(chat.history.consumer-queue-capacity, false), event 501 refused to the producer with FAIL_OVERFLOW counted. Subscribed via SmartLifecycle.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.history",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "HistoryAppender",
+        "task_id": "T2-072"
+      },
+      {
+        "type": "TurnOutcomeAdmissionPolicy",
+        "task_id": "T2-073"
+      },
+      {
+        "type": "ChatHistoryEntry",
+        "task_id": "T2-067"
+      },
+      {
+        "type": "TurnCompleted",
+        "task_id": "T2-038"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<Boolean> accept(TurnCompleted event)",
+        "returns": "Mono<Boolean>",
+        "semantics": "false when refused by overflow or dropped by policy; never blocks"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.history.append",
+        "duty": "uses"
+      }
+    ],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.history.consumer-queue-capacity",
+        "kind": "value",
+        "value": "500"
+      }
+    ]
+  }
+}

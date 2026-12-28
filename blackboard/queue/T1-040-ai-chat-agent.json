@@ -1,0 +1,31 @@
+{
+  "id": "T1-040",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/turn/TurnFailedTest.java",
+  "export": "TurnFailedTest",
+  "intent": "TurnFailedTest proves the record keeps partial text, the outcome code (failed or limit_reached) and rejects a blank session id.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "TurnFailed(String sessionId, String clientMessageId, String userMessage, String partialText, String outcome, int promptTokens, int completionTokens)",
+        "returns": "",
+        "semantics": "sessionId non-blank; outcome non-blank"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

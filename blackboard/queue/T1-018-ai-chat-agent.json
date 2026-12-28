@@ -1,0 +1,51 @@
+{
+  "id": "T1-018",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/turn/TurnRateLimiterTest.java",
+  "export": "TurnRateLimiterTest",
+  "intent": "TurnRateLimiterTest proves, per user with a fixed clock, submission number 31 in one window returns 429, another user is unaffected, and the next window resets.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "boolean tryAcquire(String userId)",
+        "returns": "boolean",
+        "semantics": "userId non-blank"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.turn.outcome",
+        "duty": "uses"
+      }
+    ],
+    "routes": [
+      {
+        "method": "POST",
+        "path": "/chat/sessions/{sessionId}/messages",
+        "duty": "uses"
+      }
+    ],
+    "config": [
+      {
+        "path": "chat.turn.rate-limit.max-per-window",
+        "kind": "value"
+      },
+      {
+        "path": "chat.rate-limit.window-seconds",
+        "kind": "value"
+      }
+    ]
+  }
+}

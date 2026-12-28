@@ -1,0 +1,61 @@
+{
+  "id": "T2-014",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-014",
+    "T0-001",
+    "T0-002",
+    "T0-005",
+    "T2-002",
+    "T2-010",
+    "T2-011",
+    "T2-012"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/session/ChatSessionController.java",
+  "export": "ChatSessionController",
+  "intent": "Unit IS the surface 'chat session open HTTP inbound' (POST /chat/sessions), @Controller. AZ-01 bearer-jwt-proof enforced via the pinned JwtProofConfiguration decoder: owner and tenant come from the verified token claims alone, body ignored. Refuses with 429 when SessionOpenRateLimiter.tryAcquire is false (PB-01), else answers success with the new session id from OpenChatSession.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.session",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "SessionOpenRateLimiter",
+        "task_id": "T2-010"
+      },
+      {
+        "type": "OpenChatSession",
+        "task_id": "T2-011"
+      },
+      {
+        "type": "JwtProofConfiguration",
+        "task_id": "T2-012"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<ResponseEntity<ChatSessionResponse>> open(Jwt jwt)",
+        "returns": "Mono<ResponseEntity<ChatSessionResponse>>",
+        "semantics": "null jwt is refused 401"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.session.opened",
+        "duty": "uses"
+      }
+    ],
+    "routes": [
+      {
+        "method": "POST",
+        "path": "/chat/sessions",
+        "duty": "serves"
+      }
+    ],
+    "config": []
+  }
+}

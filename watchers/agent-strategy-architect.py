@@ -34,10 +34,21 @@ def build_brief(project_root, runner=None):
                    for f in Path(settings.DOMAIN_DIR).glob("domain-boundary-*.json"))
     index = task_queue.load_index()
     author, authored, unbootable = [], [], []
+    refusals = []
     for slug in slugs:
-        if not ddd.strategy_path(slug).is_file() \
-                or ddd.validate_strategy(slug) is not None:
-            author.append(slug)          # nothing lawful exists: this one is written now
+        # ONE lawful-strategy predicate, the gate's own: `strategy_ready` = file present AND
+        # `validate_strategy` clean AND the observability floor clean. The brief used to re-derive
+        # "lawful" from `validate_strategy(slug) is not None` alone, which SILENTLY dropped the
+        # floor leg - a schema-valid strategy whose step log is neither metered nor declared
+        # uncounted was briefed as "STRATEGY ALREADY LAWFUL", the session then wrote nothing, and
+        # the gate refused it identically, parking the whole plan tier on a defect the brief hid.
+        if not plan_obligations.strategy_ready(slug):
+            author.append(slug)          # this strategy needs this role's work now
+            # carry WHY, so the session has an actionable line, not a silence. A missing file has
+            # no verdict (validate vacuously passes); a present-but-refused one names the leg.
+            for verdict in (ddd.validate_strategy(slug), plan_obligations.strategy_floor(slug)):
+                if verdict:
+                    refusals.append(f"  - {slug}: {str(verdict)[:600]}")
         else:
             authored.append(slug)
             if not any(str(t.get("project", "")) == slug
@@ -62,7 +73,7 @@ def build_brief(project_root, runner=None):
         authored=", ".join(authored) or "none",
         unbootable=", ".join(unbootable) or "none",
         remaining=remaining,
-        dd=str(Path(ddd.tmp_base()) / "tasks"),
+        dd=str(settings.display_path(task_queue.draft_dir())),
         sdir=str(settings.display_path(settings.COMPLETE_DIR)),
         pr=str(project_root), agent=settings.STAGE_AGENTS[0],
         cli=runner or settings.BOARD_CLI,
@@ -82,6 +93,13 @@ def build_brief(project_root, runner=None):
         head += ("GAPS ROUTED BACK TO PHASE 1 (a lawful spec asked something its inputs "
                  "never state; the spec author cannot edit your file):\n"
                  + "\n".join(gaps) + "\n")
+    # appended AFTER formatting: a refusal line is arbitrary text and must never be run
+    # through .format(). This is the same verdict the gate returns, handed verbatim to the
+    # session so a repair pass fixes the named defect instead of reporting "already lawful".
+    if refusals:
+        head += ("GATE REFUSALS ON THE STRATEGIES ABOVE (write the fix into the strategy "
+                 "file itself; the gate re-validates after your session):\n"
+                 + "\n".join(refusals) + "\n")
     return head
 
 
@@ -126,8 +144,7 @@ class Strategy(_lib.Agent):
         conflict = workspace.root_adoption_conflict(root, self._slice_slugs())
         if conflict:
             raise RuntimeError(conflict)
-        workspace.record_project_root(root)
-        workspace.stamp_project_tree(root)
+        workspace.record_project_root(root)   # a board fact only; stage 0 creates the folder
         return build_brief(root, self.RUNNER)
 
     def blockers(self, key):
@@ -137,12 +154,14 @@ class Strategy(_lib.Agent):
         buy another session (2026-12-03: two strategy rewrites, each one moving the fact
         hash, each one re-billing against the same missing `tech_stack`). The verdict TEXT is
         the identity: the gate names the file and the field, so the same defect prints the
-        same string whatever else changed."""
+        same string whatever else changed. The floor leg is part of the identity too — the
+        gate refuses on it, so a park opened while the floor still refuses would spin."""
         out = []
         for slug in self._slice_slugs():
-            verdict = ddd.validate_strategy(slug)
-            if verdict:
-                out.append(str(verdict))
+            for verdict in (ddd.validate_strategy(slug),
+                            plan_obligations.strategy_floor(slug)):
+                if verdict:
+                    out.append(str(verdict))
         return out
 
     def route(self, reason):

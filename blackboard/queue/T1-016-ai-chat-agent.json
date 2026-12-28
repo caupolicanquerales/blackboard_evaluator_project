@@ -1,0 +1,36 @@
+{
+  "id": "T1-016",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/turn/TurnDeadlineTest.java",
+  "export": "TurnDeadlineTest",
+  "intent": "TurnDeadlineTest proves with virtual time that a Mono outliving the configured deadline (30 seconds) ends as limit_reached and one finishing earlier passes through.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "<T> Flux<T> enforce(Flux<T> turn, Supplier<T> onLimitReached)",
+        "returns": "Flux<T>",
+        "semantics": "onLimitReached non-null"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.turn.timeout-seconds",
+        "kind": "value"
+      }
+    ]
+  }
+}

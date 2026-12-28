@@ -1,0 +1,335 @@
+{
+  "schema_version": "1.0",
+  "report_type": "ai-spec",
+  "slug": "ai-chat-agent",
+  "metadata": {
+    "generated_at": "2026-12-28T12:45:00Z",
+    "agent": "agent-ai-architect",
+    "inputs": [
+      "blackboard/complete/execution-strategy-ai-chat-agent.json",
+      "blackboard/domain/domain-boundary-ai-chat-agent.json",
+      "blackboard/context-map/context-map-ai-chat-agent.json"
+    ],
+    "confidence": "medium"
+  },
+  "assumptions": [
+    {
+      "id": "AA-01",
+      "text": "The agent is a single generation role that loops with backend tools inside one turn, so no delegation between roles exists and no handoff topology is declared.",
+      "source": "the agent thinks through the request, calls backend tools when it needs real data or actions"
+    },
+    {
+      "id": "AA-02",
+      "text": "Delivery is incremental: text chunks and tool-use status updates are pushed as they arrive, followed by one terminal completion event, never a polled completion.",
+      "source": "streams its answer back word by word in real time so the UI feels fast and responsive"
+    },
+    {
+      "id": "AA-03",
+      "text": "The tool catalogue is closed to order status, account details and internal help documents search, and no tool is high-impact enough to need an approval pause.",
+      "source": "chat turn SSE HTTP inbound"
+    },
+    {
+      "id": "AA-04",
+      "text": "Conversation continuity lives in the persisted Chat History Entry and Rolling Summary concepts, so memory is durable and bounded by the last 12 messages plus a rolling summary within 16,000 tokens.",
+      "source": "Assemble Context Window for a turn"
+    }
+  ],
+  "model_roles": [
+    {
+      "id": "AR-01",
+      "role": "generation",
+      "statefulness": "durable",
+      "memory_technique": "rolling-summary",
+      "data_classes": ["Chat History Entry", "Rolling Summary"]
+    },
+    {
+      "id": "AR-02",
+      "role": "summarization",
+      "statefulness": "durable",
+      "memory_technique": "rolling-summary",
+      "data_classes": ["Chat History Entry", "Rolling Summary"]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "AC-01",
+      "surface_or_flow": "chat turn SSE HTTP inbound",
+      "requirement": "The answer is emitted as incremental text chunk events and tool-use status events over a non-blocking push channel, ending in exactly one terminal completion event.",
+      "capability": "incremental-progress-stream",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "deterministic-count",
+        "assertion": "A stub emitting N chunks and one tool call yields N chunk events and one status event in order, then exactly one terminal completion, with no blocking wait for the full reply."
+      }
+    },
+    {
+      "id": "AC-02",
+      "surface_or_flow": "chat turn SSE HTTP inbound",
+      "requirement": "The generation prompt is a versioned source type whose members are version, role identity, input placeholders, output-schema reference and out-of-scope refusal text.",
+      "capability": "prompt-contract",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "schema-validation",
+        "assertion": "The prompt source type exposes all five members non-empty and every declared placeholder is filled by the assembler."
+      }
+    },
+    {
+      "id": "AC-03",
+      "surface_or_flow": "Run a turn against AI model and backend tools",
+      "requirement": "Every tool the model requests is an enumerated operation that passes the same session ownership and tenant admission checks as the human path, and any other request is refused.",
+      "capability": "tool-call-guard",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "stub-call-count",
+        "assertion": "A stub requesting an unlisted tool or a foreign-tenant resource produces a refusal and zero tool executions."
+      }
+    },
+    {
+      "id": "AC-04",
+      "surface_or_flow": "Run a turn against AI model and backend tools",
+      "requirement": "Model output and tool arguments are schema-validated before use, and a violation is refused or re-asked within a declared budget and never coerced.",
+      "capability": "structured-output-guard",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "schema-validation",
+        "assertion": "A stub returning a malformed tool request triggers no tool execution and ends in a refusal or a re-ask no larger than the configured budget."
+      }
+    },
+    {
+      "id": "AC-05",
+      "surface_or_flow": "Run a turn against AI model and backend tools",
+      "requirement": "A turn executes at most 5 tool calls and at most 30 seconds, then stops cleanly with a user-facing limit message and a limit_reached outcome.",
+      "capability": "loop-budget-cap",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "stub-call-count",
+        "assertion": "A stub that always requests another tool is called at most 5 times for tools, then the turn ends with the named limit outcome."
+      }
+    },
+    {
+      "id": "AC-06",
+      "surface_or_flow": "Run a turn against AI model and backend tools",
+      "requirement": "A model failure or unavailability mid-reply yields a friendly error message and a failed outcome, never a raw server error, and keeps the text already streamed.",
+      "capability": "fallback-model-route",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "status-code",
+        "assertion": "A stub that fails after K chunks produces K chunk events, one friendly error event and a terminal completion, with no 5xx."
+      }
+    },
+    {
+      "id": "AC-07",
+      "surface_or_flow": "Run a turn against AI model and backend tools",
+      "requirement": "Generation behavior is pinned by a versioned golden set of inputs and expected properties that runs offline against the stub port.",
+      "capability": "eval-golden-set",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "deterministic-count",
+        "assertion": "Every golden case passes its property check against the stub and the case count equals the versioned set size."
+      }
+    },
+    {
+      "id": "AC-08",
+      "surface_or_flow": "Assemble Context Window for a turn",
+      "requirement": "The context window never exceeds 16,000 tokens and keeps the last 12 messages in full with older ones represented only by the rolling summary.",
+      "capability": "context-budget-cap",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "payload-size",
+        "assertion": "For histories longer than 12 messages the assembled window holds exactly the last 12 verbatim plus the summary and stays under the token bound."
+      }
+    },
+    {
+      "id": "AC-09",
+      "surface_or_flow": "Assemble Context Window for a turn",
+      "requirement": "Memory is durable per chat session using the rolling summary technique, readable only for the owning session, and is rebuilt from the append-only history.",
+      "capability": "memory-boundary",
+      "roles": ["AR-01", "AR-02"],
+      "measurement": {
+        "kind": "deterministic-count",
+        "assertion": "After a stubbed refresh the stored summary covers through the sequence of the oldest message outside the last 12 and a second session sees none of it."
+      }
+    },
+    {
+      "id": "AC-10",
+      "surface_or_flow": "Assemble Context Window for a turn",
+      "requirement": "When the serialized wait for the previous summary refresh expires, the window falls back to the last 12 messages plus the previous summary within the token bound.",
+      "capability": "fallback-model-route",
+      "roles": ["AR-02"],
+      "measurement": {
+        "kind": "deterministic-count",
+        "assertion": "A stub that never completes the refresh yields a window built from the previous summary and the last 12 messages once the wait bound elapses."
+      }
+    },
+    {
+      "id": "AC-11",
+      "surface_or_flow": "Refresh Rolling Summary after a turn",
+      "requirement": "The summarization prompt is a versioned source type whose members are version, role identity, input placeholders, output-schema reference and refusal text.",
+      "capability": "prompt-contract",
+      "roles": ["AR-02"],
+      "measurement": {
+        "kind": "schema-validation",
+        "assertion": "The summarization prompt source type exposes all five members non-empty and every placeholder is filled by the assembler."
+      }
+    },
+    {
+      "id": "AC-12",
+      "surface_or_flow": "Refresh Rolling Summary after a turn",
+      "requirement": "The summarization output is schema-validated and length-bounded before it is stored as the rolling summary.",
+      "capability": "structured-output-guard",
+      "roles": ["AR-02"],
+      "measurement": {
+        "kind": "schema-validation",
+        "assertion": "A stub returning an invalid or oversize summary leaves the stored summary unchanged."
+      }
+    }
+  ],
+  "invariants": [
+    {
+      "id": "AM-01",
+      "rule": "Every model access is a domain-owned port with an offline stand-in that holds precedence over the production adapter in every test and boot, and no unit test or slice reaches a live endpoint.",
+      "capability": "offline-model-port",
+      "roles": ["AR-01", "AR-02"]
+    },
+    {
+      "id": "AM-02",
+      "rule": "The think-and-call-tool cycle of a turn is bounded by 5 tool calls and 30 seconds, and exceeding either ends the cycle with the limit_reached outcome.",
+      "capability": "loop-budget-cap",
+      "roles": ["AR-01"]
+    }
+  ],
+  "duties": [
+    {
+      "spec_ref": "AC-01",
+      "obligation": "Deliver chunk and status events then one terminal completion for AR-01 output through a non-blocking push contract, cancelling generation on client disconnect.",
+      "capability": "incremental-progress-stream",
+      "unit_kind": "stream-delivery",
+      "owner_context": "Turn Orchestration"
+    },
+    {
+      "spec_ref": "AC-02",
+      "obligation": "Hold the generation prompt as a source type with the five members and expose it to the assembler only through that type.",
+      "capability": "prompt-contract",
+      "unit_kind": "prompt-contract",
+      "owner_context": "Turn Orchestration"
+    },
+    {
+      "spec_ref": "AC-03",
+      "obligation": "Admit only enumerated tool operations requested by AR-01 after the ownership and tenant checks, and refuse the rest.",
+      "capability": "tool-call-guard",
+      "unit_kind": "tool-guard",
+      "owner_context": "Turn Orchestration"
+    },
+    {
+      "spec_ref": "AC-04",
+      "obligation": "Validate AR-01 output and tool arguments against their schema before use and refuse or re-ask within budget.",
+      "capability": "structured-output-guard",
+      "unit_kind": "output-validator",
+      "owner_context": "Turn Orchestration"
+    },
+    {
+      "spec_ref": "AC-05",
+      "obligation": "Count tool calls and elapsed time per turn and end the cycle with the named limit outcome and a user-facing message.",
+      "capability": "loop-budget-cap",
+      "unit_kind": "loop-governor",
+      "owner_context": "Turn Orchestration"
+    },
+    {
+      "spec_ref": "AC-06",
+      "obligation": "Translate AR-01 failures into a friendly error event and failed outcome while preserving the partial text.",
+      "capability": "fallback-model-route",
+      "unit_kind": "fallback-policy",
+      "owner_context": "Turn Orchestration"
+    },
+    {
+      "spec_ref": "AC-07",
+      "obligation": "Run the versioned golden set of AR-01 cases offline against the stub port.",
+      "capability": "eval-golden-set",
+      "unit_kind": "eval-harness",
+      "owner_context": "Turn Orchestration"
+    },
+    {
+      "spec_ref": "AC-08",
+      "obligation": "Assemble the context window from the last 12 messages and the summary and enforce the 16,000-token bound.",
+      "capability": "context-budget-cap",
+      "unit_kind": "context-budget",
+      "owner_context": "Conversation Memory"
+    },
+    {
+      "spec_ref": "AC-09",
+      "obligation": "Persist and read the rolling summary per session for AR-01 and AR-02 behind a memory port scoped to the owning session.",
+      "capability": "memory-boundary",
+      "unit_kind": "memory-adapter",
+      "owner_context": "Conversation Memory"
+    },
+    {
+      "spec_ref": "AC-10",
+      "obligation": "Fall back to the previous summary plus the last 12 messages when the serialized refresh wait expires.",
+      "capability": "fallback-model-route",
+      "unit_kind": "fallback-policy",
+      "owner_context": "Conversation Memory"
+    },
+    {
+      "spec_ref": "AC-11",
+      "obligation": "Hold the summarization prompt for AR-02 as a source type with the five members.",
+      "capability": "prompt-contract",
+      "unit_kind": "prompt-contract",
+      "owner_context": "Conversation Memory"
+    },
+    {
+      "spec_ref": "AC-12",
+      "obligation": "Validate and length-bound the AR-02 summary before it replaces the stored one.",
+      "capability": "structured-output-guard",
+      "unit_kind": "output-validator",
+      "owner_context": "Conversation Memory"
+    },
+    {
+      "spec_ref": "AM-01",
+      "obligation": "Provide a generation port, its adapter and an offline stand-in that wins precedence over the production adapter for AR-01, proven by the context resolving the port to the stand-in.",
+      "capability": "offline-model-port",
+      "unit_kind": "offline-stub",
+      "owner_context": "Turn Orchestration"
+    },
+    {
+      "spec_ref": "AM-01",
+      "obligation": "Provide a summarization port, its adapter and an offline stand-in that wins precedence over the production adapter for AR-02, proven by the context resolving the port to the stand-in.",
+      "capability": "offline-model-port",
+      "unit_kind": "offline-stub",
+      "owner_context": "Conversation Memory"
+    },
+    {
+      "spec_ref": "AM-02",
+      "obligation": "Govern the AR-01 tool cycle with a max-turns bound and a named cycle-break outcome proven by stub call count.",
+      "capability": "loop-budget-cap",
+      "unit_kind": "loop-governor",
+      "owner_context": "Turn Orchestration"
+    }
+  ],
+  "risks": [
+    {
+      "id": "R-01",
+      "risk": "A stale rolling summary is used when the serialized refresh wait expires.",
+      "mitigation": "AC-10",
+      "residual": "Older context may be missing for one turn."
+    },
+    {
+      "id": "R-02",
+      "risk": "Tool results may carry another tenant's data if a tool skips its admission check.",
+      "mitigation": "AC-03",
+      "residual": "Correctness of each tool's own scoping stays with the tool owner."
+    },
+    {
+      "id": "R-03",
+      "risk": "The stream may outlive the 30-second turn bound while idle and is not bounded by the description.",
+      "mitigation": "accepted: the turn timeout ends generation and the terminal completion closes the stream",
+      "residual": "Idle connection duration beyond the turn is unbounded."
+    },
+    {
+      "id": "R-04",
+      "risk": "Conversation content sent to the model is personal data and no retention window is stated.",
+      "mitigation": "AC-09",
+      "residual": "Retention and deletion remain undecided upstream."
+    }
+  ],
+  "open_questions": []
+}

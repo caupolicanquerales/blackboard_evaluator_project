@@ -1,0 +1,47 @@
+{
+  "id": "T1-023",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/turn/TurnJwtDecoderTest.java",
+  "export": "TurnJwtDecoderTest",
+  "intent": "TurnJwtDecoderTest proves AZ-02: a token signed by the offline jwk-set key decodes to the owner, an unsigned or foreign-signed token is denied, and no turn starts without proof.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "ReactiveJwtDecoder reactiveJwtDecoder()",
+        "returns": "ReactiveJwtDecoder"
+      }
+    ],
+    "meters": [],
+    "routes": [
+      {
+        "method": "POST",
+        "path": "/chat/sessions/{sessionId}/messages",
+        "duty": "uses"
+      }
+    ],
+    "config": [
+      {
+        "path": "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
+        "kind": "value"
+      }
+    ],
+    "security": [
+      {
+        "ref": "AZ-02",
+        "capability": "bearer-jwt-proof"
+      }
+    ]
+  }
+}

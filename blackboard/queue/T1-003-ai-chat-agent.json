@@ -1,0 +1,36 @@
+{
+  "id": "T1-003",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/shared/RequestCorrelationFilterTest.java",
+  "export": "RequestCorrelationFilterTest",
+  "intent": "Filter adopts a well-formed inbound requestId header, generates one when absent, writes it to the Reactor Context readable downstream, and echoes it on the response; a malformed oversize header is replaced, never trusted.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.shared",
+    "implements": [
+      "WebFilter"
+    ],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain)",
+        "returns": "Mono<Void>",
+        "semantics": "exchange and chain non-null"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "installs": [
+      "context-propagation"
+    ]
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "id": "T1-022",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/turn/TurnErrorMapperTest.java",
+  "export": "TurnErrorMapperTest",
+  "intent": "TurnErrorMapperTest proves unauthenticated and denied requests answer a code, human-safe message and correlation key with no stack trace or internals.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [
+      "ServerAuthenticationEntryPoint",
+      "ServerAccessDeniedHandler"
+    ],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "Mono<Void> commence(ServerWebExchange exchange, AuthenticationException ex)",
+        "returns": "Mono<Void>"
+      },
+      {
+        "signature": "Mono<Void> handle(ServerWebExchange exchange, AccessDeniedException denied)",
+        "returns": "Mono<Void>"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-08",
+        "capability": "error-code-only"
+      }
+    ]
+  }
+}

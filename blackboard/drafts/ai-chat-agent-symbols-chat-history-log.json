@@ -1,0 +1,160 @@
+{
+ "slug": "ai-chat-agent",
+ "drafted_contexts": [
+  "Root & Infrastructure"
+ ],
+ "next_free": {
+  "T1": "T1-004",
+  "T2": "T2-004",
+  "T3": "T3-004"
+ },
+ "scaffold": [],
+ "build_manifest": [],
+ "units": [
+  {
+   "id": "T1-001",
+   "stage": 1,
+   "context": "Root & Infrastructure",
+   "export": "ApplicationConfigurationTest",
+   "path": "src/test/java/com/aichat/agent/shared/ApplicationConfigurationTest.java",
+   "table_of": "T2-001"
+  },
+  {
+   "id": "T2-001",
+   "stage": 2,
+   "context": "Root & Infrastructure",
+   "export": "application.yml",
+   "path": "src/main/resources/application.yml",
+   "layer": "infrastructure",
+   "package": "com.aichat.agent.shared",
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "config": [
+    "chat.turn.max-tool-calls",
+    "chat.turn.timeout-seconds",
+    "chat.turn.max-concurrent",
+    "chat.turn.max-message-bytes",
+    "chat.turn.stream-buffer-capacity",
+    "chat.turn.rate-limit.max-per-window",
+    "chat.session.rate-limit.max-per-window",
+    "chat.rate-limit.window-seconds",
+    "chat.history.page-size-default",
+    "chat.history.page-size-max",
+    "chat.history.consumer-queue-capacity",
+    "chat.history.append-max-attempts",
+    "chat.history.retention-days",
+    "chat.memory.recent-messages",
+    "chat.memory.max-context-tokens",
+    "chat.memory.summary-queue-capacity",
+    "chat.memory.serialize-wait-seconds",
+    "chat.memory.summary-max-attempts",
+    "spring.r2dbc.url",
+    "spring.r2dbc.pool.max-size",
+    "spring.flyway.enabled",
+    "spring.flyway.locations",
+    "spring.flyway.url",
+    "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
+    "spring.ai.openai.api-key",
+    "logging.file.name",
+    "logging.structured.format.file",
+    "logging.logback.rollingpolicy.max-file-size",
+    "logging.logback.rollingpolicy.max-history"
+   ],
+   "steps": []
+  },
+  {
+   "id": "T3-001",
+   "stage": 3,
+   "context": "Root & Infrastructure",
+   "export": "application.yml",
+   "path": "src/main/resources/application.yml",
+   "layer": "infrastructure",
+   "package": null,
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "steps": []
+  },
+  {
+   "id": "T1-002",
+   "stage": 1,
+   "context": "Root & Infrastructure",
+   "export": "RootAdmissionGateTest",
+   "path": "src/test/java/com/aichat/agent/shared/RootAdmissionGateTest.java",
+   "table_of": "T2-002"
+  },
+  {
+   "id": "T2-002",
+   "stage": 2,
+   "context": "Root & Infrastructure",
+   "export": "RootAdmissionGate",
+   "path": "src/main/java/com/aichat/agent/shared/RootAdmissionGate.java",
+   "layer": "interface",
+   "package": "com.aichat.agent.shared",
+   "methods": [
+    "SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http)"
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    "spring.security.oauth2.resourceserver.jwt.jwk-set-uri"
+   ],
+   "steps": [],
+   "root_gate": true
+  },
+  {
+   "id": "T3-002",
+   "stage": 3,
+   "context": "Root & Infrastructure",
+   "export": "RootAdmissionGate",
+   "path": "src/main/java/com/aichat/agent/shared/RootAdmissionGate.java",
+   "layer": "interface",
+   "package": null,
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "steps": []
+  },
+  {
+   "id": "T1-003",
+   "stage": 1,
+   "context": "Root & Infrastructure",
+   "export": "RequestCorrelationFilterTest",
+   "path": "src/test/java/com/aichat/agent/shared/RequestCorrelationFilterTest.java",
+   "table_of": "T2-003"
+  },
+  {
+   "id": "T2-003",
+   "stage": 2,
+   "context": "Root & Infrastructure",
+   "export": "RequestCorrelationFilter",
+   "path": "src/main/java/com/aichat/agent/shared/RequestCorrelationFilter.java",
+   "layer": "interface",
+   "package": "com.aichat.agent.shared",
+   "methods": [
+    "Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain)"
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "steps": []
+  },
+  {
+   "id": "T3-003",
+   "stage": 3,
+   "context": "Root & Infrastructure",
+   "export": "RequestCorrelationFilter",
+   "path": "src/main/java/com/aichat/agent/shared/RequestCorrelationFilter.java",
+   "layer": "interface",
+   "package": null,
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "steps": []
+  }
+ ]
+}

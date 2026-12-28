@@ -1,0 +1,46 @@
+{
+  "id": "T2-020",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-020",
+    "T0-001",
+    "T2-036"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/turn/TurnStreamBuffer.java",
+  "export": "TurnStreamBuffer",
+  "intent": "PB-07 bounded-buffer (covers PI-02) and PB-08 backpressure (covers PI-03): onBackpressureBuffer(chat.turn.stream-buffer-capacity = 256) on the Token Stream, emitting only on demand, never blocking an event-loop thread; overflow ends the stream and counts chat.turn.outcome tagged outcome=buffer_overflow.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ProgressEvent",
+        "task_id": "T2-036"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<ProgressEvent> bound(Flux<ProgressEvent> stream)",
+        "returns": "Flux<ProgressEvent>"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.turn.outcome",
+        "duty": "uses"
+      }
+    ],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.turn.stream-buffer-capacity",
+        "kind": "value"
+      }
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "id": "T1-025",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-009"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/turn/TurnAdmissionPolicyTest.java",
+  "export": "TurnAdmissionPolicyTest",
+  "intent": "TurnAdmissionPolicyTest proves with a stub ChatSessionOwnershipDecision that an allow admits the turn, a deny or an error yields a 403 Forbidden decision and no turn starts (cross-owner: another tenant's session denied).",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatSessionOwnershipDecision",
+        "task_id": "T2-009"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<Boolean> admit(String sessionId, String userId, String tenantId)",
+        "returns": "Mono<Boolean>",
+        "semantics": "all parameters non-blank; false means deny"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-04",
+        "capability": "deny-by-default"
+      }
+    ]
+  }
+}

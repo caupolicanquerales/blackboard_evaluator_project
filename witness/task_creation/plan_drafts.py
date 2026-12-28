@@ -33,8 +33,11 @@ def draft_reason(slug, context):
 def draft_dir():
     """The draft channel. A module CONSTANT used to freeze Path("/tmp")/tasks at
     import time, so a world that redirected the channel afterwards still wrote (and
-    cleared) the old directory."""
-    return ddd.tmp_base() / "tasks"
+    cleared) the old directory. By default it belongs to the board, so two boards
+    never share a draft; a redirected scratch channel keeps it there instead."""
+    if ddd.tmp_base() != Path("/tmp"):
+        return ddd.tmp_base() / "tasks"
+    return board_paths.board_root() / "drafts" / "tasks"
 
 
 def planner_draft_dir():

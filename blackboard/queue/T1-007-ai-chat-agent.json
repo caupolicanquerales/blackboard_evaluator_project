@@ -1,0 +1,31 @@
+{
+  "id": "T1-007",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/session/AuditPortTest.java",
+  "export": "AuditPortTest",
+  "intent": "AuditPortTest proves the port contract through a recording fake: record(actor, action, outcome, correlationId) completes empty and the fake captures all four fields unchanged.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.session",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "Mono<Void> record(String actor, String action, String outcome, String correlationId)",
+        "returns": "Mono<Void>",
+        "semantics": "correlationId may be null when no requestId is in context"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

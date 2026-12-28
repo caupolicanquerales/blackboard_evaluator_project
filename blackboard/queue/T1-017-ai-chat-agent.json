@@ -1,0 +1,50 @@
+{
+  "id": "T1-017",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/turn/TurnConcurrencyGuardTest.java",
+  "export": "TurnConcurrencyGuardTest",
+  "intent": "TurnConcurrencyGuardTest proves turn number 21 while 20 are running is refused with 429, a release frees a permit, and the refusal is counted.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "boolean tryAcquire()",
+        "returns": "boolean"
+      },
+      {
+        "signature": "void release()",
+        "returns": ""
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.turn.outcome",
+        "duty": "uses"
+      }
+    ],
+    "routes": [
+      {
+        "method": "POST",
+        "path": "/chat/sessions/{sessionId}/messages",
+        "duty": "uses"
+      }
+    ],
+    "config": [
+      {
+        "path": "chat.turn.max-concurrent",
+        "kind": "value"
+      }
+    ]
+  }
+}

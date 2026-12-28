@@ -1,0 +1,48 @@
+{
+  "id": "T1-077",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-003",
+    "T1-075",
+    "T1-076"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/history/ChatHistoryControllerTest.java",
+  "export": "ChatHistoryControllerTest",
+  "intent": "End-to-end request-path integration slice (WebTestClient, embedded H2, migrated schema) on 'chat history reload HTTP inbound': owner reloads history (AZ-03 permitted); no token refused 401; another owner's valid session answers 404 (SI-16 cross-owner); size 1000 returns at most 100 (PB-09); bad cursor refused 400 (SI-20). Unique session id per case isolates it.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.history",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatHistoryQueryService",
+        "task_id": "T2-075"
+      },
+      {
+        "type": "HistoryJwtDecoderConfiguration",
+        "task_id": "T2-076"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<ChatHistoryEntry> history(String sessionId, long afterSequence, Integer pageSize, Authentication caller)",
+        "returns": "Flux<ChatHistoryEntry>",
+        "semantics": "sessionId non-blank, afterSequence >= 0, pageSize between 1 and the configured maximum; violations answer 400"
+      }
+    ],
+    "meters": [],
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/chat/sessions/{sessionId}/history",
+        "duty": "serves"
+      }
+    ],
+    "config": []
+  }
+}

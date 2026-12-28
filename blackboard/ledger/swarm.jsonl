@@ -1,0 +1,50 @@
+{"ts": "2026-12-28T12:26:08", "event": "launch", "role": "agent-database-architect", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project"}
+{"ts": "2026-12-28T12:26:08", "event": "launch", "role": "agent-performance-architect", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project"}
+{"ts": "2026-12-28T12:26:08", "event": "launch", "role": "agent-ai-architect", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project"}
+{"ts": "2026-12-28T12:26:08", "event": "launch", "role": "domain-boundary-discovery-specialist", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project"}
+{"ts": "2026-12-28T12:26:08", "event": "claim", "role": "domain-boundary-discovery-specialist", "key": "boot", "attempt": 1}
+{"ts": "2026-12-28T12:26:08", "event": "launch", "role": "domain-context-mapping-specialist", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project"}
+{"ts": "2026-12-28T12:26:08", "event": "launch", "role": "agent-planner-architect", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project"}
+{"ts": "2026-12-28T12:26:08", "event": "launch", "role": "agent-security-architect", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project"}
+{"ts": "2026-12-28T12:26:08", "event": "launch", "role": "agent-strategy-architect", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project"}
+{"ts": "2026-12-28T12:26:08", "event": "launch", "role": "agent-container", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project"}
+{"ts": "2026-12-28T12:26:08", "event": "launch", "role": "domain-boundary-discovery-specialist", "key": "boot", "backend": "github", "agent": "domain-boundary-discovery-specialist", "profile": ".github/agents/domain-boundary-discovery-specialist.agent.md"}
+{"ts": "2026-12-28T12:26:38", "event": "claim", "role": "domain-context-mapping-specialist", "key": "maps", "attempt": 1}
+{"ts": "2026-12-28T12:26:38", "event": "launch", "role": "domain-context-mapping-specialist", "key": "maps", "backend": "github", "agent": "domain-context-mapping-specialist", "profile": ".github/agents/domain-context-mapping-specialist.agent.md"}
+{"ts": "2026-12-28T12:26:39", "event": "done", "role": "domain-boundary-discovery-specialist", "key": "boot", "attempt": 1}
+{"ts": "2026-12-28T12:27:18", "event": "claim", "role": "agent-strategy-architect", "key": "strategies", "attempt": 1}
+{"ts": "2026-12-28T12:27:18", "event": "launch", "role": "agent-strategy-architect", "key": "strategies", "backend": "github", "agent": "agent-strategy-architect", "profile": ".github/agents/agent-strategy-architect.agent.md"}
+{"ts": "2026-12-28T12:27:22", "event": "done", "role": "domain-context-mapping-specialist", "key": "maps", "attempt": 1}
+{"ts": "2026-12-28T12:28:29", "event": "refused", "role": "agent-strategy-architect", "key": "strategies", "attempt": 1, "note": "ai-chat-agent: strategy step log 'context window assembled' marks a boundary nobody counts - no metric name or tag pairs with it. Add a meter for that step (or group it under one that counts it) or record an explicit `uncounted_steps` entry with its reason: an uncounted outcome is visible only to whoever queries the store by hand"}
+{"ts": "2026-12-28T12:28:39", "event": "claim", "role": "agent-strategy-architect", "key": "strategies", "attempt": 2}
+{"ts": "2026-12-28T12:28:39", "event": "launch", "role": "agent-strategy-architect", "key": "strategies", "backend": "github", "agent": "agent-strategy-architect", "profile": ".github/agents/agent-strategy-architect.agent.md"}
+{"ts": "2026-12-28T12:28:54", "event": "done", "role": "agent-strategy-architect", "key": "strategies", "attempt": 2}
+{"ts": "2026-12-28T12:28:58", "event": "claim", "role": "agent-performance-architect", "key": "ai-chat-agent", "attempt": 1}
+{"ts": "2026-12-28T12:28:58", "event": "launch", "role": "agent-performance-architect", "key": "ai-chat-agent", "backend": "github", "agent": "agent-performance-architect", "profile": ".github/agents/agent-performance-architect.agent.md"}
+{"ts": "2026-12-28T12:28:58", "event": "claim", "role": "agent-ai-architect", "key": "ai-chat-agent", "attempt": 1}
+{"ts": "2026-12-28T12:28:58", "event": "launch", "role": "agent-ai-architect", "key": "ai-chat-agent", "backend": "github", "agent": "agent-ai-architect", "profile": ".github/agents/agent-ai-architect.agent.md"}
+{"ts": "2026-12-28T12:28:58", "event": "claim", "role": "agent-security-architect", "key": "ai-chat-agent", "attempt": 1}
+{"ts": "2026-12-28T12:28:58", "event": "launch", "role": "agent-security-architect", "key": "ai-chat-agent", "backend": "github", "agent": "agent-security-architect", "profile": ".github/agents/agent-security-architect.agent.md"}
+{"ts": "2026-12-28T12:28:58", "event": "claim", "role": "agent-container", "key": "ai-chat-agent", "attempt": 1}
+{"ts": "2026-12-28T12:28:58", "event": "launch", "role": "agent-container", "key": "ai-chat-agent", "backend": "github", "agent": "agent-container", "profile": ".github/agents/agent-container.agent.md"}
+{"ts": "2026-12-28T12:28:59", "event": "claim", "role": "agent-database-architect", "key": "ai-chat-agent", "attempt": 1}
+{"ts": "2026-12-28T12:28:59", "event": "launch", "role": "agent-database-architect", "key": "ai-chat-agent", "backend": "github", "agent": "agent-database-architect", "profile": ".github/agents/agent-database-architect.agent.md"}
+{"ts": "2026-12-28T12:29:46", "event": "done", "role": "agent-database-architect", "key": "ai-chat-agent", "attempt": 1}
+{"ts": "2026-12-28T12:29:56", "event": "done", "role": "agent-ai-architect", "key": "ai-chat-agent", "attempt": 1}
+{"ts": "2026-12-28T12:30:00", "event": "done", "role": "agent-performance-architect", "key": "ai-chat-agent", "attempt": 1}
+{"ts": "2026-12-28T12:30:53", "event": "done", "role": "agent-container", "key": "ai-chat-agent", "attempt": 1}
+{"ts": "2026-12-28T12:31:04", "event": "refused", "role": "agent-security-architect", "key": "ai-chat-agent", "attempt": 1, "note": "principal P-02: credential_capability 'none: in-process caller' is discharged by no duty - a matrix row addressed to this principal can never be answered because the unit that ESTABLISHES the credential is unclaimed. Name the capability as a duty's `capability` (a credential-handling duty for its row's surface), or drop the row that presumes it"}
+{"ts": "2026-12-28T12:31:14", "event": "claim", "role": "agent-security-architect", "key": "ai-chat-agent", "attempt": 2}
+{"ts": "2026-12-28T12:31:14", "event": "launch", "role": "agent-security-architect", "key": "ai-chat-agent", "backend": "github", "agent": "agent-security-architect", "profile": ".github/agents/agent-security-architect.agent.md"}
+{"ts": "2026-12-28T12:31:34", "event": "done", "role": "agent-security-architect", "key": "ai-chat-agent", "attempt": 2}
+{"ts": "2026-12-28T12:31:39", "event": "claim", "role": "agent-planner-architect", "key": "ai-chat-agent", "attempt": 1}
+{"ts": "2026-12-28T12:31:39", "event": "launch", "role": "agent-planner-architect", "key": "ai-chat-agent", "backend": "github", "agent": "agent-planner-architect", "profile": ".github/agents/agent-planner-architect.agent.md"}
+{"ts": "2026-12-28T12:31:44", "event": "claim", "role": "agent-container", "key": "ai-chat-agent", "attempt": 1}
+{"ts": "2026-12-28T12:31:44", "event": "launch", "role": "agent-container", "key": "ai-chat-agent", "backend": "github", "agent": "agent-container", "profile": ".github/agents/agent-container.agent.md"}
+{"ts": "2026-12-28T12:32:17", "event": "done", "role": "agent-container", "key": "ai-chat-agent", "attempt": 1}
+{"ts": "2026-12-28T12:32:19", "event": "plan-refusal", "role": null, "key": "ai-chat-agent", "context": "root-infrastructure", "tier": "lint", "rule": "validate", "note": "ERR [T1-001]: ast_hints.package must be a non-empty string"}
+{"ts": "2026-12-28T12:32:19", "event": "plan-refusal", "role": null, "key": "ai-chat-agent", "context": "root-infrastructure", "tier": "lint", "rule": "validate", "note": "ERR [T2-001]: ast_hints.package must be a non-empty string"}
+{"ts": "2026-12-28T12:33:51", "event": "plan-refusal", "role": null, "key": "ai-chat-agent", "context": "chat-history-log", "tier": "lint", "rule": "validate", "note": "ERR [T1-013]: ast_hints.files must be a non-empty list of non-empty strings"}
+{"ts": "2026-12-28T12:33:51", "event": "plan-refusal", "role": null, "key": "ai-chat-agent", "context": "chat-history-log", "tier": "lint", "rule": "validate", "note": "ERR [T2-013]: ast_hints.files must be a non-empty list of non-empty strings"}
+{"ts": "2026-12-28T12:34:25", "event": "plan-refusal", "role": null, "key": "ai-chat-agent", "context": "conversation-memory", "tier": "lint", "rule": "validate", "note": "ERR [T2-018]: dependsOn T2-019 not resolvable in queue or complete"}
+{"ts": "2026-12-28T12:35:05", "event": "done", "role": "agent-planner-architect", "key": "ai-chat-agent", "attempt": 1}

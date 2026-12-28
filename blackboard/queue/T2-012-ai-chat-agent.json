@@ -1,0 +1,49 @@
+{
+  "id": "T2-012",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-012",
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/session/JwtProofConfiguration.java",
+  "export": "JwtProofConfiguration",
+  "intent": "AZ-01 bearer-jwt-proof policy-adapter: @Configuration providing the resource-server JWT decoder bean (ReactiveJwtDecoder) built from spring.security.oauth2.resourceserver.jwt.jwk-set-uri (offline route) with jws-algorithms RS256, an audience validator from .audiences and issuer validation from .issuer-uri. Owner and tenant derive from the verified token alone.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.session",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "ReactiveJwtDecoder reactiveJwtDecoder()",
+        "returns": "ReactiveJwtDecoder"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "spring.security.oauth2.resourceserver.jwt.issuer-uri",
+        "kind": "value"
+      },
+      {
+        "path": "spring.security.oauth2.resourceserver.jwt.jws-algorithms",
+        "kind": "list"
+      },
+      {
+        "path": "spring.security.oauth2.resourceserver.jwt.audiences",
+        "kind": "list"
+      },
+      {
+        "path": "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
+        "kind": "value",
+        "value": "${CHAT_JWK_SET_URI}"
+      }
+    ]
+  }
+}

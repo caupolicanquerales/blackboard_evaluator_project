@@ -1,0 +1,31 @@
+{
+  "id": "T1-004",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/session/ChatSessionTest.java",
+  "export": "ChatSessionTest",
+  "intent": "ChatSessionTest proves permits(userId, tenantId) is true only when BOTH match the immutable owner, false for a foreign user, a foreign tenant, or null/blank input (deny by default), and that construction rejects blank id, user or tenant.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.session",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "boolean permits(String userId, String tenantId)",
+        "returns": "boolean",
+        "semantics": "null or blank argument yields false"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

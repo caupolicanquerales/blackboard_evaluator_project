@@ -1,0 +1,50 @@
+{
+  "id": "T2-017",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-017",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/turn/TurnConcurrencyGuard.java",
+  "export": "TurnConcurrencyGuard",
+  "intent": "PB-03 bounded-semaphore: Semaphore(int) permits bound to chat.turn.max-concurrent (20) around the turn; tryAcquire false means 429 and a count on chat.turn.outcome tagged outcome=rejected; release on completion, cancel or error.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "boolean tryAcquire()",
+        "returns": "boolean"
+      },
+      {
+        "signature": "void release()",
+        "returns": ""
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.turn.outcome",
+        "duty": "uses"
+      }
+    ],
+    "routes": [
+      {
+        "method": "POST",
+        "path": "/chat/sessions/{sessionId}/messages",
+        "duty": "uses"
+      }
+    ],
+    "config": [
+      {
+        "path": "chat.turn.max-concurrent",
+        "kind": "value"
+      }
+    ]
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "id": "T2-077",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-077",
+    "T0-001",
+    "T0-003",
+    "T2-075",
+    "T2-076"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/history/ChatHistoryController.java",
+  "export": "ChatHistoryController",
+  "intent": "Unit IS the surface 'chat history reload HTTP inbound': @Controller, @Validated; SI-20 boundary-validation with jakarta constraints on session id, cursor and page size (bounded). Verified caller proof (HistoryJwtDecoderConfiguration, AZ-03) reaches ChatHistoryQueryService, which enforces SI-16 owner scope at the lookup; foreign session answers not-found.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.history",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatHistoryQueryService",
+        "task_id": "T2-075"
+      },
+      {
+        "type": "HistoryJwtDecoderConfiguration",
+        "task_id": "T2-076"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<ChatHistoryEntry> history(String sessionId, long afterSequence, Integer pageSize, Authentication caller)",
+        "returns": "Flux<ChatHistoryEntry>",
+        "semantics": "sessionId non-blank, afterSequence >= 0, pageSize between 1 and the configured maximum; violations answer 400"
+      }
+    ],
+    "meters": [],
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/chat/sessions/{sessionId}/history",
+        "duty": "serves"
+      }
+    ],
+    "config": []
+  }
+}

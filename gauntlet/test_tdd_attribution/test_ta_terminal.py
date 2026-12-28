@@ -147,3 +147,24 @@ def test_r1_orchestrator_laws(engine_world):
           "two-level spawn is TERM'd and the grandchild is reaped or the probe fails - the "
           "group kill, not the wrapper kill, is what the adoption shim exists for)",
           not _r1d_alive, f"grandchild {_r1d_grand} survived the parent's death")
+
+    import agent_runners
+    _wrapper = subprocess.Popen(
+        [sys.executable, "-c",
+         "import subprocess, time\n"
+         "kid = subprocess.Popen(['sleep', '300'], start_new_session=True)\n"
+         "print(kid.pid, flush=True)\n"
+         "time.sleep(280)\n"],
+        stdout=subprocess.PIPE, text=True, start_new_session=True)
+    _loose = int(_wrapper.stdout.readline())
+    agent_runners.kill_child(_wrapper)
+    _wrapper.wait(timeout=10)
+    time.sleep(0.5)
+    try:   # a zombie awaiting its new parent's reap is dead too
+        _survived = Path(f"/proc/{_loose}/stat").read_text().rsplit(")", 1)[1].split()[0] != "Z"
+    except OSError:
+        _survived = False
+    if _survived:
+        os.kill(_loose, signal.SIGKILL)
+    check("R1e a grandchild that opened its OWN session is reaped too (the group kill alone "
+          "cannot reach it)", not _survived, f"grandchild {_loose} survived")

@@ -1,0 +1,41 @@
+{
+  "id": "T1-030",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-042"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/turn/StubChatPortTest.java",
+  "export": "StubChatPortTest",
+  "intent": "StubChatPortTest proves under the test profile the context resolves ChatPort to StubChatPort over the production adapter, and the scripted chunks, tool request and failure-after-K replay deterministically offline.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [
+      "ChatPort"
+    ],
+    "dependencies": [
+      {
+        "type": "ChatPort",
+        "task_id": "T2-042"
+      },
+      {
+        "type": "ModelCompletionChunk",
+        "task_id": "T2-041"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<ModelCompletionChunk> generate(String prompt)",
+        "returns": "Flux<ModelCompletionChunk>"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

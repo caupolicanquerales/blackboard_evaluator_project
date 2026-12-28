@@ -1,0 +1,31 @@
+{
+  "id": "T2-055",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-055",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/memory/SummarizationPromptContract.java",
+  "export": "SummarizationPromptContract",
+  "intent": "AC-11 prompt-contract: Java PromptContract type holding the FIVE members version, role, placeholders, output-schema ref, refusal for the summarization prompt; render fills every placeholder; ChatClient.prompt() is used ONLY through it.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.memory",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "String render(String previousSummary, List<String> olderMessages)",
+        "returns": "String",
+        "semantics": "arguments non-null; throws IllegalStateException on an unfilled placeholder"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

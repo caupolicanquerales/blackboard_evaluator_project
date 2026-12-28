@@ -1,0 +1,50 @@
+{
+  "id": "T1-035",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-030",
+    "T1-015",
+    "T1-026"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/turn/TurnGoldenSetTest.java",
+  "export": "TurnGoldenSetTest",
+  "intent": "TurnGoldenSetTest runs every versioned golden case offline against StubChatPort, asserts its property check passes, and that the executed case count equals the declared set size.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "StubChatPort",
+        "task_id": "T2-030"
+      },
+      {
+        "type": "LoopGovernor",
+        "task_id": "T2-015"
+      },
+      {
+        "type": "ToolCallGuard",
+        "task_id": "T2-026"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "List<String> caseIds()",
+        "returns": "List<String>"
+      },
+      {
+        "signature": "boolean check(String caseId)",
+        "returns": "boolean",
+        "semantics": "unknown caseId rejected"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "id": "T1-064",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-004",
+    "T1-047",
+    "T1-049",
+    "T1-050",
+    "T1-052",
+    "T1-063",
+    "T1-067"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/memory/ContextWindowAssemblerTest.java",
+  "export": "ContextWindowAssemblerTest",
+  "intent": "ContextWindowAssemblerTest asserts AC-08 for a history over 12 the window holds exactly the last 12 verbatim plus the summary and tokenCount <= 16,000 (PB-13); at most 2 history queries (PB-17, counted); stale route used when the wait expires; SI-12 a foreign session id refused (cross-owner); counts the meter.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.memory",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatHistoryEntry",
+        "task_id": "T2-067"
+      },
+      {
+        "type": "RollingSummaryStore",
+        "task_id": "T2-050"
+      },
+      {
+        "type": "MemoryOwnerPredicate",
+        "task_id": "T2-049"
+      },
+      {
+        "type": "SerializedWaitFallback",
+        "task_id": "T2-063"
+      },
+      {
+        "type": "RedactionPort",
+        "task_id": "T2-052"
+      },
+      {
+        "type": "ContextWindow",
+        "task_id": "T2-047"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<ContextWindow> assemble(String sessionId, String tenantId)",
+        "returns": "Mono<ContextWindow>",
+        "semantics": "arguments non-null; foreign owner yields an error, never a window"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.memory.context_window_assembled",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.memory.recent-messages",
+        "kind": "value",
+        "value": "12"
+      },
+      {
+        "path": "chat.memory.max-context-tokens",
+        "kind": "value",
+        "value": "16000"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-12",
+        "capability": "owner-scoped-query"
+      }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "context window assembled"
+    ]
+  }
+}

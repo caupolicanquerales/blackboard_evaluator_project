@@ -30,6 +30,33 @@ for _name, _key in _G4_KEYS.items():
           not _UNRESOLVED.findall(_rendered)
           and any(k in _rendered for k in ("DOMAIN", "SEED:", "READ FOLDER", "DOMAINS")),
           _rendered[:160])
+import importlib.util
+import json
+import subprocess
+_spec = importlib.util.spec_from_file_location("g4_writer", settings.DDD_WRITER)
+_writer = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_writer)
+_slice = _writer.REPORT_TYPE_SLICE
+_brief = agents["discovery"].brief(None)
+check("G4e the discovery brief carries every closed value the writer refuses on, so the "
+      "first write is not a guess",
+      all(json.dumps(v) in _brief
+          for values in _writer.closed_fields(_slice).values() for v in values),
+      _brief[:600])
+_wrong = []
+for _path in _writer.closed_fields(_slice):
+    _report = _writer.build_slice_template()
+    _head, _leaf = _path.split(".")
+    if _head.endswith("_directive"):
+        _report[_head] = {"required": True, "quote": "q" * 40, "source": "description"}
+    _node = _report[_head.removesuffix("[]")]
+    (_node[0] if _head.endswith("[]") else _node)[_leaf] = "outside-the-set"
+    if f".{_leaf} must be one of" not in (_writer.validate_report(_report) or ""):
+        _wrong.append(_path)
+check("G4f each advertised closed field is one the writer really refuses, and the "
+      "advertised skeleton itself passes",
+      not _wrong and _writer.validate_report(_writer.build_slice_template()) is None,
+      str(_wrong))
 check("G4d attribution comes from the store, not the prose: session_audit.classify "
       "maps the recorded agentDisplayName to a role, so a header that never says who "
       "the agent is still costs-audit-tracks (historic message markers keep working)",

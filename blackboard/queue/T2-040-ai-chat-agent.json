@@ -1,0 +1,31 @@
+{
+  "id": "T2-040",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-040",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/turn/TurnFailed.java",
+  "export": "TurnFailed",
+  "intent": "Published event TurnFailed for Chat History Log: record of sessionId, clientMessageId (nullable), userMessage, partialText, outcome code (failed | limit_reached), token counts. Blank sessionId rejected.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "TurnFailed(String sessionId, String clientMessageId, String userMessage, String partialText, String outcome, int promptTokens, int completionTokens)",
+        "returns": "",
+        "semantics": "sessionId non-blank; outcome non-blank"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

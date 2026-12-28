@@ -1,0 +1,31 @@
+{
+  "id": "T2-039",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-039",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/turn/TurnCancelled.java",
+  "export": "TurnCancelled",
+  "intent": "Published event TurnCancelled for Chat History Log (partial text saved) and Conversation Memory (summary refresh trigger): record of sessionId, clientMessageId (nullable), userMessage, partialText, token counts. Blank sessionId rejected.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "TurnCancelled(String sessionId, String clientMessageId, String userMessage, String partialText, int promptTokens, int completionTokens)",
+        "returns": "",
+        "semantics": "sessionId non-blank; partialText may be empty"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "id": "T2-027",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-027",
+    "T0-001",
+    "T2-041"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/turn/ModelOutputGuard.java",
+  "export": "ModelOutputGuard",
+  "intent": "AC-04 structured-output-guard: BeanOutputConverter validates model output and tool arguments before use; a violation gets one re-ask (constant bound 1) then the declared refusal, never a raw parse; the blocking converter is wrapped on boundedElastic.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ModelCompletionChunk",
+        "task_id": "T2-041"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<ModelCompletionChunk> validate(ModelCompletionChunk chunk)",
+        "returns": "Mono<ModelCompletionChunk>",
+        "semantics": "malformed tool request yields an error signal"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

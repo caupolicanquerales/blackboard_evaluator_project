@@ -1,0 +1,40 @@
+{
+  "id": "T1-073",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-038"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/history/TurnOutcomeAdmissionPolicyTest.java",
+  "export": "TurnOutcomeAdmissionPolicyTest",
+  "intent": "TurnOutcomeAdmissionPolicyTest (AZ-04): an admitted outcome for an owned session is accepted; a malformed event is dropped; an event whose session is not admitted or mismatches the owner is dropped (cross-owner); drops are reject-drop with no append.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.history",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "OwnershipDecision",
+        "context": "Chat Session Access"
+      },
+      {
+        "type": "TurnCompleted",
+        "task_id": "T2-038"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<Boolean> admits(TurnCompleted event)",
+        "returns": "Mono<Boolean>",
+        "semantics": "null or malformed event yields false; false means drop"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

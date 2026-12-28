@@ -1,0 +1,32 @@
+{
+  "id": "T2-056",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-056",
+    "T0-001",
+    "T2-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/memory/SummaryOutputValidator.java",
+  "export": "SummaryOutputValidator",
+  "intent": "AC-12 structured-output-guard output-validator: BeanOutputConverter validation plus length bound on the summary; violation -> one re-ask then the declared refusal error, never raw-parse. Blocking converter work wrapped on boundedElastic.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.memory",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "Mono<String> validate(String raw, Supplier<Mono<String>> reAsk)",
+        "returns": "Mono<String>",
+        "semantics": "raw may be null (invalid); reAsk non-null"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

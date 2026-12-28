@@ -1,0 +1,31 @@
+{
+  "id": "T1-055",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/memory/SummarizationPromptContractTest.java",
+  "export": "SummarizationPromptContractTest",
+  "intent": "SummarizationPromptContractTest asserts AC-11: all five members (version, role, placeholders, output-schema ref, refusal) are non-empty and render() fills every placeholder; a missing value fails.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.memory",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "String render(String previousSummary, List<String> olderMessages)",
+        "returns": "String",
+        "semantics": "arguments non-null; throws IllegalStateException on an unfilled placeholder"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

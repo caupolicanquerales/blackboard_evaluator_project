@@ -102,10 +102,17 @@ def _announce(backend, agent, profile, command, cmd_note):
         return
     print(f"[    ] profile {profile['file']} -> --agent {profile['name']}")
     model = settings.model_for(agent)
+    adds = " ".join(f"--add-dir {d}" for d in _flag_values(command, "--add-dir"))
     print(f"[cmd ] {command[0]} -p <{cmd_note or 'task'}> -s --agent {profile['name']} "
           + (f"--model {model} " if model else "")
-          + f"--no-ask-user --add-dir {settings.ROOT} --allow-all-tools "
+          + f"--no-ask-user {adds} --allow-all-tools "
           f"--allow-tool {_flag_after(command, '--allow-tool')} --allow-all-paths")
+
+
+def _flag_values(command, flag):
+    """Every value passed for a repeated flag (the argv is the source of truth, so the
+    announced command can never drift from the one exec'd)."""
+    return [command[i + 1] for i, v in enumerate(command) if v == flag and i + 1 < len(command)]
 
 
 def _flag_after(command, flag):

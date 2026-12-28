@@ -1,0 +1,57 @@
+{
+  "id": "T1-075",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-067",
+    "T1-068",
+    "T1-069"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/history/ChatHistoryQueryServiceTest.java",
+  "export": "ChatHistoryQueryServiceTest",
+  "intent": "ChatHistoryQueryServiceTest: SI-16 owner reload returns entries; a valid session of another owner/tenant yields not-found (cross-owner), store never read; PB-09 request for 1000 entries returns at most 100 (page-size-max); absent size uses page-size-default.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.history",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatHistoryStore",
+        "task_id": "T2-068"
+      },
+      {
+        "type": "HistoryRedactionPort",
+        "task_id": "T2-069"
+      },
+      {
+        "type": "OwnershipDecision",
+        "context": "Chat Session Access"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<ChatHistoryEntry> reload(String sessionId, String ownerId, String tenantId, long afterSequence, int pageSize)",
+        "returns": "Flux<ChatHistoryEntry>",
+        "semantics": "denied ownership terminates with a not-found error; pageSize clamped to the configured maximum"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.history.page-size-default",
+        "kind": "value",
+        "value": "50"
+      },
+      {
+        "path": "chat.history.page-size-max",
+        "kind": "value",
+        "value": "100"
+      }
+    ]
+  }
+}

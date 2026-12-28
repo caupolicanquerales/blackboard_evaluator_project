@@ -12,6 +12,7 @@ permission:
   edit:
     "*": deny
     "blackboard/complete/execution-strategy-*.json": allow
+    "blackboard/drafts/**": allow
     "/tmp/**": allow
   shell:
     "*": deny

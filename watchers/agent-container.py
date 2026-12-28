@@ -2,6 +2,10 @@
 """agent-container - obligation: every domain whose stage-0 SCAFFOLD record is on the board
 has the build marker that record names, on disk, under that domain's project root.
 
+The record alone never wakes it: `plan_obligations.stage0_ready` must hold first (lawful
+context maps and strategy), so no project folder is built from a plan the gates have not
+accepted.
+
 The record is the trigger and the file is the verdict, so this watcher is correct in both
 worlds it lives in: beside the drain (which executes the same stage-0 record and leaves the
 same file) and alone (which is the point of the swarm - no dispatcher hands out stage 0, the
@@ -28,6 +32,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _lib  # noqa: E402
 import ddd  # noqa: E402  (the law tree is on sys.path from _lib's import)
+import plan_obligations  # noqa: E402
 import prompts  # noqa: E402
 import settings  # noqa: E402
 import stacks  # noqa: E402
@@ -181,6 +186,8 @@ class Container(_lib.Agent):
     def _pending(self):
         need = []
         for slug in self._slugs():
+            if not plan_obligations.stage0_ready(slug):
+                continue             # upstream not accepted yet: silence, nothing billed
             tid, task = open_record(slug)
             if task is not None:
                 need.append(slug)    # nothing owed = no record yet, or every duty delivered
@@ -232,6 +239,9 @@ class Container(_lib.Agent):
             raise RuntimeError(f"{key}: no stage-0 record owed on the board")
         self._given = getattr(self, "_given", {})
         self._given[key] = tid       # the gate judges the record THIS session was handed
+        root = workspace.board_project_root()
+        if root:                     # first moment the tree may exist: name the run that owns it
+            workspace.stamp_project_tree(root)
         return prompts.build_task_message(task)
 
     def gate(self, key):

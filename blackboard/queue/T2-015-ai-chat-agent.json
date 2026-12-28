@@ -1,0 +1,40 @@
+{
+  "id": "T2-015",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-015",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/turn/LoopGovernor.java",
+  "export": "LoopGovernor",
+  "intent": "AC-05 and AM-02 loop-budget-cap, PB-04 bounded-attempts (covers PI-05): the plan's LoopGovernor counts tool calls per turn against chat.turn.max-tool-calls (5); admit true up to the bound, then false and outcome limit_reached, the sixth call never executed.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "boolean admitToolCall()",
+        "returns": "boolean",
+        "semantics": "false once the configured bound is reached"
+      },
+      {
+        "signature": "String limitOutcome()",
+        "returns": "String"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.turn.max-tool-calls",
+        "kind": "value"
+      }
+    ]
+  }
+}

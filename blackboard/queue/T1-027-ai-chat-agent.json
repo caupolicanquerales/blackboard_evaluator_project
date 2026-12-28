@@ -1,0 +1,36 @@
+{
+  "id": "T1-027",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-041"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/turn/ModelOutputGuardTest.java",
+  "export": "ModelOutputGuardTest",
+  "intent": "ModelOutputGuardTest proves a malformed tool request triggers no tool execution, yields at most one re-ask then the declared refusal, and a well-formed request passes typed.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ModelCompletionChunk",
+        "task_id": "T2-041"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<ModelCompletionChunk> validate(ModelCompletionChunk chunk)",
+        "returns": "Mono<ModelCompletionChunk>",
+        "semantics": "malformed tool request yields an error signal"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

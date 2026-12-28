@@ -1,0 +1,62 @@
+{
+  "id": "T1-074",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-067",
+    "T1-072",
+    "T1-073",
+    "T1-038"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/history/TurnOutcomeHistoryConsumerTest.java",
+  "export": "TurnOutcomeHistoryConsumerTest",
+  "intent": "Integration slice for surface 'turn outcome history consumer' (AZ-04 row, PB-10): admitted outcome appended; malformed and mismatched-session events dropped; pending depth never exceeds 500 and event 501 is refused to the producer, counted; a duplicate delivery leaves one entry. Unique session id per case isolates it.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.history",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "HistoryAppender",
+        "task_id": "T2-072"
+      },
+      {
+        "type": "TurnOutcomeAdmissionPolicy",
+        "task_id": "T2-073"
+      },
+      {
+        "type": "ChatHistoryEntry",
+        "task_id": "T2-067"
+      },
+      {
+        "type": "TurnCompleted",
+        "task_id": "T2-038"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<Boolean> accept(TurnCompleted event)",
+        "returns": "Mono<Boolean>",
+        "semantics": "false when refused by overflow or dropped by policy; never blocks"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.history.append",
+        "duty": "uses"
+      }
+    ],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.history.consumer-queue-capacity",
+        "kind": "value",
+        "value": "500"
+      }
+    ]
+  }
+}

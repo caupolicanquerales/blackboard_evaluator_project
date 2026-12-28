@@ -110,7 +110,7 @@ config default with ONE owner; a value no unit carries is a reported gap for pha
 - never an invented replacement, never a closed one-sided bound.
 
 # Emission (a token budget, not a style rule)
-ONE JSON array **per bounded context** (`/tmp/tasks/<slug>-<context>.json`); the
+ONE JSON array **per bounded context** (at the draft path the brief prints); the
 ENGINE runs the single batch `--emit` after the last context, validating the whole
 plan - cross-context pins, provider closure, reach laws, every join - at zero
 sessions. On refusal: **edit** the named objects and re-emit once; never rewrite the

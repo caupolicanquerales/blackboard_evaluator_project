@@ -1,0 +1,42 @@
+{
+  "id": "T2-050",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-050",
+    "T0-001",
+    "T2-048"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/memory/RollingSummaryStore.java",
+  "export": "RollingSummaryStore",
+  "intent": "RollingSummaryStore is the application memory port scoped to the owning session: find by session and tenant, optimistic upsert by expected version. Reactive, never Optional.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.memory",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "RollingSummary",
+        "task_id": "T2-048"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<RollingSummary> find(String sessionId, String tenantId)",
+        "returns": "Mono<RollingSummary>",
+        "semantics": "arguments non-null; empty Mono when none"
+      },
+      {
+        "signature": "Mono<Boolean> upsert(RollingSummary summary, long expectedVersion)",
+        "returns": "Mono<Boolean>",
+        "semantics": "false when expectedVersion mismatches"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

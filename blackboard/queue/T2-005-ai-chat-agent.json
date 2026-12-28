@@ -1,0 +1,41 @@
+{
+  "id": "T2-005",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-005",
+    "T0-001",
+    "T2-004"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/session/ChatSessionStore.java",
+  "export": "ChatSessionStore",
+  "intent": "Application port for Chat Session persistence. findByIdAndOwner binds session id, user and tenant together: a foreign owner's session is never returned (empty Mono). Reactor types only.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.session",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatSession",
+        "task_id": "T2-004"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<ChatSession> findByIdAndOwner(String sessionId, String userId, String tenantId)",
+        "returns": "Mono<ChatSession>",
+        "semantics": "empty when owner or tenant differs"
+      },
+      {
+        "signature": "Mono<ChatSession> save(ChatSession session)",
+        "returns": "Mono<ChatSession>"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

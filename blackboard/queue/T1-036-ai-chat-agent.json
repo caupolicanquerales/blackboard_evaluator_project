@@ -1,0 +1,43 @@
+{
+  "id": "T1-036",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/turn/ProgressEventTest.java",
+  "export": "ProgressEventTest",
+  "intent": "ProgressEventTest proves each factory yields its kind (chunk, status, error, complete) with the text carried and a null-text chunk rejected.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "static ProgressEvent chunk(String text)",
+        "returns": "ProgressEvent",
+        "semantics": "text must not be null"
+      },
+      {
+        "signature": "static ProgressEvent status(String text)",
+        "returns": "ProgressEvent"
+      },
+      {
+        "signature": "static ProgressEvent error(String friendlyMessage)",
+        "returns": "ProgressEvent"
+      },
+      {
+        "signature": "static ProgressEvent complete(String outcome)",
+        "returns": "ProgressEvent"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

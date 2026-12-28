@@ -1,0 +1,47 @@
+{
+  "id": "T1-063",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-060"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/memory/SerializedWaitFallbackTest.java",
+  "export": "SerializedWaitFallbackTest",
+  "intent": "SerializedWaitFallbackTest asserts PB-16 and AC-10 with virtual time: a refresh that never completes yields the fallback signal once the wait bound elapses; a refresh landing in time yields the fresh path; the wait key never exceeds the turn timeout key.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.memory",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "SummaryRefreshGuard",
+        "task_id": "T2-060"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<Boolean> awaitFresh(String sessionId)",
+        "returns": "Mono<Boolean>",
+        "semantics": "true when the refresh landed, false on wait expiry (stale route)"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.memory.serialize-wait-seconds",
+        "kind": "value",
+        "value": "30"
+      },
+      {
+        "path": "chat.turn.timeout-seconds",
+        "kind": "value",
+        "value": "30"
+      }
+    ]
+  }
+}

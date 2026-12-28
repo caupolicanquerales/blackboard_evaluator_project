@@ -1,0 +1,72 @@
+{
+  "id": "T1-033",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-032"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/turn/TurnControllerTest.java",
+  "export": "TurnControllerTest",
+  "intent": "End-to-end request-path integration slice on the chat turn SSE HTTP inbound via WebTestClient on the embedded test profile, unique session and clientMessageId per case: owner streams chunks then completion (AZ-02 permitted); unauthenticated denied; other tenant's session denied 403 (cross-owner) and no turn starts; 8193-byte body 413; submission 31 429.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "TurnOrchestrator",
+        "task_id": "T2-032"
+      },
+      {
+        "type": "TurnRequestValidator",
+        "task_id": "T2-021"
+      },
+      {
+        "type": "TurnConcurrencyGuard",
+        "task_id": "T2-017"
+      },
+      {
+        "type": "TurnRateLimiter",
+        "task_id": "T2-018"
+      },
+      {
+        "type": "TurnPayloadLimit",
+        "task_id": "T2-019"
+      },
+      {
+        "type": "TurnErrorMapper",
+        "task_id": "T2-022"
+      },
+      {
+        "type": "TurnJwtDecoder",
+        "task_id": "T2-023"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<ServerSentEvent<ProgressEvent>> send(String sessionId, SendMessageRequest request, Authentication authentication)",
+        "returns": "Flux<ServerSentEvent<ProgressEvent>>",
+        "semantics": "request validated; authentication non-null"
+      }
+    ],
+    "meters": [],
+    "routes": [
+      {
+        "method": "POST",
+        "path": "/chat/sessions/{sessionId}/messages",
+        "duty": "serves"
+      }
+    ],
+    "config": [],
+    "security": [
+      {
+        "ref": "AC-01",
+        "capability": "incremental-progress-stream"
+      }
+    ]
+  }
+}

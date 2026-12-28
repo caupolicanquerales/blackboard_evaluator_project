@@ -1,0 +1,30 @@
+{
+  "id": "T1-041",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/turn/ModelCompletionChunkTest.java",
+  "export": "ModelCompletionChunkTest",
+  "intent": "ModelCompletionChunkTest proves a text chunk and a tool-request chunk are distinguished and the token counts are non-negative.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "boolean isToolRequest()",
+        "returns": "boolean"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

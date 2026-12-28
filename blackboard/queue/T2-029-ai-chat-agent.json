@@ -1,0 +1,49 @@
+{
+  "id": "T2-029",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-029",
+    "T0-001",
+    "T0-005",
+    "T2-042",
+    "T2-046",
+    "T2-024"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/turn/OpenAiChatAdapter.java",
+  "export": "OpenAiChatAdapter",
+  "intent": "AM-01 offline-model-port production adapter of ChatPort over ChatClient (OpenAI-compatible), streaming without blocking event-loop threads, prompt via PromptContract, credential via ModelCredentialProvider; inactive in the test profile where the @Primary stub wins.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [
+      "ChatPort"
+    ],
+    "dependencies": [
+      {
+        "type": "ChatPort",
+        "task_id": "T2-042"
+      },
+      {
+        "type": "PromptContract",
+        "task_id": "T2-046"
+      },
+      {
+        "type": "ModelCredentialProvider",
+        "task_id": "T2-024"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<ModelCompletionChunk> generate(String prompt)",
+        "returns": "Flux<ModelCompletionChunk>"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

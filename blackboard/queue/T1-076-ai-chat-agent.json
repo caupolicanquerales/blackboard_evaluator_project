@@ -1,0 +1,36 @@
+{
+  "id": "T1-076",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/history/HistoryJwtDecoderConfigurationTest.java",
+  "export": "HistoryJwtDecoderConfigurationTest",
+  "intent": "HistoryJwtDecoderConfigurationTest (AZ-03): the ReactiveJwtDecoder bean is built from the jwk-set-uri offline route with RS256; a token signed by another key is refused; no network call at build.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.history",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "ReactiveJwtDecoder reactiveJwtDecoder(String jwkSetUri)",
+        "returns": "ReactiveJwtDecoder"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
+        "kind": "value",
+        "value": "${CHAT_JWK_SET_URI}"
+      }
+    ]
+  }
+}

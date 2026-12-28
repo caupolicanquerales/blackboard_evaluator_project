@@ -1,0 +1,79 @@
+{
+  "id": "T2-033",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-033",
+    "T0-001",
+    "T2-032",
+    "T2-021",
+    "T2-017",
+    "T2-018",
+    "T2-019",
+    "T2-022",
+    "T2-023"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/turn/TurnController.java",
+  "export": "TurnController",
+  "intent": "Unit IS the surface 'chat turn SSE HTTP inbound': @RestController POST /chat/sessions/{sessionId}/messages, @Valid typed SendMessageRequest, answers Flux<ServerSentEvent<ProgressEvent>> (text/event-stream) from TurnOrchestrator, AC-01 incremental-progress-stream: chunks and status events then one terminal completion; client disconnect cancels generation. Pins TurnJwtDecoder (AZ-02 bearer-jwt-proof) and the guards; rate, concurrency and payload refusals are 429/413.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "TurnOrchestrator",
+        "task_id": "T2-032"
+      },
+      {
+        "type": "TurnRequestValidator",
+        "task_id": "T2-021"
+      },
+      {
+        "type": "TurnConcurrencyGuard",
+        "task_id": "T2-017"
+      },
+      {
+        "type": "TurnRateLimiter",
+        "task_id": "T2-018"
+      },
+      {
+        "type": "TurnPayloadLimit",
+        "task_id": "T2-019"
+      },
+      {
+        "type": "TurnErrorMapper",
+        "task_id": "T2-022"
+      },
+      {
+        "type": "TurnJwtDecoder",
+        "task_id": "T2-023"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<ServerSentEvent<ProgressEvent>> send(String sessionId, SendMessageRequest request, Authentication authentication)",
+        "returns": "Flux<ServerSentEvent<ProgressEvent>>",
+        "semantics": "request validated; authentication non-null"
+      }
+    ],
+    "meters": [],
+    "routes": [
+      {
+        "method": "POST",
+        "path": "/chat/sessions/{sessionId}/messages",
+        "duty": "serves"
+      }
+    ],
+    "config": [],
+    "security": [
+      {
+        "ref": "AC-01",
+        "capability": "incremental-progress-stream"
+      }
+    ]
+  }
+}

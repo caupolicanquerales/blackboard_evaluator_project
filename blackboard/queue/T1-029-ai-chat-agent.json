@@ -1,0 +1,46 @@
+{
+  "id": "T1-029",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-005",
+    "T1-042"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/turn/OpenAiChatAdapterTest.java",
+  "export": "OpenAiChatAdapterTest",
+  "intent": "OpenAiChatAdapterTest proves with a mocked ChatClient that chunks map to ModelCompletionChunk, prompts pass only through PromptContract, and a provider failure surfaces as an error signal.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [
+      "ChatPort"
+    ],
+    "dependencies": [
+      {
+        "type": "ChatPort",
+        "task_id": "T2-042"
+      },
+      {
+        "type": "PromptContract",
+        "task_id": "T2-046"
+      },
+      {
+        "type": "ModelCredentialProvider",
+        "task_id": "T2-024"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<ModelCompletionChunk> generate(String prompt)",
+        "returns": "Flux<ModelCompletionChunk>"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

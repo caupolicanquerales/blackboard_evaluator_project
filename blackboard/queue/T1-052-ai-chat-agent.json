@@ -1,0 +1,31 @@
+{
+  "id": "T1-052",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/memory/RedactionPortTest.java",
+  "export": "RedactionPortTest",
+  "intent": "RedactionPortTest proves via a fake that redact(text) is the only way step-log content is passed on and that null yields an empty string.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.memory",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "String redact(String content)",
+        "returns": "String",
+        "semantics": "null yields empty string"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

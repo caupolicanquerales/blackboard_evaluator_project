@@ -1,0 +1,57 @@
+{
+  "id": "T1-051",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-004",
+    "T1-049",
+    "T1-050"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/memory/R2dbcRollingSummaryStoreTest.java",
+  "export": "R2dbcRollingSummaryStoreTest",
+  "intent": "Integration slice over embedded H2 running the REAL V3 migration: upsert then find asserts the stored row (coversThroughSequence, version); stale version refused; AC-09 a second session sees none of it; SI-12 cross-owner tenant lookup returns empty. UNIQUE session id per case isolates rows.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.memory",
+    "implements": [
+      "RollingSummaryStore"
+    ],
+    "dependencies": [
+      {
+        "type": "RollingSummaryStore",
+        "task_id": "T2-050"
+      },
+      {
+        "type": "MemoryOwnerPredicate",
+        "task_id": "T2-049"
+      },
+      {
+        "type": "RollingSummary",
+        "task_id": "T2-048"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<RollingSummary> find(String sessionId, String tenantId)",
+        "returns": "Mono<RollingSummary>"
+      },
+      {
+        "signature": "Mono<Boolean> upsert(RollingSummary summary, long expectedVersion)",
+        "returns": "Mono<Boolean>"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-12",
+        "capability": "owner-scoped-query"
+      }
+    ]
+  }
+}

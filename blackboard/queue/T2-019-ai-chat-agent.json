@@ -1,0 +1,46 @@
+{
+  "id": "T2-019",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-019",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/turn/TurnPayloadLimit.java",
+  "export": "TurnPayloadLimit",
+  "intent": "PB-06 payload-limit: guard on the turn surface comparing the body size with chat.turn.max-message-bytes (8192); larger answers 413 with a code-only body and counts chat.turn.outcome tagged outcome=rejected.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "boolean withinLimit(long contentLength)",
+        "returns": "boolean"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.turn.outcome",
+        "duty": "uses"
+      }
+    ],
+    "routes": [
+      {
+        "method": "POST",
+        "path": "/chat/sessions/{sessionId}/messages",
+        "duty": "uses"
+      }
+    ],
+    "config": [
+      {
+        "path": "chat.turn.max-message-bytes",
+        "kind": "value"
+      }
+    ]
+  }
+}

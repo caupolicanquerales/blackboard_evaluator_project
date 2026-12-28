@@ -1,0 +1,30 @@
+{
+  "id": "T2-041",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-041",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/turn/ModelCompletionChunk.java",
+  "export": "ModelCompletionChunk",
+  "intent": "Typed ModelCompletionChunk from the external model: record of text, toolName (nullable), toolArguments (nullable), promptTokens, completionTokens; isToolRequest true when toolName present. Negative token counts rejected.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "boolean isToolRequest()",
+        "returns": "boolean"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

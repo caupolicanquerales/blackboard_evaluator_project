@@ -1,0 +1,31 @@
+{
+  "id": "T1-043",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/turn/ToolPortContractTest.java",
+  "export": "ToolPortContractTest",
+  "intent": "ToolPortContractTest proves a stub ToolPort receives tool name, arguments, user id and tenant id and returns a Mono result.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "Mono<String> execute(String tool, String arguments, String userId, String tenantId)",
+        "returns": "Mono<String>",
+        "semantics": "all parameters non-null"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

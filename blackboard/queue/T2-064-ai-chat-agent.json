@@ -1,0 +1,91 @@
+{
+  "id": "T2-064",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-064",
+    "T0-001",
+    "T0-004",
+    "T2-001",
+    "T2-047",
+    "T2-049",
+    "T2-050",
+    "T2-052",
+    "T2-063",
+    "T2-067"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/memory/ContextWindowAssembler.java",
+  "export": "ContextWindowAssembler",
+  "intent": "Query port for Turn Orchestration returning ContextWindow: AC-08 context-budget-cap assembler (selection + truncation) of the last chat.memory.recent-messages plus the summary; PB-13 payload-limit trims to chat.memory.max-context-tokens (16,000); PB-17 batch-load: at most 2 ChatHistoryEntry reads; waits via SerializedWaitFallback; SI-12 owner-scoped via MemoryOwnerPredicate. Logs 'context window assembled' redacted.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.memory",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatHistoryEntry",
+        "task_id": "T2-067"
+      },
+      {
+        "type": "RollingSummaryStore",
+        "task_id": "T2-050"
+      },
+      {
+        "type": "MemoryOwnerPredicate",
+        "task_id": "T2-049"
+      },
+      {
+        "type": "SerializedWaitFallback",
+        "task_id": "T2-063"
+      },
+      {
+        "type": "RedactionPort",
+        "task_id": "T2-052"
+      },
+      {
+        "type": "ContextWindow",
+        "task_id": "T2-047"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<ContextWindow> assemble(String sessionId, String tenantId)",
+        "returns": "Mono<ContextWindow>",
+        "semantics": "arguments non-null; foreign owner yields an error, never a window"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.memory.context_window_assembled",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.memory.recent-messages",
+        "kind": "value",
+        "value": "12"
+      },
+      {
+        "path": "chat.memory.max-context-tokens",
+        "kind": "value",
+        "value": "16000"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-12",
+        "capability": "owner-scoped-query"
+      }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "context window assembled"
+    ]
+  }
+}

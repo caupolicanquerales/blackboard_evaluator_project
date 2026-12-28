@@ -13,6 +13,7 @@ import threading
 import os
 import shutil
 import time
+from pathlib import Path
 
 import agent_profiles
 import ddd
@@ -135,6 +136,16 @@ def build_copilot_command(args, profile, message, add_project_root=True, agent=N
     # copilot rejects --add-dir for a missing path, so pass it only once it exists.
     if add_project_root and workspace.get_project_root().is_dir():
         command += ["--add-dir", str(workspace.get_project_root())]
+    # The board is where every artifact this session reads or writes lives. An operator may pin
+    # it OUTSIDE the repo (SWARM_BOARD_DIR, the documented per-run mode). copilot scopes its
+    # workspace tools (glob/list) to the --add-dir roots, so an unnamed external board is invisible
+    # to an agent that discovers its inputs with those tools: it sees an empty board and refuses a
+    # plan that is actually lawful on disk. Name the session's own board as a root. An in-repo
+    # board (the default, or a run dir under the repo) already sits under ROOT, so the command
+    # stays byte-for-byte the default there. board_path() is the sanctioned board accessor.
+    board_root = Path(str(settings.board_path())).resolve()
+    if board_root.is_dir() and Path(str(settings.ROOT)).resolve() not in board_root.parents:
+        command += ["--add-dir", str(board_root)]
     command += [
         "--allow-all-tools",
         "--allow-tool", args.allow_tool,

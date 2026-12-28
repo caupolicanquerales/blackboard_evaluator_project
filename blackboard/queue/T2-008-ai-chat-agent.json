@@ -1,0 +1,42 @@
+{
+  "id": "T2-008",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-008",
+    "T0-001",
+    "T2-007"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/session/ApplicationEventAuditAdapter.java",
+  "export": "ApplicationEventAuditAdapter",
+  "intent": "SI-03 audit-event: the AuditPort adapter, an ApplicationEventPublisher publishes a nested AuditRecorded event (actor, action, outcome, timestamp, correlationId) and an @EventListener writes one append-only audit line through SLF4J into the ECS file sink - never a second ad-hoc logger. @Component.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.session",
+    "implements": [
+      "AuditPort"
+    ],
+    "dependencies": [
+      {
+        "type": "AuditPort",
+        "task_id": "T2-007"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<Void> record(String actor, String action, String outcome, String correlationId)",
+        "returns": "Mono<Void>"
+      },
+      {
+        "signature": "void onAudit(AuditRecorded event)",
+        "returns": ""
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

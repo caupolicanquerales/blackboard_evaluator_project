@@ -13,6 +13,13 @@ def build_command(agent, message, auto_approve):
     # v2 CLI (>=2.x): `opencode run` has no --dir flag - the working directory comes from the
     # subprocess cwd, which run_agent() already sets to settings.ROOT. Passing --dir makes the
     # CLI exit 1 ("Unrecognized flag") BEFORE any agent session starts.
+    #
+    # The board is reached WITHOUT a flag: every brief hands the agent the board's ABSOLUTE path
+    # (settings.board_path()/the named dirs), and `--auto` approves reads/writes outside the cwd,
+    # so an external SWARM_BOARD_DIR is already reachable. The cwd must stay settings.ROOT: the
+    # writer CLI is the repo-relative `watchers/board.py` the prompts invoke by name, so moving it
+    # would break every --emit/--lint. (The github backend has the opposite constraint - it scopes
+    # its workspace tools to --add-dir roots - so it names the board there instead. copilot_backend.)
     command = ["opencode", "run", "--agent", agent]
     model = settings.model_for(agent)
     if model:

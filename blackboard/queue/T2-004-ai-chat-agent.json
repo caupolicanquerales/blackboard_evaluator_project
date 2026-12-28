@@ -1,0 +1,31 @@
+{
+  "id": "T2-004",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-004",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/session/ChatSession.java",
+  "export": "ChatSession",
+  "intent": "Chat Session aggregate record (id, userId, tenantId, createdAt, version); owner user and tenant are immutable after creation. SI-01 owner-scoped-query ownership-predicate: permits(userId, tenantId) is true only on an exact owner+tenant match, false on null/blank.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.session",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "boolean permits(String userId, String tenantId)",
+        "returns": "boolean",
+        "semantics": "null or blank argument yields false"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

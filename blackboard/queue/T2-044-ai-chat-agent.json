@@ -1,0 +1,31 @@
+{
+  "id": "T2-044",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-044",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/turn/RedactionPort.java",
+  "export": "RedactionPort",
+  "intent": "SI-09 log-redaction port, applied BEFORE any audit or step-log write: redacts conversation content and tool arguments from text destined for logs.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "String redact(String text)",
+        "returns": "String",
+        "semantics": "null yields empty string"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

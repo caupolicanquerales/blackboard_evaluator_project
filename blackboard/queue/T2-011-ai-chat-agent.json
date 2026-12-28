@@ -1,0 +1,57 @@
+{
+  "id": "T2-011",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-011",
+    "T0-001",
+    "T2-005",
+    "T2-007",
+    "T2-004"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/session/OpenChatSession.java",
+  "export": "OpenChatSession",
+  "intent": "Use case opening a Chat Session owned by the signed-in user and tenant it is handed (identity is trusted, never read from a request body): generates the id, saves through ChatSessionStore, records the open through AuditPort, counts chat.session.opened (outcome opened|failed) and logs step 'session opened'. @Service.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.session",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatSessionStore",
+        "task_id": "T2-005"
+      },
+      {
+        "type": "AuditPort",
+        "task_id": "T2-007"
+      },
+      {
+        "type": "ChatSession",
+        "task_id": "T2-004"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<ChatSession> open(String userId, String tenantId)",
+        "returns": "Mono<ChatSession>",
+        "semantics": "null or blank argument errors with IllegalArgumentException"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.session.opened",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": []
+  },
+  "observability": {
+    "step_logs": [
+      "session opened"
+    ]
+  }
+}

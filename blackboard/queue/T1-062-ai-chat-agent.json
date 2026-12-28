@@ -1,0 +1,82 @@
+{
+  "id": "T1-062",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-004",
+    "T1-050",
+    "T1-052",
+    "T1-054",
+    "T1-060",
+    "T1-061",
+    "T1-067"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/memory/SummaryRefreshServiceTest.java",
+  "export": "SummaryRefreshServiceTest",
+  "intent": "SummaryRefreshServiceTest with stubbed ports asserts AC-09 the stored summary covers through the sequence of the oldest message outside the last 12; on model failure the previous summary stays; counts chat.memory.summary_refresh by outcome; step log content is redacted.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.memory",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatHistoryEntry",
+        "task_id": "T2-067"
+      },
+      {
+        "type": "RollingSummaryStore",
+        "task_id": "T2-050"
+      },
+      {
+        "type": "SummarizationPort",
+        "task_id": "T2-054"
+      },
+      {
+        "type": "SummaryRefreshGuard",
+        "task_id": "T2-060"
+      },
+      {
+        "type": "SummaryRetryPolicy",
+        "task_id": "T2-061"
+      },
+      {
+        "type": "RedactionPort",
+        "task_id": "T2-052"
+      },
+      {
+        "type": "RollingSummary",
+        "task_id": "T2-048"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<Void> refresh(String sessionId, String tenantId)",
+        "returns": "Mono<Void>",
+        "semantics": "arguments non-null; never errors upward after a failed model call"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.memory.summary_refresh",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.memory.recent-messages",
+        "kind": "value",
+        "value": "12"
+      }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "rolling summary refreshed"
+    ]
+  }
+}

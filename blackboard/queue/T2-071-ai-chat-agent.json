@@ -1,0 +1,62 @@
+{
+  "id": "T2-071",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-071",
+    "T0-001",
+    "T0-003",
+    "T2-067",
+    "T2-068"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/history/R2dbcChatHistoryStore.java",
+  "export": "R2dbcChatHistoryStore",
+  "intent": "R2dbc adapter of ChatHistoryStore on chat_history_entries: SI-17 append-only-history - insert-only, no update or delete member; duplicate (session id, client message id) is a no-op returning false; next sequence assigned in the insert. Every read binds LIMIT :limit. PB-12 pool-limit: store connections capped by spring.r2dbc.pool.max-size (equals 10).",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.history",
+    "implements": [
+      "ChatHistoryStore"
+    ],
+    "dependencies": [
+      {
+        "type": "ChatHistoryStore",
+        "task_id": "T2-068"
+      },
+      {
+        "type": "ChatHistoryEntry",
+        "task_id": "T2-067"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<Boolean> append(ChatHistoryEntry entry)",
+        "returns": "Mono<Boolean>"
+      },
+      {
+        "signature": "Flux<ChatHistoryEntry> pageBySession(String sessionId, long afterSequence, int limit)",
+        "returns": "Flux<ChatHistoryEntry>"
+      },
+      {
+        "signature": "Flux<ChatHistoryEntry> lastBySession(String sessionId, int limit)",
+        "returns": "Flux<ChatHistoryEntry>"
+      },
+      {
+        "signature": "Flux<ChatHistoryEntry> olderThanLast(String sessionId, int keep, int limit)",
+        "returns": "Flux<ChatHistoryEntry>"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "spring.r2dbc.pool.max-size",
+        "kind": "value",
+        "value": "10"
+      }
+    ]
+  }
+}

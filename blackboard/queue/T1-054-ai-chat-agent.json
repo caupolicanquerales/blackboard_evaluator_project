@@ -1,0 +1,31 @@
+{
+  "id": "T1-054",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/memory/SummarizationPortTest.java",
+  "export": "SummarizationPortTest",
+  "intent": "SummarizationPortTest proves via a fake that summarize receives the previous summary and the older messages and returns the new summary text in a Mono.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.memory",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "Mono<String> summarize(String previousSummary, List<String> olderMessages)",
+        "returns": "Mono<String>",
+        "semantics": "previousSummary may be empty, never null; olderMessages non-null"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

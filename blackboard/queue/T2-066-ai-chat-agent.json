@@ -1,0 +1,67 @@
+{
+  "id": "T2-066",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-066",
+    "T0-001",
+    "T2-001",
+    "T2-062",
+    "T2-065",
+    "T2-038",
+    "T2-039"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/memory/SummaryRefreshConsumer.java",
+  "export": "SummaryRefreshConsumer",
+  "intent": "Unit IS the surface 'turn outcome summary consumer': subscribes TurnCompleted and TurnCancelled, admits via OutcomeAdmissionPolicy (AZ-05 deny-by-default, dropped otherwise), refreshes via SummaryRefreshService; PB-14 bounded-queue: Sinks onBackpressureBuffer(chat.memory.summary-queue-capacity=200, false), overflow dropped and counted on chat.memory.summary_refresh outcome dropped; SmartLifecycle, disposed on shutdown. Consumers outside are in-process only.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.memory",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "TurnCompleted",
+        "task_id": "T2-038"
+      },
+      {
+        "type": "TurnCancelled",
+        "task_id": "T2-039"
+      },
+      {
+        "type": "SummaryRefreshService",
+        "task_id": "T2-062"
+      },
+      {
+        "type": "OutcomeAdmissionPolicy",
+        "task_id": "T2-065"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "void onTurnCompleted(TurnCompleted event)",
+        "returns": ""
+      },
+      {
+        "signature": "void onTurnCancelled(TurnCancelled event)",
+        "returns": ""
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.memory.summary_refresh",
+        "duty": "uses"
+      }
+    ],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.memory.summary-queue-capacity",
+        "kind": "value",
+        "value": "200"
+      }
+    ]
+  }
+}

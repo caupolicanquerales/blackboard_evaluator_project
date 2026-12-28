@@ -1,0 +1,36 @@
+{
+  "id": "T1-060",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/memory/SummaryRefreshGuardTest.java",
+  "export": "SummaryRefreshGuardTest",
+  "intent": "SummaryRefreshGuardTest asserts PB-15: two simultaneous refreshes for one session run one at a time (StepVerifier ordering), different sessions run in parallel, awaitRefresh completes when none is in flight and only after the running one ends.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.memory",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "<T> Mono<T> guarded(String sessionId, Mono<T> refresh)",
+        "returns": "Mono<T>",
+        "semantics": "sessionId non-null"
+      },
+      {
+        "signature": "Mono<Void> awaitRefresh(String sessionId)",
+        "returns": "Mono<Void>",
+        "semantics": "completes immediately when none in flight"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

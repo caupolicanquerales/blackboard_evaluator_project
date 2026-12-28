@@ -1,0 +1,47 @@
+{
+  "id": "T2-010",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-010",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/session/SessionOpenRateLimiter.java",
+  "export": "SessionOpenRateLimiter",
+  "intent": "PB-01 rate-limit rate-limit-policy: plan-added permit guard (token-bucket shape, per-user fixed window) tryAcquire(userId); beyond chat.session.rate-limit.max-per-window within chat.rate-limit.window-seconds it returns false (caller answers 429) and counts chat.session.denied reason rate_limit. Expired windows are evicted so the map stays bounded. @Component.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.session",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "boolean tryAcquire(String userId)",
+        "returns": "boolean",
+        "semantics": "null or blank userId is refused"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.session.denied",
+        "duty": "uses"
+      }
+    ],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.session.rate-limit.max-per-window",
+        "kind": "value",
+        "value": "10"
+      },
+      {
+        "path": "chat.rate-limit.window-seconds",
+        "kind": "value",
+        "value": "60"
+      }
+    ]
+  }
+}

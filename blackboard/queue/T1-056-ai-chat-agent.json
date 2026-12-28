@@ -1,0 +1,31 @@
+{
+  "id": "T1-056",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/memory/SummaryOutputValidatorTest.java",
+  "export": "SummaryOutputValidatorTest",
+  "intent": "SummaryOutputValidatorTest asserts AC-12: a valid summary passes; invalid or oversize output triggers exactly one re-ask then the declared refusal (error), leaving the stored summary untouched.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.memory",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "Mono<String> validate(String raw, Supplier<Mono<String>> reAsk)",
+        "returns": "Mono<String>",
+        "semantics": "raw may be null (invalid); reAsk non-null"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

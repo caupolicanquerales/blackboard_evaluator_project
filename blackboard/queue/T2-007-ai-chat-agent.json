@@ -1,0 +1,31 @@
+{
+  "id": "T2-007",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-007",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/session/AuditPort.java",
+  "export": "AuditPort",
+  "intent": "Application port of the append-only audit trail (SI-03 audit-event): record(actor, action, outcome, correlationId); the adapter stamps the timestamp. correlationId is the requestId read from the Reactor Context.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.session",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "Mono<Void> record(String actor, String action, String outcome, String correlationId)",
+        "returns": "Mono<Void>",
+        "semantics": "correlationId may be null when no requestId is in context"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

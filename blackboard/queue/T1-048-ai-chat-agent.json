@@ -1,0 +1,31 @@
+{
+  "id": "T1-048",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/memory/RollingSummaryTest.java",
+  "export": "RollingSummaryTest",
+  "intent": "RollingSummaryTest proves a RollingSummary rejects a blank session id and a negative coversThroughSequence, and that withText returns a copy with the version unchanged.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.memory",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "RollingSummary withText(String text, long coversThroughSequence)",
+        "returns": "RollingSummary",
+        "semantics": "text non-null; coversThroughSequence >= 0"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

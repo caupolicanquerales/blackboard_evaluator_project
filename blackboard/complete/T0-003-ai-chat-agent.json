@@ -1,0 +1,15 @@
+{
+  "id": "T0-003",
+  "targetAgent": "agent-container",
+  "stage": 0,
+  "dependsOn": [
+    "T0-001"
+  ],
+  "path": "src/main/resources/db/migration/V2__create_chat_history_entries.sql",
+  "kind": "bootstrap",
+  "layer": "root",
+  "feature": null,
+  "export": "V2__create_chat_history_entries.sql",
+  "intent": "Chat History Log context: PostgreSQL-dialect Flyway script V2__create_chat_history_entries.sql in classpath:db/migration, creating append-only chat_history_entries with unique (session_id, sequence) serving keyset reads and unique (session_id, client_message_id) for idempotent append. No cross-context foreign key. Expand-only.",
+  "project": "ai-chat-agent"
+}

@@ -1,0 +1,41 @@
+{
+  "id": "T1-050",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-048"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/memory/RollingSummaryStoreTest.java",
+  "export": "RollingSummaryStoreTest",
+  "intent": "RollingSummaryStoreTest proves the port contract with an in-memory fake: find on an unknown session completes empty, upsert with a stale expected version returns false, a second session sees none of the first's summary.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.memory",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "RollingSummary",
+        "task_id": "T2-048"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<RollingSummary> find(String sessionId, String tenantId)",
+        "returns": "Mono<RollingSummary>",
+        "semantics": "arguments non-null; empty Mono when none"
+      },
+      {
+        "signature": "Mono<Boolean> upsert(RollingSummary summary, long expectedVersion)",
+        "returns": "Mono<Boolean>",
+        "semantics": "false when expectedVersion mismatches"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

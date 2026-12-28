@@ -1,0 +1,41 @@
+{
+  "id": "T1-021",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/turn/TurnRequestValidatorTest.java",
+  "export": "TurnRequestValidatorTest",
+  "intent": "TurnRequestValidatorTest proves SI-06 and SI-07: a blank message is rejected, a tool name outside the allow-list is rejected, a typed request deserializes, and Map or Object bodies are not accepted.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "boolean isAllowedTool(String tool)",
+        "returns": "boolean",
+        "semantics": "null is not allowed"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-06",
+        "capability": "boundary-validation"
+      },
+      {
+        "ref": "SI-07",
+        "capability": "typed-deserialization"
+      }
+    ]
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "id": "T1-013",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-007"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/session/AuthenticationFailureAuditTest.java",
+  "export": "AuthenticationFailureAuditTest",
+  "intent": "AuthenticationFailureAuditTest: commence(...) on a mock exchange answers 401 with no body detail, and records exactly one audit entry (action authenticate, outcome unauthenticated) through a recording AuditPort with the exchange's requestId.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.session",
+    "implements": [
+      "ServerAuthenticationEntryPoint"
+    ],
+    "dependencies": [
+      {
+        "type": "AuditPort",
+        "task_id": "T2-007"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<Void> commence(ServerWebExchange exchange, AuthenticationException ex)",
+        "returns": "Mono<Void>"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

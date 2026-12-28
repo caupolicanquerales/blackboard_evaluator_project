@@ -1,0 +1,30 @@
+{
+  "id": "T1-047",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/memory/ContextWindowTest.java",
+  "export": "ContextWindowTest",
+  "intent": "ContextWindowTest proves tokenCount() sums the summary and the recent messages' token estimates, and that the record's message list is immutable (defensive copy).",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.memory",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "int tokenCount()",
+        "returns": "int"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

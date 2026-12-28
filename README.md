@@ -87,12 +87,12 @@ flowchart TD
 | `domain-boundary-discovery-specialist` | a seed exists, no lawful slices | one boundary JSON per subdomain |
 | `domain-context-mapping-specialist` | a slice has no lawful map | context map (relationships, boundary protection) |
 | `agent-strategy-architect` | maps lawful, strategy missing | execution strategy + the T0 scaffold task |
-| `agent-database-architect` | strategy declares persistence | stage-0 migration tasks |
+| `agent-database-architect` | maps + strategy lawful, strategy declares persistence | stage-0 migration tasks |
 | `agent-security-architect` | strategy lawful, not waived | `security-spec` (one authorization row per surface) |
 | `agent-performance-architect` | strategy lawful | `performance-spec` (deterministic measurement budgets) |
 | `agent-ai-architect` | the description carries an `ai_directive` | `ai-spec` (closed capability tokens + offline model port) |
 | `agent-planner-architect` | plan ready, nothing queued | one task draft per bounded context (the **wave**) |
-| `agent-container` | an open stage-0 record | project scaffold + build file |
+| `agent-container` | maps + strategy lawful, an open stage-0 record | project folder, scaffold + build file |
 
 **The wave, in one line.** The planner is the only role whose work is a *wave* rather than a
 turn: one session per bounded context (each sees only its own digest slice + the symbol table),
@@ -262,7 +262,7 @@ is an operator decision made through the environment.
 | `SWARM_BACKEND` | which profile tree starts an agent id (`.opencode/` vs `.github/`) |
 | `SWARM_SEED` | the description for seed-reading watchers |
 | `SWARM_SUPERVISOR_MODEL` / `SWARM_MODEL` | model for the 8 planning roles / the drain roles (empty = the CLI's default) |
-| `BLACKBOARD_TMP_BASE` | root of the scratch channel (digests, slices, drafts) — not the board. Left unset, the planner's context drafts live in `<board>/drafts/` so they survive a reboot |
+| `BLACKBOARD_TMP_BASE` | root of the scratch channel (digests, slices, drafts) — not the board. Left unset, the planner's context drafts live in `<board>/drafts/` and the stage-0 task drafts in `<board>/drafts/tasks/`, so they survive a reboot and never cross boards |
 | `SWARM_WEAVER_CLASSPATH` / `SWARM_WEAVER_SEMANTIC_MODE` | turn on the weaver jar's javac semantic gate |
 
 `watchers/board.py` is the **one** writer CLI: `--lint` · `--emit` · `unpark` · `retry` ·

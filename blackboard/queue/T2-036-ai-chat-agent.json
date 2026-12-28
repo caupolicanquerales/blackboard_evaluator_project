@@ -1,0 +1,43 @@
+{
+  "id": "T2-036",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-036",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/turn/ProgressEvent.java",
+  "export": "ProgressEvent",
+  "intent": "Immutable record, the SSE-bound event of the Token Stream: kind chunk | status | error | complete plus text. Factories chunk, status, error, complete; null text rejected. Opaque to transport.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "static ProgressEvent chunk(String text)",
+        "returns": "ProgressEvent",
+        "semantics": "text must not be null"
+      },
+      {
+        "signature": "static ProgressEvent status(String text)",
+        "returns": "ProgressEvent"
+      },
+      {
+        "signature": "static ProgressEvent error(String friendlyMessage)",
+        "returns": "ProgressEvent"
+      },
+      {
+        "signature": "static ProgressEvent complete(String outcome)",
+        "returns": "ProgressEvent"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

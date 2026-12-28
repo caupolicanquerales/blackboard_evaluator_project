@@ -1,0 +1,40 @@
+{
+  "id": "T1-005",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-004"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/session/ChatSessionStoreTest.java",
+  "export": "ChatSessionStoreTest",
+  "intent": "ChatSessionStoreTest exercises the port contract through an in-memory fake: save then findByIdAndOwner returns the session for its owner+tenant, and completes EMPTY for a foreign user or foreign tenant (cross-owner).",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.session",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatSession",
+        "task_id": "T2-004"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<ChatSession> findByIdAndOwner(String sessionId, String userId, String tenantId)",
+        "returns": "Mono<ChatSession>",
+        "semantics": "empty when owner or tenant differs"
+      },
+      {
+        "signature": "Mono<ChatSession> save(ChatSession session)",
+        "returns": "Mono<ChatSession>"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

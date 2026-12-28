@@ -1,0 +1,51 @@
+{
+  "id": "T2-018",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-018",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/turn/TurnRateLimiter.java",
+  "export": "TurnRateLimiter",
+  "intent": "PB-02 rate-limit: plan-added token-bucket permit guard per user, rate from chat.turn.rate-limit.max-per-window (30) over chat.rate-limit.window-seconds; submission beyond the ceiling is refused 429 with Retry-After and counted on chat.turn.outcome tagged outcome=rate_limited.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "boolean tryAcquire(String userId)",
+        "returns": "boolean",
+        "semantics": "userId non-blank"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.turn.outcome",
+        "duty": "uses"
+      }
+    ],
+    "routes": [
+      {
+        "method": "POST",
+        "path": "/chat/sessions/{sessionId}/messages",
+        "duty": "uses"
+      }
+    ],
+    "config": [
+      {
+        "path": "chat.turn.rate-limit.max-per-window",
+        "kind": "value"
+      },
+      {
+        "path": "chat.rate-limit.window-seconds",
+        "kind": "value"
+      }
+    ]
+  }
+}

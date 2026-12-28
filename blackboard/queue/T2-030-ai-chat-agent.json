@@ -1,0 +1,43 @@
+{
+  "id": "T2-030",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-030",
+    "T0-001",
+    "T2-042",
+    "T2-041"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/turn/StubChatPort.java",
+  "export": "StubChatPort",
+  "intent": "AM-01 offline stand-in: @Profile(\"test\") @Primary ChatPort replaying scripted ModelCompletionChunks, an optional tool request and failure after K chunks; wins precedence over OpenAiChatAdapter so no boot reaches the live model; provider keys absent in the test document.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [
+      "ChatPort"
+    ],
+    "dependencies": [
+      {
+        "type": "ChatPort",
+        "task_id": "T2-042"
+      },
+      {
+        "type": "ModelCompletionChunk",
+        "task_id": "T2-041"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<ModelCompletionChunk> generate(String prompt)",
+        "returns": "Flux<ModelCompletionChunk>"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

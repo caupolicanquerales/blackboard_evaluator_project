@@ -1,0 +1,31 @@
+{
+  "id": "T1-037",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/turn/ToolCallExecutedTest.java",
+  "export": "ToolCallExecutedTest",
+  "intent": "ToolCallExecutedTest proves the record carries session id, tool name, redacted arguments and token counts, and rejects a blank session id or tool name.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "ToolCallExecuted(String sessionId, String clientMessageId, String tool, String arguments, int promptTokens, int completionTokens)",
+        "returns": "",
+        "semantics": "sessionId and tool non-blank; clientMessageId nullable"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

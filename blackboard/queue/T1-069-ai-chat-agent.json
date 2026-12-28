@@ -1,0 +1,31 @@
+{
+  "id": "T1-069",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/history/HistoryRedactionPortTest.java",
+  "export": "HistoryRedactionPortTest",
+  "intent": "HistoryRedactionPortTest proves through a fake that the port masks the content of a history entry and returns a log-safe form that never contains the original text.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.history",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "String redact(String content)",
+        "returns": "String",
+        "semantics": "null yields an empty marker; never returns the original text"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

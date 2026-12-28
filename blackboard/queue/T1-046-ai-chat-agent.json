@@ -1,0 +1,35 @@
+{
+  "id": "T1-046",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/turn/PromptContractTest.java",
+  "export": "PromptContractTest",
+  "intent": "PromptContractTest proves all five members (version, role, placeholders, output-schema ref, refusal) are non-empty and every placeholder is filled by assemble.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "String assemble(String contextWindow, String userMessage)",
+        "returns": "String",
+        "semantics": "both non-null; every placeholder filled"
+      },
+      {
+        "signature": "String refusal()",
+        "returns": "String"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "id": "T2-003",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-003",
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/shared/RequestCorrelationFilter.java",
+  "export": "RequestCorrelationFilter",
+  "intent": "WebFilter adopting or generating requestId, written with contextWrite and echoed on the response; installs micrometer context-propagation by calling Hooks.enableAutomaticContextPropagation() once at construction so requestId reaches ECS log lines across event-loop hops. Self-registers as a @Component; the key requestId is the audit correlationId.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.shared",
+    "implements": [
+      "WebFilter"
+    ],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain)",
+        "returns": "Mono<Void>",
+        "semantics": "exchange and chain non-null"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "installs": [
+      "context-propagation"
+    ]
+  }
+}

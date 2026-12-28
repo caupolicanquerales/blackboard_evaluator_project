@@ -1,0 +1,588 @@
+[
+ {
+  "id": "T1-001",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/shared/ApplicationConfigurationTest.java",
+  "export": "ApplicationConfigurationTest",
+  "intent": "Loads application.yml as two YAML documents (base + test profile) and asserts every seeded key equals its tabled default (5 tool calls, 30 s turn, 12 recent messages, 16000 tokens, pool max 10, page 50/100, queues 500/200), that base JDBC and R2DBC urls are DISTINCT bare placeholders with no H2, that the test document activates embedded H2 with flyway disabled, and that serialize-wait does not exceed the turn timeout.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.aichat.agent.shared",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "files": [
+    "src/main/resources/application.yml"
+   ],
+   "config": [
+    {
+     "path": "chat.turn.max-tool-calls",
+     "kind": "value",
+     "value": "5"
+    },
+    {
+     "path": "chat.turn.timeout-seconds",
+     "kind": "value",
+     "value": "30"
+    },
+    {
+     "path": "chat.turn.max-concurrent",
+     "kind": "value",
+     "value": "20"
+    },
+    {
+     "path": "chat.turn.max-message-bytes",
+     "kind": "value",
+     "value": "8192"
+    },
+    {
+     "path": "chat.turn.stream-buffer-capacity",
+     "kind": "value",
+     "value": "256"
+    },
+    {
+     "path": "chat.turn.rate-limit.max-per-window",
+     "kind": "value",
+     "value": "30"
+    },
+    {
+     "path": "chat.session.rate-limit.max-per-window",
+     "kind": "value",
+     "value": "10"
+    },
+    {
+     "path": "chat.rate-limit.window-seconds",
+     "kind": "value",
+     "value": "60"
+    },
+    {
+     "path": "chat.history.page-size-default",
+     "kind": "value",
+     "value": "50"
+    },
+    {
+     "path": "chat.history.page-size-max",
+     "kind": "value",
+     "value": "100"
+    },
+    {
+     "path": "chat.history.consumer-queue-capacity",
+     "kind": "value",
+     "value": "500"
+    },
+    {
+     "path": "chat.history.append-max-attempts",
+     "kind": "value",
+     "value": "3"
+    },
+    {
+     "path": "chat.history.retention-days",
+     "kind": "value",
+     "value": "365"
+    },
+    {
+     "path": "chat.memory.recent-messages",
+     "kind": "value",
+     "value": "12"
+    },
+    {
+     "path": "chat.memory.max-context-tokens",
+     "kind": "value",
+     "value": "16000"
+    },
+    {
+     "path": "chat.memory.summary-queue-capacity",
+     "kind": "value",
+     "value": "200"
+    },
+    {
+     "path": "chat.memory.serialize-wait-seconds",
+     "kind": "value",
+     "value": "30"
+    },
+    {
+     "path": "chat.memory.summary-max-attempts",
+     "kind": "value",
+     "value": "2"
+    },
+    {
+     "path": "spring.r2dbc.url",
+     "kind": "value",
+     "value": "${CHAT_R2DBC_URL}"
+    },
+    {
+     "path": "spring.r2dbc.pool.max-size",
+     "kind": "value",
+     "value": "10"
+    },
+    {
+     "path": "spring.flyway.enabled",
+     "kind": "value",
+     "value": "true"
+    },
+    {
+     "path": "spring.flyway.locations",
+     "kind": "value",
+     "value": "classpath:db/migration"
+    },
+    {
+     "path": "spring.flyway.url",
+     "kind": "value",
+     "value": "${CHAT_JDBC_URL}"
+    },
+    {
+     "path": "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
+     "kind": "value",
+     "value": "${CHAT_JWK_SET_URI}"
+    },
+    {
+     "path": "spring.ai.openai.api-key",
+     "kind": "value",
+     "value": "${CHAT_MODEL_API_KEY}"
+    },
+    {
+     "path": "logging.file.name",
+     "kind": "value",
+     "value": "logs/ai-chat-agent.log"
+    },
+    {
+     "path": "logging.structured.format.file",
+     "kind": "value",
+     "value": "ecs"
+    },
+    {
+     "path": "logging.logback.rollingpolicy.max-file-size",
+     "kind": "value",
+     "value": "10MB"
+    },
+    {
+     "path": "logging.logback.rollingpolicy.max-history",
+     "kind": "value",
+     "value": "7"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-001",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-001",
+   "T0-001",
+   "T0-005"
+  ],
+  "kind": "code",
+  "path": "src/main/resources/application.yml",
+  "export": "application.yml",
+  "intent": "The ONE configuration artifact, nested YAML, two documents. Base: seeded operational keys with the rules' defaults, Flyway locations classpath:db/migration with distinct bare JDBC and R2DBC url placeholders, ECS rolling JSON-lines file sink logs/ai-chat-agent.log, bare credential placeholders (custody, never literals), fail-fast on missing placeholders. Test profile document (on-profile test): embedded H2 R2DBC url, flyway disabled, offline model port, placeholder jwk-set-uri, file sink kept local.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.aichat.agent.shared",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "files": [
+    "src/main/resources/application.yml"
+   ],
+   "config": [
+    {
+     "path": "chat.turn.max-tool-calls",
+     "kind": "value",
+     "value": "5"
+    },
+    {
+     "path": "chat.turn.timeout-seconds",
+     "kind": "value",
+     "value": "30"
+    },
+    {
+     "path": "chat.turn.max-concurrent",
+     "kind": "value",
+     "value": "20"
+    },
+    {
+     "path": "chat.turn.max-message-bytes",
+     "kind": "value",
+     "value": "8192"
+    },
+    {
+     "path": "chat.turn.stream-buffer-capacity",
+     "kind": "value",
+     "value": "256"
+    },
+    {
+     "path": "chat.turn.rate-limit.max-per-window",
+     "kind": "value",
+     "value": "30"
+    },
+    {
+     "path": "chat.session.rate-limit.max-per-window",
+     "kind": "value",
+     "value": "10"
+    },
+    {
+     "path": "chat.rate-limit.window-seconds",
+     "kind": "value",
+     "value": "60"
+    },
+    {
+     "path": "chat.history.page-size-default",
+     "kind": "value",
+     "value": "50"
+    },
+    {
+     "path": "chat.history.page-size-max",
+     "kind": "value",
+     "value": "100"
+    },
+    {
+     "path": "chat.history.consumer-queue-capacity",
+     "kind": "value",
+     "value": "500"
+    },
+    {
+     "path": "chat.history.append-max-attempts",
+     "kind": "value",
+     "value": "3"
+    },
+    {
+     "path": "chat.history.retention-days",
+     "kind": "value",
+     "value": "365"
+    },
+    {
+     "path": "chat.memory.recent-messages",
+     "kind": "value",
+     "value": "12"
+    },
+    {
+     "path": "chat.memory.max-context-tokens",
+     "kind": "value",
+     "value": "16000"
+    },
+    {
+     "path": "chat.memory.summary-queue-capacity",
+     "kind": "value",
+     "value": "200"
+    },
+    {
+     "path": "chat.memory.serialize-wait-seconds",
+     "kind": "value",
+     "value": "30"
+    },
+    {
+     "path": "chat.memory.summary-max-attempts",
+     "kind": "value",
+     "value": "2"
+    },
+    {
+     "path": "spring.r2dbc.url",
+     "kind": "value",
+     "value": "${CHAT_R2DBC_URL}"
+    },
+    {
+     "path": "spring.r2dbc.pool.max-size",
+     "kind": "value",
+     "value": "10"
+    },
+    {
+     "path": "spring.flyway.enabled",
+     "kind": "value",
+     "value": "true"
+    },
+    {
+     "path": "spring.flyway.locations",
+     "kind": "value",
+     "value": "classpath:db/migration"
+    },
+    {
+     "path": "spring.flyway.url",
+     "kind": "value",
+     "value": "${CHAT_JDBC_URL}"
+    },
+    {
+     "path": "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
+     "kind": "value",
+     "value": "${CHAT_JWK_SET_URI}"
+    },
+    {
+     "path": "spring.ai.openai.api-key",
+     "kind": "value",
+     "value": "${CHAT_MODEL_API_KEY}"
+    },
+    {
+     "path": "logging.file.name",
+     "kind": "value",
+     "value": "logs/ai-chat-agent.log"
+    },
+    {
+     "path": "logging.structured.format.file",
+     "kind": "value",
+     "value": "ecs"
+    },
+    {
+     "path": "logging.logback.rollingpolicy.max-file-size",
+     "kind": "value",
+     "value": "10MB"
+    },
+    {
+     "path": "logging.logback.rollingpolicy.max-history",
+     "kind": "value",
+     "value": "7"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-001",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-001"
+  ],
+  "kind": "refactor",
+  "path": "src/main/resources/application.yml",
+  "export": "application.yml",
+  "intent": "Refactor application.yml: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-002",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/shared/RootAdmissionGateTest.java",
+  "export": "RootAdmissionGateTest",
+  "intent": "WebTestClient request-path probe against the composition root, unique identity per case: every addressed chat surface called with no bearer token is refused 401 with a code-only body (AZ-01..AZ-03 unauthenticated rows); a route outside the table is denied by default; a validly signed token reaches the handler chain (not refused by the gate).",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.aichat.agent.shared",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "application.yml",
+     "task_id": "T2-001"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http)",
+     "returns": "SecurityWebFilterChain",
+     "semantics": "http must be non-null; returns the chain denying by default"
+    }
+   ],
+   "meters": [],
+   "routes": [
+    {
+     "method": "POST",
+     "path": "/chat/sessions",
+     "duty": "uses"
+    },
+    {
+     "method": "POST",
+     "path": "/chat/sessions/{sessionId}/messages",
+     "duty": "uses"
+    },
+    {
+     "method": "GET",
+     "path": "/chat/sessions/{sessionId}/history",
+     "duty": "uses"
+    }
+   ],
+   "config": [
+    {
+     "path": "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
+     "kind": "value",
+     "value": "${CHAT_JWK_SET_URI}"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-002",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-002",
+   "T0-001",
+   "T0-005",
+   "T2-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/shared/RootAdmissionGate.java",
+  "export": "RootAdmissionGate",
+  "intent": "ROOT admission gate: SecurityWebFilterChain, stateless, oauth2 resource-server JWT over the jwk-set-uri key; every addressed surface requires an authenticated principal, any unlisted path denied by default; unauthenticated answers 401 with code-only body, no stack or credential detail. Tenant and owner come only from the verified token, never request fields. Scope checks per surface stay with the owning contexts.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.aichat.agent.shared",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "application.yml",
+     "task_id": "T2-001"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http)",
+     "returns": "SecurityWebFilterChain",
+     "semantics": "http must be non-null; returns the chain denying by default"
+    }
+   ],
+   "meters": [],
+   "routes": [
+    {
+     "method": "POST",
+     "path": "/chat/sessions",
+     "duty": "uses"
+    },
+    {
+     "method": "POST",
+     "path": "/chat/sessions/{sessionId}/messages",
+     "duty": "uses"
+    },
+    {
+     "method": "GET",
+     "path": "/chat/sessions/{sessionId}/history",
+     "duty": "uses"
+    }
+   ],
+   "config": [
+    {
+     "path": "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
+     "kind": "value",
+     "value": "${CHAT_JWK_SET_URI}"
+    }
+   ]
+  },
+  "root_gate": true
+ },
+ {
+  "id": "T3-002",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-002"
+  ],
+  "kind": "refactor",
+  "path": "src/main/java/com/aichat/agent/shared/RootAdmissionGate.java",
+  "export": "RootAdmissionGate",
+  "intent": "Refactor RootAdmissionGate: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-003",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/shared/RequestCorrelationFilterTest.java",
+  "export": "RequestCorrelationFilterTest",
+  "intent": "Filter adopts a well-formed inbound requestId header, generates one when absent, writes it to the Reactor Context readable downstream, and echoes it on the response; a malformed oversize header is replaced, never trusted.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.aichat.agent.shared",
+   "implements": [
+    "WebFilter"
+   ],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain)",
+     "returns": "Mono<Void>",
+     "semantics": "exchange and chain non-null"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "installs": [
+    "context-propagation"
+   ]
+  }
+ },
+ {
+  "id": "T2-003",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-003",
+   "T0-001",
+   "T0-005"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/shared/RequestCorrelationFilter.java",
+  "export": "RequestCorrelationFilter",
+  "intent": "WebFilter adopting or generating requestId, written with contextWrite and echoed on the response; installs micrometer context-propagation by calling Hooks.enableAutomaticContextPropagation() once at construction so requestId reaches ECS log lines across event-loop hops. Self-registers as a @Component; the key requestId is the audit correlationId.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.aichat.agent.shared",
+   "implements": [
+    "WebFilter"
+   ],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain)",
+     "returns": "Mono<Void>",
+     "semantics": "exchange and chain non-null"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "installs": [
+    "context-propagation"
+   ]
+  }
+ },
+ {
+  "id": "T3-003",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-003"
+  ],
+  "kind": "refactor",
+  "path": "src/main/java/com/aichat/agent/shared/RequestCorrelationFilter.java",
+  "export": "RequestCorrelationFilter",
+  "intent": "Refactor RequestCorrelationFilter: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent"
+ }
+]

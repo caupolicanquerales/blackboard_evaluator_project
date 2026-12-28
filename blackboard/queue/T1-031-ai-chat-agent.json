@@ -1,0 +1,76 @@
+{
+  "id": "T1-031",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-037",
+    "T1-038",
+    "T1-039",
+    "T1-040"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/turn/TurnEventBusTest.java",
+  "export": "TurnEventBusTest",
+  "intent": "TurnEventBusTest proves published events reach a subscriber in order, a cancelled subscriber does not terminate the sink so later emits still arrive, and overflow is counted not spun.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ToolCallExecuted",
+        "task_id": "T2-037"
+      },
+      {
+        "type": "TurnCompleted",
+        "task_id": "T2-038"
+      },
+      {
+        "type": "TurnCancelled",
+        "task_id": "T2-039"
+      },
+      {
+        "type": "TurnFailed",
+        "task_id": "T2-040"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "void publish(ToolCallExecuted event)",
+        "returns": ""
+      },
+      {
+        "signature": "void publish(TurnCompleted event)",
+        "returns": ""
+      },
+      {
+        "signature": "void publish(TurnCancelled event)",
+        "returns": ""
+      },
+      {
+        "signature": "void publish(TurnFailed event)",
+        "returns": ""
+      },
+      {
+        "signature": "Flux<Object> events()",
+        "returns": "Flux<Object>"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.turn.outcome",
+        "duty": "uses"
+      }
+    ],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.history.consumer-queue-capacity",
+        "kind": "value"
+      }
+    ]
+  }
+}

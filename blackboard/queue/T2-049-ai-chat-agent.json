@@ -1,0 +1,37 @@
+{
+  "id": "T2-049",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-049",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/memory/MemoryOwnerPredicate.java",
+  "export": "MemoryOwnerPredicate",
+  "intent": "SI-12 owner-scoped-query: ownership-predicate permits(...) true only when the requested session id and tenant equal the admitted session's; any mismatch or blank is false, so context reads never cross owners.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.memory",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "boolean permits(String admittedSessionId, String admittedTenantId, String sessionId, String tenantId)",
+        "returns": "boolean",
+        "semantics": "all arguments non-null; blank yields false"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-12",
+        "capability": "owner-scoped-query"
+      }
+    ]
+  }
+}

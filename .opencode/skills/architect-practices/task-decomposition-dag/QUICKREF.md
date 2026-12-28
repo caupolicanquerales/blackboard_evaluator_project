@@ -20,6 +20,9 @@ output tokens:
   "code": {"path", "export", "intent", "ast_hints",
   "uses_meters"?, "uses_routes"?, "uses_config"?, "claims_steps"?, "root_gate"?},
   "refactor_intent"?}`
+  `n` mints the ids: unit n IS `T1-<n>` (test), `T2-<n>` (code), `T3-<n>` (refactor),
+  zero-padded to 3 digits. `dependsOn` and `ast_hints.dependencies` name another unit of
+  this file by those ids, never by `n`.
 - BOARD TASK OBJECTS: full T1+T2+T3 records, keys exactly `id` (T<stage>-<3 digits>),
   `targetAgent`, `stage`, `dependsOn`, `path`, `kind`, `layer`, `feature`, `export`,
   `project`, `intent`, `ast_hints` (required 1-2), `observability` (stage-2).

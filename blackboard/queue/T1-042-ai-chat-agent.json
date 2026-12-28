@@ -1,0 +1,36 @@
+{
+  "id": "T1-042",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-041"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/turn/ChatPortContractTest.java",
+  "export": "ChatPortContractTest",
+  "intent": "ChatPortContractTest proves, via a stub implementation, that generate emits chunks in order and completes, and that a subscriber cancel stops emission.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ModelCompletionChunk",
+        "task_id": "T2-041"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Flux<ModelCompletionChunk> generate(String prompt)",
+        "returns": "Flux<ModelCompletionChunk>",
+        "semantics": "prompt non-null"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

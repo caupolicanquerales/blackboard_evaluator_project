@@ -1,0 +1,31 @@
+{
+  "id": "T2-048",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-048",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/memory/RollingSummary.java",
+  "export": "RollingSummary",
+  "intent": "RollingSummary is the derived per-session record: sessionId, summary text, coversThroughSequence (>= 0) and optimistic version; rebuildable from history. Rejects blank sessionId and negative sequence with IllegalArgumentException.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.memory",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "RollingSummary withText(String text, long coversThroughSequence)",
+        "returns": "RollingSummary",
+        "semantics": "text non-null; coversThroughSequence >= 0"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

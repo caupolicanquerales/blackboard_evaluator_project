@@ -1,0 +1,54 @@
+{
+  "id": "T1-057",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-005",
+    "T1-054",
+    "T1-055",
+    "T1-056"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/memory/ChatClientSummarizationAdapterTest.java",
+  "export": "ChatClientSummarizationAdapterTest",
+  "intent": "ChatClientSummarizationAdapterTest drives the adapter with a mocked ChatClient: prompt built only via SummarizationPromptContract, answer passes through SummaryOutputValidator, a model error propagates as error signal.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.memory",
+    "implements": [
+      "SummarizationPort"
+    ],
+    "dependencies": [
+      {
+        "type": "SummarizationPort",
+        "task_id": "T2-054"
+      },
+      {
+        "type": "SummarizationPromptContract",
+        "task_id": "T2-055"
+      },
+      {
+        "type": "SummaryOutputValidator",
+        "task_id": "T2-056"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<String> summarize(String previousSummary, List<String> olderMessages)",
+        "returns": "Mono<String>"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "spring.ai.openai.api-key",
+        "kind": "value",
+        "value": "${CHAT_MODEL_API_KEY}"
+      }
+    ]
+  }
+}

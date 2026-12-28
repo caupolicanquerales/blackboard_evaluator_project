@@ -1,0 +1,43 @@
+{
+  "id": "T2-024",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-024",
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/turn/ModelCredentialProvider.java",
+  "export": "ModelCredentialProvider",
+  "intent": "SI-11 service-credential-proof (covers DC-04): custody of the outbound model credential from spring.ai.openai.api-key; fail-fast when absent outside the test profile, never logged or exposed, rotated by re-reading configuration.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "String apiKey()",
+        "returns": "String",
+        "semantics": "never null; fails fast when unset"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "spring.ai.openai.api-key",
+        "kind": "value"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-11",
+        "capability": "service-credential-proof"
+      }
+    ]
+  }
+}

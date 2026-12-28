@@ -1,0 +1,38 @@
+{
+  "id": "T2-058",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-058",
+    "T0-001",
+    "T2-054"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/memory/StubSummarizationPort.java",
+  "export": "StubSummarizationPort",
+  "intent": "AM-01 offline-model-port offline-stub: @Profile(\"test\") @Primary SummarizationPort answering a deterministic summary with no network; wins precedence over ChatClientSummarizationAdapter, so no boot reaches a live model.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.memory",
+    "implements": [
+      "SummarizationPort"
+    ],
+    "dependencies": [
+      {
+        "type": "SummarizationPort",
+        "task_id": "T2-054"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<String> summarize(String previousSummary, List<String> olderMessages)",
+        "returns": "Mono<String>"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

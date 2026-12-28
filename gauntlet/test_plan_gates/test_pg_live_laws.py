@@ -1,0 +1,174 @@
+"""test_plan_gates/test_pg_live_laws.py: live engine laws judged through their own refusal
+strings - the strategy gate, the observability floor, lint/claim refusals, claim
+renumbering, the advisory channel and the replan/retask archive scopes. Zero billing."""
+import contextlib
+import copy
+import io
+import json
+
+from ._shared import SEC_REPO, ddd, settings, task_queue
+
+SLUG = "ai-chat-agent"
+FIXTURE = SEC_REPO / "gauntlet" / "fixtures" / f"execution-strategy-{SLUG}.json"
+
+
+def _board(tmp_path, monkeypatch):
+    for name in ("QUEUE_DIR", "COMPLETE_DIR", "ERROR_DIR", "ARCHIVE_DIR", "TMP_BASE"):
+        folder = tmp_path / name.lower()
+        folder.mkdir()
+        monkeypatch.setattr(settings, name, folder)
+
+
+def _unit(tid, export, deps=(), pin=None):
+    return {"id": tid, "targetAgent": settings.STAGE_AGENTS[2], "stage": 2,
+            "dependsOn": list(deps), "path": f"src/main/java/m/{export}.java",
+            "kind": settings.STAGE_KINDS[2][0], "layer": "domain", "feature": None,
+            "export": export, "project": "laws",
+            "intent": f"{export} owns its state and answers through the tabled methods.",
+            "ast_hints": {"package": "com.m", "implements": [],
+                          "dependencies": ([{"type": pin[0], "task_id": pin[1]}] if pin else []),
+                          "methods": [{"signature": "go()", "returns": "void"}],
+                          "meters": [], "routes": [], "config": []}}
+
+
+def test_strategy_gate_names_each_defect(engine_world, tmp_path, monkeypatch):
+    _board(tmp_path, monkeypatch)
+    lawful = json.loads(FIXTURE.read_text(encoding="utf-8"))
+
+    def judge(mutate):
+        doc = copy.deepcopy(lawful)
+        mutate(doc)
+        ddd.strategy_path(SLUG).write_text(json.dumps(doc), encoding="utf-8")
+        return ddd.validate_strategy(SLUG) or ""
+
+    surface = lawful["surfaces"][0]
+    cases = {
+        "declares no `surfaces`": lambda d: d.pop("surfaces"),
+        "is not one of the": lambda d: d["surfaces"][0].update(context="Nowhere"),
+        "must be one of": lambda d: d["surfaces"][0].update(kind="telepathy"),
+        "declared twice": lambda d: d["surfaces"].append(dict(surface)),
+        "tables no `method`": lambda d: d["surfaces"][0].update(kind="http", method="",
+                                                                path="/x"),
+        "starting with '/'": lambda d: d["surfaces"][0].update(kind="http", method="GET",
+                                                               path="x"),
+        "declares no inbound surface": lambda d: d["bounded_contexts"].append("Orphan"),
+        "names a correlation key": lambda d: d["observability"].update(
+            correlation_key="cid", correlation={}),
+    }
+    missed = {needle: verdict for needle, mutate in cases.items()
+              if needle not in (verdict := judge(mutate))}
+    engine_world.check("LL1 the strategy gate refuses each surface, coverage and "
+                       "correlation-carrier defect by name", not judge(lambda d: None)
+                       and not missed, str(missed)[:600])
+
+
+def test_observability_floor(engine_world):
+    import task_rules
+    surfaces = {name: "x" for name in settings.OBSERVABILITY_SURFACES}
+    partial = dict(surfaces)
+    partial.pop(settings.OBSERVABILITY_SURFACES[0])
+    counted = dict(surfaces, step_logs=["payment captured"], metrics=[{"name": "payment.captured"}])
+    uncounted = dict(counted, metrics=[{"name": "unrelated.total"}])
+    exempted = dict(uncounted, uncounted_steps=[{"step": "payment captured", "reason": "r"}])
+    judge = lambda obs: task_rules.strategy_floor_problems({"observability": obs}, "s")
+    engine_world.check(
+        "LL2 the floor refuses an absent object, a missing surface and an uncounted step "
+        "log, and accepts a counted or declared-uncounted one",
+        judge({}) and settings.OBSERVABILITY_SURFACES[0] in " ".join(judge(partial))
+        and "nobody counts" in " ".join(judge(uncounted))
+        and not judge(counted) and not judge(exempted))
+
+
+def test_lint_and_claim_refusals_carry_reasons(engine_world, tmp_path, monkeypatch):
+    _board(tmp_path, monkeypatch)
+    task_queue.clear_drafts("laws")
+    draft = task_queue.draft_path("laws", "Alpha")
+    draft.parent.mkdir(parents=True, exist_ok=True)
+
+    missing = task_queue.claim_draft("laws", "Alpha")[0]
+    draft.write_text("{not json", encoding="utf-8")
+    broken = (task_queue.lint_draft(draft), task_queue.claim_draft("laws", "Alpha")[0])
+    draft.write_text(json.dumps([_unit("T2-001", "A", ["T2-999"])]), encoding="utf-8")
+    dangling = (task_queue.lint_draft(draft), task_queue.claim_draft("laws", "Alpha")[0])
+    state = task_queue.draft_state("laws", "Alpha")
+    task_queue.clear_drafts("laws")
+    engine_world.check(
+        "LL3 lint and claim refuse a missing, unreadable or dangling draft with the reason, "
+        "and a refused draft never reads as fresh",
+        "draft file missing" in missing[0]
+        and "unreadable JSON" in broken[0] and "unreadable JSON" in broken[1][0]
+        and "T2-999" in dangling[0] and "T2-999" in " ".join(dangling[1])
+        and state != "fresh", str((missing, broken, dangling, state))[:600])
+
+
+def test_claim_renumbering_moves_own_references_only(engine_world, tmp_path, monkeypatch):
+    _board(tmp_path, monkeypatch)
+    task_queue.clear_drafts("laws")
+    (settings.QUEUE_DIR / "T2-001.json").write_text(
+        json.dumps(_unit("T2-001", "Taken")), encoding="utf-8")
+    draft = task_queue.draft_path("laws", "Alpha")
+    draft.parent.mkdir(parents=True, exist_ok=True)
+    draft.write_text(json.dumps([
+        _unit("T2-001", "Own"),
+        _unit("T2-002", "User", ["T2-001"], pin=("Own", "T2-001")),
+        _unit("T2-003", "Neighbor", pin=("Taken", "T2-001")),
+    ]), encoding="utf-8")
+    problems, renames = task_queue.claim_draft("laws", "Alpha")
+    units = {t["export"]: t for t in json.loads(draft.read_text(encoding="utf-8"))
+             if t["stage"] == 2}
+    task_queue.clear_drafts("laws")
+    new = renames.get("T2-001")
+    pinned = lambda name: units[name]["ast_hints"]["dependencies"][0]["task_id"]
+    engine_world.check(
+        "LL4 a colliding draft id is renumbered and its own references follow, while a pin "
+        "naming the board's unit keeps the board id",
+        not problems and new and new != "T2-001" and units["Own"]["id"] == new
+        and new in units["User"]["dependsOn"] and pinned("User") == new
+        and pinned("Neighbor") == "T2-001", str((problems, renames, units))[:600])
+
+
+def test_security_advice_speaks_and_never_refuses(engine_world, monkeypatch):
+    def boom(staged, index):
+        raise ValueError("spec unreadable")
+
+    printed = io.StringIO()
+    with contextlib.redirect_stdout(printed):
+        monkeypatch.setattr(task_queue, "_security_claim_errors",
+                            lambda s, i: ["duty X unclaimed"])
+        task_queue._security_advice([], {})
+        monkeypatch.setattr(task_queue, "_security_claim_errors", boom)
+        task_queue._security_advice([], {})
+    out = printed.getvalue()
+    engine_world.check("LL5 security findings, and a check that cannot run, print as advice",
+                       "[advice] duty X unclaimed" in out and "spec unreadable" in out, out)
+
+
+def test_replan_and_retask_archive_scopes(engine_world, tmp_path, monkeypatch):
+    _board(tmp_path, monkeypatch)
+    strategy = settings.COMPLETE_DIR / "execution-strategy-laws.json"
+
+    def seed():
+        strategy.write_text("{}", encoding="utf-8")
+        for folder, tid, stage in ((settings.QUEUE_DIR, "T0-001", 0),
+                                   (settings.QUEUE_DIR, "T2-001", 2),
+                                   (settings.COMPLETE_DIR, "T1-001", 1)):
+            (folder / f"{tid}.json").write_text(
+                json.dumps({"id": tid, "stage": stage, "project": "laws"}), encoding="utf-8")
+        task_queue.clear_drafts("laws")
+        draft = task_queue.draft_path("laws", "Alpha")
+        draft.parent.mkdir(parents=True, exist_ok=True)
+        draft.write_text("[]", encoding="utf-8")
+        return draft
+
+    draft = seed()
+    narrow = task_queue.retask_domain("laws")
+    narrow_kept = strategy.is_file() and draft.is_file()
+    draft = seed()
+    wide = task_queue.replan_domain("laws")
+    engine_world.check(
+        "LL6 retask archives stages 1-3 only and keeps strategy and drafts; replan also "
+        "archives the strategy and drops drafts; stage-0 stays in both",
+        narrow["tasks"] == wide["tasks"] == ["T1-001", "T2-001"] and narrow_kept
+        and not narrow["strategy"] and wide["strategy"] and not strategy.is_file()
+        and not draft.is_file() and (settings.QUEUE_DIR / "T0-001.json").is_file(),
+        str((narrow, wide)))

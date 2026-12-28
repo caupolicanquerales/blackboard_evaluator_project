@@ -1,0 +1,43 @@
+{
+  "id": "T2-025",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-025",
+    "T0-001",
+    "T2-009"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/turn/TurnAdmissionPolicy.java",
+  "export": "TurnAdmissionPolicy",
+  "intent": "SI-04 deny-by-default policy-port: turn start requires an allow from the ChatSessionOwnershipDecision query for the caller's user and tenant; deny, empty or error all deny with 403 Forbidden and no turn starts.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatSessionOwnershipDecision",
+        "task_id": "T2-009"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<Boolean> admit(String sessionId, String userId, String tenantId)",
+        "returns": "Mono<Boolean>",
+        "semantics": "all parameters non-blank; false means deny"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-04",
+        "capability": "deny-by-default"
+      }
+    ]
+  }
+}

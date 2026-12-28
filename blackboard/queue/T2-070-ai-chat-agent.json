@@ -1,0 +1,38 @@
+{
+  "id": "T2-070",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-070",
+    "T0-001",
+    "T2-069"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/history/HistoryContentRedactor.java",
+  "export": "HistoryContentRedactor",
+  "intent": "Adapter of HistoryRedactionPort discharging SI-18 log-redaction: replaces history content with a length-free mask so no conversation text reaches log lines or exports. Registered as a @Component.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.history",
+    "implements": [
+      "HistoryRedactionPort"
+    ],
+    "dependencies": [
+      {
+        "type": "HistoryRedactionPort",
+        "task_id": "T2-069"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "String redact(String content)",
+        "returns": "String"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

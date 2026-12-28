@@ -1044,6 +1044,30 @@ def build_context_map_template():
     }
 
 
+def closed_fields(report_type):
+    """Field path -> accepted values, for the fields this script refuses by value."""
+    if report_type != REPORT_TYPE_SLICE:
+        return {}
+    return {
+        "subdomain.type": SUBDOMAIN_TYPES,
+        "bounded_contexts[].confidence": CONFIDENCES,
+        "assumptions[].type": UNCERTAINTY_TYPES,
+        "assumptions[].confidence": CONFIDENCES,
+        "security_directive.source": SECURITY_DIRECTIVE_SOURCES,
+        "ai_directive.source": AI_DIRECTIVE_SOURCES,
+    }
+
+
+def build_contract(report_type, template):
+    lines = [json.dumps(template, separators=(",", ":"), ensure_ascii=False)]
+    fields = closed_fields(report_type)
+    if fields:
+        lines.append("CLOSED VALUES (exact strings, nothing else is accepted):")
+        lines += [f"  {path}: " + " | ".join(json.dumps(v) for v in sorted(values))
+                  for path, values in fields.items()]
+    return "\n".join(lines)
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Validate and write a strategic DDD report to the blackboard.",
@@ -1073,16 +1097,23 @@ def main():
         choices=sorted(REPORT_KINDS),
         help="print a schema-valid skeleton for the selected report and exit",
     )
+    parser.add_argument(
+        "--emit-contract",
+        choices=sorted(REPORT_KINDS),
+        help="print the skeleton plus its closed values and exit",
+    )
     args = parser.parse_args()
 
-    if args.emit_template:
-        selected = REPORT_KINDS[args.emit_template]
+    kind = args.emit_template or args.emit_contract
+    if kind:
+        selected = REPORT_KINDS[kind]
         template = {
             REPORT_TYPE_FINAL: build_final_template,
             REPORT_TYPE_SLICE: build_slice_template,
             REPORT_TYPE_CONTEXT_MAP: build_context_map_template,
         }.get(selected, build_discovery_template)()
-        print(json.dumps(template, indent=2, ensure_ascii=False))
+        print(build_contract(selected, template) if args.emit_contract
+              else json.dumps(template, indent=2, ensure_ascii=False))
         return EXIT_OK
 
     if not args.source:

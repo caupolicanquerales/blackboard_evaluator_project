@@ -1,0 +1,174 @@
+{
+  "id": "T1-001",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/shared/ApplicationConfigurationTest.java",
+  "export": "ApplicationConfigurationTest",
+  "intent": "Loads application.yml as two YAML documents (base + test profile) and asserts every seeded key equals its tabled default (5 tool calls, 30 s turn, 12 recent messages, 16000 tokens, pool max 10, page 50/100, queues 500/200), that base JDBC and R2DBC urls are DISTINCT bare placeholders with no H2, that the test document activates embedded H2 with flyway disabled, and that serialize-wait does not exceed the turn timeout.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.shared",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "meters": [],
+    "routes": [],
+    "files": [
+      "src/main/resources/application.yml"
+    ],
+    "config": [
+      {
+        "path": "chat.turn.max-tool-calls",
+        "kind": "value",
+        "value": "5"
+      },
+      {
+        "path": "chat.turn.timeout-seconds",
+        "kind": "value",
+        "value": "30"
+      },
+      {
+        "path": "chat.turn.max-concurrent",
+        "kind": "value",
+        "value": "20"
+      },
+      {
+        "path": "chat.turn.max-message-bytes",
+        "kind": "value",
+        "value": "8192"
+      },
+      {
+        "path": "chat.turn.stream-buffer-capacity",
+        "kind": "value",
+        "value": "256"
+      },
+      {
+        "path": "chat.turn.rate-limit.max-per-window",
+        "kind": "value",
+        "value": "30"
+      },
+      {
+        "path": "chat.session.rate-limit.max-per-window",
+        "kind": "value",
+        "value": "10"
+      },
+      {
+        "path": "chat.rate-limit.window-seconds",
+        "kind": "value",
+        "value": "60"
+      },
+      {
+        "path": "chat.history.page-size-default",
+        "kind": "value",
+        "value": "50"
+      },
+      {
+        "path": "chat.history.page-size-max",
+        "kind": "value",
+        "value": "100"
+      },
+      {
+        "path": "chat.history.consumer-queue-capacity",
+        "kind": "value",
+        "value": "500"
+      },
+      {
+        "path": "chat.history.append-max-attempts",
+        "kind": "value",
+        "value": "3"
+      },
+      {
+        "path": "chat.history.retention-days",
+        "kind": "value",
+        "value": "365"
+      },
+      {
+        "path": "chat.memory.recent-messages",
+        "kind": "value",
+        "value": "12"
+      },
+      {
+        "path": "chat.memory.max-context-tokens",
+        "kind": "value",
+        "value": "16000"
+      },
+      {
+        "path": "chat.memory.summary-queue-capacity",
+        "kind": "value",
+        "value": "200"
+      },
+      {
+        "path": "chat.memory.serialize-wait-seconds",
+        "kind": "value",
+        "value": "30"
+      },
+      {
+        "path": "chat.memory.summary-max-attempts",
+        "kind": "value",
+        "value": "2"
+      },
+      {
+        "path": "spring.r2dbc.url",
+        "kind": "value",
+        "value": "${CHAT_R2DBC_URL}"
+      },
+      {
+        "path": "spring.r2dbc.pool.max-size",
+        "kind": "value",
+        "value": "10"
+      },
+      {
+        "path": "spring.flyway.enabled",
+        "kind": "value",
+        "value": "true"
+      },
+      {
+        "path": "spring.flyway.locations",
+        "kind": "value",
+        "value": "classpath:db/migration"
+      },
+      {
+        "path": "spring.flyway.url",
+        "kind": "value",
+        "value": "${CHAT_JDBC_URL}"
+      },
+      {
+        "path": "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
+        "kind": "value",
+        "value": "${CHAT_JWK_SET_URI}"
+      },
+      {
+        "path": "spring.ai.openai.api-key",
+        "kind": "value",
+        "value": "${CHAT_MODEL_API_KEY}"
+      },
+      {
+        "path": "logging.file.name",
+        "kind": "value",
+        "value": "logs/ai-chat-agent.log"
+      },
+      {
+        "path": "logging.structured.format.file",
+        "kind": "value",
+        "value": "ecs"
+      },
+      {
+        "path": "logging.logback.rollingpolicy.max-file-size",
+        "kind": "value",
+        "value": "10MB"
+      },
+      {
+        "path": "logging.logback.rollingpolicy.max-history",
+        "kind": "value",
+        "value": "7"
+      }
+    ]
+  }
+}

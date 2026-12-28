@@ -1,0 +1,25 @@
+{
+  "id": "T1-067",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/history/ChatHistoryEntryTest.java",
+  "export": "ChatHistoryEntryTest",
+  "intent": "ChatHistoryEntryTest proves the record carries session id, sequence, kind (user message | tool call | assistant reply), content, partial flag, prompt and completion tokens, nullable client message id and created at; an unknown kind or negative token count is rejected.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.history",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

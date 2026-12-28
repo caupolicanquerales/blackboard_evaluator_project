@@ -1,0 +1,47 @@
+{
+  "id": "T1-026",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-043",
+    "T1-021"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/turn/ToolCallGuardTest.java",
+  "export": "ToolCallGuardTest",
+  "intent": "ToolCallGuardTest proves AC-03 and SI-05: an unlisted tool is refused with zero ToolPort executions, a listed tool runs with only the caller's user and tenant, and a foreign-tenant resource request is refused (cross-owner).",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ToolPort",
+        "task_id": "T2-043"
+      },
+      {
+        "type": "TurnRequestValidator",
+        "task_id": "T2-021"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<String> execute(String tool, String arguments, String userId, String tenantId)",
+        "returns": "Mono<String>",
+        "semantics": "refused with an error signal when tool is not allow-listed"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-05",
+        "capability": "tenant-scoped-query"
+      }
+    ]
+  }
+}

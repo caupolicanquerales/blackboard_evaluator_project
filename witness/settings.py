@@ -75,6 +75,7 @@ SKILLS_DIR = ROOT / ".opencode" / "skills"
 SKILLS_REL = SKILLS_DIR.relative_to(ROOT).as_posix()
 READER_SCRIPT = SKILLS_DIR / "read-write-file-ddd" / "reader-file" / "scripts" / "reader_file.py"
 AST_DISPATCHER = SKILLS_DIR / "ast-dispatcher" / "ast-dispatcher.py"
+DDD_WRITER = SKILLS_DIR / "read-write-file-ddd" / "writer-file" / "scripts" / "writer_file.py"
 CODE_WEAVER_DISPATCHER = SKILLS_DIR / "code-weaver-dispatcher" / "code-weaver-dispatcher.py"
 RUN_TEST_TOOL = SKILLS_DIR / "tester-framework" / "run-test-tool.py"
 RED_PHASE_WRITER = SKILLS_DIR / "read-write-file-ddd" / "writer-red-phase" / "write-red-phase.py"
@@ -382,9 +383,6 @@ INGRESS_CORRECTION_POLICIES = ("revision", "no-op", "reject")
 #  ambient   - the platform carries it with nothing to install (declared absence, so the duty
 #              law stays silent BY DATA instead of by a field nobody ever writes).
 CORRELATION_POSTURES = ("installed", "ambient")
-# The correction vocabulary (single source: the plan-level rule (s) AND the strategy schema
-# gate read the SAME pattern - one detection, one rule; a second copy would drift).
-CORRECTION_VOCAB_RE = re.compile(r"correct\w*|backfill\w*|supersed\w*", re.I)
 STRATEGY_SCHEMA_VERSIONS = (1, 2)    # v1 = prose-only strategy, v2 adds ingress / correlation
 SCHEMA_GEN_PROSE, SCHEMA_GEN_TYPED = 1, 2   # draft sidecar `schema_gen`
 METER_DUTIES = ("owns", "uses")     # owns = this unit registers the name (exactly one per name)

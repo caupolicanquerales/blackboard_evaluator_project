@@ -1,0 +1,58 @@
+{
+  "id": "T1-002",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/shared/RootAdmissionGateTest.java",
+  "export": "RootAdmissionGateTest",
+  "intent": "WebTestClient request-path probe against the composition root, unique identity per case: every addressed chat surface called with no bearer token is refused 401 with a code-only body (AZ-01..AZ-03 unauthenticated rows); a route outside the table is denied by default; a validly signed token reaches the handler chain (not refused by the gate).",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.shared",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "application.yml",
+        "task_id": "T2-001"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http)",
+        "returns": "SecurityWebFilterChain",
+        "semantics": "http must be non-null; returns the chain denying by default"
+      }
+    ],
+    "meters": [],
+    "routes": [
+      {
+        "method": "POST",
+        "path": "/chat/sessions",
+        "duty": "uses"
+      },
+      {
+        "method": "POST",
+        "path": "/chat/sessions/{sessionId}/messages",
+        "duty": "uses"
+      },
+      {
+        "method": "GET",
+        "path": "/chat/sessions/{sessionId}/history",
+        "duty": "uses"
+      }
+    ],
+    "config": [
+      {
+        "path": "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
+        "kind": "value",
+        "value": "${CHAT_JWK_SET_URI}"
+      }
+    ]
+  }
+}

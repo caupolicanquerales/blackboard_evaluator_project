@@ -1,0 +1,35 @@
+{
+  "id": "T2-046",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-046",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/turn/PromptContract.java",
+  "export": "PromptContract",
+  "intent": "AC-02 prompt-contract: Java PromptContract type holding the FIVE members (version, role, placeholders, output-schema ref, refusal); the assembler and ChatClient.prompt() reach the prompt ONLY through it. assemble fills context and user message; unfilled placeholder rejected.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "String assemble(String contextWindow, String userMessage)",
+        "returns": "String",
+        "semantics": "both non-null; every placeholder filled"
+      },
+      {
+        "signature": "String refusal()",
+        "returns": "String"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

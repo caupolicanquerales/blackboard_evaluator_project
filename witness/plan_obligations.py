@@ -68,6 +68,13 @@ def _maps_ready():
     return bool(slugs()) and ddd.validate_context_maps() is None
 
 
+def stage0_ready(slug):
+    """May anything build under this domain's project root? Only on a plan whose whole upstream
+    (slices -> context maps -> strategy) the gates accept: a queued T0 record or a strategy file
+    is a drafting session's bytes, not a verdict."""
+    return _maps_ready() and strategy_ready(slug)
+
+
 def _app_task_ids(slug, include_error=False):
     return {tid for tid, task in task_queue.load_index(include_error=include_error).items()
             if (m := settings.ID_PATTERN.match(tid)) and int(m.group(1)) >= 1
@@ -237,9 +244,9 @@ def _mapping(_key):
 
 
 def _database(slug):
-    path = ddd.strategy_path(slug)
-    if not path.is_file():
+    if not stage0_ready(slug):
         return None
+    path = ddd.strategy_path(slug)
     try:
         strategy = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -313,11 +320,16 @@ def blocked(role, key):
         verdict = ddd.validate_context_maps()
         return (f"context maps not lawful yet: {str(verdict)[:200]} "
                 "(run watchers/domain-context-mapping-specialist.py)") if verdict else None
-    if role in (settings.DATABASE_AGENT, settings.SECURITY_AGENT, settings.PERFORMANCE_AGENT,
-                settings.AI_AGENT):
+    if role in (settings.STAGE_AGENTS[0], settings.DATABASE_AGENT):
+        verdict = ddd.validate_context_maps()
+        if verdict:
+            return (f"context maps not lawful yet: {str(verdict)[:200]} "
+                    "(run watchers/domain-context-mapping-specialist.py)")
+    if role in (settings.STAGE_AGENTS[0], settings.DATABASE_AGENT, settings.SECURITY_AGENT,
+                settings.PERFORMANCE_AGENT, settings.AI_AGENT):
         if not ddd.strategy_path(key).is_file():
             return "no execution strategy (run watchers/agent-strategy-architect.py)"
-        verdict = ddd.validate_strategy(key)
+        verdict = ddd.validate_strategy(key) or strategy_floor(key)
         return (f"execution strategy unlawful: {str(verdict)[:200]} "
                 "(run watchers/agent-strategy-architect.py)") if verdict else None
     return None

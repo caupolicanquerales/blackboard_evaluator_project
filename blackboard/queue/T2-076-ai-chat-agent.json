@@ -1,0 +1,36 @@
+{
+  "id": "T2-076",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-076",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/history/HistoryJwtDecoderConfiguration.java",
+  "export": "HistoryJwtDecoderConfiguration",
+  "intent": "AZ-03 bearer-jwt-proof: @Configuration providing the resource-server JWT decoder bean (ReactiveJwtDecoder) from spring.security.oauth2.resourceserver.jwt.jwk-set-uri with RS256, so caller proof is verified before any history read.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.history",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "ReactiveJwtDecoder reactiveJwtDecoder(String jwkSetUri)",
+        "returns": "ReactiveJwtDecoder"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
+        "kind": "value",
+        "value": "${CHAT_JWK_SET_URI}"
+      }
+    ]
+  }
+}

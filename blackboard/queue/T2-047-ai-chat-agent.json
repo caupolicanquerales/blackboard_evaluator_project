@@ -1,0 +1,30 @@
+{
+  "id": "T2-047",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-047",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/memory/ContextWindow.java",
+  "export": "ContextWindow",
+  "intent": "ContextWindow is the published product to Turn Orchestration: immutable record of the Rolling Summary text (nullable-free, empty when none), the last-12 recent messages in order and the assembled token count; tokenCount() returns the stored count.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.memory",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "int tokenCount()",
+        "returns": "int"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

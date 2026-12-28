@@ -1,0 +1,37 @@
+{
+  "id": "T2-065",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-065",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/memory/OutcomeAdmissionPolicy.java",
+  "export": "OutcomeAdmissionPolicy",
+  "intent": "AZ-05 deny-by-default policy-port: admits an outcome event only with a valid admitted session id and tenant; anything else is rejected and dropped (reject-drop). Terminal chain denyAll stays the root gate's.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.memory",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "boolean admits(String sessionId, String tenantId)",
+        "returns": "boolean",
+        "semantics": "null or blank arguments yield false"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "AZ-05",
+        "capability": "deny-by-default"
+      }
+    ]
+  }
+}

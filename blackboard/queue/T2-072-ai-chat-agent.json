@@ -1,0 +1,64 @@
+{
+  "id": "T2-072",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-072",
+    "T0-001",
+    "T2-067",
+    "T2-068",
+    "T2-069"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/history/HistoryAppender.java",
+  "export": "HistoryAppender",
+  "intent": "PB-11 idempotent-retry: appends via ChatHistoryStore keyed by sessionId + clientMessageId, retryWhen(Retry.backoff(N, Duration)) with N from chat.history.append-max-attempts, retrying only behind that dedup identity. Counts chat.history.append by kind and outcome (stored, duplicate, failed). Logs content only through HistoryRedactionPort. Without client message id, retries may duplicate (accepted exposure).",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.history",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatHistoryStore",
+        "task_id": "T2-068"
+      },
+      {
+        "type": "HistoryRedactionPort",
+        "task_id": "T2-069"
+      },
+      {
+        "type": "ChatHistoryEntry",
+        "task_id": "T2-067"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<Boolean> append(ChatHistoryEntry entry)",
+        "returns": "Mono<Boolean>",
+        "semantics": "entry non-null; true when stored, false when a duplicate was ignored"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.history.append",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.history.append-max-attempts",
+        "kind": "value",
+        "value": "3"
+      }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "history entry appended",
+      "history duplicate ignored"
+    ]
+  }
+}

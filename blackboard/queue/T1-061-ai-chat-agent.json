@@ -1,0 +1,42 @@
+{
+  "id": "T1-061",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/memory/SummaryRetryPolicyTest.java",
+  "export": "SummaryRetryPolicyTest",
+  "intent": "SummaryRetryPolicyTest asserts PB-18: with max attempts 2 a third attempt is never issued after two failures, the error propagates for the caller to keep the previous summary, each attempt counts chat.memory.summary_refresh outcome retry.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.memory",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "<T> Mono<T> withRetry(Mono<T> attempt)",
+        "returns": "Mono<T>",
+        "semantics": "attempt non-null"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.memory.summary_refresh",
+        "duty": "uses"
+      }
+    ],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.memory.summary-max-attempts",
+        "kind": "value",
+        "value": "2"
+      }
+    ]
+  }
+}

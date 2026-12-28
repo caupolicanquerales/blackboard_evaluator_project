@@ -35,7 +35,7 @@ def build_brief(slug, runner=None):
     queued = sorted(task_queue.database_task_ids(slug))
     on_disk = sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.is_file()) \
         if root.is_dir() else []
-    draft = Path(ddd.tmp_base()) / "tasks" / f"{slug}-db-tasks.json"
+    draft = task_queue.draft_dir() / f"{slug}-db-tasks.json"
     if queued and on_disk:
         state = f"tasks queued ({len(queued)}) and {len(on_disk)} file(s) on disk"
     elif on_disk:
@@ -67,7 +67,7 @@ def build_brief(slug, runner=None):
             "DRAFT (one array, all tasks): {dd}/{s}-db-tasks.json\n"
             "DRAFT ALREADY IN THE CHANNEL: {draft}\n"
             "QUEUE: python3 {cli} --emit {dd}/{s}-db-tasks.json\n").format(
-        s=slug, r=r, dd=str(Path(ddd.tmp_base()) / "tasks"),
+        s=slug, r=r, dd=str(settings.display_path(task_queue.draft_dir())),
         cli=runner or settings.BOARD_CLI,
         pr=root,
         queued=", ".join(queued) or "none",

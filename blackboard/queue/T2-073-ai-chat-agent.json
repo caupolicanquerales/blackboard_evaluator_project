@@ -1,0 +1,41 @@
+{
+  "id": "T2-073",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-073",
+    "T0-001",
+    "T2-038"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/history/TurnOutcomeAdmissionPolicy.java",
+  "export": "TurnOutcomeAdmissionPolicy",
+  "intent": "AZ-04 deny-by-default policy port: an outcome event (ToolCallExecuted, TurnCompleted, TurnCancelled, TurnFailed) is admitted only when well-formed and its session id is admitted for its owner by the session ownership decision; anything else is dropped (reject-drop), never appended.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.history",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "OwnershipDecision",
+        "context": "Chat Session Access"
+      },
+      {
+        "type": "TurnCompleted",
+        "task_id": "T2-038"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<Boolean> admits(TurnCompleted event)",
+        "returns": "Mono<Boolean>",
+        "semantics": "null or malformed event yields false; false means drop"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

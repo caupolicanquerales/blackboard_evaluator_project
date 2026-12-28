@@ -1,0 +1,52 @@
+{
+  "id": "T2-068",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-068",
+    "T0-001",
+    "T2-067"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/history/ChatHistoryStore.java",
+  "export": "ChatHistoryStore",
+  "intent": "Application port, insert-only plus reads: append idempotently on (session id, client message id), keyset page by sequence with bounded limit, last-N and older-than-last-N reads for Conversation Memory. NO update or delete member. Imports only reactor and java.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.history",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatHistoryEntry",
+        "task_id": "T2-067"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<Boolean> append(ChatHistoryEntry entry)",
+        "returns": "Mono<Boolean>",
+        "semantics": "entry non-null; true when stored, false when the (session id, client message id) duplicate was ignored"
+      },
+      {
+        "signature": "Flux<ChatHistoryEntry> pageBySession(String sessionId, long afterSequence, int limit)",
+        "returns": "Flux<ChatHistoryEntry>",
+        "semantics": "ascending sequence greater than afterSequence; limit bound as a query parameter, never unbounded"
+      },
+      {
+        "signature": "Flux<ChatHistoryEntry> lastBySession(String sessionId, int limit)",
+        "returns": "Flux<ChatHistoryEntry>",
+        "semantics": "newest limit entries of the session, returned in ascending sequence"
+      },
+      {
+        "signature": "Flux<ChatHistoryEntry> olderThanLast(String sessionId, int keep, int limit)",
+        "returns": "Flux<ChatHistoryEntry>",
+        "semantics": "entries older than the newest keep entries, ascending, at most limit"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

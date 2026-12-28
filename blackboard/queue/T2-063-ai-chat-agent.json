@@ -1,0 +1,49 @@
+{
+  "id": "T2-063",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-063",
+    "T0-001",
+    "T2-001",
+    "T2-060"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/memory/SerializedWaitFallback.java",
+  "export": "SerializedWaitFallback",
+  "intent": "PB-16 timeout-budget timeout-policy and AC-10 fallback-model-route fallback-policy: awaits SummaryRefreshGuard.awaitRefresh with Mono.timeout(chat.memory.serialize-wait-seconds, not above chat.turn.timeout-seconds).onErrorResume to the stale route (previous summary plus last 12 messages); a stale summary is accepted on expiry.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.memory",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "SummaryRefreshGuard",
+        "task_id": "T2-060"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<Boolean> awaitFresh(String sessionId)",
+        "returns": "Mono<Boolean>",
+        "semantics": "true when the refresh landed, false on wait expiry (stale route)"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.memory.serialize-wait-seconds",
+        "kind": "value",
+        "value": "30"
+      },
+      {
+        "path": "chat.turn.timeout-seconds",
+        "kind": "value",
+        "value": "30"
+      }
+    ]
+  }
+}

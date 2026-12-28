@@ -1,0 +1,48 @@
+{
+  "id": "T2-026",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-026",
+    "T0-001",
+    "T2-043",
+    "T2-021"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/turn/ToolCallGuard.java",
+  "export": "ToolCallGuard",
+  "intent": "AC-03 tool-call-guard: enumerated tools (order status, account details, help documents search) delegate to the pinned ToolPort via ToolCallback, anything else refused. SI-05 tenant-scoped-query: execution carries the caller's tenant and owner as parameters only.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ToolPort",
+        "task_id": "T2-043"
+      },
+      {
+        "type": "TurnRequestValidator",
+        "task_id": "T2-021"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<String> execute(String tool, String arguments, String userId, String tenantId)",
+        "returns": "Mono<String>",
+        "semantics": "refused with an error signal when tool is not allow-listed"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-05",
+        "capability": "tenant-scoped-query"
+      }
+    ]
+  }
+}

@@ -117,6 +117,27 @@ def test_plw_wave_messages_carry_runnable_commands(engine_world):
         plan_wave._plan_domain_tasks(Namespace(replan=False, parallel=1), be_b,
                                      "ai-chat-agent")
         all_msgs = be_a.messages + be_b.messages
+
+        # ---- RUN C: a repair that keeps changing bytes without ever curing the draft.
+        class Churning(PlwBackend):
+            def run_planner_repair(self, args, slug, message):
+                super().run_planner_repair(args, slug, message)
+                for path in task_queue.planner_draft_dir().glob(f"{slug}-*.json"):
+                    if not path.name.endswith(".draft-meta.json"):
+                        path.write_text(path.read_text(encoding="utf-8") + "\n",
+                                        encoding="utf-8")
+                return True, ""
+
+        task_queue.clear_drafts("ai-chat-agent")
+        be_c = Churning("guilty")
+        verdict_c = plan_wave._plan_domain_tasks(Namespace(replan=False, parallel=1), be_c,
+                                                 "ai-chat-agent")
+        task_queue.clear_drafts("ai-chat-agent")
+        repairs = lambda be: sum(1 for seam, _ in be.messages if seam == "repair")
+        check("PLW4 the repair ladder is bounded: an unchanged draft bills ONE repair "
+              "session, an ever-changing one stops at PLANNER_REPAIR_ROUNDS",
+              repairs(be_a) == 1 and repairs(be_c) == plan_wave.PLANNER_REPAIR_ROUNDS
+              and not verdict_c[0], f"noop={repairs(be_a)} churn={repairs(be_c)} {verdict_c}")
         check("PLW1 every message the planning wave bills carries a RUNNABLE lint command: "
               "driving plan_wave itself (claim-refusal AND clean waves, fake backend, "
               "zero tokens) shows both LINT templates composed with the flow's own call-site "

@@ -1,0 +1,38 @@
+{
+  "id": "T2-013",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-013",
+    "T0-001",
+    "T2-007"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/session/AuthenticationFailureAudit.java",
+  "export": "AuthenticationFailureAudit",
+  "intent": "SI-03 audit-event for authentication failure: ServerAuthenticationEntryPoint that records one AuditPort entry (actor anonymous, action authenticate, outcome unauthenticated, requestId as correlationId) and answers 401. @Component for the root gate chain to use as its entry point.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.session",
+    "implements": [
+      "ServerAuthenticationEntryPoint"
+    ],
+    "dependencies": [
+      {
+        "type": "AuditPort",
+        "task_id": "T2-007"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<Void> commence(ServerWebExchange exchange, AuthenticationException ex)",
+        "returns": "Mono<Void>"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

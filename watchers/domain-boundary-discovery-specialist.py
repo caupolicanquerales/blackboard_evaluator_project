@@ -14,6 +14,7 @@ import _lib  # noqa: E402
 import settings  # noqa: E402
 import workspace  # noqa: E402
 import ddd  # noqa: E402  (the law tree is on sys.path from _lib's import)
+import prompts  # noqa: E402
 
 
 
@@ -36,9 +37,11 @@ def build_brief(description_path=None, seed=None):
         content = ""
     return ("SEED: {p}\n"
             "WRITE FOLDER: {dd}/\n"
+            "WRITE SHAPE (skeleton with example values):\n{shape}"
             "===== BEGIN BUSINESS DESCRIPTION =====\n{c}\n"
             "===== END BUSINESS DESCRIPTION =====\n").format(
-        p=path, dd=str(settings.display_path(settings.DOMAIN_DIR)), c=content)
+        p=path, dd=str(settings.display_path(settings.DOMAIN_DIR)), c=content,
+        shape=prompts.writer_contract("domain-slice"))
 
 
 class Discovery(_lib.Agent):

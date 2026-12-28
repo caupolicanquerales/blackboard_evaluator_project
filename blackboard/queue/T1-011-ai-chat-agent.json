@@ -1,0 +1,55 @@
+{
+  "id": "T1-011",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-005",
+    "T1-007"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/session/OpenChatSessionTest.java",
+  "export": "OpenChatSessionTest",
+  "intent": "OpenChatSessionTest: open(userId, tenantId) saves a session owned by exactly those values with a generated id and version 0, counts chat.session.opened outcome opened, audits the open; a failing store counts outcome failed and propagates the error. Blank owner rejected.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.session",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatSessionStore",
+        "task_id": "T2-005"
+      },
+      {
+        "type": "AuditPort",
+        "task_id": "T2-007"
+      },
+      {
+        "type": "ChatSession",
+        "task_id": "T2-004"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "Mono<ChatSession> open(String userId, String tenantId)",
+        "returns": "Mono<ChatSession>",
+        "semantics": "null or blank argument errors with IllegalArgumentException"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.session.opened",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": []
+  },
+  "observability": {
+    "step_logs": [
+      "session opened"
+    ]
+  }
+}

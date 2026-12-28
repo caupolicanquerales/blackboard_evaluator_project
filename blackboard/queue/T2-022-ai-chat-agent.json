@@ -1,0 +1,44 @@
+{
+  "id": "T2-022",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-022",
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/turn/TurnErrorMapper.java",
+  "export": "TurnErrorMapper",
+  "intent": "SI-08 error-code-only: ServerAuthenticationEntryPoint and ServerAccessDeniedHandler answering code, friendly message and requestId correlation key; deny on session ownership is 403 Forbidden; no exception text or stack leaks.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [
+      "ServerAuthenticationEntryPoint",
+      "ServerAccessDeniedHandler"
+    ],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "Mono<Void> commence(ServerWebExchange exchange, AuthenticationException ex)",
+        "returns": "Mono<Void>"
+      },
+      {
+        "signature": "Mono<Void> handle(ServerWebExchange exchange, AccessDeniedException denied)",
+        "returns": "Mono<Void>"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-08",
+        "capability": "error-code-only"
+      }
+    ]
+  }
+}

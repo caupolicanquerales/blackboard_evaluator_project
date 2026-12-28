@@ -5,6 +5,7 @@ own event reader and lives in ``copilot_backend``.
 """
 import subprocess
 import threading
+from pathlib import Path
 
 import telemetry
 
@@ -47,16 +48,41 @@ def release_child(process):
     _LIVE_CHILDREN.discard(process)
 
 
+def _descendants(pid):
+    """Every process below `pid`, read from /proc (empty where there is none)."""
+    children = {}
+    for stat in Path("/proc").glob("[0-9]*/stat"):
+        try:
+            # "pid (comm) state ppid ...": comm may hold spaces, so split after it
+            parent = int(stat.read_text().rsplit(")", 1)[1].split()[1])
+        except (OSError, ValueError, IndexError):
+            continue
+        children.setdefault(parent, []).append(int(stat.parent.name))
+    found, stack = [], [pid]
+    while stack:
+        for child in children.get(stack.pop(), []):
+            found.append(child)
+            stack.append(child)
+    return found
+
+
 def kill_child(process):
-    """Kill a spawned CLI AND its whole group: a CLI wrapper forks the native binary,
+    """Kill a spawned CLI AND everything below it: a CLI wrapper forks the native binary,
     and killing only the wrapper orphans the billed child."""
     import os as _os
     import signal as _sig
+    # listed BEFORE the kill: a dead parent's children are re-parented out of the tree
+    below = _descendants(process.pid) if process.poll() is None else []
     try:
         _os.killpg(_os.getpgid(process.pid), _sig.SIGKILL)
     except (OSError, ProcessLookupError):
         try:
             process.kill()
+        except OSError:
+            pass
+    for pid in below:  # those that left the group (own session) are out of killpg's reach
+        try:
+            _os.kill(pid, _sig.SIGKILL)
         except OSError:
             pass
 

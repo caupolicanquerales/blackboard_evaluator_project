@@ -1,0 +1,49 @@
+{
+  "id": "T1-059",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/memory/ServiceCredentialAuthenticationManagerTest.java",
+  "export": "ServiceCredentialAuthenticationManagerTest",
+  "intent": "ServiceCredentialAuthenticationManagerTest asserts SI-14: a configured service credential authenticates via secret-hash match; an unknown id or wrong secret is refused; the secret never appears in the exception or logs; an empty list fails fast.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.memory",
+    "implements": [
+      "ReactiveAuthenticationManager"
+    ],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "Mono<Authentication> authenticate(Authentication authentication)",
+        "returns": "Mono<Authentication>",
+        "semantics": "authentication non-null; bad credentials yield BadCredentialsException"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.memory.service-credentials",
+        "kind": "list",
+        "fields": [
+          "id",
+          "secret-hash",
+          "scope"
+        ]
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-14",
+        "capability": "service-credential-proof"
+      }
+    ]
+  }
+}

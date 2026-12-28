@@ -1,0 +1,48 @@
+{
+  "id": "T2-023",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-023",
+    "T0-001",
+    "T0-005"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/turn/TurnJwtDecoder.java",
+  "export": "TurnJwtDecoder",
+  "intent": "AZ-02 bearer-jwt-proof: ReactiveJwtDecoder bean on the chain built from spring.security.oauth2.resourceserver.jwt.jwk-set-uri (the offline/test route), RS256 only; verifies caller proof before any turn work; refusal is forbidden-not-found shaped.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "ReactiveJwtDecoder reactiveJwtDecoder()",
+        "returns": "ReactiveJwtDecoder"
+      }
+    ],
+    "meters": [],
+    "routes": [
+      {
+        "method": "POST",
+        "path": "/chat/sessions/{sessionId}/messages",
+        "duty": "uses"
+      }
+    ],
+    "config": [
+      {
+        "path": "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
+        "kind": "value"
+      }
+    ],
+    "security": [
+      {
+        "ref": "AZ-02",
+        "capability": "bearer-jwt-proof"
+      }
+    ]
+  }
+}

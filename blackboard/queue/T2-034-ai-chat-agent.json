@@ -1,0 +1,51 @@
+{
+  "id": "T2-034",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-034",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/turn/TurnMetricTagFilter.java",
+  "export": "TurnMetricTagFilter",
+  "intent": "SI-10 metric-tag-bound: MeterFilter bean over a CLOSED tag set (outcome, tool, kind, reason) that denies unbounded tags such as tenant id, user id or session id on chat.* meters.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "com.aichat.agent.turn",
+    "implements": [
+      "MeterFilter"
+    ],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "Meter.Id map(Meter.Id id)",
+        "returns": "Meter.Id"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.turn.outcome",
+        "duty": "uses"
+      },
+      {
+        "name": "chat.turn.tool_calls",
+        "duty": "uses"
+      },
+      {
+        "name": "chat.turn.duration",
+        "duty": "uses"
+      }
+    ],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-10",
+        "capability": "metric-tag-bound"
+      }
+    ]
+  }
+}

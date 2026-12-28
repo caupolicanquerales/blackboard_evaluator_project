@@ -4,41 +4,20 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T0-006"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/ProgressEventTest.java",
-  "export": "ProgressEventTest",
-  "intent": "ProgressEventTest proves each factory (chunk, status, toolRequest, error, completion) yields its kind with the given text or tool name, and that a toolRequest carries tool name and arguments unchanged.",
+  "path": "tests/turn_orchestration/test_turn_completed.py",
+  "export": "test_turn_completed",
+  "intent": "TurnCompleted is immutable and carries session_id, turn_id, position, message and token counts.",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
+    "package": "app.turn_orchestration.turn_completed",
     "implements": [],
     "dependencies": [],
-    "methods": [
-      {
-        "signature": "static ProgressEvent chunk(String text)",
-        "returns": "ProgressEvent"
-      },
-      {
-        "signature": "static ProgressEvent status(String text)",
-        "returns": "ProgressEvent"
-      },
-      {
-        "signature": "static ProgressEvent toolRequest(String toolName, String arguments)",
-        "returns": "ProgressEvent"
-      },
-      {
-        "signature": "static ProgressEvent error(String friendlyMessage)",
-        "returns": "ProgressEvent"
-      },
-      {
-        "signature": "static ProgressEvent completion(TurnOutcome outcome)",
-        "returns": "ProgressEvent"
-      }
-    ],
+    "methods": [],
     "meters": [],
     "routes": [],
     "config": []

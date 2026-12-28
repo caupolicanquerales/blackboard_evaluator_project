@@ -5,46 +5,41 @@
   "dependsOn": [
     "T1-034",
     "T0-001",
-    "T2-035",
-    "T2-041",
-    "T2-046"
+    "T2-001"
   ],
   "kind": "code",
-  "path": "src/test/java/com/aichat/agent/turn/TurnGoldenSet.java",
-  "export": "TurnGoldenSet",
-  "intent": "AC-07 eval-golden-set: test artifact holding the versioned golden-case constants (v1, 5 cases: plain reply, one tool call, unlisted tool refused, sixth tool call limit_reached, mid-stream failure friendly error) run against StubChatPort; no data file, no network.",
+  "path": "app/turn_orchestration/turn_permit_guard.py",
+  "export": "TurnPermitGuard",
+  "intent": "PB-02 bounded-semaphore (concurrency-guard) covers WB-02: one asyncio.Semaphore permit per Chat Session sized by chat.turn_permits_per_session, non-waiting acquire; extra send refused with 409. Serializes turns per session: permit is released only after the prior Turn's history append and summary refresh landed.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
+    "package": "app.turn_orchestration.turn_permit_guard",
     "implements": [],
     "dependencies": [
       {
-        "type": "StubChatPort",
-        "task_id": "T2-046"
-      },
-      {
-        "type": "ChatPort",
-        "task_id": "T2-041"
-      },
-      {
-        "type": "ProgressEvent",
-        "task_id": "T2-035"
+        "type": "Settings",
+        "task_id": "T2-001"
       }
     ],
     "methods": [
       {
-        "signature": "static List<GoldenCase> cases()",
-        "returns": "List<GoldenCase>"
+        "signature": "def try_acquire(self, session_id: str) -> bool",
+        "returns": "bool"
       },
       {
-        "signature": "static int version()",
-        "returns": "int"
+        "signature": "def release(self, session_id: str) -> None",
+        "returns": "None"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "chat.turn_permits_per_session",
+        "kind": "value"
+      }
+    ]
   }
 }

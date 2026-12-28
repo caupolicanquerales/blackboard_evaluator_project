@@ -4,31 +4,45 @@
   "stage": 2,
   "dependsOn": [
     "T1-059",
-    "T0-001"
+    "T0-001",
+    "T2-053"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/SummaryRefreshGuard.java",
-  "export": "SummaryRefreshGuard",
-  "intent": "PB-15 bounded-semaphore (concurrency-guard): one Semaphore(1) per session around the refresh critical path, released on completion, error or cancel; awaitIdle lets the serialized Context Window read wait for turn N's refresh without blocking threads.",
+  "path": "app/chat_history_log/history_read_scope.py",
+  "export": "HistoryReadScope",
+  "intent": "SI-15 owner-scoped-query, ownership-predicate: reads one session's history through ChatHistoryStore only after the injected ownership verdict port allows the principal; on deny raises the forbidden-not-found refusal with no existence leak and never queries the store.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.memory",
+    "package": "app.chat_history_log.history_read_scope",
     "implements": [],
-    "dependencies": [],
+    "dependencies": [
+      {
+        "type": "ChatHistoryStore",
+        "task_id": "T2-053"
+      }
+    ],
     "methods": [
       {
-        "signature": "<T> Mono<T> runExclusive(String sessionId, Mono<T> refresh)",
-        "returns": "Mono<T>"
-      },
-      {
-        "signature": "Mono<Void> awaitIdle(String sessionId)",
-        "returns": "Mono<Void>"
+        "signature": "async def read(self, principal: PrincipalContext, session_id: str, after_position: int, limit: int | None) -> list[ChatHistoryEntry]",
+        "returns": "list[ChatHistoryEntry]"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [],
+    "test_rows": [
+      {
+        "ref": "SI-15",
+        "case": "cross-owner"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-15",
+        "capability": "owner-scoped-query"
+      }
+    ]
   }
 }

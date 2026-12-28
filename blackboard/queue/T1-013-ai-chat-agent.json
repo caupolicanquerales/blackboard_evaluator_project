@@ -4,53 +4,22 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-004",
-    "T1-007",
-    "T1-008"
+    "T0-006"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/session/application/ChatSessionOpenerTest.java",
-  "export": "ChatSessionOpenerTest",
-  "intent": "ChatSessionOpenerTest proves open saves one ChatSession bearing the given user and tenant with a generated id and version 0, returns it, counts chat.session.opened outcome=success, and counts outcome=error when the store fails.",
-  "layer": "application",
+  "path": "tests/turn_orchestration/test_turn_failed.py",
+  "export": "test_turn_failed",
+  "intent": "TurnFailed is immutable and carries an error code, never provider detail.",
+  "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session.application",
+    "package": "app.turn_orchestration.turn_failed",
     "implements": [],
-    "dependencies": [
-      {
-        "type": "ChatSessionStore",
-        "task_id": "T2-007"
-      },
-      {
-        "type": "ChatSession",
-        "task_id": "T2-004"
-      },
-      {
-        "type": "R2dbcChatSessionStore",
-        "task_id": "T2-008"
-      }
-    ],
-    "methods": [
-      {
-        "signature": "Mono<ChatSession> open(String userId, String tenantId)",
-        "returns": "Mono<ChatSession>",
-        "semantics": "userId and tenantId non-null and non-blank"
-      }
-    ],
-    "meters": [
-      {
-        "name": "chat.session.opened",
-        "duty": "owns"
-      }
-    ],
+    "dependencies": [],
+    "methods": [],
+    "meters": [],
     "routes": [],
     "config": []
-  },
-  "observability": {
-    "step_logs": [
-      "session opened"
-    ]
   }
 }

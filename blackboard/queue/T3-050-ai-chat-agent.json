@@ -6,10 +6,10 @@
     "T2-050"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/memory/R2dbcRollingSummaryStore.java",
-  "export": "R2dbcRollingSummaryStore",
-  "intent": "Refactor R2dbcRollingSummaryStore: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "infrastructure",
+  "path": "app/chat_history_log/chat_history_entry.py",
+  "export": "ChatHistoryEntry",
+  "intent": "Refactor ChatHistoryEntry: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent"
 }

@@ -4,39 +4,42 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-021"
+    "T0-006"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/ContentRedactorTest.java",
-  "export": "ContentRedactorTest",
-  "intent": "ContentRedactorTest proves message text and tool arguments never survive in the output and null input yields the marker.",
-  "layer": "infrastructure",
+  "path": "tests/turn_orchestration/test_error_code_mapper.py",
+  "export": "test_error_code_mapper",
+  "intent": "Failures map to safe code, friendly message and request_id; body contains no stack, claims, SQL, row existence or provider detail; foreign session and missing session answer identically.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
-    "implements": [
-      "RedactionPort"
-    ],
+    "package": "app.turn_orchestration.error_code_mapper",
+    "implements": [],
     "dependencies": [
       {
-        "type": "RedactionPort",
-        "task_id": "T2-021"
+        "type": "LogRedactor",
+        "task_id": "T2-020"
       }
     ],
     "methods": [
       {
-        "signature": "String redact(String content)",
-        "returns": "String"
+        "signature": "async def handle(self, request: Request, exc: Exception) -> JSONResponse",
+        "returns": "JSONResponse"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": [],
+    "config": [
+      {
+        "path": "chat.error_detail_visible",
+        "kind": "value"
+      }
+    ],
     "security": [
       {
-        "ref": "SI-09",
-        "capability": "log-redaction"
+        "ref": "SI-13",
+        "capability": "error-code-only"
       }
     ]
   }

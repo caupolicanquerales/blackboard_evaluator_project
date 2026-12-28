@@ -7,27 +7,17 @@
     "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnOutcome.java",
-  "export": "TurnOutcome",
-  "intent": "Closed enum of Turn outcomes: completed, cancelled, failed, limit_reached (5 tool calls or 30 seconds). Its wire names are the only values allowed as the outcome tag of chat.turn.outcome.",
+  "path": "app/turn_orchestration/turn_cancelled.py",
+  "export": "TurnCancelled",
+  "intent": "Event TurnCancelled published to Chat History Log (downstream subscribers); frozen model carrying session_id, turn_id, position, the partial reply already written and token counts; dedup identity session_id+turn_id+position.",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
+    "package": "app.turn_orchestration.turn_cancelled",
     "implements": [],
     "dependencies": [],
-    "methods": [
-      {
-        "signature": "String wire()",
-        "returns": "String"
-      },
-      {
-        "signature": "static TurnOutcome fromWire(String wire)",
-        "returns": "TurnOutcome",
-        "semantics": "unknown wire name throws IllegalArgumentException; null rejected"
-      }
-    ],
+    "methods": [],
     "meters": [],
     "routes": [],
     "config": []

@@ -35,6 +35,20 @@ def is_type_shape(name, project=""):
     return not name.isupper()
 
 
+def is_type_token(token, project=""):
+    """A diagnostic token that names a type: the planned stack's declared shape decides,
+    case-sensitively; without one, a type starts uppercase and is not all-caps."""
+    if not token:
+        return False
+    if project:
+        import stack_profile
+        shape = stack_profile.pattern(stack_profile.for_slug(str(project)), "type_name_pattern",
+                                      flags=0)
+        if shape is not None:
+            return bool(shape.match(token))
+    return token[:1].isupper() and is_type_shape(token)
+
+
 def exported_product(task):
     """The single type a stage-2 task actually writes: its export, simple name.
 

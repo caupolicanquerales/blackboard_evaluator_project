@@ -4,27 +4,23 @@
   "stage": 2,
   "dependsOn": [
     "T1-003",
-    "T0-001",
-    "T0-005"
+    "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/shared/CorrelationWebFilter.java",
-  "export": "CorrelationWebFilter",
-  "intent": "WebFilter (@Component) adopting the inbound X-Request-Id or generating one, writing requestId via contextWrite and echoing it on the response. Installs context-propagation: enables Hooks.enableAutomaticContextPropagation() once and registers the requestId accessor so log lines carry it across event-loop hops.",
-  "layer": "interface",
+  "path": "app/chat_session_ownership/domain/chat_session.py",
+  "export": "ChatSession",
+  "intent": "ChatSession is the frozen domain entity of a Chat Session (id, user_id, tenant_id, created_at). is_owned_by(user_id, tenant_id) returns true only when BOTH match, false otherwise. Pure domain, no IO.",
+  "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.shared",
-    "implements": [
-      "WebFilter"
-    ],
+    "package": "app.chat_session_ownership.domain",
+    "implements": [],
     "dependencies": [],
     "methods": [
       {
-        "signature": "Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain)",
-        "returns": "Mono<Void>",
-        "semantics": "exchange and chain non-null"
+        "signature": "def is_owned_by(self, user_id: str, tenant_id: str) -> bool",
+        "returns": "bool"
       }
     ],
     "meters": [],

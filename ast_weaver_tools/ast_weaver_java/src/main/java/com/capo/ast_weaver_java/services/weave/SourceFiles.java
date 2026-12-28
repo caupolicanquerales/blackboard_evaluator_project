@@ -7,6 +7,7 @@ import com.github.javaparser.ast.body.FieldDeclaration;
 import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.body.RecordDeclaration;
 import com.github.javaparser.ast.body.TypeDeclaration;
+import com.github.javaparser.ast.expr.SimpleName;
 
 import java.io.IOException;
 import java.nio.channels.FileChannel;
@@ -36,6 +37,9 @@ public final class SourceFiles {
 
     private static final String PRETTY_PRINT_WARNING =
         "range rendering fell back to the pretty printer: comments and formatting of the whole file may differ";
+
+    private static final String TYPE_REPRINT_WARNING =
+        "range rendering fell back to reprinting the changed type(s): their formatting may differ";
 
     private static final int LOCK_STRIPES = 64;
 
@@ -235,11 +239,10 @@ public final class SourceFiles {
         GateReport report = ctx.gate().analyze(rendered, fileName, ctx.options().classpath(),
             ctx.options().environment().release());
         if (report.hasSyntaxErrors() && !newFile) {
-            String plain = cu.toString();
+            String plain = reprint(ctx, cu, " (range output did not parse)");
             GateReport plainReport = ctx.gate().analyze(plain, fileName, ctx.options().classpath(),
                 ctx.options().environment().release());
             if (!plainReport.hasSyntaxErrors()) {
-                ctx.warn(PRETTY_PRINT_WARNING + " (range output did not parse)");
                 rendered = plain;
                 report = plainReport;
             }
@@ -330,11 +333,11 @@ public final class SourceFiles {
         List<GateReport.Finding> introduced = introducedBy(ctx, fileName, attribution,
             Set.of(GateReport.Category.UNRESOLVED, GateReport.Category.SEMANTIC), null);
         // javac words some errors without the name (a single overload reads "incompatible types"), so the
-        // source line it points at decides too: that line is the reference to the removed or renamed member.
-        String[] lines = rendered.split("\\R", -1);
+        // identifiers on the source line it points at decide too: comments and literals are not references.
+        Map<Long, Set<String>> identifiers = identifiersByLine(ctx, rendered);
         List<GateReport.Finding> dangling = introduced.stream()
             .filter(finding -> removed.stream().anyMatch(name -> mentions(finding.message(), name)
-                || (finding.line() >= 1 && finding.line() <= lines.length && mentions(lines[(int) finding.line() - 1], name))))
+                || identifiers.getOrDefault(finding.line(), Set.of()).contains(name)))
             .toList();
         if (dangling.isEmpty()) {
             return;
@@ -344,6 +347,14 @@ public final class SourceFiles {
             + " renamed (a dangling reference): " + String.join("; ", GateReport.render(dangling)),
             diagnostics, WeaveException.PAYLOAD, null)
             .withHint("update or remove the references to it in the same file, or leave the member in place");
+    }
+
+    private static Map<Long, Set<String>> identifiersByLine(WeaveContext ctx, String source) {
+        Map<Long, Set<String>> identifiers = new java.util.HashMap<>();
+        ctx.parser().compilationUnit(source).findAll(SimpleName.class).forEach(name ->
+            name.getRange().ifPresent(range -> identifiers
+                .computeIfAbsent((long) range.begin.line, line -> new HashSet<>()).add(name.getIdentifier())));
+        return identifiers;
     }
 
     /** Whether a javac message names {@code name} as a whole identifier (not as part of a longer one). */
@@ -401,8 +412,8 @@ public final class SourceFiles {
 
     /**
      * The findings this weave INTRODUCED: the rendered file's findings of the given categories
-     * minus the ones the original file already had (multiset by code and message; lines shift, so
-     * they are ignored). The original is analyzed with the SAME classpath and release, and only
+     * minus the ones the original file already had (multiset by {@link GateReport.Finding#identity};
+     * lines shift, so they are ignored). The original is analyzed with the SAME classpath and release, and only
      * when there is something to compare.
      */
     private static List<GateReport.Finding> introducedBy(WeaveContext ctx, String fileName,
@@ -436,7 +447,19 @@ public final class SourceFiles {
         if (ranged.isPresent() && matchesAst(ctx, ranged.get(), cu)) {
             return ranged.get();
         }
-        ctx.warn(PRETTY_PRINT_WARNING + " (the changes could not be placed by range)");
+        return reprint(ctx, cu, " (the changes could not be placed by range)");
+    }
+
+    /** Only the changed top-level types when that reproduces the woven AST; the whole file otherwise. */
+    private static String reprint(WeaveContext ctx, CompilationUnit cu, String reason) {
+        java.util.Optional<String> types = ctx.originalSource().flatMap(source ->
+            TypeReprinter.render(source, ctx.parser().compilationUnit(source), cu));
+        if (types.isPresent() && matchesAst(ctx, types.get(), cu)) {
+            ctx.warn(TYPE_REPRINT_WARNING + reason);
+            return types.get();
+        }
+        ctx.warn(PRETTY_PRINT_WARNING + reason);
+        ctx.markWholeFileReprint();
         return cu.toString();
     }
 

@@ -4,39 +4,40 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-005",
-    "T1-006"
+    "T0-006"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/session/infrastructure/ApplicationEventAuditPortTest.java",
-  "export": "ApplicationEventAuditPortTest",
-  "intent": "ApplicationEventAuditPortTest proves record publishes the AuditEntry through a captured ApplicationEventPublisher exactly once and completes the Mono empty.",
-  "layer": "infrastructure",
+  "path": "tests/chat_session_ownership/test_open_session_rate_limiter.py",
+  "export": "test_open_session_rate_limiter",
+  "intent": "test_open_session_rate_limiter proves, with a fake clock and a UNIQUE user per case, calls within the ceiling pass and the call beyond it raises the rate-limited error (429); another user's bucket is unaffected.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session.infrastructure",
-    "implements": [
-      "AuditPort"
-    ],
-    "dependencies": [
-      {
-        "type": "AuditPort",
-        "task_id": "T2-006"
-      },
-      {
-        "type": "AuditEntry",
-        "task_id": "T2-005"
-      }
-    ],
+    "package": "app.chat_session_ownership.interface",
+    "implements": [],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "Mono<Void> record(AuditEntry entry)",
-        "returns": "Mono<Void>"
+        "signature": "async def acquire(self, user_id: str) -> None",
+        "returns": "None"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "ratelimit.open_session.rate",
+        "kind": "value"
+      },
+      {
+        "path": "ratelimit.open_session.burst",
+        "kind": "value"
+      },
+      {
+        "path": "ratelimit.open_session.window_seconds",
+        "kind": "value"
+      }
+    ]
   }
 }

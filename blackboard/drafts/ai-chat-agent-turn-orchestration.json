@@ -1,5 +1,814 @@
 [
  {
+  "id": "T1-027",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/turn_orchestration/test_chat_port.py",
+  "export": "test_chat_port",
+  "intent": "A scripted fake implementing ChatPort streams typed chunk and tool-request events then exactly one terminal result; asserts event order and that the terminal is never first.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.turn_orchestration.chat_port",
+   "implements": [
+    "Protocol"
+   ],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "def stream(self, prompt: str, tool_results: list[str]) -> AsyncIterator[ChatEvent]",
+     "returns": "AsyncIterator[ChatEvent]"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T2-027",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-027",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/turn_orchestration/chat_port.py",
+  "export": "ChatPort",
+  "intent": "ChatPort Protocol is the generation port (AC-01 incremental-progress-stream, port side): streams typed progress events (chunk, tool-request) followed by one terminal result. Anticorruption boundary for the external AI model service (ModelCompletionChunk, ToolResult); no provider types leak.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.turn_orchestration.chat_port",
+   "implements": [
+    "Protocol"
+   ],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "def stream(self, prompt: str, tool_results: list[str]) -> AsyncIterator[ChatEvent]",
+     "returns": "AsyncIterator[ChatEvent]"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T3-027",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-027"
+  ],
+  "kind": "refactor",
+  "path": "app/turn_orchestration/chat_port.py",
+  "export": "ChatPort",
+  "intent": "Refactor ChatPort: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-028",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/turn_orchestration/test_offline_chat_port.py",
+  "export": "test_offline_chat_port",
+  "intent": "Stub returns queued scripted events, counts calls, has no provider credentials, and any attempt to reach a live endpoint fails the test; stub wins over production adapter under the test profile.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.turn_orchestration.offline_chat_port",
+   "implements": [
+    "ChatPort"
+   ],
+   "dependencies": [
+    {
+     "type": "ChatPort",
+     "task_id": "T2-027"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def stream(self, prompt: str, tool_results: list[str]) -> AsyncIterator[ChatEvent]",
+     "returns": "AsyncIterator[ChatEvent]"
+    },
+    {
+     "signature": "def queue(self, events: list[ChatEvent]) -> None",
+     "returns": "None"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "chat.model_provider",
+     "kind": "value"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-028",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-028",
+   "T0-001",
+   "T2-027"
+  ],
+  "kind": "code",
+  "path": "app/turn_orchestration/offline_chat_port.py",
+  "export": "OfflineChatPort",
+  "intent": "AM-01 offline-model-port: OfflineChatPort stub implements ChatPort, returns queued scripted events, counts calls, holds no provider credentials; explicit offline stub precedence over the single provider adapter whenever app.profile is the test profile, failing any live endpoint reach.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.turn_orchestration.offline_chat_port",
+   "implements": [
+    "ChatPort"
+   ],
+   "dependencies": [
+    {
+     "type": "ChatPort",
+     "task_id": "T2-027"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def stream(self, prompt: str, tool_results: list[str]) -> AsyncIterator[ChatEvent]",
+     "returns": "AsyncIterator[ChatEvent]"
+    },
+    {
+     "signature": "def queue(self, events: list[ChatEvent]) -> None",
+     "returns": "None"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "chat.model_provider",
+     "kind": "value"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-028",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-028"
+  ],
+  "kind": "refactor",
+  "path": "app/turn_orchestration/offline_chat_port.py",
+  "export": "OfflineChatPort",
+  "intent": "Refactor OfflineChatPort: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-029",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/turn_orchestration/test_prompt_contract.py",
+  "export": "test_prompt_contract",
+  "intent": "PromptContract exposes version, role identity, input placeholders, output-schema reference and refusal text; rendering with placeholders filled stays under the configured size.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.turn_orchestration.prompt_contract",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "def render(self, placeholders: dict[str, str]) -> str",
+     "returns": "str"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "chat.prompt_max_chars",
+     "kind": "value"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-029",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-029",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/turn_orchestration/prompt_contract.py",
+  "export": "PromptContract",
+  "intent": "AC-02 prompt-contract: one versioned Python PromptContract holds version, role identity, input placeholders, output-schema reference and refusal text; render() is the sole rendering surface, bounded by chat.prompt_max_chars; no ad-hoc prompt strings.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.turn_orchestration.prompt_contract",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "def render(self, placeholders: dict[str, str]) -> str",
+     "returns": "str"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "chat.prompt_max_chars",
+     "kind": "value"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-029",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-029"
+  ],
+  "kind": "refactor",
+  "path": "app/turn_orchestration/prompt_contract.py",
+  "export": "PromptContract",
+  "intent": "Refactor PromptContract: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-030",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/turn_orchestration/test_tool_call_guard.py",
+  "export": "test_tool_call_guard",
+  "intent": "Non-enumerated tool and another user's/tenant's session both refused forbidden with tool executed zero times; enumerated read-only tool for the owner executes once.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.turn_orchestration.tool_call_guard",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "Settings",
+     "task_id": "T2-001"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def admit(self, tool_name: str, user_id: str, tenant_id: str, session_owner_id: str) -> bool",
+     "returns": "bool"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "chat.allowed_tools",
+     "kind": "list"
+    }
+   ],
+   "security": [
+    {
+     "ref": "SI-10",
+     "capability": "owner-scoped-query"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-030",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-030",
+   "T0-001",
+   "T2-001"
+  ],
+  "kind": "code",
+  "path": "app/turn_orchestration/tool_call_guard.py",
+  "export": "ToolCallGuard",
+  "intent": "AC-03 tool-call-guard (tool-guard) and SI-10 owner-scoped-query (ownership-predicate): typed LangChain tool delegating to the use case, admits only the closed chat.allowed_tools read-only list, bound to the verified user and tenant by an owner/tenant-bound predicate; unlisted or foreign-scoped request refused forbidden, tool never run.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.turn_orchestration.tool_call_guard",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "Settings",
+     "task_id": "T2-001"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def admit(self, tool_name: str, user_id: str, tenant_id: str, session_owner_id: str) -> bool",
+     "returns": "bool"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "chat.allowed_tools",
+     "kind": "list"
+    }
+   ],
+   "security": [
+    {
+     "ref": "SI-10",
+     "capability": "owner-scoped-query"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-030",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-030"
+  ],
+  "kind": "refactor",
+  "path": "app/turn_orchestration/tool_call_guard.py",
+  "export": "ToolCallGuard",
+  "intent": "Refactor ToolCallGuard: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-031",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/turn_orchestration/test_tool_request_validator.py",
+  "export": "test_tool_request_validator",
+  "intent": "Malformed model tool request yields a validation refusal and the tool stub call count stays zero; well-formed request becomes a typed value; re-ask bounded.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.turn_orchestration.tool_request_validator",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "def validate(self, raw_request: str) -> ToolRequest",
+     "returns": "ToolRequest",
+     "semantics": "raises ToolRequestRefused on schema violation"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "chat.reask_bound",
+     "kind": "value"
+    }
+   ],
+   "security": [
+    {
+     "ref": "SI-14",
+     "capability": "typed-deserialization"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-031",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-031",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/turn_orchestration/tool_request_validator.py",
+  "export": "ToolRequestValidator",
+  "intent": "AC-04 structured-output-guard (output-validator) with SI-14 typed-deserialization (validator): Pydantic output schema via the LangChain structured-output adapter validates every model tool request before execution; violation gives a named refusal after at most chat.reask_bound re-asks; no dict[str, Any].",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.turn_orchestration.tool_request_validator",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "def validate(self, raw_request: str) -> ToolRequest",
+     "returns": "ToolRequest",
+     "semantics": "raises ToolRequestRefused on schema violation"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "chat.reask_bound",
+     "kind": "value"
+    }
+   ],
+   "security": [
+    {
+     "ref": "SI-14",
+     "capability": "typed-deserialization"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-031",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-031"
+  ],
+  "kind": "refactor",
+  "path": "app/turn_orchestration/tool_request_validator.py",
+  "export": "ToolRequestValidator",
+  "intent": "Refactor ToolRequestValidator: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-032",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/turn_orchestration/test_loop_governor.py",
+  "export": "test_loop_governor",
+  "intent": "Stub model requesting tools forever: exactly 5 executions, sixth not executed, turn-limit outcome emitted and chat.turn.limit_reached counted; injected deadline expiry ends turn with limit event; deadline read from the bounded key.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.turn_orchestration.loop_governor",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "Settings",
+     "task_id": "T2-001"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def admit_tool_call(self) -> bool",
+     "returns": "bool"
+    },
+    {
+     "signature": "def deadline(self) -> float",
+     "returns": "float"
+    }
+   ],
+   "meters": [
+    {
+     "name": "chat.turn.limit_reached",
+     "duty": "owns"
+    }
+   ],
+   "routes": [],
+   "config": [
+    {
+     "path": "chat.max_tool_calls",
+     "kind": "value",
+     "value": "5"
+    },
+    {
+     "path": "chat.turn_timeout_seconds",
+     "kind": "value",
+     "value": "30"
+    }
+   ],
+   "security": []
+  },
+  "observability": {
+   "step_logs": [
+    "turn limit reached"
+   ]
+  }
+ },
+ {
+  "id": "T2-032",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-032",
+   "T0-001",
+   "T2-001"
+  ],
+  "kind": "code",
+  "path": "app/turn_orchestration/loop_governor.py",
+  "export": "LoopGovernor",
+  "intent": "AC-05 and AM-02 loop-budget-cap (loop-governor): plan-owned counter plus LangGraph recursion_limit break the tool cycle at chat.max_tool_calls (5); PB-03 bounded-attempts counts tool calls per Turn; PB-04 timeout-budget wraps the turn in asyncio.timeout(chat.turn_timeout_seconds), 30s, ending cleanly with the turn-limit outcome, counting chat.turn.limit_reached by limit tag.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.turn_orchestration.loop_governor",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "Settings",
+     "task_id": "T2-001"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def admit_tool_call(self) -> bool",
+     "returns": "bool"
+    },
+    {
+     "signature": "def deadline(self) -> float",
+     "returns": "float"
+    }
+   ],
+   "meters": [
+    {
+     "name": "chat.turn.limit_reached",
+     "duty": "owns"
+    }
+   ],
+   "routes": [],
+   "config": [
+    {
+     "path": "chat.max_tool_calls",
+     "kind": "value",
+     "value": "5"
+    },
+    {
+     "path": "chat.turn_timeout_seconds",
+     "kind": "value",
+     "value": "30"
+    }
+   ],
+   "security": []
+  },
+  "observability": {
+   "step_logs": [
+    "turn limit reached"
+   ]
+  }
+ },
+ {
+  "id": "T3-032",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-032"
+  ],
+  "kind": "refactor",
+  "path": "app/turn_orchestration/loop_governor.py",
+  "export": "LoopGovernor",
+  "intent": "Refactor LoopGovernor: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-033",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/turn_orchestration/test_fallback_policy.py",
+  "export": "test_fallback_policy",
+  "intent": "Stub port raising mid-stream yields the chunks already emitted, one friendly error event and one terminal event, no unhandled error status; unavailable model yields friendly error only.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.turn_orchestration.fallback_policy",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatPort",
+     "task_id": "T2-027"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def select(self, failure: ChatFailure) -> FallbackOutcome",
+     "returns": "FallbackOutcome"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "chat.fallback_route",
+     "kind": "value"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-033",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-033",
+   "T0-001",
+   "T2-027"
+  ],
+  "kind": "code",
+  "path": "app/turn_orchestration/fallback_policy.py",
+  "export": "FallbackPolicy",
+  "intent": "AC-06 fallback-model-route (fallback-policy): explicit port-route selector converts timeout, provider failure or mid-reply failure into the chat.fallback_route outcome - a friendly error event while keeping the partial reply; no implicit framework fallback; counts nothing itself.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.turn_orchestration.fallback_policy",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatPort",
+     "task_id": "T2-027"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def select(self, failure: ChatFailure) -> FallbackOutcome",
+     "returns": "FallbackOutcome"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "chat.fallback_route",
+     "kind": "value"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-033",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-033"
+  ],
+  "kind": "refactor",
+  "path": "app/turn_orchestration/fallback_policy.py",
+  "export": "FallbackPolicy",
+  "intent": "Refactor FallbackPolicy: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-034",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/turn_orchestration/test_turn_permit_guard.py",
+  "export": "test_turn_permit_guard",
+  "intent": "Concurrent second acquire for one session is refused (409 outcome) while the first completes; a different session is unaffected; permit released after completion.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.turn_orchestration.turn_permit_guard",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "Settings",
+     "task_id": "T2-001"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def try_acquire(self, session_id: str) -> bool",
+     "returns": "bool"
+    },
+    {
+     "signature": "def release(self, session_id: str) -> None",
+     "returns": "None"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "chat.turn_permits_per_session",
+     "kind": "value"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-034",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-034",
+   "T0-001",
+   "T2-001"
+  ],
+  "kind": "code",
+  "path": "app/turn_orchestration/turn_permit_guard.py",
+  "export": "TurnPermitGuard",
+  "intent": "PB-02 bounded-semaphore (concurrency-guard) covers WB-02: one asyncio.Semaphore permit per Chat Session sized by chat.turn_permits_per_session, non-waiting acquire; extra send refused with 409. Serializes turns per session: permit is released only after the prior Turn's history append and summary refresh landed.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.turn_orchestration.turn_permit_guard",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "Settings",
+     "task_id": "T2-001"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def try_acquire(self, session_id: str) -> bool",
+     "returns": "bool"
+    },
+    {
+     "signature": "def release(self, session_id: str) -> None",
+     "returns": "None"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "chat.turn_permits_per_session",
+     "kind": "value"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-034",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-034"
+  ],
+  "kind": "refactor",
+  "path": "app/turn_orchestration/turn_permit_guard.py",
+  "export": "TurnPermitGuard",
+  "intent": "Refactor TurnPermitGuard: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
   "id": "T1-035",
   "targetAgent": "agent-tester",
   "stage": 1,
@@ -7,38 +816,17 @@
    "T0-001"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/ProgressEventTest.java",
-  "export": "ProgressEventTest",
-  "intent": "ProgressEventTest proves each factory (chunk, status, toolRequest, error, completion) yields its kind with the given text or tool name, and that a toolRequest carries tool name and arguments unchanged.",
+  "path": "tests/turn_orchestration/test_turn_completed.py",
+  "export": "test_turn_completed",
+  "intent": "TurnCompleted is immutable and carries session_id, turn_id, position, message and token counts.",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.turn",
+   "package": "app.turn_orchestration.turn_completed",
    "implements": [],
    "dependencies": [],
-   "methods": [
-    {
-     "signature": "static ProgressEvent chunk(String text)",
-     "returns": "ProgressEvent"
-    },
-    {
-     "signature": "static ProgressEvent status(String text)",
-     "returns": "ProgressEvent"
-    },
-    {
-     "signature": "static ProgressEvent toolRequest(String toolName, String arguments)",
-     "returns": "ProgressEvent"
-    },
-    {
-     "signature": "static ProgressEvent error(String friendlyMessage)",
-     "returns": "ProgressEvent"
-    },
-    {
-     "signature": "static ProgressEvent completion(TurnOutcome outcome)",
-     "returns": "ProgressEvent"
-    }
-   ],
+   "methods": [],
    "meters": [],
    "routes": [],
    "config": []
@@ -53,38 +841,17 @@
    "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/ProgressEvent.java",
-  "export": "ProgressEvent",
-  "intent": "Immutable record of one Token Stream element: kind chunk | status | toolRequest | error | completion, text, tool name and arguments. Pure domain type, no framework import; chunk and toolRequest are what the model port translates provider output into.",
+  "path": "app/turn_orchestration/turn_completed.py",
+  "export": "TurnCompleted",
+  "intent": "Event TurnCompleted published to Chat History Log and Conversation Memory (downstream subscribers); frozen model carrying session_id, turn_id, position, assistant message and token counts; session_id+turn_id+position is the dedup identity so redelivery never duplicates history.",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.turn",
+   "package": "app.turn_orchestration.turn_completed",
    "implements": [],
    "dependencies": [],
-   "methods": [
-    {
-     "signature": "static ProgressEvent chunk(String text)",
-     "returns": "ProgressEvent"
-    },
-    {
-     "signature": "static ProgressEvent status(String text)",
-     "returns": "ProgressEvent"
-    },
-    {
-     "signature": "static ProgressEvent toolRequest(String toolName, String arguments)",
-     "returns": "ProgressEvent"
-    },
-    {
-     "signature": "static ProgressEvent error(String friendlyMessage)",
-     "returns": "ProgressEvent"
-    },
-    {
-     "signature": "static ProgressEvent completion(TurnOutcome outcome)",
-     "returns": "ProgressEvent"
-    }
-   ],
+   "methods": [],
    "meters": [],
    "routes": [],
    "config": []
@@ -98,9 +865,9 @@
    "T2-035"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/ProgressEvent.java",
-  "export": "ProgressEvent",
-  "intent": "Refactor ProgressEvent: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "path": "app/turn_orchestration/turn_completed.py",
+  "export": "TurnCompleted",
+  "intent": "Refactor TurnCompleted: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent"
@@ -113,27 +880,17 @@
    "T0-001"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnOutcomeTest.java",
-  "export": "TurnOutcomeTest",
-  "intent": "TurnOutcomeTest proves the closed value set completed, cancelled, failed, limit_reached and that each wire name round-trips through fromWire.",
+  "path": "tests/turn_orchestration/test_turn_cancelled.py",
+  "export": "test_turn_cancelled",
+  "intent": "TurnCancelled is immutable and keeps the partial reply and token counts.",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.turn",
+   "package": "app.turn_orchestration.turn_cancelled",
    "implements": [],
    "dependencies": [],
-   "methods": [
-    {
-     "signature": "String wire()",
-     "returns": "String"
-    },
-    {
-     "signature": "static TurnOutcome fromWire(String wire)",
-     "returns": "TurnOutcome",
-     "semantics": "unknown wire name throws IllegalArgumentException; null rejected"
-    }
-   ],
+   "methods": [],
    "meters": [],
    "routes": [],
    "config": []
@@ -148,27 +905,17 @@
    "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnOutcome.java",
-  "export": "TurnOutcome",
-  "intent": "Closed enum of Turn outcomes: completed, cancelled, failed, limit_reached (5 tool calls or 30 seconds). Its wire names are the only values allowed as the outcome tag of chat.turn.outcome.",
+  "path": "app/turn_orchestration/turn_cancelled.py",
+  "export": "TurnCancelled",
+  "intent": "Event TurnCancelled published to Chat History Log (downstream subscribers); frozen model carrying session_id, turn_id, position, the partial reply already written and token counts; dedup identity session_id+turn_id+position.",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.turn",
+   "package": "app.turn_orchestration.turn_cancelled",
    "implements": [],
    "dependencies": [],
-   "methods": [
-    {
-     "signature": "String wire()",
-     "returns": "String"
-    },
-    {
-     "signature": "static TurnOutcome fromWire(String wire)",
-     "returns": "TurnOutcome",
-     "semantics": "unknown wire name throws IllegalArgumentException; null rejected"
-    }
-   ],
+   "methods": [],
    "meters": [],
    "routes": [],
    "config": []
@@ -182,303 +929,7 @@
    "T2-036"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/TurnOutcome.java",
-  "export": "TurnOutcome",
-  "intent": "Refactor TurnOutcome: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "domain",
-  "feature": null,
-  "project": "ai-chat-agent"
- },
- {
-  "id": "T1-037",
-  "targetAgent": "agent-tester",
-  "stage": 1,
-  "dependsOn": [
-   "T0-001"
-  ],
-  "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/ToolCallExecutedTest.java",
-  "export": "ToolCallExecutedTest",
-  "intent": "ToolCallExecutedTest proves the event carries session id, tool name, redacted arguments and requestId unchanged and rejects a null session id.",
-  "layer": "domain",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [],
-   "dependencies": [],
-   "methods": [
-    {
-     "signature": "String sessionId()",
-     "returns": "String",
-     "semantics": "non-null"
-    },
-    {
-     "signature": "String toolName()",
-     "returns": "String"
-    },
-    {
-     "signature": "String requestId()",
-     "returns": "String"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": []
-  }
- },
- {
-  "id": "T2-037",
-  "targetAgent": "agent-coder",
-  "stage": 2,
-  "dependsOn": [
-   "T1-037",
-   "T0-001"
-  ],
-  "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/ToolCallExecuted.java",
-  "export": "ToolCallExecuted",
-  "intent": "Published event ToolCallExecuted: sessionId, tool name, redacted arguments, requestId. Delivered in-process at-least-once to Chat History Log (idempotent consumer); no sibling imports, a pure record.",
-  "layer": "domain",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [],
-   "dependencies": [],
-   "methods": [
-    {
-     "signature": "String sessionId()",
-     "returns": "String",
-     "semantics": "non-null"
-    },
-    {
-     "signature": "String toolName()",
-     "returns": "String"
-    },
-    {
-     "signature": "String requestId()",
-     "returns": "String"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": []
-  }
- },
- {
-  "id": "T3-037",
-  "targetAgent": "agent-evaluator",
-  "stage": 3,
-  "dependsOn": [
-   "T2-037"
-  ],
-  "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/ToolCallExecuted.java",
-  "export": "ToolCallExecuted",
-  "intent": "Refactor ToolCallExecuted: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "domain",
-  "feature": null,
-  "project": "ai-chat-agent"
- },
- {
-  "id": "T1-038",
-  "targetAgent": "agent-tester",
-  "stage": 1,
-  "dependsOn": [
-   "T0-001",
-   "T1-036"
-  ],
-  "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnCompletedTest.java",
-  "export": "TurnCompletedTest",
-  "intent": "TurnCompletedTest proves the event carries session id, clientMessageId (nullable), user text, assistant text, token counts and the completed or limit_reached outcome.",
-  "layer": "domain",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [],
-   "dependencies": [
-    {
-     "type": "TurnOutcome",
-     "task_id": "T2-036"
-    }
-   ],
-   "methods": [
-    {
-     "signature": "String sessionId()",
-     "returns": "String",
-     "semantics": "non-null"
-    },
-    {
-     "signature": "String clientMessageId()",
-     "returns": "String",
-     "semantics": "nullable"
-    },
-    {
-     "signature": "TurnOutcome outcome()",
-     "returns": "TurnOutcome"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": []
-  }
- },
- {
-  "id": "T2-038",
-  "targetAgent": "agent-coder",
-  "stage": 2,
-  "dependsOn": [
-   "T1-038",
-   "T0-001",
-   "T2-036"
-  ],
-  "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnCompleted.java",
-  "export": "TurnCompleted",
-  "intent": "Published event TurnCompleted: sessionId, clientMessageId (nullable), user message, assistant reply, prompt and completion token counts, outcome, requestId. Consumed in-process, at-least-once, by Chat History Log and Conversation Memory (summary refresh).",
-  "layer": "domain",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [],
-   "dependencies": [
-    {
-     "type": "TurnOutcome",
-     "task_id": "T2-036"
-    }
-   ],
-   "methods": [
-    {
-     "signature": "String sessionId()",
-     "returns": "String",
-     "semantics": "non-null"
-    },
-    {
-     "signature": "String clientMessageId()",
-     "returns": "String",
-     "semantics": "nullable"
-    },
-    {
-     "signature": "TurnOutcome outcome()",
-     "returns": "TurnOutcome"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": []
-  }
- },
- {
-  "id": "T3-038",
-  "targetAgent": "agent-evaluator",
-  "stage": 3,
-  "dependsOn": [
-   "T2-038"
-  ],
-  "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/TurnCompleted.java",
-  "export": "TurnCompleted",
-  "intent": "Refactor TurnCompleted: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "domain",
-  "feature": null,
-  "project": "ai-chat-agent"
- },
- {
-  "id": "T1-039",
-  "targetAgent": "agent-tester",
-  "stage": 1,
-  "dependsOn": [
-   "T0-001",
-   "T1-036"
-  ],
-  "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnCancelledTest.java",
-  "export": "TurnCancelledTest",
-  "intent": "TurnCancelledTest proves the event keeps the partial assistant text written before cancellation and a cancelled outcome.",
-  "layer": "domain",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [],
-   "dependencies": [
-    {
-     "type": "TurnOutcome",
-     "task_id": "T2-036"
-    }
-   ],
-   "methods": [
-    {
-     "signature": "String sessionId()",
-     "returns": "String",
-     "semantics": "non-null"
-    },
-    {
-     "signature": "String partialText()",
-     "returns": "String",
-     "semantics": "empty when nothing was written"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": []
-  }
- },
- {
-  "id": "T2-039",
-  "targetAgent": "agent-coder",
-  "stage": 2,
-  "dependsOn": [
-   "T1-039",
-   "T0-001",
-   "T2-036"
-  ],
-  "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnCancelled.java",
-  "export": "TurnCancelled",
-  "intent": "Published event TurnCancelled: sessionId, clientMessageId (nullable), user message, PARTIAL assistant text kept as written, token counts, requestId. Consumed in-process, at-least-once, by Chat History Log (partial saved) and Conversation Memory.",
-  "layer": "domain",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [],
-   "dependencies": [
-    {
-     "type": "TurnOutcome",
-     "task_id": "T2-036"
-    }
-   ],
-   "methods": [
-    {
-     "signature": "String sessionId()",
-     "returns": "String",
-     "semantics": "non-null"
-    },
-    {
-     "signature": "String partialText()",
-     "returns": "String",
-     "semantics": "empty when nothing was written"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": []
-  }
- },
- {
-  "id": "T3-039",
-  "targetAgent": "agent-evaluator",
-  "stage": 3,
-  "dependsOn": [
-   "T2-039"
-  ],
-  "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/TurnCancelled.java",
+  "path": "app/turn_orchestration/turn_cancelled.py",
   "export": "TurnCancelled",
   "intent": "Refactor TurnCancelled: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
   "layer": "domain",
@@ -486,95 +937,63 @@
   "project": "ai-chat-agent"
  },
  {
-  "id": "T1-040",
+  "id": "T1-013",
   "targetAgent": "agent-tester",
   "stage": 1,
   "dependsOn": [
-   "T0-001",
-   "T1-036"
+   "T0-001"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnFailedTest.java",
-  "export": "TurnFailedTest",
-  "intent": "TurnFailedTest proves the event carries the friendly message and partial text, never a raw exception or stack trace.",
+  "path": "tests/turn_orchestration/test_turn_failed.py",
+  "export": "test_turn_failed",
+  "intent": "TurnFailed is immutable and carries an error code, never provider detail.",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.turn",
+   "package": "app.turn_orchestration.turn_failed",
    "implements": [],
-   "dependencies": [
-    {
-     "type": "TurnOutcome",
-     "task_id": "T2-036"
-    }
-   ],
-   "methods": [
-    {
-     "signature": "String sessionId()",
-     "returns": "String",
-     "semantics": "non-null"
-    },
-    {
-     "signature": "String friendlyMessage()",
-     "returns": "String"
-    }
-   ],
+   "dependencies": [],
+   "methods": [],
    "meters": [],
    "routes": [],
    "config": []
   }
  },
  {
-  "id": "T2-040",
+  "id": "T2-013",
   "targetAgent": "agent-coder",
   "stage": 2,
   "dependsOn": [
-   "T1-040",
-   "T0-001",
-   "T2-036"
+   "T1-013",
+   "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnFailed.java",
+  "path": "app/turn_orchestration/turn_failed.py",
   "export": "TurnFailed",
-  "intent": "Published event TurnFailed: sessionId, clientMessageId (nullable), user message, partial text, friendly error message, requestId. Consumed in-process, at-least-once, by Chat History Log; carries no exception detail.",
+  "intent": "Event TurnFailed published to Chat History Log (downstream subscribers); frozen model carrying session_id, turn_id, position, partial reply, safe error code and token counts; dedup identity session_id+turn_id+position.",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.turn",
+   "package": "app.turn_orchestration.turn_failed",
    "implements": [],
-   "dependencies": [
-    {
-     "type": "TurnOutcome",
-     "task_id": "T2-036"
-    }
-   ],
-   "methods": [
-    {
-     "signature": "String sessionId()",
-     "returns": "String",
-     "semantics": "non-null"
-    },
-    {
-     "signature": "String friendlyMessage()",
-     "returns": "String"
-    }
-   ],
+   "dependencies": [],
+   "methods": [],
    "meters": [],
    "routes": [],
    "config": []
   }
  },
  {
-  "id": "T3-040",
+  "id": "T3-013",
   "targetAgent": "agent-evaluator",
   "stage": 3,
   "dependsOn": [
-   "T2-040"
+   "T2-013"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/TurnFailed.java",
+  "path": "app/turn_orchestration/turn_failed.py",
   "export": "TurnFailed",
   "intent": "Refactor TurnFailed: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
   "layer": "domain",
@@ -582,34 +1001,108 @@
   "project": "ai-chat-agent"
  },
  {
-  "id": "T1-041",
+  "id": "T1-014",
   "targetAgent": "agent-tester",
   "stage": 1,
   "dependsOn": [
-   "T0-001",
-   "T1-035"
+   "T0-001"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/ChatPortContractTest.java",
-  "export": "ChatPortContractTest",
-  "intent": "ChatPortContractTest proves, against the stub, that generate returns a Flux of chunks followed by one terminal event and that the Flux subscribes without blocking.",
+  "path": "tests/turn_orchestration/test_tool_call_executed.py",
+  "export": "test_tool_call_executed",
+  "intent": "ToolCallExecuted is immutable and carries tool name, request and result with token counts.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.turn_orchestration.tool_call_executed",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T2-014",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-014",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/turn_orchestration/tool_call_executed.py",
+  "export": "ToolCallExecuted",
+  "intent": "Event ToolCallExecuted published to Chat History Log (downstream subscribers); frozen model carrying session_id, turn_id, position, tool name, typed call and token counts; dedup identity session_id+turn_id+position.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.turn_orchestration.tool_call_executed",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T3-014",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-014"
+  ],
+  "kind": "refactor",
+  "path": "app/turn_orchestration/tool_call_executed.py",
+  "export": "ToolCallExecuted",
+  "intent": "Refactor ToolCallExecuted: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-015",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/turn_orchestration/test_turn_event_publisher.py",
+  "export": "test_turn_event_publisher",
+  "intent": "Publishing each event reaches every subscribed handler on the in-process bus; publish returns only after handlers (history append, summary refresh) finished; a redelivered event is passed with the same dedup identity.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.turn",
+   "package": "app.turn_orchestration.turn_event_publisher",
    "implements": [],
    "dependencies": [
     {
-     "type": "ProgressEvent",
+     "type": "TurnCompleted",
      "task_id": "T2-035"
+    },
+    {
+     "type": "TurnCancelled",
+     "task_id": "T2-036"
+    },
+    {
+     "type": "TurnFailed",
+     "task_id": "T2-013"
+    },
+    {
+     "type": "ToolCallExecuted",
+     "task_id": "T2-014"
     }
    ],
    "methods": [
     {
-     "signature": "Flux<ProgressEvent> generate(String renderedPrompt)",
-     "returns": "Flux<ProgressEvent>",
-     "semantics": "renderedPrompt non-null; emits only on demand"
+     "signature": "async def publish(self, event: TurnCompleted | TurnCancelled | TurnFailed | ToolCallExecuted) -> None",
+     "returns": "None"
     }
    ],
    "meters": [],
@@ -618,605 +1111,67 @@
   }
  },
  {
-  "id": "T2-041",
+  "id": "T2-015",
   "targetAgent": "agent-coder",
   "stage": 2,
   "dependsOn": [
-   "T1-041",
-   "T0-001",
-   "T2-035"
-  ],
-  "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/ChatPort.java",
-  "export": "ChatPort",
-  "intent": "AM-01 offline-model-port: the outbound generation port (anticorruption layer) translating model chunks and tool requests into ProgressEvents; Reactor-only imports. Adapter and offline stub implement it; nothing else reaches the model.",
-  "layer": "application",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [],
-   "dependencies": [
-    {
-     "type": "ProgressEvent",
-     "task_id": "T2-035"
-    }
-   ],
-   "methods": [
-    {
-     "signature": "Flux<ProgressEvent> generate(String renderedPrompt)",
-     "returns": "Flux<ProgressEvent>",
-     "semantics": "renderedPrompt non-null; emits only on demand"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": []
-  }
- },
- {
-  "id": "T3-041",
-  "targetAgent": "agent-evaluator",
-  "stage": 3,
-  "dependsOn": [
-   "T2-041"
-  ],
-  "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/ChatPort.java",
-  "export": "ChatPort",
-  "intent": "Refactor ChatPort: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "application",
-  "feature": null,
-  "project": "ai-chat-agent"
- },
- {
-  "id": "T1-042",
-  "targetAgent": "agent-tester",
-  "stage": 1,
-  "dependsOn": [
-   "T0-001",
-   "T0-005"
-  ],
-  "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/PromptContractTest.java",
-  "export": "PromptContractTest",
-  "intent": "PromptContractTest proves all five members (version, role, placeholders, output-schema ref, refusal) are non-empty and render fills every declared placeholder, failing on a missing one.",
-  "layer": "application",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [],
-   "dependencies": [],
-   "methods": [
-    {
-     "signature": "String render(String contextWindowText, String userMessage)",
-     "returns": "String",
-     "semantics": "both non-null; unfilled placeholder throws IllegalStateException"
-    },
-    {
-     "signature": "String refusal()",
-     "returns": "String"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": [],
-   "security": []
-  }
- },
- {
-  "id": "T2-042",
-  "targetAgent": "agent-coder",
-  "stage": 2,
-  "dependsOn": [
-   "T1-042",
-   "T0-001",
-   "T0-005"
-  ],
-  "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/PromptContract.java",
-  "export": "PromptContract",
-  "intent": "AC-02 prompt-contract: Java PromptContract type holding the FIVE members (version, role, placeholders, output-schema ref, refusal); ChatClient.prompt() is reached ONLY through it; no template file. render fills placeholders from the Context Window and user message.",
-  "layer": "application",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [],
-   "dependencies": [],
-   "methods": [
-    {
-     "signature": "String render(String contextWindowText, String userMessage)",
-     "returns": "String",
-     "semantics": "both non-null; unfilled placeholder throws IllegalStateException"
-    },
-    {
-     "signature": "String refusal()",
-     "returns": "String"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": [],
-   "security": []
-  }
- },
- {
-  "id": "T3-042",
-  "targetAgent": "agent-evaluator",
-  "stage": 3,
-  "dependsOn": [
-   "T2-042"
-  ],
-  "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/PromptContract.java",
-  "export": "PromptContract",
-  "intent": "Refactor PromptContract: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "application",
-  "feature": null,
-  "project": "ai-chat-agent"
- },
- {
-  "id": "T1-043",
-  "targetAgent": "agent-tester",
-  "stage": 1,
-  "dependsOn": [
-   "T0-001",
-   "T1-035"
-  ],
-  "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/StructuredOutputGuardTest.java",
-  "export": "StructuredOutputGuardTest",
-  "intent": "StructuredOutputGuardTest proves a stub emitting a malformed tool request triggers zero tool execution, is re-asked at most the configured budget then ends in the declared refusal; a valid request passes.",
-  "layer": "infrastructure",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [],
-   "dependencies": [
-    {
-     "type": "ProgressEvent",
-     "task_id": "T2-035"
-    }
-   ],
-   "methods": [
-    {
-     "signature": "Mono<ProgressEvent> validate(ProgressEvent toolRequest)",
-     "returns": "Mono<ProgressEvent>",
-     "semantics": "malformed request returns the refusal error event; never executes a tool"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": [
-    {
-     "path": "aichat.turn.reask-budget",
-     "kind": "value",
-     "value": "1"
-    }
-   ]
-  }
- },
- {
-  "id": "T2-043",
-  "targetAgent": "agent-coder",
-  "stage": 2,
-  "dependsOn": [
-   "T1-043",
-   "T0-001",
-   "T2-035"
-  ],
-  "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/StructuredOutputGuard.java",
-  "export": "StructuredOutputGuard",
-  "intent": "AC-04 structured-output-guard: BeanOutputConverter<T> validates model output and tool arguments before use (blocking call wrapped on boundedElastic); a violation yields one re-ask within the configured budget, then the declared refusal - never raw-parse.",
-  "layer": "infrastructure",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [],
-   "dependencies": [
-    {
-     "type": "ProgressEvent",
-     "task_id": "T2-035"
-    }
-   ],
-   "methods": [
-    {
-     "signature": "Mono<ProgressEvent> validate(ProgressEvent toolRequest)",
-     "returns": "Mono<ProgressEvent>",
-     "semantics": "malformed request returns the refusal error event; never executes a tool"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": [
-    {
-     "path": "aichat.turn.reask-budget",
-     "kind": "value",
-     "value": "1"
-    }
-   ]
-  }
- },
- {
-  "id": "T3-043",
-  "targetAgent": "agent-evaluator",
-  "stage": 3,
-  "dependsOn": [
-   "T2-043"
-  ],
-  "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/StructuredOutputGuard.java",
-  "export": "StructuredOutputGuard",
-  "intent": "Refactor StructuredOutputGuard: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "infrastructure",
-  "feature": null,
-  "project": "ai-chat-agent"
- },
- {
-  "id": "T1-044",
-  "targetAgent": "agent-tester",
-  "stage": 1,
-  "dependsOn": [
-   "T0-001",
-   "T1-035"
-  ],
-  "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/ModelFailureFallbackTest.java",
-  "export": "ModelFailureFallbackTest",
-  "intent": "ModelFailureFallbackTest proves a stub failing after K chunks yields K chunk events, one friendly error event and a terminal completion, with no error signal escaping and no 5xx.",
-  "layer": "infrastructure",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [],
-   "dependencies": [
-    {
-     "type": "ProgressEvent",
-     "task_id": "T2-035"
-    }
-   ],
-   "methods": [
-    {
-     "signature": "Flux<ProgressEvent> protect(Flux<ProgressEvent> modelStream)",
-     "returns": "Flux<ProgressEvent>",
-     "semantics": "modelStream non-null; error becomes friendly error event, never propagated"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": [
-    {
-     "path": "aichat.turn.fallback-message",
-     "kind": "value",
-     "value": "Sorry, the assistant is unavailable right now. Please try again."
-    }
-   ]
-  }
- },
- {
-  "id": "T2-044",
-  "targetAgent": "agent-coder",
-  "stage": 2,
-  "dependsOn": [
-   "T1-044",
-   "T0-001",
-   "T2-035"
-  ],
-  "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/ModelFailureFallback.java",
-  "export": "ModelFailureFallback",
-  "intent": "AC-06 fallback-model-route: Mono.timeout(Duration).onErrorResume(declared route) - no circuit breaker; translates any model failure or timeout into one friendly error ProgressEvent then completion, preserving chunks already emitted. Route key spelled via config.",
-  "layer": "infrastructure",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [],
-   "dependencies": [
-    {
-     "type": "ProgressEvent",
-     "task_id": "T2-035"
-    }
-   ],
-   "methods": [
-    {
-     "signature": "Flux<ProgressEvent> protect(Flux<ProgressEvent> modelStream)",
-     "returns": "Flux<ProgressEvent>",
-     "semantics": "modelStream non-null; error becomes friendly error event, never propagated"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": [
-    {
-     "path": "aichat.turn.fallback-message",
-     "kind": "value",
-     "value": "Sorry, the assistant is unavailable right now. Please try again."
-    }
-   ]
-  }
- },
- {
-  "id": "T3-044",
-  "targetAgent": "agent-evaluator",
-  "stage": 3,
-  "dependsOn": [
-   "T2-044"
-  ],
-  "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/ModelFailureFallback.java",
-  "export": "ModelFailureFallback",
-  "intent": "Refactor ModelFailureFallback: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "infrastructure",
-  "feature": null,
-  "project": "ai-chat-agent"
- },
- {
-  "id": "T1-045",
-  "targetAgent": "agent-tester",
-  "stage": 1,
-  "dependsOn": [
-   "T0-001",
-   "T0-005",
-   "T1-041",
-   "T1-042",
-   "T1-043",
-   "T1-044"
-  ],
-  "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/SpringAiChatPortTest.java",
-  "export": "SpringAiChatPortTest",
-  "intent": "SpringAiChatPortTest proves, with a stubbed ChatModel, that chunks map to chunk events, tool requests are validated through the guard, failures route to the fallback, and no live provider is contacted.",
-  "layer": "infrastructure",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [
-    "ChatPort"
-   ],
-   "dependencies": [
-    {
-     "type": "ChatPort",
-     "task_id": "T2-041"
-    },
-    {
-     "type": "PromptContract",
-     "task_id": "T2-042"
-    },
-    {
-     "type": "StructuredOutputGuard",
-     "task_id": "T2-043"
-    },
-    {
-     "type": "ModelFailureFallback",
-     "task_id": "T2-044"
-    }
-   ],
-   "methods": [
-    {
-     "signature": "Flux<ProgressEvent> generate(String renderedPrompt)",
-     "returns": "Flux<ProgressEvent>"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": [
-    {
-     "path": "aichat.model.offline",
-     "kind": "value",
-     "value": "false"
-    },
-    {
-     "path": "spring.ai.openai.api-key",
-     "kind": "value",
-     "value": "${AICHAT_MODEL_API_KEY}"
-    }
-   ]
-  }
- },
- {
-  "id": "T2-045",
-  "targetAgent": "agent-coder",
-  "stage": 2,
-  "dependsOn": [
-   "T1-045",
-   "T0-001",
-   "T0-005",
-   "T2-041",
-   "T2-042",
-   "T2-043",
-   "T2-044"
-  ],
-  "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/SpringAiChatPort.java",
-  "export": "SpringAiChatPort",
-  "intent": "AM-01 adapter over ChatClient implementing ChatPort, production-only (active when aichat.model.offline is false); prompts only via PromptContract, output via StructuredOutputGuard, failures via ModelFailureFallback; stream consumed on boundedElastic, never blocking the event loop.",
-  "layer": "infrastructure",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [
-    "ChatPort"
-   ],
-   "dependencies": [
-    {
-     "type": "ChatPort",
-     "task_id": "T2-041"
-    },
-    {
-     "type": "PromptContract",
-     "task_id": "T2-042"
-    },
-    {
-     "type": "StructuredOutputGuard",
-     "task_id": "T2-043"
-    },
-    {
-     "type": "ModelFailureFallback",
-     "task_id": "T2-044"
-    }
-   ],
-   "methods": [
-    {
-     "signature": "Flux<ProgressEvent> generate(String renderedPrompt)",
-     "returns": "Flux<ProgressEvent>"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": [
-    {
-     "path": "aichat.model.offline",
-     "kind": "value",
-     "value": "false"
-    },
-    {
-     "path": "spring.ai.openai.api-key",
-     "kind": "value",
-     "value": "${AICHAT_MODEL_API_KEY}"
-    }
-   ]
-  }
- },
- {
-  "id": "T3-045",
-  "targetAgent": "agent-evaluator",
-  "stage": 3,
-  "dependsOn": [
-   "T2-045"
-  ],
-  "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/SpringAiChatPort.java",
-  "export": "SpringAiChatPort",
-  "intent": "Refactor SpringAiChatPort: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "infrastructure",
-  "feature": null,
-  "project": "ai-chat-agent"
- },
- {
-  "id": "T1-046",
-  "targetAgent": "agent-tester",
-  "stage": 1,
-  "dependsOn": [
-   "T0-001",
-   "T1-035",
-   "T1-041"
-  ],
-  "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/StubChatPortTest.java",
-  "export": "StubChatPortTest",
-  "intent": "StubChatPortTest proves the context resolves ChatPort to the stub under the test profile (not the production adapter), and the stub emits scripted chunks, tool requests or a mid-stream failure.",
-  "layer": "application",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [
-    "ChatPort"
-   ],
-   "dependencies": [
-    {
-     "type": "ChatPort",
-     "task_id": "T2-041"
-    },
-    {
-     "type": "ProgressEvent",
-     "task_id": "T2-035"
-    }
-   ],
-   "methods": [
-    {
-     "signature": "Flux<ProgressEvent> generate(String renderedPrompt)",
-     "returns": "Flux<ProgressEvent>"
-    },
-    {
-     "signature": "int invocationCount()",
-     "returns": "int"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": [
-    {
-     "path": "aichat.model.offline",
-     "kind": "value",
-     "value": "false"
-    }
-   ]
-  }
- },
- {
-  "id": "T2-046",
-  "targetAgent": "agent-coder",
-  "stage": 2,
-  "dependsOn": [
-   "T1-046",
+   "T1-015",
    "T0-001",
    "T2-035",
-   "T2-041"
+   "T2-036",
+   "T2-013",
+   "T2-014"
   ],
   "kind": "code",
-  "path": "src/test/java/com/aichat/agent/turn/StubChatPort.java",
-  "export": "StubChatPort",
-  "intent": "AM-01 offline-stub: test-support @Primary ChatPort bound under the test profile and when aichat.model.offline is true; replays scripted ProgressEvents (N chunks, tool requests, failure after K chunks) and counts invocations; no network, no provider key.",
+  "path": "app/turn_orchestration/turn_event_publisher.py",
+  "export": "TurnEventPublisher",
+  "intent": "In-process async event bus publishing TurnCompleted, TurnCancelled, TurnFailed and ToolCallExecuted to the Chat History Log and Conversation Memory subscribers; publish awaits delivery so the next Turn never reads the Context Window before append and refresh landed; events keep session_id+turn_id+position dedup identity on redelivery.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [
-    "ChatPort"
-   ],
+   "package": "app.turn_orchestration.turn_event_publisher",
+   "implements": [],
    "dependencies": [
     {
-     "type": "ChatPort",
-     "task_id": "T2-041"
+     "type": "TurnCompleted",
+     "task_id": "T2-035"
     },
     {
-     "type": "ProgressEvent",
-     "task_id": "T2-035"
+     "type": "TurnCancelled",
+     "task_id": "T2-036"
+    },
+    {
+     "type": "TurnFailed",
+     "task_id": "T2-013"
+    },
+    {
+     "type": "ToolCallExecuted",
+     "task_id": "T2-014"
     }
    ],
    "methods": [
     {
-     "signature": "Flux<ProgressEvent> generate(String renderedPrompt)",
-     "returns": "Flux<ProgressEvent>"
-    },
-    {
-     "signature": "int invocationCount()",
-     "returns": "int"
+     "signature": "async def publish(self, event: TurnCompleted | TurnCancelled | TurnFailed | ToolCallExecuted) -> None",
+     "returns": "None"
     }
    ],
    "meters": [],
    "routes": [],
-   "config": [
-    {
-     "path": "aichat.model.offline",
-     "kind": "value",
-     "value": "false"
-    }
-   ]
+   "config": []
   }
  },
  {
-  "id": "T3-046",
+  "id": "T3-015",
   "targetAgent": "agent-evaluator",
   "stage": 3,
   "dependsOn": [
-   "T2-046"
+   "T2-015"
   ],
   "kind": "refactor",
-  "path": "src/test/java/com/aichat/agent/turn/StubChatPort.java",
-  "export": "StubChatPort",
-  "intent": "Refactor StubChatPort: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "path": "app/turn_orchestration/turn_event_publisher.py",
+  "export": "TurnEventPublisher",
+  "intent": "Refactor TurnEventPublisher: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent"
@@ -1227,48 +1182,78 @@
   "stage": 1,
   "dependsOn": [
    "T0-001",
-   "T1-036"
+   "T1-049"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/LoopGovernorTest.java",
-  "export": "LoopGovernorTest",
-  "intent": "LoopGovernorTest proves a stub that always requests another tool is allowed exactly 5 tool executions, the sixth is not executed and the Turn ends limit_reached; chat.turn.tool_calls counted per allowed call.",
+  "path": "tests/turn_orchestration/test_turn_runner.py",
+  "export": "test_turn_runner",
+  "intent": "With stub ChatPort and fake ContextWindow: normal turn publishes TurnCompleted once; cancellation keeps partial reply (TurnCancelled); mid-stream failure yields friendly error plus TurnFailed; 6 tool requests execute 5; context window read only after prior publish; chat.turn.outcome and chat.turn.tool_calls counted.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.turn",
+   "package": "app.turn_orchestration.turn_runner",
    "implements": [],
    "dependencies": [
     {
-     "type": "TurnOutcome",
-     "task_id": "T2-036"
+     "type": "ChatPort",
+     "task_id": "T2-027"
+    },
+    {
+     "type": "PromptContract",
+     "task_id": "T2-029"
+    },
+    {
+     "type": "ToolCallGuard",
+     "task_id": "T2-030"
+    },
+    {
+     "type": "ToolRequestValidator",
+     "task_id": "T2-031"
+    },
+    {
+     "type": "LoopGovernor",
+     "task_id": "T2-032"
+    },
+    {
+     "type": "FallbackPolicy",
+     "task_id": "T2-033"
+    },
+    {
+     "type": "TurnEventPublisher",
+     "task_id": "T2-015"
+    },
+    {
+     "type": "ContextWindow",
+     "task_id": "T2-049"
     }
    ],
    "methods": [
     {
-     "signature": "boolean tryAcquireToolCall(String toolName)",
-     "returns": "boolean",
-     "semantics": "false once max-tool-calls reached; toolName from the closed allow-list, non-null"
-    },
-    {
-     "signature": "TurnOutcome limitOutcome()",
-     "returns": "TurnOutcome"
+     "signature": "def run(self, session_id: str, user_id: str, tenant_id: str, message: str) -> AsyncIterator[ChatEvent]",
+     "returns": "AsyncIterator[ChatEvent]"
     }
    ],
    "meters": [
+    {
+     "name": "chat.turn.outcome",
+     "duty": "owns"
+    },
     {
      "name": "chat.turn.tool_calls",
      "duty": "owns"
     }
    ],
    "routes": [],
-   "config": [
-    {
-     "path": "aichat.turn.max-tool-calls",
-     "kind": "value",
-     "value": "5"
-    }
+   "config": []
+  },
+  "observability": {
+   "step_logs": [
+    "turn started",
+    "tool call executed",
+    "turn cancelled",
+    "turn failed",
+    "turn completed"
    ]
   }
  },
@@ -1279,48 +1264,85 @@
   "dependsOn": [
    "T1-016",
    "T0-001",
-   "T2-036"
+   "T2-027",
+   "T2-029",
+   "T2-030",
+   "T2-031",
+   "T2-032",
+   "T2-033",
+   "T2-015",
+   "T2-049"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/LoopGovernor.java",
-  "export": "LoopGovernor",
-  "intent": "PB-04 bounded-attempts / AC-05 / AM-02 loop-budget-cap: per-Turn LoopGovernor counts Tool Calls against aichat.turn.max-tool-calls (5); the sixth request is refused and the cycle breaks with outcome limit_reached (user-facing limit message). Counts chat.turn.tool_calls per allowed call. Covers PI-05.",
+  "path": "app/turn_orchestration/turn_runner.py",
+  "export": "TurnRunner",
+  "intent": "Runs one Turn: reads the ContextWindow (immediate query), renders PromptContract, streams ChatPort events, runs tools via ToolCallGuard/ToolRequestValidator under LoopGovernor, converts failures through FallbackPolicy, publishes TurnEventPublisher events. Cancels at once on disconnect keeping the partial reply. All awaits async, nothing blocks the event loop. Owns chat.turn.outcome (outcome tag) and chat.turn.tool_calls (tool tag).",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.turn",
+   "package": "app.turn_orchestration.turn_runner",
    "implements": [],
    "dependencies": [
     {
-     "type": "TurnOutcome",
-     "task_id": "T2-036"
+     "type": "ChatPort",
+     "task_id": "T2-027"
+    },
+    {
+     "type": "PromptContract",
+     "task_id": "T2-029"
+    },
+    {
+     "type": "ToolCallGuard",
+     "task_id": "T2-030"
+    },
+    {
+     "type": "ToolRequestValidator",
+     "task_id": "T2-031"
+    },
+    {
+     "type": "LoopGovernor",
+     "task_id": "T2-032"
+    },
+    {
+     "type": "FallbackPolicy",
+     "task_id": "T2-033"
+    },
+    {
+     "type": "TurnEventPublisher",
+     "task_id": "T2-015"
+    },
+    {
+     "type": "ContextWindow",
+     "task_id": "T2-049"
     }
    ],
    "methods": [
     {
-     "signature": "boolean tryAcquireToolCall(String toolName)",
-     "returns": "boolean",
-     "semantics": "false once max-tool-calls reached; toolName from the closed allow-list, non-null"
-    },
-    {
-     "signature": "TurnOutcome limitOutcome()",
-     "returns": "TurnOutcome"
+     "signature": "def run(self, session_id: str, user_id: str, tenant_id: str, message: str) -> AsyncIterator[ChatEvent]",
+     "returns": "AsyncIterator[ChatEvent]"
     }
    ],
    "meters": [
+    {
+     "name": "chat.turn.outcome",
+     "duty": "owns"
+    },
     {
      "name": "chat.turn.tool_calls",
      "duty": "owns"
     }
    ],
    "routes": [],
-   "config": [
-    {
-     "path": "aichat.turn.max-tool-calls",
-     "kind": "value",
-     "value": "5"
-    }
+   "config": []
+  },
+  "observability": {
+   "step_logs": [
+    "turn started",
+    "tool call executed",
+    "turn cancelled",
+    "turn failed",
+    "turn completed"
    ]
   }
  },
@@ -1332,9 +1354,9 @@
    "T2-016"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/LoopGovernor.java",
-  "export": "LoopGovernor",
-  "intent": "Refactor LoopGovernor: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "path": "app/turn_orchestration/turn_runner.py",
+  "export": "TurnRunner",
+  "intent": "Refactor TurnRunner: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent"
@@ -1344,39 +1366,48 @@
   "targetAgent": "agent-tester",
   "stage": 1,
   "dependsOn": [
-   "T0-001",
-   "T1-036"
+   "T0-001"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnTimeoutPolicyTest.java",
-  "export": "TurnTimeoutPolicyTest",
-  "intent": "TurnTimeoutPolicyTest proves the configured deadline equals 30 seconds and that expiry on a virtual-time stream yields the limit_reached outcome, keeping text already emitted.",
-  "layer": "application",
+  "path": "tests/turn_orchestration/test_sse_stream.py",
+  "export": "test_sse_stream",
+  "intent": "Stub port scripted for N chunks: consumer sees N chunk events then exactly one terminal event, never first; client disconnect stops at once; buffer overflow cancels the Turn per policy.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.turn",
+   "package": "app.turn_orchestration.sse_stream",
    "implements": [],
    "dependencies": [
     {
-     "type": "TurnOutcome",
-     "task_id": "T2-036"
+     "type": "ChatPort",
+     "task_id": "T2-027"
+    },
+    {
+     "type": "Settings",
+     "task_id": "T2-001"
     }
    ],
    "methods": [
     {
-     "signature": "<T> Flux<T> withinDeadline(Flux<T> stream)",
-     "returns": "Flux<T>",
-     "semantics": "stream non-null; on expiry completes with a timeout signal mapped to limit_reached"
+     "signature": "def deliver(self, events: AsyncIterator[ChatEvent]) -> AsyncIterator[str]",
+     "returns": "AsyncIterator[str]"
     }
    ],
    "meters": [],
    "routes": [],
    "config": [
     {
-     "path": "aichat.turn.timeout",
-     "kind": "value",
-     "value": "30s"
+     "path": "chat.sse_buffer_size",
+     "kind": "value"
+    },
+    {
+     "path": "chat.sse_buffer_policy",
+     "kind": "value"
+    },
+    {
+     "path": "chat.sse_idle_timeout_seconds",
+     "kind": "value"
     }
    ]
   }
@@ -1388,38 +1419,49 @@
   "dependsOn": [
    "T1-017",
    "T0-001",
-   "T2-036"
+   "T2-001",
+   "T2-027"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnTimeoutPolicy.java",
-  "export": "TurnTimeoutPolicy",
-  "intent": "PB-05 timeout-budget: Mono.timeout(Duration) per external await, deadline bound to aichat.turn.timeout (30 seconds); expiry stops cleanly with outcome limit_reached and the user is told. No hardcoded duration.",
-  "layer": "application",
+  "path": "app/turn_orchestration/sse_stream.py",
+  "export": "SseStreamDelivery",
+  "intent": "AC-01 incremental-progress-stream (stream-delivery) via sse-starlette: emits chunk and tool-step events then one terminal event, stopping at once on client disconnect. PI-03 bounded-buffer (resource-ceiling): bounded asyncio.Queue sized chat.sse_buffer_size with the chat.sse_buffer_policy reject outcome; overflow cancels the Turn; idle limit chat.sse_idle_timeout_seconds.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.turn",
+   "package": "app.turn_orchestration.sse_stream",
    "implements": [],
    "dependencies": [
     {
-     "type": "TurnOutcome",
-     "task_id": "T2-036"
+     "type": "ChatPort",
+     "task_id": "T2-027"
+    },
+    {
+     "type": "Settings",
+     "task_id": "T2-001"
     }
    ],
    "methods": [
     {
-     "signature": "<T> Flux<T> withinDeadline(Flux<T> stream)",
-     "returns": "Flux<T>",
-     "semantics": "stream non-null; on expiry completes with a timeout signal mapped to limit_reached"
+     "signature": "def deliver(self, events: AsyncIterator[ChatEvent]) -> AsyncIterator[str]",
+     "returns": "AsyncIterator[str]"
     }
    ],
    "meters": [],
    "routes": [],
    "config": [
     {
-     "path": "aichat.turn.timeout",
-     "kind": "value",
-     "value": "30s"
+     "path": "chat.sse_buffer_size",
+     "kind": "value"
+    },
+    {
+     "path": "chat.sse_buffer_policy",
+     "kind": "value"
+    },
+    {
+     "path": "chat.sse_idle_timeout_seconds",
+     "kind": "value"
     }
    ]
   }
@@ -1432,10 +1474,10 @@
    "T2-017"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/TurnTimeoutPolicy.java",
-  "export": "TurnTimeoutPolicy",
-  "intent": "Refactor TurnTimeoutPolicy: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "application",
+  "path": "app/turn_orchestration/sse_stream.py",
+  "export": "SseStreamDelivery",
+  "intent": "Refactor SseStreamDelivery: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent"
  },
@@ -1447,30 +1489,32 @@
    "T0-001"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnConcurrencyGuardTest.java",
-  "export": "TurnConcurrencyGuardTest",
-  "intent": "TurnConcurrencyGuardTest proves Turn number 21 while 20 are running is refused (429 signal) and a released permit admits the next Turn; permits released on cancel and error.",
-  "layer": "application",
+  "path": "tests/turn_orchestration/test_send_message_request.py",
+  "export": "test_send_message_request",
+  "intent": "Valid message and session id accepted; empty, over-long or malformed session id rejected at the boundary with validation error.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [],
+   "package": "app.turn_orchestration.send_message_request",
+   "implements": [
+    "BaseModel"
+   ],
    "dependencies": [],
    "methods": [
     {
-     "signature": "<T> Flux<T> guard(Flux<T> turn)",
-     "returns": "Flux<T>",
-     "semantics": "turn non-null; no permit => error mapped to 429, no turn work starts"
+     "signature": "def parse_session_id(raw: str) -> str",
+     "returns": "str",
+     "semantics": "rejects empty or malformed session id"
     }
    ],
    "meters": [],
    "routes": [],
-   "config": [
+   "config": [],
+   "security": [
     {
-     "path": "aichat.turn.max-concurrent",
-     "kind": "value",
-     "value": "20"
+     "ref": "SI-05",
+     "capability": "boundary-validation"
     }
    ]
   }
@@ -1484,30 +1528,32 @@
    "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnConcurrencyGuard.java",
-  "export": "TurnConcurrencyGuard",
-  "intent": "PB-03 bounded-semaphore: Semaphore(aichat.turn.max-concurrent=20) non-blocking tryAcquire around the Turn; excess is rejected with 429 (TooManyTurnsException), never queued; permit released on complete, cancel and error.",
-  "layer": "application",
+  "path": "app/turn_orchestration/send_message_request.py",
+  "export": "SendMessageRequest",
+  "intent": "SI-05 boundary-validation (validator): typed Pydantic DTO for the message body with explicit length constraint, plus a session_id path parameter validator executed at the route dependency/body boundary; rejects empty or malformed values.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [],
+   "package": "app.turn_orchestration.send_message_request",
+   "implements": [
+    "BaseModel"
+   ],
    "dependencies": [],
    "methods": [
     {
-     "signature": "<T> Flux<T> guard(Flux<T> turn)",
-     "returns": "Flux<T>",
-     "semantics": "turn non-null; no permit => error mapped to 429, no turn work starts"
+     "signature": "def parse_session_id(raw: str) -> str",
+     "returns": "str",
+     "semantics": "rejects empty or malformed session id"
     }
    ],
    "meters": [],
    "routes": [],
-   "config": [
+   "config": [],
+   "security": [
     {
-     "path": "aichat.turn.max-concurrent",
-     "kind": "value",
-     "value": "20"
+     "ref": "SI-05",
+     "capability": "boundary-validation"
     }
    ]
   }
@@ -1520,124 +1566,10 @@
    "T2-018"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/TurnConcurrencyGuard.java",
-  "export": "TurnConcurrencyGuard",
-  "intent": "Refactor TurnConcurrencyGuard: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "application",
-  "feature": null,
-  "project": "ai-chat-agent"
- },
- {
-  "id": "T1-020",
-  "targetAgent": "agent-tester",
-  "stage": 1,
-  "dependsOn": [
-   "T0-001",
-   "T0-005"
-  ],
-  "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/ServiceCredentialAuthenticationManagerTest.java",
-  "export": "ServiceCredentialAuthenticationManagerTest",
-  "intent": "ServiceCredentialAuthenticationManagerTest proves a configured service id with a matching secret hash authenticates with its scope, an unknown id or wrong secret is refused, and the secret never appears in the result or messages.",
-  "layer": "infrastructure",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [
-    "ReactiveAuthenticationManager"
-   ],
-   "dependencies": [],
-   "methods": [
-    {
-     "signature": "Mono<Authentication> authenticate(Authentication authentication)",
-     "returns": "Mono<Authentication>",
-     "semantics": "unknown id or hash mismatch completes with an authentication error"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": [
-    {
-     "path": "aichat.turn.service-credentials",
-     "kind": "list",
-     "fields": [
-      "id",
-      "secret-hash",
-      "scope"
-     ]
-    }
-   ],
-   "security": [
-    {
-     "ref": "SI-11",
-     "capability": "service-credential-proof"
-    }
-   ]
-  }
- },
- {
-  "id": "T2-020",
-  "targetAgent": "agent-coder",
-  "stage": 2,
-  "dependsOn": [
-   "T1-020",
-   "T0-001",
-   "T0-005"
-  ],
-  "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/ServiceCredentialAuthenticationManager.java",
-  "export": "ServiceCredentialAuthenticationManager",
-  "intent": "SI-11 service-credential-proof (covers DC-04): ReactiveAuthenticationManager over the configured service-credential list (fields id, secret-hash, scope) for outbound backend-tool calls; only hashes held, secrets never exposed, startup fails fast on an empty list.",
-  "layer": "infrastructure",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [
-    "ReactiveAuthenticationManager"
-   ],
-   "dependencies": [],
-   "methods": [
-    {
-     "signature": "Mono<Authentication> authenticate(Authentication authentication)",
-     "returns": "Mono<Authentication>",
-     "semantics": "unknown id or hash mismatch completes with an authentication error"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": [
-    {
-     "path": "aichat.turn.service-credentials",
-     "kind": "list",
-     "fields": [
-      "id",
-      "secret-hash",
-      "scope"
-     ]
-    }
-   ],
-   "security": [
-    {
-     "ref": "SI-11",
-     "capability": "service-credential-proof"
-    }
-   ]
-  }
- },
- {
-  "id": "T3-020",
-  "targetAgent": "agent-evaluator",
-  "stage": 3,
-  "dependsOn": [
-   "T2-020"
-  ],
-  "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/ServiceCredentialAuthenticationManager.java",
-  "export": "ServiceCredentialAuthenticationManager",
-  "intent": "Refactor ServiceCredentialAuthenticationManager: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "infrastructure",
+  "path": "app/turn_orchestration/send_message_request.py",
+  "export": "SendMessageRequest",
+  "intent": "Refactor SendMessageRequest: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent"
  },
@@ -1646,55 +1578,36 @@
   "targetAgent": "agent-tester",
   "stage": 1,
   "dependsOn": [
-   "T0-001",
-   "T1-020"
+   "T0-001"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/ToolExecutionGuardTest.java",
-  "export": "ToolExecutionGuardTest",
-  "intent": "ToolExecutionGuardTest proves an enumerated tool runs with the caller's tenant and owner only; an unlisted tool or a foreign-tenant resource (cross-owner) is refused with zero executions on the stub backend.",
-  "layer": "infrastructure",
+  "path": "tests/turn_orchestration/test_payload_limit_guard.py",
+  "export": "test_payload_limit_guard",
+  "intent": "Body one byte over the limit answered 413 before buffering; body exactly at the limit accepted.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.turn",
+   "package": "app.turn_orchestration.payload_limit_guard",
    "implements": [],
    "dependencies": [
     {
-     "type": "ServiceCredentialAuthenticationManager",
-     "task_id": "T2-020"
+     "type": "Settings",
+     "task_id": "T2-001"
     }
    ],
    "methods": [
     {
-     "signature": "Mono<String> execute(ProgressEvent toolRequest, String userId, String tenantId)",
-     "returns": "Mono<String>",
-     "semantics": "userId and tenantId non-null; unlisted tool or foreign tenant completes with a refusal and no backend call"
+     "signature": "async def enforce(self, content_length: int | None) -> None",
+     "returns": "None"
     }
    ],
    "meters": [],
    "routes": [],
    "config": [
     {
-     "path": "aichat.turn.tool-allow-list",
-     "kind": "list",
-     "value": "order_status,account_details,help_documents_search"
-    },
-    {
-     "path": "aichat.turn.tools.base-url",
+     "path": "chat.max_message_bytes",
      "kind": "value"
-    }
-   ],
-   "security": [
-    {
-     "ref": "SI-05",
-     "capability": "tenant-scoped-query"
-    }
-   ],
-   "test_rows": [
-    {
-     "ref": "SI-05",
-     "case": "cross-owner"
     }
    ]
   }
@@ -1706,54 +1619,36 @@
   "dependsOn": [
    "T1-019",
    "T0-001",
-   "T2-020"
+   "T2-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/ToolExecutionGuard.java",
-  "export": "ToolExecutionGuard",
-  "intent": "AC-03 tool-call-guard + SI-05 tenant-scoped-query: ToolCallbacks DELEGATE to the backend tool use cases (order status, account details, help documents search) over WebClient; allow-list aichat.turn.tool-allow-list enumerated or refused; tenant and owner bound as request PARAMETERS, never ambient; foreign tenant refused.",
-  "layer": "infrastructure",
+  "path": "app/turn_orchestration/payload_limit_guard.py",
+  "export": "PayloadLimitGuard",
+  "intent": "PB-05 payload-limit (admission-control, resource-ceiling): ASGI body-size limit at the transport reading the stream, oversize message body refused 413 by chat.max_message_bytes without post-hoc buffering; at the limit accepted.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.turn",
+   "package": "app.turn_orchestration.payload_limit_guard",
    "implements": [],
    "dependencies": [
     {
-     "type": "ServiceCredentialAuthenticationManager",
-     "task_id": "T2-020"
+     "type": "Settings",
+     "task_id": "T2-001"
     }
    ],
    "methods": [
     {
-     "signature": "Mono<String> execute(ProgressEvent toolRequest, String userId, String tenantId)",
-     "returns": "Mono<String>",
-     "semantics": "userId and tenantId non-null; unlisted tool or foreign tenant completes with a refusal and no backend call"
+     "signature": "async def enforce(self, content_length: int | None) -> None",
+     "returns": "None"
     }
    ],
    "meters": [],
    "routes": [],
    "config": [
     {
-     "path": "aichat.turn.tool-allow-list",
-     "kind": "list",
-     "value": "order_status,account_details,help_documents_search"
-    },
-    {
-     "path": "aichat.turn.tools.base-url",
+     "path": "chat.max_message_bytes",
      "kind": "value"
-    }
-   ],
-   "security": [
-    {
-     "ref": "SI-05",
-     "capability": "tenant-scoped-query"
-    }
-   ],
-   "test_rows": [
-    {
-     "ref": "SI-05",
-     "case": "cross-owner"
     }
    ]
   }
@@ -1766,10 +1661,121 @@
    "T2-019"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/ToolExecutionGuard.java",
-  "export": "ToolExecutionGuard",
-  "intent": "Refactor ToolExecutionGuard: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "infrastructure",
+  "path": "app/turn_orchestration/payload_limit_guard.py",
+  "export": "PayloadLimitGuard",
+  "intent": "Refactor PayloadLimitGuard: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-020",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/turn_orchestration/test_log_redactor.py",
+  "export": "test_log_redactor",
+  "intent": "Message, tool and model content fields are stripped from log records and metric tags; configured field names only; other fields intact.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.turn_orchestration.log_redactor",
+   "implements": [
+    "RedactionPort"
+   ],
+   "dependencies": [
+    {
+     "type": "Settings",
+     "task_id": "T2-001"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def redact(self, fields: dict[str, str]) -> dict[str, str]",
+     "returns": "dict[str, str]"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "logging.redacted_fields",
+     "kind": "list"
+    }
+   ],
+   "security": [
+    {
+     "ref": "SI-06",
+     "capability": "log-redaction"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-020",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-020",
+   "T0-001",
+   "T2-001"
+  ],
+  "kind": "code",
+  "path": "app/turn_orchestration/log_redactor.py",
+  "export": "LogRedactor",
+  "intent": "SI-06 log-redaction (redaction): tabled RedactionPort implemented by LogRedactor strips message, tool and model content before logs, audit and export, by configured field names in logging.redacted_fields only.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.turn_orchestration.log_redactor",
+   "implements": [
+    "RedactionPort"
+   ],
+   "dependencies": [
+    {
+     "type": "Settings",
+     "task_id": "T2-001"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def redact(self, fields: dict[str, str]) -> dict[str, str]",
+     "returns": "dict[str, str]"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "logging.redacted_fields",
+     "kind": "list"
+    }
+   ],
+   "security": [
+    {
+     "ref": "SI-06",
+     "capability": "log-redaction"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-020",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-020"
+  ],
+  "kind": "refactor",
+  "path": "app/turn_orchestration/log_redactor.py",
+  "export": "LogRedactor",
+  "intent": "Refactor LogRedactor: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent"
  },
@@ -1778,24 +1784,31 @@
   "targetAgent": "agent-tester",
   "stage": 1,
   "dependsOn": [
-   "T0-001"
+   "T0-001",
+   "T0-005"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/RedactionPortTest.java",
-  "export": "RedactionPortTest",
-  "intent": "RedactionPortTest proves, via a fake implementation, that conversation text and tool arguments are replaced by a fixed marker before any audit or step-log write.",
-  "layer": "application",
+  "path": "tests/turn_orchestration/test_turn_audit_recorder.py",
+  "export": "test_turn_audit_recorder",
+  "intent": "Against the real migrated audit_records table: failure, denial and sent-message events append rows with actor, action, outcome, timestamp; no content fields stored; unique identity per case.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [],
-   "dependencies": [],
+   "package": "app.turn_orchestration.turn_audit_recorder",
+   "implements": [
+    "AuditPort"
+   ],
+   "dependencies": [
+    {
+     "type": "LogRedactor",
+     "task_id": "T2-020"
+    }
+   ],
    "methods": [
     {
-     "signature": "String redact(String content)",
-     "returns": "String",
-     "semantics": "null yields the marker; never returns the input"
+     "signature": "async def record(self, actor: str, action: str, outcome: str) -> None",
+     "returns": "None"
     }
    ],
    "meters": [],
@@ -1803,8 +1816,8 @@
    "config": [],
    "security": [
     {
-     "ref": "SI-09",
-     "capability": "log-redaction"
+     "ref": "SI-12",
+     "capability": "audit-event"
     }
    ]
   }
@@ -1815,24 +1828,32 @@
   "stage": 2,
   "dependsOn": [
    "T1-021",
-   "T0-001"
+   "T0-001",
+   "T0-005",
+   "T2-020"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/RedactionPort.java",
-  "export": "RedactionPort",
-  "intent": "SI-09 log-redaction (covers DC-02): application port applied BEFORE every audit or step-log write; redacts conversation content and tool arguments, never a logger-call mask. Reactor/java imports only.",
-  "layer": "application",
+  "path": "app/turn_orchestration/turn_audit_recorder.py",
+  "export": "TurnAuditRecorder",
+  "intent": "SI-12 audit-event (audit-event): tabled AuditPort plus one async SQLAlchemy adapter appends to audit_records at the owning decision boundary for failures, denials (send message, ownership denied) and sent messages; fields pass through RedactionPort; append-only.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [],
-   "dependencies": [],
+   "package": "app.turn_orchestration.turn_audit_recorder",
+   "implements": [
+    "AuditPort"
+   ],
+   "dependencies": [
+    {
+     "type": "LogRedactor",
+     "task_id": "T2-020"
+    }
+   ],
    "methods": [
     {
-     "signature": "String redact(String content)",
-     "returns": "String",
-     "semantics": "null yields the marker; never returns the input"
+     "signature": "async def record(self, actor: str, action: str, outcome: str) -> None",
+     "returns": "None"
     }
    ],
    "meters": [],
@@ -1840,8 +1861,8 @@
    "config": [],
    "security": [
     {
-     "ref": "SI-09",
-     "capability": "log-redaction"
+     "ref": "SI-12",
+     "capability": "audit-event"
     }
    ]
   }
@@ -1854,10 +1875,10 @@
    "T2-021"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/RedactionPort.java",
-  "export": "RedactionPort",
-  "intent": "Refactor RedactionPort: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "application",
+  "path": "app/turn_orchestration/turn_audit_recorder.py",
+  "export": "TurnAuditRecorder",
+  "intent": "Refactor TurnAuditRecorder: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent"
  },
@@ -1866,40 +1887,42 @@
   "targetAgent": "agent-tester",
   "stage": 1,
   "dependsOn": [
-   "T0-001",
-   "T1-021"
+   "T0-001"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/ContentRedactorTest.java",
-  "export": "ContentRedactorTest",
-  "intent": "ContentRedactorTest proves message text and tool arguments never survive in the output and null input yields the marker.",
-  "layer": "infrastructure",
+  "path": "tests/turn_orchestration/test_error_code_mapper.py",
+  "export": "test_error_code_mapper",
+  "intent": "Failures map to safe code, friendly message and request_id; body contains no stack, claims, SQL, row existence or provider detail; foreign session and missing session answer identically.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [
-    "RedactionPort"
-   ],
+   "package": "app.turn_orchestration.error_code_mapper",
+   "implements": [],
    "dependencies": [
     {
-     "type": "RedactionPort",
-     "task_id": "T2-021"
+     "type": "LogRedactor",
+     "task_id": "T2-020"
     }
    ],
    "methods": [
     {
-     "signature": "String redact(String content)",
-     "returns": "String"
+     "signature": "async def handle(self, request: Request, exc: Exception) -> JSONResponse",
+     "returns": "JSONResponse"
     }
    ],
    "meters": [],
    "routes": [],
-   "config": [],
+   "config": [
+    {
+     "path": "chat.error_detail_visible",
+     "kind": "value"
+    }
+   ],
    "security": [
     {
-     "ref": "SI-09",
-     "capability": "log-redaction"
+     "ref": "SI-13",
+     "capability": "error-code-only"
     }
    ]
   }
@@ -1911,39 +1934,43 @@
   "dependsOn": [
    "T1-022",
    "T0-001",
-   "T2-021"
+   "T2-001",
+   "T2-020"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/ContentRedactor.java",
-  "export": "ContentRedactor",
-  "intent": "SI-09 log-redaction adapter (@Component) implementing RedactionPort: replaces whole content with the marker [redacted]; the only redaction bean injected into the orchestrator.",
-  "layer": "infrastructure",
+  "path": "app/turn_orchestration/error_code_mapper.py",
+  "export": "ErrorCodeMapper",
+  "intent": "SI-13 error-code-only (redaction, classification-rule): one FastAPI exception handler returns a safe code, human-safe friendly message and request_id correlation key; stack, claims, SQL, row existence and provider detail absent; visibility via chat.error_detail_visible.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [
-    "RedactionPort"
-   ],
+   "package": "app.turn_orchestration.error_code_mapper",
+   "implements": [],
    "dependencies": [
     {
-     "type": "RedactionPort",
-     "task_id": "T2-021"
+     "type": "LogRedactor",
+     "task_id": "T2-020"
     }
    ],
    "methods": [
     {
-     "signature": "String redact(String content)",
-     "returns": "String"
+     "signature": "async def handle(self, request: Request, exc: Exception) -> JSONResponse",
+     "returns": "JSONResponse"
     }
    ],
    "meters": [],
    "routes": [],
-   "config": [],
+   "config": [
+    {
+     "path": "chat.error_detail_visible",
+     "kind": "value"
+    }
+   ],
    "security": [
     {
-     "ref": "SI-09",
-     "capability": "log-redaction"
+     "ref": "SI-13",
+     "capability": "error-code-only"
     }
    ]
   }
@@ -1956,10 +1983,10 @@
    "T2-022"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/ContentRedactor.java",
-  "export": "ContentRedactor",
-  "intent": "Refactor ContentRedactor: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "infrastructure",
+  "path": "app/turn_orchestration/error_code_mapper.py",
+  "export": "ErrorCodeMapper",
+  "intent": "Refactor ErrorCodeMapper: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent"
  },
@@ -1968,39 +1995,67 @@
   "targetAgent": "agent-tester",
   "stage": 1,
   "dependsOn": [
-   "T0-001",
-   "T1-011"
+   "T0-001"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnAdmissionPolicyTest.java",
-  "export": "TurnAdmissionPolicyTest",
-  "intent": "TurnAdmissionPolicyTest proves an allow decision admits the turn and a deny decision (foreign owner) errors with a forbidden signal so no turn starts, and an absent decision also denies.",
-  "layer": "application",
+  "path": "tests/turn_orchestration/test_bearer_token_verifier.py",
+  "export": "test_bearer_token_verifier",
+  "intent": "Offline-bound verifier: valid token yields PrincipalContext; wrong signature, issuer, audience, algorithm or expired token refused; rotated key material re-read within the refresh window.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.turn",
+   "package": "app.turn_orchestration.bearer_token_verifier",
    "implements": [],
    "dependencies": [
     {
-     "type": "ChatSessionOwnershipDecision",
-     "task_id": "T2-011"
+     "type": "Settings",
+     "task_id": "T2-001"
     }
    ],
    "methods": [
     {
-     "signature": "Mono<Void> admit(String sessionId, String userId, String tenantId)",
-     "returns": "Mono<Void>",
-     "semantics": "all arguments non-null; completes empty only on allow"
+     "signature": "async def verify(self, bearer_token: str | None) -> PrincipalContext",
+     "returns": "PrincipalContext",
+     "semantics": "raises Unauthorized on missing or invalid token"
     }
    ],
    "meters": [],
    "routes": [],
-   "config": [],
+   "config": [
+    {
+     "path": "auth.issuer",
+     "kind": "value"
+    },
+    {
+     "path": "auth.audience",
+     "kind": "value"
+    },
+    {
+     "path": "auth.algorithms",
+     "kind": "list"
+    },
+    {
+     "path": "auth.verification_key",
+     "kind": "value"
+    },
+    {
+     "path": "auth.clock_skew_seconds",
+     "kind": "value"
+    },
+    {
+     "path": "auth.key_refresh_seconds",
+     "kind": "value"
+    }
+   ],
    "security": [
     {
-     "ref": "SI-04",
-     "capability": "deny-by-default"
+     "ref": "AZ-02",
+     "capability": "bearer-jwt-proof"
+    },
+    {
+     "ref": "SI-20",
+     "capability": "credential-rotation"
     }
    ]
   }
@@ -2012,38 +2067,67 @@
   "dependsOn": [
    "T1-023",
    "T0-001",
-   "T2-011"
+   "T2-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnAdmissionPolicy.java",
-  "export": "TurnAdmissionPolicy",
-  "intent": "SI-04 deny-by-default: policy port; turn start requires an allow ChatSessionOwnershipDecision from Chat Session Access, anything else (deny, error, empty) denies with Forbidden and no turn work starts; the chain's terminal anyExchange().denyAll() stays in the root gate.",
-  "layer": "application",
+  "path": "app/turn_orchestration/bearer_token_verifier.py",
+  "export": "BearerTokenVerifier",
+  "intent": "AZ-02 bearer-jwt-proof (credential-handling), covers P-02: tabled BearerTokenVerifier verifies signature, issuer, audience, expiry, algorithm and clock skew then returns PrincipalContext; never trusts an unverified token. SI-20 credential-rotation (key-custody): verification material re-read per auth.key_refresh_seconds, never cached forever; model and tool credentials injected at runtime.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.turn",
+   "package": "app.turn_orchestration.bearer_token_verifier",
    "implements": [],
    "dependencies": [
     {
-     "type": "ChatSessionOwnershipDecision",
-     "task_id": "T2-011"
+     "type": "Settings",
+     "task_id": "T2-001"
     }
    ],
    "methods": [
     {
-     "signature": "Mono<Void> admit(String sessionId, String userId, String tenantId)",
-     "returns": "Mono<Void>",
-     "semantics": "all arguments non-null; completes empty only on allow"
+     "signature": "async def verify(self, bearer_token: str | None) -> PrincipalContext",
+     "returns": "PrincipalContext",
+     "semantics": "raises Unauthorized on missing or invalid token"
     }
    ],
    "meters": [],
    "routes": [],
-   "config": [],
+   "config": [
+    {
+     "path": "auth.issuer",
+     "kind": "value"
+    },
+    {
+     "path": "auth.audience",
+     "kind": "value"
+    },
+    {
+     "path": "auth.algorithms",
+     "kind": "list"
+    },
+    {
+     "path": "auth.verification_key",
+     "kind": "value"
+    },
+    {
+     "path": "auth.clock_skew_seconds",
+     "kind": "value"
+    },
+    {
+     "path": "auth.key_refresh_seconds",
+     "kind": "value"
+    }
+   ],
    "security": [
     {
-     "ref": "SI-04",
-     "capability": "deny-by-default"
+     "ref": "AZ-02",
+     "capability": "bearer-jwt-proof"
+    },
+    {
+     "ref": "SI-20",
+     "capability": "credential-rotation"
     }
    ]
   }
@@ -2056,10 +2140,10 @@
    "T2-023"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/TurnAdmissionPolicy.java",
-  "export": "TurnAdmissionPolicy",
-  "intent": "Refactor TurnAdmissionPolicy: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "application",
+  "path": "app/turn_orchestration/bearer_token_verifier.py",
+  "export": "BearerTokenVerifier",
+  "intent": "Refactor BearerTokenVerifier: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent"
  },
@@ -2069,62 +2153,52 @@
   "stage": 1,
   "dependsOn": [
    "T0-001",
-   "T1-037",
-   "T1-038",
-   "T1-039",
-   "T1-040"
+   "T1-010"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnEventBusTest.java",
-  "export": "TurnEventBusTest",
-  "intent": "TurnEventBusTest proves two late subscribers each receive published events, a cancelled subscriber does not terminate the sink, and an overflow is dropped and counted via chat.turn.outcome tag event_dropped.",
+  "path": "tests/turn_orchestration/test_turn_access_policy.py",
+  "export": "test_turn_access_policy",
+  "intent": "AZ-02 cross-owner case: owner permitted; anonymous denied; another member's valid session_id denied without existence leak; missing, deny or unavailable ownership verdict denied; denial audited.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.turn",
+   "package": "app.turn_orchestration.turn_access_policy",
    "implements": [],
    "dependencies": [
     {
-     "type": "ToolCallExecuted",
-     "task_id": "T2-037"
+     "type": "BearerTokenVerifier",
+     "task_id": "T2-023"
     },
     {
-     "type": "TurnCompleted",
-     "task_id": "T2-038"
+     "type": "TurnAuditRecorder",
+     "task_id": "T2-021"
     },
     {
-     "type": "TurnCancelled",
-     "task_id": "T2-039"
-    },
-    {
-     "type": "TurnFailed",
-     "task_id": "T2-040"
+     "type": "SessionOwnershipVerdict",
+     "task_id": "T2-010"
     }
    ],
    "methods": [
     {
-     "signature": "void publish(Object event)",
-     "returns": "",
-     "semantics": "event non-null and one of the four published types"
-    },
-    {
-     "signature": "Flux<Object> events()",
-     "returns": "Flux<Object>"
+     "signature": "async def authorize(self, bearer_token: str | None, session_id: str) -> PrincipalContext",
+     "returns": "PrincipalContext",
+     "semantics": "raises Forbidden on deny, missing or unavailable verdict"
     }
    ],
-   "meters": [
-    {
-     "name": "chat.turn.outcome",
-     "duty": "uses"
-    }
-   ],
+   "meters": [],
    "routes": [],
-   "config": [
+   "config": [],
+   "security": [
     {
-     "path": "aichat.turn.stream-buffer",
-     "kind": "value",
-     "value": "256"
+     "ref": "SI-02",
+     "capability": "deny-by-default"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "AZ-02",
+     "case": "cross-owner"
     }
    ]
   }
@@ -2136,62 +2210,54 @@
   "dependsOn": [
    "T1-024",
    "T0-001",
-   "T2-037",
-   "T2-038",
-   "T2-039",
-   "T2-040"
+   "T2-021",
+   "T2-023",
+   "T2-010"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnEventBus.java",
-  "export": "TurnEventBus",
-  "intent": "Publishes ToolCallExecuted, TurnCompleted, TurnCancelled, TurnFailed over Sinks.many().multicast().onBackpressureBuffer(aichat.turn.stream-buffer, false) to in-process downstream subscribers (history and summary consumers of sibling contexts), at-least-once; emitNext busyLooping, overflow DROPPED and counted on chat.turn.outcome outcome=event_dropped.",
+  "path": "app/turn_orchestration/turn_access_policy.py",
+  "export": "TurnAccessPolicy",
+  "intent": "SI-02 deny-by-default (policy-port), covers AZ-02: explicit security dependency on the send route; verifies the bearer principal, asks the SessionOwnershipVerdict before every Turn; missing, deny or unavailable verdict denies with the same 403/not-found shape for foreign and absent sessions; audits denial.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.turn",
+   "package": "app.turn_orchestration.turn_access_policy",
    "implements": [],
    "dependencies": [
     {
-     "type": "ToolCallExecuted",
-     "task_id": "T2-037"
+     "type": "BearerTokenVerifier",
+     "task_id": "T2-023"
     },
     {
-     "type": "TurnCompleted",
-     "task_id": "T2-038"
+     "type": "TurnAuditRecorder",
+     "task_id": "T2-021"
     },
     {
-     "type": "TurnCancelled",
-     "task_id": "T2-039"
-    },
-    {
-     "type": "TurnFailed",
-     "task_id": "T2-040"
+     "type": "SessionOwnershipVerdict",
+     "task_id": "T2-010"
     }
    ],
    "methods": [
     {
-     "signature": "void publish(Object event)",
-     "returns": "",
-     "semantics": "event non-null and one of the four published types"
-    },
-    {
-     "signature": "Flux<Object> events()",
-     "returns": "Flux<Object>"
+     "signature": "async def authorize(self, bearer_token: str | None, session_id: str) -> PrincipalContext",
+     "returns": "PrincipalContext",
+     "semantics": "raises Forbidden on deny, missing or unavailable verdict"
     }
    ],
-   "meters": [
-    {
-     "name": "chat.turn.outcome",
-     "duty": "uses"
-    }
-   ],
+   "meters": [],
    "routes": [],
-   "config": [
+   "config": [],
+   "security": [
     {
-     "path": "aichat.turn.stream-buffer",
-     "kind": "value",
-     "value": "256"
+     "ref": "SI-02",
+     "capability": "deny-by-default"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "AZ-02",
+     "case": "cross-owner"
     }
    ]
   }
@@ -2204,9 +2270,9 @@
    "T2-024"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/TurnEventBus.java",
-  "export": "TurnEventBus",
-  "intent": "Refactor TurnEventBus: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "path": "app/turn_orchestration/turn_access_policy.py",
+  "export": "TurnAccessPolicy",
+  "intent": "Refactor TurnAccessPolicy: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent"
@@ -2216,147 +2282,72 @@
   "targetAgent": "agent-tester",
   "stage": 1,
   "dependsOn": [
-   "T0-001",
-   "T1-035",
-   "T1-036",
-   "T1-037",
-   "T1-038",
-   "T1-039",
-   "T1-040",
-   "T1-041",
-   "T1-042",
-   "T1-043",
-   "T1-044",
-   "T1-016",
-   "T1-017",
-   "T1-018",
-   "T1-019",
-   "T1-021",
-   "T1-023",
-   "T1-024",
-   "T1-011",
-   "T1-061"
+   "T0-001"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnOrchestratorTest.java",
-  "export": "TurnOrchestratorTest",
-  "intent": "TurnOrchestratorTest drives the stub port: chunks then one completion publishes TurnCompleted; cancel keeps partial text and publishes TurnCancelled; failure after K chunks yields a friendly error and TurnFailed; 6th tool call ends limit_reached; denied admission starts no turn; chat.turn.outcome, duration counted.",
-  "layer": "application",
+  "path": "tests/turn_orchestration/test_chat_router.py",
+  "export": "test_chat_router",
+  "intent": "End-to-end request-path integration slice on POST send-message with stub ChatPort, unique session per case: owner streams chunks then one terminal event; anonymous denied; another member's valid session_id refused 403 (cross-owner) without leak; concurrent second send 409; oversize body 413; tool limit stops cleanly.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.turn",
+   "package": "app.turn_orchestration.chat_router",
    "implements": [],
    "dependencies": [
     {
-     "type": "ChatSessionOwnershipDecision",
-     "task_id": "T2-011"
+     "type": "TurnAccessPolicy",
+     "task_id": "T2-024"
     },
     {
-     "type": "ContextWindow",
-     "task_id": "T2-061"
-    },
-    {
-     "type": "ProgressEvent",
-     "task_id": "T2-035"
-    },
-    {
-     "type": "TurnOutcome",
-     "task_id": "T2-036"
-    },
-    {
-     "type": "ToolCallExecuted",
-     "task_id": "T2-037"
-    },
-    {
-     "type": "TurnCompleted",
-     "task_id": "T2-038"
-    },
-    {
-     "type": "TurnCancelled",
-     "task_id": "T2-039"
-    },
-    {
-     "type": "TurnFailed",
-     "task_id": "T2-040"
-    },
-    {
-     "type": "ChatPort",
-     "task_id": "T2-041"
-    },
-    {
-     "type": "PromptContract",
-     "task_id": "T2-042"
-    },
-    {
-     "type": "StructuredOutputGuard",
-     "task_id": "T2-043"
-    },
-    {
-     "type": "ModelFailureFallback",
-     "task_id": "T2-044"
-    },
-    {
-     "type": "LoopGovernor",
+     "type": "TurnRunner",
      "task_id": "T2-016"
     },
     {
-     "type": "TurnTimeoutPolicy",
+     "type": "SseStreamDelivery",
      "task_id": "T2-017"
     },
     {
-     "type": "TurnConcurrencyGuard",
+     "type": "SendMessageRequest",
      "task_id": "T2-018"
     },
     {
-     "type": "ToolExecutionGuard",
+     "type": "PayloadLimitGuard",
      "task_id": "T2-019"
     },
     {
-     "type": "RedactionPort",
+     "type": "TurnPermitGuard",
+     "task_id": "T2-034"
+    },
+    {
+     "type": "ErrorCodeMapper",
+     "task_id": "T2-022"
+    },
+    {
+     "type": "TurnAuditRecorder",
      "task_id": "T2-021"
-    },
-    {
-     "type": "TurnAdmissionPolicy",
-     "task_id": "T2-023"
-    },
-    {
-     "type": "TurnEventBus",
-     "task_id": "T2-024"
     }
    ],
    "methods": [
     {
-     "signature": "Flux<ProgressEvent> run(String sessionId, String userId, String tenantId, String clientMessageId, String message)",
-     "returns": "Flux<ProgressEvent>",
-     "semantics": "all but clientMessageId non-null; cancellation emits TurnCancelled with partial text"
+     "signature": "async def send_message(session_id: str, request: SendMessageRequest) -> EventSourceResponse",
+     "returns": "EventSourceResponse"
     }
    ],
-   "meters": [
+   "meters": [],
+   "routes": [
     {
-     "name": "chat.turn.outcome",
-     "duty": "owns"
-    },
-    {
-     "name": "chat.turn.duration",
-     "duty": "owns"
-    },
-    {
-     "name": "chat.turn.tool_calls",
-     "duty": "uses"
+     "method": "POST",
+     "path": "/chat/sessions/{session_id}/messages",
+     "duty": "serves"
     }
    ],
-   "routes": [],
-   "config": []
-  },
-  "observability": {
-   "step_logs": [
-    "turn started",
-    "tool call executed",
-    "turn limit reached",
-    "turn cancelled",
-    "turn failed",
-    "turn completed"
+   "config": [],
+   "test_rows": [
+    {
+     "ref": "AZ-02",
+     "case": "cross-owner"
+    }
    ]
   }
  },
@@ -2367,146 +2358,79 @@
   "dependsOn": [
    "T1-025",
    "T0-001",
-   "T2-035",
-   "T2-036",
-   "T2-037",
-   "T2-038",
-   "T2-039",
-   "T2-040",
-   "T2-041",
-   "T2-042",
-   "T2-043",
-   "T2-044",
+   "T2-034",
    "T2-016",
    "T2-017",
    "T2-018",
    "T2-019",
    "T2-021",
-   "T2-023",
-   "T2-024",
-   "T2-011",
-   "T2-061"
+   "T2-022",
+   "T2-024"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnOrchestrator.java",
-  "export": "TurnOrchestrator",
-  "intent": "Runs a Turn: admit (TurnAdmissionPolicy), fetch ContextWindow, render PromptContract, stream ChatPort within the deadline, run guarded tools via LoopGovernor, publish ToolCallExecuted then one of TurnCompleted, TurnCancelled (partial text kept) or TurnFailed. Owns chat.turn.outcome and chat.turn.duration; audit and steps pass RedactionPort; never blocks the event loop.",
-  "layer": "application",
+  "path": "app/turn_orchestration/chat_router.py",
+  "export": "chat_router",
+  "intent": "Unit IS the surface 'send chat message SSE inbound': verifies ownership via TurnAccessPolicy (AZ-02 cross-owner refused 403), validates SendMessageRequest, enforces PayloadLimitGuard and TurnPermitGuard (409), runs TurnRunner and streams SseStreamDelivery over SSE; client stop cancels generation; failures through ErrorCodeMapper; audits sent message.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.turn",
+   "package": "app.turn_orchestration.chat_router",
    "implements": [],
    "dependencies": [
     {
-     "type": "ChatSessionOwnershipDecision",
-     "task_id": "T2-011"
+     "type": "TurnAccessPolicy",
+     "task_id": "T2-024"
     },
     {
-     "type": "ContextWindow",
-     "task_id": "T2-061"
-    },
-    {
-     "type": "ProgressEvent",
-     "task_id": "T2-035"
-    },
-    {
-     "type": "TurnOutcome",
-     "task_id": "T2-036"
-    },
-    {
-     "type": "ToolCallExecuted",
-     "task_id": "T2-037"
-    },
-    {
-     "type": "TurnCompleted",
-     "task_id": "T2-038"
-    },
-    {
-     "type": "TurnCancelled",
-     "task_id": "T2-039"
-    },
-    {
-     "type": "TurnFailed",
-     "task_id": "T2-040"
-    },
-    {
-     "type": "ChatPort",
-     "task_id": "T2-041"
-    },
-    {
-     "type": "PromptContract",
-     "task_id": "T2-042"
-    },
-    {
-     "type": "StructuredOutputGuard",
-     "task_id": "T2-043"
-    },
-    {
-     "type": "ModelFailureFallback",
-     "task_id": "T2-044"
-    },
-    {
-     "type": "LoopGovernor",
+     "type": "TurnRunner",
      "task_id": "T2-016"
     },
     {
-     "type": "TurnTimeoutPolicy",
+     "type": "SseStreamDelivery",
      "task_id": "T2-017"
     },
     {
-     "type": "TurnConcurrencyGuard",
+     "type": "SendMessageRequest",
      "task_id": "T2-018"
     },
     {
-     "type": "ToolExecutionGuard",
+     "type": "PayloadLimitGuard",
      "task_id": "T2-019"
     },
     {
-     "type": "RedactionPort",
+     "type": "TurnPermitGuard",
+     "task_id": "T2-034"
+    },
+    {
+     "type": "ErrorCodeMapper",
+     "task_id": "T2-022"
+    },
+    {
+     "type": "TurnAuditRecorder",
      "task_id": "T2-021"
-    },
-    {
-     "type": "TurnAdmissionPolicy",
-     "task_id": "T2-023"
-    },
-    {
-     "type": "TurnEventBus",
-     "task_id": "T2-024"
     }
    ],
    "methods": [
     {
-     "signature": "Flux<ProgressEvent> run(String sessionId, String userId, String tenantId, String clientMessageId, String message)",
-     "returns": "Flux<ProgressEvent>",
-     "semantics": "all but clientMessageId non-null; cancellation emits TurnCancelled with partial text"
+     "signature": "async def send_message(session_id: str, request: SendMessageRequest) -> EventSourceResponse",
+     "returns": "EventSourceResponse"
     }
    ],
-   "meters": [
+   "meters": [],
+   "routes": [
     {
-     "name": "chat.turn.outcome",
-     "duty": "owns"
-    },
-    {
-     "name": "chat.turn.duration",
-     "duty": "owns"
-    },
-    {
-     "name": "chat.turn.tool_calls",
-     "duty": "uses"
+     "method": "POST",
+     "path": "/chat/sessions/{session_id}/messages",
+     "duty": "serves"
     }
    ],
-   "routes": [],
-   "config": []
-  },
-  "observability": {
-   "step_logs": [
-    "turn started",
-    "tool call executed",
-    "turn limit reached",
-    "turn cancelled",
-    "turn failed",
-    "turn completed"
+   "config": [],
+   "test_rows": [
+    {
+     "ref": "AZ-02",
+     "case": "cross-owner"
+    }
    ]
   }
  },
@@ -2518,10 +2442,10 @@
    "T2-025"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/TurnOrchestrator.java",
-  "export": "TurnOrchestrator",
-  "intent": "Refactor TurnOrchestrator: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "application",
+  "path": "app/turn_orchestration/chat_router.py",
+  "export": "chat_router",
+  "intent": "Refactor chat_router: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent"
  },
@@ -2530,45 +2454,37 @@
   "targetAgent": "agent-tester",
   "stage": 1,
   "dependsOn": [
-   "T0-001",
-   "T0-005"
+   "T0-001"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/SendMessageRequestTest.java",
-  "export": "SendMessageRequestTest",
-  "intent": "SendMessageRequestTest proves a blank message, a message over 8192 bytes and a malformed clientMessageId violate constraints, a valid body passes, and the body binds to the typed record (no Map).",
-  "layer": "interface",
+  "path": "tests/turn_orchestration/test_turn_eval_harness.py",
+  "export": "test_turn_eval_harness",
+  "intent": "Every versioned golden case runs against the offline stub port; its expected property (tool called, chunk count, refusal) holds with zero live calls.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.turn",
+   "package": "app.turn_orchestration.turn_eval_harness",
    "implements": [],
-   "dependencies": [],
-   "methods": [
+   "dependencies": [
     {
-     "signature": "String message()",
-     "returns": "String",
-     "semantics": "non-blank"
+     "type": "OfflineChatPort",
+     "task_id": "T2-028"
     },
     {
-     "signature": "String clientMessageId()",
-     "returns": "String",
-     "semantics": "nullable"
+     "type": "TurnRunner",
+     "task_id": "T2-016"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def run_golden_set(self) -> list[GoldenResult]",
+     "returns": "list[GoldenResult]"
     }
    ],
    "meters": [],
    "routes": [],
-   "config": [],
-   "security": [
-    {
-     "ref": "SI-06",
-     "capability": "boundary-validation"
-    },
-    {
-     "ref": "SI-07",
-     "capability": "typed-deserialization"
-    }
-   ]
+   "config": []
   }
  },
  {
@@ -2578,44 +2494,39 @@
   "dependsOn": [
    "T1-026",
    "T0-001",
-   "T0-005"
+   "T2-027",
+   "T2-028",
+   "T2-016"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/SendMessageRequest.java",
-  "export": "SendMessageRequest",
-  "intent": "SI-06 boundary-validation + SI-07 typed-deserialization: record DTO with jakarta.validation constraints (@NotBlank message, @Size, optional clientMessageId pattern), the only body type of the turn endpoint (no Map/Object); Jackson default typing stays OFF; activated by @Valid on the handler parameter.",
-  "layer": "interface",
+  "path": "app/turn_orchestration/turn_eval_harness.py",
+  "export": "TurnEvalHarness",
+  "intent": "AC-07 eval-golden-set (eval-harness, test support): runs the versioned offline golden set for turns through TurnRunner against OfflineChatPort, asserting properties (tool called, chunk count, refusal) not wording; no live endpoint.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.turn",
+   "package": "app.turn_orchestration.turn_eval_harness",
    "implements": [],
-   "dependencies": [],
-   "methods": [
+   "dependencies": [
     {
-     "signature": "String message()",
-     "returns": "String",
-     "semantics": "non-blank"
+     "type": "OfflineChatPort",
+     "task_id": "T2-028"
     },
     {
-     "signature": "String clientMessageId()",
-     "returns": "String",
-     "semantics": "nullable"
+     "type": "TurnRunner",
+     "task_id": "T2-016"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def run_golden_set(self) -> list[GoldenResult]",
+     "returns": "list[GoldenResult]"
     }
    ],
    "meters": [],
    "routes": [],
-   "config": [],
-   "security": [
-    {
-     "ref": "SI-06",
-     "capability": "boundary-validation"
-    },
-    {
-     "ref": "SI-07",
-     "capability": "typed-deserialization"
-    }
-   ]
+   "config": []
   }
  },
  {
@@ -2626,994 +2537,10 @@
    "T2-026"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/SendMessageRequest.java",
-  "export": "SendMessageRequest",
-  "intent": "Refactor SendMessageRequest: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "interface",
-  "feature": null,
-  "project": "ai-chat-agent"
- },
- {
-  "id": "T1-027",
-  "targetAgent": "agent-tester",
-  "stage": 1,
-  "dependsOn": [
-   "T0-001",
-   "T0-005"
-  ],
-  "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnJwtDecoderConfigTest.java",
-  "export": "TurnJwtDecoderConfigTest",
-  "intent": "TurnJwtDecoderConfigTest proves the decoder bean validates a token signed with the offline jwk-set key, rejects an expired, wrong-audience or unsigned token, with no network.",
+  "path": "app/turn_orchestration/turn_eval_harness.py",
+  "export": "TurnEvalHarness",
+  "intent": "Refactor TurnEvalHarness: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
   "layer": "infrastructure",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [],
-   "dependencies": [],
-   "methods": [
-    {
-     "signature": "ReactiveJwtDecoder reactiveJwtDecoder()",
-     "returns": "ReactiveJwtDecoder"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": [
-    {
-     "path": "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
-     "kind": "value"
-    },
-    {
-     "path": "spring.security.oauth2.resourceserver.jwt.jws-algorithms",
-     "kind": "value",
-     "value": "RS256"
-    },
-    {
-     "path": "spring.security.oauth2.resourceserver.jwt.audiences",
-     "kind": "list"
-    },
-    {
-     "path": "spring.security.oauth2.resourceserver.jwt.issuer-uri",
-     "kind": "value",
-     "value": "${AICHAT_JWT_ISSUER_URI}"
-    }
-   ],
-   "security": [
-    {
-     "ref": "AZ-02",
-     "capability": "bearer-jwt-proof"
-    }
-   ]
-  }
- },
- {
-  "id": "T2-027",
-  "targetAgent": "agent-coder",
-  "stage": 2,
-  "dependsOn": [
-   "T1-027",
-   "T0-001",
-   "T0-005"
-  ],
-  "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnJwtDecoderConfig.java",
-  "export": "TurnJwtDecoderConfig",
-  "intent": "AZ-02 bearer-jwt-proof: resource-server JWT decoder bean (ReactiveJwtDecoder) on the root chain; validation from issuer-uri, offline/test route via jwk-set-uri, algorithms RS256, audiences. Caller proof is verified before any turn work starts.",
-  "layer": "infrastructure",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [],
-   "dependencies": [],
-   "methods": [
-    {
-     "signature": "ReactiveJwtDecoder reactiveJwtDecoder()",
-     "returns": "ReactiveJwtDecoder"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": [
-    {
-     "path": "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
-     "kind": "value"
-    },
-    {
-     "path": "spring.security.oauth2.resourceserver.jwt.jws-algorithms",
-     "kind": "value",
-     "value": "RS256"
-    },
-    {
-     "path": "spring.security.oauth2.resourceserver.jwt.audiences",
-     "kind": "list"
-    },
-    {
-     "path": "spring.security.oauth2.resourceserver.jwt.issuer-uri",
-     "kind": "value",
-     "value": "${AICHAT_JWT_ISSUER_URI}"
-    }
-   ],
-   "security": [
-    {
-     "ref": "AZ-02",
-     "capability": "bearer-jwt-proof"
-    }
-   ]
-  }
- },
- {
-  "id": "T3-027",
-  "targetAgent": "agent-evaluator",
-  "stage": 3,
-  "dependsOn": [
-   "T2-027"
-  ],
-  "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/TurnJwtDecoderConfig.java",
-  "export": "TurnJwtDecoderConfig",
-  "intent": "Refactor TurnJwtDecoderConfig: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "infrastructure",
-  "feature": null,
-  "project": "ai-chat-agent"
- },
- {
-  "id": "T1-028",
-  "targetAgent": "agent-tester",
-  "stage": 1,
-  "dependsOn": [
-   "T0-001",
-   "T0-005"
-  ],
-  "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnErrorHandlersTest.java",
-  "export": "TurnErrorHandlersTest",
-  "intent": "TurnErrorHandlersTest proves unauthenticated and access-denied exchanges answer a code-only body with a friendly message and the requestId, no stack trace or exception text, and the error include flags are off.",
-  "layer": "interface",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [
-    "ServerAuthenticationEntryPoint",
-    "ServerAccessDeniedHandler"
-   ],
-   "dependencies": [],
-   "methods": [
-    {
-     "signature": "Mono<Void> commence(ServerWebExchange exchange, AuthenticationException ex)",
-     "returns": "Mono<Void>"
-    },
-    {
-     "signature": "Mono<Void> handle(ServerWebExchange exchange, AccessDeniedException denied)",
-     "returns": "Mono<Void>"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": [
-    {
-     "path": "server.error.include-message",
-     "kind": "value",
-     "value": "never"
-    },
-    {
-     "path": "server.error.include-stacktrace",
-     "kind": "value",
-     "value": "never"
-    },
-    {
-     "path": "server.error.include-binding-errors",
-     "kind": "value",
-     "value": "never"
-    }
-   ],
-   "security": [
-    {
-     "ref": "SI-08",
-     "capability": "error-code-only"
-    }
-   ]
-  }
- },
- {
-  "id": "T2-028",
-  "targetAgent": "agent-coder",
-  "stage": 2,
-  "dependsOn": [
-   "T1-028",
-   "T0-001",
-   "T0-005"
-  ],
-  "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnErrorHandlers.java",
-  "export": "TurnErrorHandlers",
-  "intent": "SI-08 error-code-only: ServerAuthenticationEntryPoint and ServerAccessDeniedHandler for the chain's exceptionHandling answering code, human-safe message and requestId correlation key; server.error.include-message, include-stacktrace and include-binding-errors seeded never.",
-  "layer": "interface",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [
-    "ServerAuthenticationEntryPoint",
-    "ServerAccessDeniedHandler"
-   ],
-   "dependencies": [],
-   "methods": [
-    {
-     "signature": "Mono<Void> commence(ServerWebExchange exchange, AuthenticationException ex)",
-     "returns": "Mono<Void>"
-    },
-    {
-     "signature": "Mono<Void> handle(ServerWebExchange exchange, AccessDeniedException denied)",
-     "returns": "Mono<Void>"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": [
-    {
-     "path": "server.error.include-message",
-     "kind": "value",
-     "value": "never"
-    },
-    {
-     "path": "server.error.include-stacktrace",
-     "kind": "value",
-     "value": "never"
-    },
-    {
-     "path": "server.error.include-binding-errors",
-     "kind": "value",
-     "value": "never"
-    }
-   ],
-   "security": [
-    {
-     "ref": "SI-08",
-     "capability": "error-code-only"
-    }
-   ]
-  }
- },
- {
-  "id": "T3-028",
-  "targetAgent": "agent-evaluator",
-  "stage": 3,
-  "dependsOn": [
-   "T2-028"
-  ],
-  "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/TurnErrorHandlers.java",
-  "export": "TurnErrorHandlers",
-  "intent": "Refactor TurnErrorHandlers: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "interface",
-  "feature": null,
-  "project": "ai-chat-agent"
- },
- {
-  "id": "T1-029",
-  "targetAgent": "agent-tester",
-  "stage": 1,
-  "dependsOn": [
-   "T0-001"
-  ],
-  "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnMetricTagFilterTest.java",
-  "export": "TurnMetricTagFilterTest",
-  "intent": "TurnMetricTagFilterTest proves a chat.turn.* meter carrying a tenant, user or session id tag has the tag removed while outcome and tool tags from the closed sets survive.",
-  "layer": "infrastructure",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [
-    "MeterFilter"
-   ],
-   "dependencies": [],
-   "methods": [
-    {
-     "signature": "Meter.Id map(Meter.Id id)",
-     "returns": "Meter.Id",
-     "semantics": "id non-null; unbounded tags dropped"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": [
-    {
-     "path": "management.metrics.tags",
-     "kind": "map"
-    }
-   ],
-   "security": [
-    {
-     "ref": "SI-10",
-     "capability": "metric-tag-bound"
-    }
-   ]
-  }
- },
- {
-  "id": "T2-029",
-  "targetAgent": "agent-coder",
-  "stage": 2,
-  "dependsOn": [
-   "T1-029",
-   "T0-001"
-  ],
-  "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnMetricTagFilter.java",
-  "export": "TurnMetricTagFilter",
-  "intent": "SI-10 metric-tag-bound: MeterFilter registered on the MeterRegistry bean keeping only closed tag sets (outcome, tool, kind) on chat.* meters and denying any tenant/user/session tag; management.metrics.tags carries common tags only.",
-  "layer": "infrastructure",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [
-    "MeterFilter"
-   ],
-   "dependencies": [],
-   "methods": [
-    {
-     "signature": "Meter.Id map(Meter.Id id)",
-     "returns": "Meter.Id",
-     "semantics": "id non-null; unbounded tags dropped"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": [
-    {
-     "path": "management.metrics.tags",
-     "kind": "map"
-    }
-   ],
-   "security": [
-    {
-     "ref": "SI-10",
-     "capability": "metric-tag-bound"
-    }
-   ]
-  }
- },
- {
-  "id": "T3-029",
-  "targetAgent": "agent-evaluator",
-  "stage": 3,
-  "dependsOn": [
-   "T2-029"
-  ],
-  "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/TurnMetricTagFilter.java",
-  "export": "TurnMetricTagFilter",
-  "intent": "Refactor TurnMetricTagFilter: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "infrastructure",
-  "feature": null,
-  "project": "ai-chat-agent"
- },
- {
-  "id": "T1-030",
-  "targetAgent": "agent-tester",
-  "stage": 1,
-  "dependsOn": [
-   "T0-001"
-  ],
-  "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnRateLimitFilterTest.java",
-  "export": "TurnRateLimitFilterTest",
-  "intent": "TurnRateLimitFilterTest proves submission number 31 by one user in one window returns 429 with Retry-After, submissions 1-30 pass, and another user's window is independent.",
-  "layer": "interface",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [
-    "WebFilter"
-   ],
-   "dependencies": [],
-   "methods": [
-    {
-     "signature": "Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain)",
-     "returns": "Mono<Void>"
-    }
-   ],
-   "meters": [
-    {
-     "name": "chat.turn.outcome",
-     "duty": "uses"
-    }
-   ],
-   "routes": [
-    {
-     "method": "POST",
-     "path": "/chat/sessions/{sessionId}/messages",
-     "duty": "uses"
-    }
-   ],
-   "config": [
-    {
-     "path": "aichat.turn.rate-limit.per-window",
-     "kind": "value",
-     "value": "30"
-    }
-   ]
-  }
- },
- {
-  "id": "T2-030",
-  "targetAgent": "agent-coder",
-  "stage": 2,
-  "dependsOn": [
-   "T1-030",
-   "T0-001"
-  ],
-  "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnRateLimitFilter.java",
-  "export": "TurnRateLimitFilter",
-  "intent": "PB-02 rate-limit: plan-added WebFilter permit guard (token-bucket shape) per authenticated user on POST /chat/sessions/{sessionId}/messages; ceiling aichat.turn.rate-limit.per-window (30); beyond it answers 429 with Retry-After before any turn work, counted on chat.turn.outcome outcome=rate_limited. Covers WB-02.",
-  "layer": "interface",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [
-    "WebFilter"
-   ],
-   "dependencies": [],
-   "methods": [
-    {
-     "signature": "Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain)",
-     "returns": "Mono<Void>"
-    }
-   ],
-   "meters": [
-    {
-     "name": "chat.turn.outcome",
-     "duty": "uses"
-    }
-   ],
-   "routes": [
-    {
-     "method": "POST",
-     "path": "/chat/sessions/{sessionId}/messages",
-     "duty": "uses"
-    }
-   ],
-   "config": [
-    {
-     "path": "aichat.turn.rate-limit.per-window",
-     "kind": "value",
-     "value": "30"
-    }
-   ]
-  }
- },
- {
-  "id": "T3-030",
-  "targetAgent": "agent-evaluator",
-  "stage": 3,
-  "dependsOn": [
-   "T2-030"
-  ],
-  "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/TurnRateLimitFilter.java",
-  "export": "TurnRateLimitFilter",
-  "intent": "Refactor TurnRateLimitFilter: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "interface",
-  "feature": null,
-  "project": "ai-chat-agent"
- },
- {
-  "id": "T1-031",
-  "targetAgent": "agent-tester",
-  "stage": 1,
-  "dependsOn": [
-   "T0-001"
-  ],
-  "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/PayloadLimitFilterTest.java",
-  "export": "PayloadLimitFilterTest",
-  "intent": "PayloadLimitFilterTest proves a body of 8193 bytes returns 413 and a body of 8192 bytes passes to the handler.",
-  "layer": "interface",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [
-    "WebFilter"
-   ],
-   "dependencies": [],
-   "methods": [
-    {
-     "signature": "Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain)",
-     "returns": "Mono<Void>"
-    }
-   ],
-   "meters": [],
-   "routes": [
-    {
-     "method": "POST",
-     "path": "/chat/sessions/{sessionId}/messages",
-     "duty": "uses"
-    }
-   ],
-   "config": [
-    {
-     "path": "spring.codec.max-in-memory-size",
-     "kind": "value",
-     "value": "8192"
-    },
-    {
-     "path": "aichat.turn.max-message-bytes",
-     "kind": "value",
-     "value": "8192"
-    }
-   ]
-  }
- },
- {
-  "id": "T2-031",
-  "targetAgent": "agent-coder",
-  "stage": 2,
-  "dependsOn": [
-   "T1-031",
-   "T0-001"
-  ],
-  "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/PayloadLimitFilter.java",
-  "export": "PayloadLimitFilter",
-  "intent": "PB-06 payload-limit: rejects POST /chat/sessions/{sessionId}/messages bodies larger than aichat.turn.max-message-bytes (8192) with 413 before decoding; spring.codec.max-in-memory-size bounds the codec to the same ceiling.",
-  "layer": "interface",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [
-    "WebFilter"
-   ],
-   "dependencies": [],
-   "methods": [
-    {
-     "signature": "Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain)",
-     "returns": "Mono<Void>"
-    }
-   ],
-   "meters": [],
-   "routes": [
-    {
-     "method": "POST",
-     "path": "/chat/sessions/{sessionId}/messages",
-     "duty": "uses"
-    }
-   ],
-   "config": [
-    {
-     "path": "spring.codec.max-in-memory-size",
-     "kind": "value",
-     "value": "8192"
-    },
-    {
-     "path": "aichat.turn.max-message-bytes",
-     "kind": "value",
-     "value": "8192"
-    }
-   ]
-  }
- },
- {
-  "id": "T3-031",
-  "targetAgent": "agent-evaluator",
-  "stage": 3,
-  "dependsOn": [
-   "T2-031"
-  ],
-  "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/PayloadLimitFilter.java",
-  "export": "PayloadLimitFilter",
-  "intent": "Refactor PayloadLimitFilter: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "interface",
-  "feature": null,
-  "project": "ai-chat-agent"
- },
- {
-  "id": "T1-032",
-  "targetAgent": "agent-tester",
-  "stage": 1,
-  "dependsOn": [
-   "T0-001",
-   "T1-035"
-  ],
-  "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnStreamBackpressureTest.java",
-  "export": "TurnStreamBackpressureTest",
-  "intent": "TurnStreamBackpressureTest proves with a slow StepVerifier subscriber that emitted chunks never exceed requested, pending depth never exceeds 256, and overflow ends the stream and counts chat.turn.outcome outcome=overflow.",
-  "layer": "interface",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [],
-   "dependencies": [
-    {
-     "type": "ProgressEvent",
-     "task_id": "T2-035"
-    }
-   ],
-   "methods": [
-    {
-     "signature": "Flux<ProgressEvent> bound(Flux<ProgressEvent> stream)",
-     "returns": "Flux<ProgressEvent>",
-     "semantics": "stream non-null"
-    }
-   ],
-   "meters": [
-    {
-     "name": "chat.turn.outcome",
-     "duty": "uses"
-    }
-   ],
-   "routes": [],
-   "config": [
-    {
-     "path": "aichat.turn.stream-buffer",
-     "kind": "value",
-     "value": "256"
-    }
-   ]
-  }
- },
- {
-  "id": "T2-032",
-  "targetAgent": "agent-coder",
-  "stage": 2,
-  "dependsOn": [
-   "T1-032",
-   "T0-001",
-   "T2-035"
-  ],
-  "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnStreamBackpressure.java",
-  "export": "TurnStreamBackpressure",
-  "intent": "PB-07 bounded-buffer + PB-08 backpressure (covers PI-02, PI-03): per-stream onBackpressureBuffer(aichat.turn.stream-buffer=256) with an overflow handler ending the stream and counting chat.turn.outcome outcome=overflow; emits only on client demand, never blocking an event-loop thread.",
-  "layer": "interface",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [],
-   "dependencies": [
-    {
-     "type": "ProgressEvent",
-     "task_id": "T2-035"
-    }
-   ],
-   "methods": [
-    {
-     "signature": "Flux<ProgressEvent> bound(Flux<ProgressEvent> stream)",
-     "returns": "Flux<ProgressEvent>",
-     "semantics": "stream non-null"
-    }
-   ],
-   "meters": [
-    {
-     "name": "chat.turn.outcome",
-     "duty": "uses"
-    }
-   ],
-   "routes": [],
-   "config": [
-    {
-     "path": "aichat.turn.stream-buffer",
-     "kind": "value",
-     "value": "256"
-    }
-   ]
-  }
- },
- {
-  "id": "T3-032",
-  "targetAgent": "agent-evaluator",
-  "stage": 3,
-  "dependsOn": [
-   "T2-032"
-  ],
-  "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/TurnStreamBackpressure.java",
-  "export": "TurnStreamBackpressure",
-  "intent": "Refactor TurnStreamBackpressure: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "interface",
-  "feature": null,
-  "project": "ai-chat-agent"
- },
- {
-  "id": "T1-033",
-  "targetAgent": "agent-tester",
-  "stage": 1,
-  "dependsOn": [
-   "T0-001",
-   "T1-035",
-   "T1-025",
-   "T1-026",
-   "T1-027",
-   "T1-032"
-  ],
-  "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnControllerTest.java",
-  "export": "TurnControllerTest",
-  "intent": "End-to-end request-path integration slice via WebTestClient on the stub port, UNIQUE sessionId and clientMessageId per case: owner streams N chunk events, a status event on a tool call, one completion; no bearer token denied 401; AZ-02 cross-owner: a valid token for another tenant's session refused 403 and no turn starts.",
-  "layer": "interface",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [],
-   "dependencies": [
-    {
-     "type": "TurnOrchestrator",
-     "task_id": "T2-025"
-    },
-    {
-     "type": "SendMessageRequest",
-     "task_id": "T2-026"
-    },
-    {
-     "type": "TurnJwtDecoderConfig",
-     "task_id": "T2-027"
-    },
-    {
-     "type": "TurnStreamBackpressure",
-     "task_id": "T2-032"
-    },
-    {
-     "type": "ProgressEvent",
-     "task_id": "T2-035"
-    }
-   ],
-   "methods": [
-    {
-     "signature": "Flux<ServerSentEvent<ProgressEvent>> send(String sessionId, SendMessageRequest request, Authentication caller)",
-     "returns": "Flux<ServerSentEvent<ProgressEvent>>",
-     "semantics": "all non-null; produces text/event-stream"
-    }
-   ],
-   "meters": [],
-   "routes": [
-    {
-     "method": "POST",
-     "path": "/chat/sessions/{sessionId}/messages",
-     "duty": "serves"
-    }
-   ],
-   "config": [
-    {
-     "path": "aichat.turn.idle-timeout",
-     "kind": "value"
-    }
-   ],
-   "security": [
-    {
-     "ref": "AZ-02",
-     "capability": "bearer-jwt-proof"
-    }
-   ],
-   "test_rows": [
-    {
-     "ref": "AZ-02",
-     "case": "cross-owner"
-    }
-   ]
-  }
- },
- {
-  "id": "T2-033",
-  "targetAgent": "agent-coder",
-  "stage": 2,
-  "dependsOn": [
-   "T1-033",
-   "T0-001",
-   "T2-035",
-   "T2-025",
-   "T2-026",
-   "T2-027",
-   "T2-032"
-  ],
-  "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnController.java",
-  "export": "TurnController",
-  "intent": "Unit IS the surface 'chat turn SSE HTTP inbound': @Controller POST /chat/sessions/{sessionId}/messages, @Valid SendMessageRequest, AZ-02 bearer-jwt-proof enforced by the pinned TurnJwtDecoderConfig before TurnOrchestrator runs; AC-01 incremental-progress-stream answers Flux<ServerSentEvent<ProgressEvent>> (chunks, tool status, one terminal) via TurnStreamBackpressure; client disconnect cancels generation; denied owner 403.",
-  "layer": "interface",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [],
-   "dependencies": [
-    {
-     "type": "TurnOrchestrator",
-     "task_id": "T2-025"
-    },
-    {
-     "type": "SendMessageRequest",
-     "task_id": "T2-026"
-    },
-    {
-     "type": "TurnJwtDecoderConfig",
-     "task_id": "T2-027"
-    },
-    {
-     "type": "TurnStreamBackpressure",
-     "task_id": "T2-032"
-    },
-    {
-     "type": "ProgressEvent",
-     "task_id": "T2-035"
-    }
-   ],
-   "methods": [
-    {
-     "signature": "Flux<ServerSentEvent<ProgressEvent>> send(String sessionId, SendMessageRequest request, Authentication caller)",
-     "returns": "Flux<ServerSentEvent<ProgressEvent>>",
-     "semantics": "all non-null; produces text/event-stream"
-    }
-   ],
-   "meters": [],
-   "routes": [
-    {
-     "method": "POST",
-     "path": "/chat/sessions/{sessionId}/messages",
-     "duty": "serves"
-    }
-   ],
-   "config": [
-    {
-     "path": "aichat.turn.idle-timeout",
-     "kind": "value"
-    }
-   ],
-   "security": [
-    {
-     "ref": "AZ-02",
-     "capability": "bearer-jwt-proof"
-    }
-   ],
-   "test_rows": [
-    {
-     "ref": "AZ-02",
-     "case": "cross-owner"
-    }
-   ]
-  }
- },
- {
-  "id": "T3-033",
-  "targetAgent": "agent-evaluator",
-  "stage": 3,
-  "dependsOn": [
-   "T2-033"
-  ],
-  "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/TurnController.java",
-  "export": "TurnController",
-  "intent": "Refactor TurnController: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "interface",
-  "feature": null,
-  "project": "ai-chat-agent"
- },
- {
-  "id": "T1-034",
-  "targetAgent": "agent-tester",
-  "stage": 1,
-  "dependsOn": [
-   "T0-001",
-   "T1-035",
-   "T1-041",
-   "T1-046"
-  ],
-  "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnGoldenSetEvalTest.java",
-  "export": "TurnGoldenSetEvalTest",
-  "intent": "TurnGoldenSetEvalTest runs every versioned golden case offline against the stub port, asserts each property check passes and the executed case count equals the set size (5).",
-  "layer": "application",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [],
-   "dependencies": [
-    {
-     "type": "StubChatPort",
-     "task_id": "T2-046"
-    },
-    {
-     "type": "ChatPort",
-     "task_id": "T2-041"
-    },
-    {
-     "type": "ProgressEvent",
-     "task_id": "T2-035"
-    }
-   ],
-   "methods": [
-    {
-     "signature": "static List<GoldenCase> cases()",
-     "returns": "List<GoldenCase>"
-    },
-    {
-     "signature": "static int version()",
-     "returns": "int"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": []
-  }
- },
- {
-  "id": "T2-034",
-  "targetAgent": "agent-coder",
-  "stage": 2,
-  "dependsOn": [
-   "T1-034",
-   "T0-001",
-   "T2-035",
-   "T2-041",
-   "T2-046"
-  ],
-  "kind": "code",
-  "path": "src/test/java/com/aichat/agent/turn/TurnGoldenSet.java",
-  "export": "TurnGoldenSet",
-  "intent": "AC-07 eval-golden-set: test artifact holding the versioned golden-case constants (v1, 5 cases: plain reply, one tool call, unlisted tool refused, sixth tool call limit_reached, mid-stream failure friendly error) run against StubChatPort; no data file, no network.",
-  "layer": "application",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.turn",
-   "implements": [],
-   "dependencies": [
-    {
-     "type": "StubChatPort",
-     "task_id": "T2-046"
-    },
-    {
-     "type": "ChatPort",
-     "task_id": "T2-041"
-    },
-    {
-     "type": "ProgressEvent",
-     "task_id": "T2-035"
-    }
-   ],
-   "methods": [
-    {
-     "signature": "static List<GoldenCase> cases()",
-     "returns": "List<GoldenCase>"
-    },
-    {
-     "signature": "static int version()",
-     "returns": "int"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": []
-  }
- },
- {
-  "id": "T3-034",
-  "targetAgent": "agent-evaluator",
-  "stage": 3,
-  "dependsOn": [
-   "T2-034"
-  ],
-  "kind": "refactor",
-  "path": "src/test/java/com/aichat/agent/turn/TurnGoldenSet.java",
-  "export": "TurnGoldenSet",
-  "intent": "Refactor TurnGoldenSet: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent"
  }

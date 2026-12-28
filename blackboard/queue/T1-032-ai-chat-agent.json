@@ -4,44 +4,58 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-035"
+    "T0-006"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnStreamBackpressureTest.java",
-  "export": "TurnStreamBackpressureTest",
-  "intent": "TurnStreamBackpressureTest proves with a slow StepVerifier subscriber that emitted chunks never exceed requested, pending depth never exceeds 256, and overflow ends the stream and counts chat.turn.outcome outcome=overflow.",
-  "layer": "interface",
+  "path": "tests/turn_orchestration/test_loop_governor.py",
+  "export": "test_loop_governor",
+  "intent": "Stub model requesting tools forever: exactly 5 executions, sixth not executed, turn-limit outcome emitted and chat.turn.limit_reached counted; injected deadline expiry ends turn with limit event; deadline read from the bounded key.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
+    "package": "app.turn_orchestration.loop_governor",
     "implements": [],
     "dependencies": [
       {
-        "type": "ProgressEvent",
-        "task_id": "T2-035"
+        "type": "Settings",
+        "task_id": "T2-001"
       }
     ],
     "methods": [
       {
-        "signature": "Flux<ProgressEvent> bound(Flux<ProgressEvent> stream)",
-        "returns": "Flux<ProgressEvent>",
-        "semantics": "stream non-null"
+        "signature": "def admit_tool_call(self) -> bool",
+        "returns": "bool"
+      },
+      {
+        "signature": "def deadline(self) -> float",
+        "returns": "float"
       }
     ],
     "meters": [
       {
-        "name": "chat.turn.outcome",
-        "duty": "uses"
+        "name": "chat.turn.limit_reached",
+        "duty": "owns"
       }
     ],
     "routes": [],
     "config": [
       {
-        "path": "aichat.turn.stream-buffer",
+        "path": "chat.max_tool_calls",
         "kind": "value",
-        "value": "256"
+        "value": "5"
+      },
+      {
+        "path": "chat.turn_timeout_seconds",
+        "kind": "value",
+        "value": "30"
       }
+    ],
+    "security": []
+  },
+  "observability": {
+    "step_logs": [
+      "turn limit reached"
     ]
   }
 }

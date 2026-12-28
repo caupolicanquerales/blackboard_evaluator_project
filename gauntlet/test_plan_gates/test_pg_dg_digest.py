@@ -227,20 +227,26 @@ def test_dg_duty_digest(engine_world):
             _lg_p, _lg_sp, _lfull, _lslice = _bc_results["bclegacy"]
             check("BC1 build_coordinates is UNCONDITIONAL on both the whole digest and every "
                   "per-context slice (the brief promises the key; a digest that "
-                  "omitted it on a stack with no mapping table would send the planner hunting a "
-                  "field it cannot prove absent) - Java keeps its table's coordinates, the "
-                  "Python-shaped plan gets the key PRESENT AS EMPTY plus table:null plus every "
-                  "duty under unmapped_duties (never Spring rows copied into a non-Java plan), "
-                  "and a strategy with no tech_stack gets no stack's table either",
+                  "omitted it would send the planner hunting a field it cannot prove absent) - "
+                  "each stack resolves ITS OWN mapping table from the declared tech_stack, no "
+                  "stack's rows ever leak into another stack's plan, and a strategy with no "
+                  "tech_stack gets no stack's table at all (empty coordinates + table:null): the "
+                  "test never asserts which stacks own a table - that is profile data, and two "
+                  "arms here (Java, FastAPI) plus the shapeless legacy arm prove the law for "
+                  "however many tables the skills directory ever declares",
                   _bj_p == [] and _py_p == [] and _lg_p == [] and _bj_sp == [] and _py_sp == []
                   and "build_coordinates" in _bfull and _bfull["build_coordinates"].get("security", {})
                   and "build_coordinates" in _bslice and _bslice["build_coordinates"].get("security")
-                  and "build_coordinates" in _pfull and _pfull["build_coordinates"] == {}
-                  and "build_coordinates" in _pslice and _pslice["build_coordinates"] == {}
-                  and _pfull["mechanisms"]["security"]["table"] is None
+                  and "build_coordinates" in _pfull and _pfull["build_coordinates"].get("security")
+                  and "build_coordinates" in _pslice and _pslice["build_coordinates"].get("security")
+                  and _pslice["mechanisms"]["security"]["table"] is not None
                   and _pslice["mechanisms"]["security"]["unmapped_duties"]
+                  # cross-stack contamination: the python-shaped plan never carries Java grammar
                   and "spring" not in json.dumps(_pslice).lower()
+                  and "pom.xml" not in json.dumps(_pfull).lower()
+                  # the shapeless strategy resolves no stack's table
                   and "build_coordinates" in _lslice and _lslice["build_coordinates"] == {}
+                  and _lfull["mechanisms"]["security"]["table"] is None
                   and "spring" not in json.dumps(_lslice).lower())
 
         finally:

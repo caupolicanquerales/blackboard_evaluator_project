@@ -3,39 +3,49 @@
   "targetAgent": "agent-tester",
   "stage": 1,
   "dependsOn": [
-    "T0-001",
-    "T1-036"
+    "T0-004",
+    "T1-037"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnCancelledTest.java",
-  "export": "TurnCancelledTest",
-  "intent": "TurnCancelledTest proves the event keeps the partial assistant text written before cancellation and a cancelled outcome.",
-  "layer": "domain",
+  "path": "tests/conversation_memory/test_summary_store.py",
+  "export": "test_summary_store",
+  "intent": "Integration slice on the REAL migrated substrate (revision 0003 on aiosqlite, unique session ids per case): upsert then get returns the summary; a second upsert replaces it; a foreign session's id returns nothing (cross-owner); stored text is encrypted at rest.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
+    "package": "app.conversation_memory",
     "implements": [],
     "dependencies": [
       {
-        "type": "TurnOutcome",
-        "task_id": "T2-036"
+        "type": "SummaryKeyCustody",
+        "task_id": "T2-037"
       }
     ],
     "methods": [
       {
-        "signature": "String sessionId()",
-        "returns": "String",
-        "semantics": "non-null"
+        "signature": "async def get_for_session(session_id: str) -> RunningSummary | None",
+        "returns": "RunningSummary | None",
+        "semantics": "session_id must be non-empty"
       },
       {
-        "signature": "String partialText()",
-        "returns": "String",
-        "semantics": "empty when nothing was written"
+        "signature": "async def upsert(session_id: str, summary: RunningSummary) -> None",
+        "returns": "None",
+        "semantics": "session_id must be non-empty"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-08",
+        "capability": "owner-scoped-query"
+      },
+      {
+        "ref": "AC-09",
+        "capability": "memory-boundary"
+      }
+    ]
   }
 }

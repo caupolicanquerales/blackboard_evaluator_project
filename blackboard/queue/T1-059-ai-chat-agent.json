@@ -4,31 +4,44 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T1-053"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/SummaryRefreshGuardTest.java",
-  "export": "SummaryRefreshGuardTest",
-  "intent": "PB-15: two simultaneous refreshes for one session run one at a time; different sessions run in parallel; awaitIdle completes only when no refresh is in flight.",
+  "path": "tests/chat_history_log/test_history_read_scope.py",
+  "export": "test_history_read_scope",
+  "intent": "Proves HistoryReadScope returns the session's page only after an allow verdict from the injected ownership port; a deny verdict (another member's session_id) raises the not-found refusal and the store is never called; cross-owner case refused.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.memory",
+    "package": "app.chat_history_log.history_read_scope",
     "implements": [],
-    "dependencies": [],
+    "dependencies": [
+      {
+        "type": "ChatHistoryStore",
+        "task_id": "T2-053"
+      }
+    ],
     "methods": [
       {
-        "signature": "<T> Mono<T> runExclusive(String sessionId, Mono<T> refresh)",
-        "returns": "Mono<T>"
-      },
-      {
-        "signature": "Mono<Void> awaitIdle(String sessionId)",
-        "returns": "Mono<Void>"
+        "signature": "async def read(self, principal: PrincipalContext, session_id: str, after_position: int, limit: int | None) -> list[ChatHistoryEntry]",
+        "returns": "list[ChatHistoryEntry]"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [],
+    "test_rows": [
+      {
+        "ref": "SI-15",
+        "case": "cross-owner"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-15",
+        "capability": "owner-scoped-query"
+      }
+    ]
   }
 }

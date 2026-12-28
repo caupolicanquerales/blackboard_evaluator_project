@@ -6,9 +6,9 @@
     "T2-034"
   ],
   "kind": "refactor",
-  "path": "src/test/java/com/aichat/agent/turn/TurnGoldenSet.java",
-  "export": "TurnGoldenSet",
-  "intent": "Refactor TurnGoldenSet: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "path": "app/turn_orchestration/turn_permit_guard.py",
+  "export": "TurnPermitGuard",
+  "intent": "Refactor TurnPermitGuard: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent"

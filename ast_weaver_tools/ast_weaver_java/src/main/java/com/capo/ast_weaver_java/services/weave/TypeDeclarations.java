@@ -2,14 +2,10 @@ package com.capo.ast_weaver_java.services.weave;
 
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.Modifier;
-import com.github.javaparser.ast.body.AnnotationDeclaration;
 import com.github.javaparser.ast.body.BodyDeclaration;
 import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
-import com.github.javaparser.ast.body.EnumDeclaration;
-import com.github.javaparser.ast.body.RecordDeclaration;
 import com.github.javaparser.ast.body.TypeDeclaration;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -23,34 +19,13 @@ public final class TypeDeclarations {
     }
 
     /** The kind a merged owner really is, which is what decides the grammar ladder. */
-    public static String kindOf(TypeDeclaration<?> owner) {
-        if (owner instanceof RecordDeclaration) {
-            return "record";
-        }
-        if (owner instanceof EnumDeclaration) {
-            return "enum";
-        }
-        if (owner instanceof AnnotationDeclaration) {
-            return "annotation";
-        }
-        if (owner instanceof ClassOrInterfaceDeclaration declared && declared.isInterface()) {
-            return "interface";
-        }
-        return "class";
+    public static <T extends TypeDeclaration<?>> String kindOf(T owner) {
+        return DeclarationKinds.ofType(owner).kindName(owner);
     }
 
-    /**
-     * Every member the owner declares, in the order javac reads them. JavaParser keeps
-     * enum constants in a separate {@code getEntries()} list that {@code getMembers()}
-     * omits, so identity scans must see both or re-weaving duplicates a constant.
-     */
-    public static List<BodyDeclaration<?>> all(TypeDeclaration<?> owner) {
-        if (owner instanceof EnumDeclaration enumType) {
-            List<BodyDeclaration<?>> all = new ArrayList<>(enumType.getEntries());
-            all.addAll(enumType.getMembers());
-            return all;
-        }
-        return new ArrayList<>(owner.getMembers());
+    /** Every member the owner declares, in the order javac reads them. */
+    public static <T extends TypeDeclaration<?>> List<BodyDeclaration<?>> all(T owner) {
+        return DeclarationKinds.ofType(owner).members(owner);
     }
 
     /**

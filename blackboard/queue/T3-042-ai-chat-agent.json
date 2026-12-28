@@ -6,10 +6,10 @@
     "T2-042"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/PromptContract.java",
-  "export": "PromptContract",
-  "intent": "Refactor PromptContract: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "application",
+  "path": "app/conversation_memory/offline_summary_stub.py",
+  "export": "OfflineSummaryStub",
+  "intent": "Refactor OfflineSummaryStub: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent"
 }

@@ -7,30 +7,32 @@
     "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnConcurrencyGuard.java",
-  "export": "TurnConcurrencyGuard",
-  "intent": "PB-03 bounded-semaphore: Semaphore(aichat.turn.max-concurrent=20) non-blocking tryAcquire around the Turn; excess is rejected with 429 (TooManyTurnsException), never queued; permit released on complete, cancel and error.",
-  "layer": "application",
+  "path": "app/turn_orchestration/send_message_request.py",
+  "export": "SendMessageRequest",
+  "intent": "SI-05 boundary-validation (validator): typed Pydantic DTO for the message body with explicit length constraint, plus a session_id path parameter validator executed at the route dependency/body boundary; rejects empty or malformed values.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
-    "implements": [],
+    "package": "app.turn_orchestration.send_message_request",
+    "implements": [
+      "BaseModel"
+    ],
     "dependencies": [],
     "methods": [
       {
-        "signature": "<T> Flux<T> guard(Flux<T> turn)",
-        "returns": "Flux<T>",
-        "semantics": "turn non-null; no permit => error mapped to 429, no turn work starts"
+        "signature": "def parse_session_id(raw: str) -> str",
+        "returns": "str",
+        "semantics": "rejects empty or malformed session id"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": [
+    "config": [],
+    "security": [
       {
-        "path": "aichat.turn.max-concurrent",
-        "kind": "value",
-        "value": "20"
+        "ref": "SI-05",
+        "capability": "boundary-validation"
       }
     ]
   }

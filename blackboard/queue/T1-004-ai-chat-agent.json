@@ -4,26 +4,20 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T0-006"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/session/domain/ChatSessionTest.java",
-  "export": "ChatSessionTest",
-  "intent": "ChatSessionTest proves ChatSession.open builds a session with version 0 carrying the given owner user and tenant, and rejects a null or blank id, user or tenant with IllegalArgumentException.",
+  "path": "tests/chat_session_ownership/test_chat_session_opened.py",
+  "export": "test_chat_session_opened",
+  "intent": "test_chat_session_opened proves the ChatSessionOpened event is immutable and carries session_id, user_id, tenant_id and occurred_at.",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session.domain",
+    "package": "app.chat_session_ownership.domain",
     "implements": [],
     "dependencies": [],
-    "methods": [
-      {
-        "signature": "static ChatSession open(String id, String userId, String tenantId, Instant createdAt)",
-        "returns": "ChatSession",
-        "semantics": "every argument non-null; id, userId and tenantId non-blank, else IllegalArgumentException"
-      }
-    ],
+    "methods": [],
     "meters": [],
     "routes": [],
     "config": []

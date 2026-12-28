@@ -4,59 +4,27 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-004",
-    "T0-005"
+    "T0-006"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/R2dbcRollingSummaryStoreTest.java",
-  "export": "R2dbcRollingSummaryStoreTest",
-  "intent": "Integration slice runs the REAL V3 migration on embedded H2: upsert then find returns the row; a stale expectedVersion is refused; a second session sees none of the first's summary (AC-09, cross-owner SI-12 foreign session refused). Unique session ids per case.",
-  "layer": "infrastructure",
+  "path": "tests/chat_history_log/test_chat_history_entry.py",
+  "export": "test_chat_history_entry",
+  "intent": "Proves ChatHistoryEntry accepts kinds user-message, tool-call, assistant-reply with non-negative token counts, rejects any other kind or negative position/tokens, and dedup_key returns (session_id, turn_id, position).",
+  "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.memory",
-    "implements": [
-      "RollingSummaryStore"
-    ],
-    "dependencies": [
-      {
-        "type": "RollingSummaryStore",
-        "task_id": "T2-049"
-      },
-      {
-        "type": "MemoryOwnershipPredicate",
-        "task_id": "T2-048"
-      },
-      {
-        "type": "RollingSummary",
-        "task_id": "T2-047"
-      }
-    ],
+    "package": "app.chat_history_log.chat_history_entry",
+    "implements": [],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "Mono<RollingSummary> find(String admittedSessionId, String admittedTenantId, String sessionId)",
-        "returns": "Mono<RollingSummary>"
-      },
-      {
-        "signature": "Mono<Boolean> upsert(String admittedSessionId, String admittedTenantId, RollingSummary summary, long expectedVersion)",
-        "returns": "Mono<Boolean>"
+        "signature": "def dedup_key(self) -> tuple[str, str, int]",
+        "returns": "tuple[str, str, int]"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": [
-      {
-        "path": "aichat.memory.recent-messages",
-        "kind": "value",
-        "value": "12"
-      }
-    ],
-    "test_rows": [
-      {
-        "ref": "SI-12",
-        "case": "cross-owner"
-      }
-    ]
+    "config": []
   }
 }

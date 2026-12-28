@@ -6,10 +6,10 @@
     "T2-030"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/TurnRateLimitFilter.java",
-  "export": "TurnRateLimitFilter",
-  "intent": "Refactor TurnRateLimitFilter: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "interface",
+  "path": "app/turn_orchestration/tool_call_guard.py",
+  "export": "ToolCallGuard",
+  "intent": "Refactor ToolCallGuard: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent"
 }

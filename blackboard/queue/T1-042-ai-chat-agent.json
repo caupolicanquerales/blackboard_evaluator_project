@@ -4,28 +4,38 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T1-041"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/PromptContractTest.java",
-  "export": "PromptContractTest",
-  "intent": "PromptContractTest proves all five members (version, role, placeholders, output-schema ref, refusal) are non-empty and render fills every declared placeholder, failing on a missing one.",
-  "layer": "application",
+  "path": "tests/conversation_memory/test_offline_summary_stub.py",
+  "export": "test_offline_summary_stub",
+  "intent": "In the test profile the port resolves to the stub, which returns queued answers and counts calls while the live adapter is never invoked; no provider credentials exist.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
-    "implements": [],
-    "dependencies": [],
+    "package": "app.conversation_memory",
+    "implements": [
+      "SummaryModelPort"
+    ],
+    "dependencies": [
+      {
+        "type": "SummaryModelPort",
+        "task_id": "T2-041"
+      }
+    ],
     "methods": [
       {
-        "signature": "String render(String contextWindowText, String userMessage)",
-        "returns": "String",
-        "semantics": "both non-null; unfilled placeholder throws IllegalStateException"
+        "signature": "async def summarize(older_messages: list[str], prior_summary: str | None) -> str",
+        "returns": "str"
       },
       {
-        "signature": "String refusal()",
-        "returns": "String"
+        "signature": "def queue_answer(answer: str) -> None",
+        "returns": "None"
+      },
+      {
+        "signature": "def call_count() -> int",
+        "returns": "int"
       }
     ],
     "meters": [],

@@ -7,37 +7,28 @@
     "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnMetricTagFilter.java",
-  "export": "TurnMetricTagFilter",
-  "intent": "SI-10 metric-tag-bound: MeterFilter registered on the MeterRegistry bean keeping only closed tag sets (outcome, tool, kind) on chat.* meters and denying any tenant/user/session tag; management.metrics.tags carries common tags only.",
-  "layer": "infrastructure",
+  "path": "app/turn_orchestration/prompt_contract.py",
+  "export": "PromptContract",
+  "intent": "AC-02 prompt-contract: one versioned Python PromptContract holds version, role identity, input placeholders, output-schema reference and refusal text; render() is the sole rendering surface, bounded by chat.prompt_max_chars; no ad-hoc prompt strings.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
-    "implements": [
-      "MeterFilter"
-    ],
+    "package": "app.turn_orchestration.prompt_contract",
+    "implements": [],
     "dependencies": [],
     "methods": [
       {
-        "signature": "Meter.Id map(Meter.Id id)",
-        "returns": "Meter.Id",
-        "semantics": "id non-null; unbounded tags dropped"
+        "signature": "def render(self, placeholders: dict[str, str]) -> str",
+        "returns": "str"
       }
     ],
     "meters": [],
     "routes": [],
     "config": [
       {
-        "path": "management.metrics.tags",
-        "kind": "map"
-      }
-    ],
-    "security": [
-      {
-        "ref": "SI-10",
-        "capability": "metric-tag-bound"
+        "path": "chat.prompt_max_chars",
+        "kind": "value"
       }
     ]
   }

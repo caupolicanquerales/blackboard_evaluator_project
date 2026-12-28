@@ -1,3 +1,5 @@
+import re
+
 from .base import Ecosystem
 
 
@@ -6,6 +8,10 @@ class Go(Ecosystem):
     order = 60
     markers = ("go.mod",)
     test_suffixes = (".go",)
+    source_suffixes = (".go",)
+
+    def declared_type_names(self, text):
+        return set(re.findall(r"\btype\s+(\w+)(?:\[[^\]]*\])?\s+(?:struct|interface)\b", text))
 
     def verify(self, root, mode):
         return ("go", "vet", "./...") if mode == "typecheck" else ("go", "build", "./...")

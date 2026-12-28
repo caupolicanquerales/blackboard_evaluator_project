@@ -4,38 +4,33 @@
   "stage": 2,
   "dependsOn": [
     "T1-040",
-    "T0-001",
-    "T2-036"
+    "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnFailed.java",
-  "export": "TurnFailed",
-  "intent": "Published event TurnFailed: sessionId, clientMessageId (nullable), user message, partial text, friendly error message, requestId. Consumed in-process, at-least-once, by Chat History Log; carries no exception detail.",
-  "layer": "domain",
+  "path": "app/conversation_memory/summary_prompt_contract.py",
+  "export": "SummaryPromptContract",
+  "intent": "AC-10 prompt-contract: one versioned PromptContract for the summarization prompt holding version, role, input placeholders, output-schema reference and refusal text, with one exact rendering surface capped at memory.summary_prompt_max_chars; adapters consume it, never an ad-hoc string.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
+    "package": "app.conversation_memory",
     "implements": [],
-    "dependencies": [
-      {
-        "type": "TurnOutcome",
-        "task_id": "T2-036"
-      }
-    ],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "String sessionId()",
-        "returns": "String",
-        "semantics": "non-null"
-      },
-      {
-        "signature": "String friendlyMessage()",
-        "returns": "String"
+        "signature": "def render(older_messages: list[str], prior_summary: str | None) -> str",
+        "returns": "str"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "memory.summary_prompt_max_chars",
+        "kind": "value"
+      }
+    ],
+    "security": []
   }
 }

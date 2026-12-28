@@ -6,9 +6,9 @@
     "T2-055"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/memory/SummaryOutputGuard.java",
-  "export": "SummaryOutputGuard",
-  "intent": "Refactor SummaryOutputGuard: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "path": "app/chat_history_log/history_redactor.py",
+  "export": "ChatHistoryRedactor",
+  "intent": "Refactor ChatHistoryRedactor: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
   "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent"

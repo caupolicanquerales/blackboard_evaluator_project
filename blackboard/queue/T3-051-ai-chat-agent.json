@@ -6,10 +6,10 @@
     "T2-051"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/memory/RedactionPort.java",
-  "export": "RedactionPort",
-  "intent": "Refactor RedactionPort: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "application",
+  "path": "app/chat_history_log/history_store_pool.py",
+  "export": "HistoryStorePool",
+  "intent": "Refactor HistoryStorePool: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent"
 }

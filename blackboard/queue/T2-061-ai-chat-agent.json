@@ -4,28 +4,81 @@
   "stage": 2,
   "dependsOn": [
     "T1-061",
-    "T0-001"
+    "T0-001",
+    "T0-003",
+    "T0-005",
+    "T2-053",
+    "T2-055",
+    "T2-056",
+    "T2-058",
+    "T2-059"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/ContextWindow.java",
-  "export": "ContextWindow",
-  "intent": "Published synchronous query port ContextWindow for Turn Orchestration: the last 12 messages plus the Rolling Summary within 16,000 tokens, carried in nested record Assembled (messages, summary text, token count).",
-  "layer": "application",
+  "path": "app/chat_history_log/history_router.py",
+  "export": "history_router",
+  "intent": "Unit IS surface 'reload chat history HTTP inbound': verifies bearer via ChatHistoryBearerTokenVerifier (AZ-03), reads only through HistoryReadScope (SI-15), refusing a foreign session as forbidden-not-found, then records an audit event per reload (SI-17) via HistoryAuditRecorder; errors redacted by ChatHistoryRedactor. Store pool exhaustion returns 503. Page size clamped by the store.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.memory",
+    "package": "app.chat_history_log.history_router",
     "implements": [],
-    "dependencies": [],
+    "dependencies": [
+      {
+        "type": "ChatHistoryBearerTokenVerifier",
+        "task_id": "T2-058"
+      },
+      {
+        "type": "HistoryReadScope",
+        "task_id": "T2-059"
+      },
+      {
+        "type": "ChatHistoryStore",
+        "task_id": "T2-053"
+      },
+      {
+        "type": "HistoryAuditRecorder",
+        "task_id": "T2-056"
+      },
+      {
+        "type": "ChatHistoryRedactor",
+        "task_id": "T2-055"
+      }
+    ],
     "methods": [
       {
-        "signature": "Mono<ContextWindow.Assembled> assemble(String sessionId, String tenantId)",
-        "returns": "Mono<ContextWindow.Assembled>",
-        "semantics": "null or blank argument yields an error signal"
+        "signature": "async def reload_history(session_id: str, after_position: int = 0, limit: int | None = None) -> list[ChatHistoryEntryResponse]",
+        "returns": "list[ChatHistoryEntryResponse]"
       }
     ],
     "meters": [],
-    "routes": [],
-    "config": []
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/chat/sessions/{session_id}/messages",
+        "duty": "serves"
+      }
+    ],
+    "config": [],
+    "test_rows": [
+      {
+        "ref": "AZ-03",
+        "case": "cross-owner"
+      },
+      {
+        "ref": "SI-15",
+        "case": "cross-owner"
+      }
+    ],
+    "security": [
+      {
+        "ref": "AZ-03",
+        "capability": "bearer-jwt-proof"
+      },
+      {
+        "ref": "SI-17",
+        "capability": "audit-event"
+      }
+    ]
   }
 }

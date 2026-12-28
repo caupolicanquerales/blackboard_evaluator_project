@@ -4,50 +4,48 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-006",
-    "T1-007",
-    "T1-008"
+    "T1-003",
+    "T1-004",
+    "T1-005",
+    "T1-006"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/session/application/ChatSessionOwnershipDecisionTest.java",
-  "export": "ChatSessionOwnershipDecisionTest",
-  "intent": "SI-01 cross-owner: a valid session id owned by another user or tenant yields false, one denial audit entry and chat.session.denied (reason tag) counted via SimpleMeterRegistry; owner yields true. SI-02: store error, empty or null inputs yield false. Audit and store are mocks.",
+  "path": "tests/chat_session_ownership/test_open_chat_session.py",
+  "export": "test_open_chat_session",
+  "intent": "test_open_chat_session on the migrated substrate: open persists a session owned by the principal, publishes ChatSessionOpened once to a fake bus, appends an 'open session' audit row, and counts chat.session.opened with outcome tag.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session.application",
+    "package": "app.chat_session_ownership.application",
     "implements": [],
     "dependencies": [
       {
-        "type": "AuditPort",
+        "type": "ChatSession",
+        "task_id": "T2-003"
+      },
+      {
+        "type": "ChatSessionOpened",
+        "task_id": "T2-004"
+      },
+      {
+        "type": "ChatSessionRepository",
+        "task_id": "T2-005"
+      },
+      {
+        "type": "ChatSessionAuditRecorder",
         "task_id": "T2-006"
-      },
-      {
-        "type": "ChatSessionStore",
-        "task_id": "T2-007"
-      },
-      {
-        "type": "R2dbcChatSessionStore",
-        "task_id": "T2-008"
       }
     ],
     "methods": [
       {
-        "signature": "Mono<Boolean> decide(String sessionId, String userId, String tenantId)",
-        "returns": "Mono<Boolean>",
-        "semantics": "null or blank argument yields false, never an error; any store failure yields false"
-      }
-    ],
-    "test_rows": [
-      {
-        "ref": "SI-01",
-        "case": "cross-owner"
+        "signature": "async def open(self, user_id: str, tenant_id: str) -> ChatSession",
+        "returns": "ChatSession"
       }
     ],
     "meters": [
       {
-        "name": "chat.session.denied",
+        "name": "chat.session.opened",
         "duty": "owns"
       }
     ],
@@ -56,7 +54,7 @@
   },
   "observability": {
     "step_logs": [
-      "session access denied"
+      "session opened"
     ]
   }
 }

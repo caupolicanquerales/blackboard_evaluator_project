@@ -4,28 +4,50 @@
   "stage": 2,
   "dependsOn": [
     "T1-051",
-    "T0-001"
+    "T0-001",
+    "T2-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/RedactionPort.java",
-  "export": "RedactionPort",
-  "intent": "Application port masking summary and history content, applied BEFORE any step-log or audit write.",
-  "layer": "application",
+  "path": "app/chat_history_log/history_store_pool.py",
+  "export": "HistoryStorePool",
+  "intent": "PB-07 pool-limit (covers WB-07), resource-ceiling: SQLAlchemy async pool whose size, overflow and acquire timeout come from history.pool_size, history.pool_max_overflow, history.pool_timeout_seconds; no implicit global pool. On exhaustion acquire raises PoolExhausted, surfaced as 503; otherwise yields an AsyncSession.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.memory",
+    "package": "app.chat_history_log.history_store_pool",
     "implements": [],
-    "dependencies": [],
+    "dependencies": [
+      {
+        "type": "Settings",
+        "task_id": "T2-001"
+      }
+    ],
     "methods": [
       {
-        "signature": "String redact(String content)",
-        "returns": "String",
-        "semantics": "null yields empty string"
+        "signature": "async def acquire(self) -> AsyncSession",
+        "returns": "AsyncSession"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "history.pool_size",
+        "kind": "value"
+      },
+      {
+        "path": "history.pool_max_overflow",
+        "kind": "value"
+      },
+      {
+        "path": "history.pool_timeout_seconds",
+        "kind": "value"
+      },
+      {
+        "path": "database.url",
+        "kind": "value"
+      }
+    ]
   }
 }

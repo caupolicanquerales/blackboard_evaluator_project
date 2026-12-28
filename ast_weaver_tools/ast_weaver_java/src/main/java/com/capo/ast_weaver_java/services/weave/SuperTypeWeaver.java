@@ -3,11 +3,10 @@ package com.capo.ast_weaver_java.services.weave;
 import com.github.javaparser.ast.Modifier;
 import com.github.javaparser.ast.NodeList;
 import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
-import com.github.javaparser.ast.body.EnumDeclaration;
-import com.github.javaparser.ast.body.RecordDeclaration;
 import com.github.javaparser.ast.body.TypeDeclaration;
 import com.github.javaparser.ast.type.ClassOrInterfaceType;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -30,34 +29,42 @@ public final class SuperTypeWeaver {
     /** {@code warn} receives a message whenever a clause the file already had is REPLACED (a class's superclass). */
     public static boolean apply(TypeDeclaration<?> owner, String extendsType, List<String> implementsTypes,
             List<String> permitsTypes, PayloadParser parser, java.util.function.Consumer<String> warn) {
-        boolean changed = false;
-        if (owner instanceof ClassOrInterfaceDeclaration type) {
-            if (type.isInterface()) {
-                // Interfaces spell every supertype as extends, and may have several.
-                if (!extendsType.isBlank()) {
-                    changed |= addIfAbsent(type.getExtendedTypes(), extendsType, parser);
-                }
-            } else {
-                changed |= replaceSuperclass(type, extendsType, parser, warn);
-            }
-            for (String supertype : implementsTypes) {
-                if (supertype.isBlank()) {
-                    continue;
-                }
-                changed |= addIfAbsent(type.isInterface() ? type.getExtendedTypes() : type.getImplementedTypes(),
-                    supertype, parser);
-            }
-            changed |= applyPermits(type, permitsTypes, parser);
-        } else if (owner instanceof RecordDeclaration record) {
-            changed |= addAll(record.getImplementedTypes(), implementsTypes, parser);
-        } else if (owner instanceof EnumDeclaration enumType) {
-            changed |= addAll(enumType.getImplementedTypes(), implementsTypes, parser);
+        return weave(owner, extendsType, implementsTypes, permitsTypes, parser, warn);
+    }
+
+    private static <T extends TypeDeclaration<?>> boolean weave(T owner, String extendsType,
+            List<String> implementsTypes, List<String> permitsTypes, PayloadParser parser,
+            java.util.function.Consumer<String> warn) {
+        return DeclarationKinds.ofType(owner).weaveSupertypes(owner, extendsType, implementsTypes, permitsTypes,
+            parser, warn);
+    }
+
+    /** A clause the owner's kind cannot spell is never dropped silently. */
+    public static void warnUnsupported(TypeDeclaration<?> owner, String extendsType, List<String> implementsTypes,
+            List<String> permitsTypes, java.util.function.Consumer<String> warn) {
+        java.util.Set<String> clauses = clausesOf(owner);
+        List<String> ignored = new ArrayList<>();
+        if (!clauses.contains("extends") && !extendsType.isBlank()) {
+            ignored.add("extends");
         }
-        return changed;
+        if (!clauses.contains("implements") && implementsTypes.stream().anyMatch(name -> !name.isBlank())) {
+            ignored.add("implements");
+        }
+        if (!clauses.contains("permits") && permitsTypes.stream().anyMatch(name -> !name.isBlank())) {
+            ignored.add("permits");
+        }
+        if (!ignored.isEmpty()) {
+            warn.accept("ignored " + String.join(", ", ignored) + ": '" + owner.getNameAsString()
+                + "' cannot declare it");
+        }
+    }
+
+    private static <T extends TypeDeclaration<?>> java.util.Set<String> clausesOf(T owner) {
+        return DeclarationKinds.ofType(owner).clauses(owner);
     }
 
     /** {@code permits} clauses make the type {@code sealed}; additive like every clause. */
-    private static boolean applyPermits(ClassOrInterfaceDeclaration type, List<String> permits,
+    static boolean applyPermits(ClassOrInterfaceDeclaration type, List<String> permits,
             PayloadParser parser) {
         boolean changed = false;
         for (String permitted : permits) {
@@ -75,7 +82,7 @@ public final class SuperTypeWeaver {
 
     /** A class has exactly one superclass: the payload's clause REPLACES whatever is there
      *  (placeholder or not); an identical clause - type arguments included - is a no-op. */
-    private static boolean replaceSuperclass(ClassOrInterfaceDeclaration type, String extendsType,
+    static boolean replaceSuperclass(ClassOrInterfaceDeclaration type, String extendsType,
             PayloadParser parser, java.util.function.Consumer<String> warn) {
         if (extendsType.isBlank()) {
             return false;
@@ -94,17 +101,7 @@ public final class SuperTypeWeaver {
         return true;
     }
 
-    private static boolean addAll(NodeList<ClassOrInterfaceType> clauses, List<String> names, PayloadParser parser) {
-        boolean changed = false;
-        for (String name : names) {
-            if (!name.isBlank()) {
-                changed |= addIfAbsent(clauses, name, parser);
-            }
-        }
-        return changed;
-    }
-
-    private static boolean addIfAbsent(NodeList<ClassOrInterfaceType> clauses, String text, PayloadParser parser) {
+    static boolean addIfAbsent(NodeList<ClassOrInterfaceType> clauses, String text, PayloadParser parser) {
         ClassOrInterfaceType wanted = parser.classType(text);
         for (ClassOrInterfaceType clause : clauses) {
             if (Identity.sameWithArguments(clause, wanted)) {

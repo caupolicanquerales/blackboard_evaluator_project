@@ -4,52 +4,22 @@
   "stage": 2,
   "dependsOn": [
     "T1-014",
-    "T0-001",
-    "T0-005",
-    "T2-005",
-    "T2-006"
+    "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/session/infrastructure/JwtDecoderConfig.java",
-  "export": "JwtDecoderConfig",
-  "intent": "AZ-01 bearer-jwt-proof: @Configuration providing the resource-server JWT decoder bean (ReactiveJwtDecoder) validating signature, RS256 algorithm and audience from the tabled keys; the offline route is jwk-set-uri. Each decode failure records an authentication-failure AuditPort entry (SI-03) and the error propagates.",
-  "layer": "infrastructure",
+  "path": "app/turn_orchestration/tool_call_executed.py",
+  "export": "ToolCallExecuted",
+  "intent": "Event ToolCallExecuted published to Chat History Log (downstream subscribers); frozen model carrying session_id, turn_id, position, tool name, typed call and token counts; dedup identity session_id+turn_id+position.",
+  "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session.infrastructure",
+    "package": "app.turn_orchestration.tool_call_executed",
     "implements": [],
-    "dependencies": [
-      {
-        "type": "AuditPort",
-        "task_id": "T2-006"
-      }
-    ],
-    "methods": [
-      {
-        "signature": "ReactiveJwtDecoder reactiveJwtDecoder(AuditPort auditPort)",
-        "returns": "ReactiveJwtDecoder"
-      }
-    ],
+    "dependencies": [],
+    "methods": [],
     "meters": [],
     "routes": [],
-    "config": [
-      {
-        "path": "spring.security.oauth2.resourceserver.jwt.issuer-uri",
-        "kind": "value"
-      },
-      {
-        "path": "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
-        "kind": "value"
-      },
-      {
-        "path": "spring.security.oauth2.resourceserver.jwt.jws-algorithms",
-        "kind": "list"
-      },
-      {
-        "path": "spring.security.oauth2.resourceserver.jwt.audiences",
-        "kind": "list"
-      }
-    ]
+    "config": []
   }
 }

@@ -4,45 +4,38 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T0-006"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/PayloadLimitFilterTest.java",
-  "export": "PayloadLimitFilterTest",
-  "intent": "PayloadLimitFilterTest proves a body of 8193 bytes returns 413 and a body of 8192 bytes passes to the handler.",
-  "layer": "interface",
+  "path": "tests/turn_orchestration/test_tool_request_validator.py",
+  "export": "test_tool_request_validator",
+  "intent": "Malformed model tool request yields a validation refusal and the tool stub call count stays zero; well-formed request becomes a typed value; re-ask bounded.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
-    "implements": [
-      "WebFilter"
-    ],
+    "package": "app.turn_orchestration.tool_request_validator",
+    "implements": [],
     "dependencies": [],
     "methods": [
       {
-        "signature": "Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain)",
-        "returns": "Mono<Void>"
+        "signature": "def validate(self, raw_request: str) -> ToolRequest",
+        "returns": "ToolRequest",
+        "semantics": "raises ToolRequestRefused on schema violation"
       }
     ],
     "meters": [],
-    "routes": [
-      {
-        "method": "POST",
-        "path": "/chat/sessions/{sessionId}/messages",
-        "duty": "uses"
-      }
-    ],
+    "routes": [],
     "config": [
       {
-        "path": "spring.codec.max-in-memory-size",
-        "kind": "value",
-        "value": "8192"
-      },
+        "path": "chat.reask_bound",
+        "kind": "value"
+      }
+    ],
+    "security": [
       {
-        "path": "aichat.turn.max-message-bytes",
-        "kind": "value",
-        "value": "8192"
+        "ref": "SI-14",
+        "capability": "typed-deserialization"
       }
     ]
   }

@@ -4,40 +4,31 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T0-006"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnMetricTagFilterTest.java",
-  "export": "TurnMetricTagFilterTest",
-  "intent": "TurnMetricTagFilterTest proves a chat.turn.* meter carrying a tenant, user or session id tag has the tag removed while outcome and tool tags from the closed sets survive.",
-  "layer": "infrastructure",
+  "path": "tests/turn_orchestration/test_prompt_contract.py",
+  "export": "test_prompt_contract",
+  "intent": "PromptContract exposes version, role identity, input placeholders, output-schema reference and refusal text; rendering with placeholders filled stays under the configured size.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
-    "implements": [
-      "MeterFilter"
-    ],
+    "package": "app.turn_orchestration.prompt_contract",
+    "implements": [],
     "dependencies": [],
     "methods": [
       {
-        "signature": "Meter.Id map(Meter.Id id)",
-        "returns": "Meter.Id",
-        "semantics": "id non-null; unbounded tags dropped"
+        "signature": "def render(self, placeholders: dict[str, str]) -> str",
+        "returns": "str"
       }
     ],
     "meters": [],
     "routes": [],
     "config": [
       {
-        "path": "management.metrics.tags",
-        "kind": "map"
-      }
-    ],
-    "security": [
-      {
-        "ref": "SI-10",
-        "capability": "metric-tag-bound"
+        "path": "chat.prompt_max_chars",
+        "kind": "value"
       }
     ]
   }

@@ -4,57 +4,22 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005",
-    "T1-005",
-    "T1-006"
+    "T0-006"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/session/infrastructure/JwtDecoderConfigTest.java",
-  "export": "JwtDecoderConfigTest",
-  "intent": "AZ-01 proof: with the offline jwk-set-uri route and a locally signed RS256 token, the decoder accepts a valid token, rejects an expired, wrongly signed or wrong-audience token, and each rejection records one authentication-failure AuditPort entry (mock).",
-  "layer": "infrastructure",
+  "path": "tests/turn_orchestration/test_tool_call_executed.py",
+  "export": "test_tool_call_executed",
+  "intent": "ToolCallExecuted is immutable and carries tool name, request and result with token counts.",
+  "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session.infrastructure",
+    "package": "app.turn_orchestration.tool_call_executed",
     "implements": [],
-    "dependencies": [
-      {
-        "type": "AuditPort",
-        "task_id": "T2-006"
-      }
-    ],
-    "methods": [
-      {
-        "signature": "ReactiveJwtDecoder reactiveJwtDecoder(AuditPort auditPort)",
-        "returns": "ReactiveJwtDecoder"
-      }
-    ],
-    "test_rows": [
-      {
-        "ref": "AZ-01",
-        "case": "cross-owner"
-      }
-    ],
+    "dependencies": [],
+    "methods": [],
     "meters": [],
     "routes": [],
-    "config": [
-      {
-        "path": "spring.security.oauth2.resourceserver.jwt.issuer-uri",
-        "kind": "value"
-      },
-      {
-        "path": "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
-        "kind": "value"
-      },
-      {
-        "path": "spring.security.oauth2.resourceserver.jwt.jws-algorithms",
-        "kind": "list"
-      },
-      {
-        "path": "spring.security.oauth2.resourceserver.jwt.audiences",
-        "kind": "list"
-      }
-    ]
+    "config": []
   }
 }

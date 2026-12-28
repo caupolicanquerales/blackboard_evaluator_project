@@ -1,0 +1,80 @@
+{
+  "id": "T0-006",
+  "targetAgent": "agent-container",
+  "stage": 0,
+  "dependsOn": [],
+  "path": "requirements.txt",
+  "kind": "bootstrap",
+  "layer": "root",
+  "feature": null,
+  "export": "build-manifest",
+  "project": "ai-chat-agent",
+  "build_coordinates": [
+    {
+      "coordinate": "langchain",
+      "scope": "runtime",
+      "because": "unconditional row"
+    },
+    {
+      "coordinate": "langgraph",
+      "scope": "",
+      "because": "unconditional row"
+    },
+    {
+      "coordinate": "declared LangGraph checkpoint-store package",
+      "scope": "",
+      "because": "condition met: memory-boundary planned"
+    },
+    {
+      "coordinate": "langchain-<provider>",
+      "scope": "",
+      "because": "unconditional row"
+    },
+    {
+      "coordinate": "declared deep-agent package",
+      "scope": "",
+      "because": "unconditional row"
+    },
+    {
+      "coordinate": "pydantic` / `pydantic-settings",
+      "scope": "",
+      "because": "unconditional row"
+    },
+    {
+      "coordinate": "pytest`, `pytest-asyncio`, `httpx",
+      "scope": "test",
+      "because": "unconditional row"
+    },
+    {
+      "coordinate": "fastapi",
+      "scope": "runtime",
+      "because": "unconditional row"
+    },
+    {
+      "coordinate": "pydantic` / `pydantic-settings",
+      "scope": "",
+      "because": "unconditional row"
+    },
+    {
+      "coordinate": "JWT/OAuth package explicitly selected by strategy",
+      "scope": "",
+      "because": "unconditional row"
+    },
+    {
+      "coordinate": "password-hashing package explicitly selected by strategy",
+      "scope": "",
+      "because": "unconditional row"
+    },
+    {
+      "coordinate": "AEAD/encryption package explicitly selected by strategy",
+      "scope": "",
+      "because": "unconditional row"
+    },
+    {
+      "coordinate": "pytest`, `pytest-asyncio`, `httpx",
+      "scope": "test",
+      "because": "unconditional row"
+    }
+  ],
+  "intent": "Add EVERY coordinate listed in `build_coordinates` to the scaffold build file, versions and spelling owned by the build definition. The engine already adjudicated each row's condition against the planned duties (see each `because`): all are owed, none is optional. Coordinates: langchain (runtime); langgraph; declared LangGraph checkpoint-store package; langchain-<provider>; declared deep-agent package; pydantic` / `pydantic-settings; pytest`, `pytest-asyncio`, `httpx (test); fastapi (runtime); pydantic` / `pydantic-settings; JWT/OAuth package explicitly selected by strategy; password-hashing package explicitly selected by strategy; AEAD/encryption package explicitly selected by strategy; pytest`, `pytest-asyncio`, `httpx (test). Engine-queued (PHASE 1.5) - never a second manifest."
+}

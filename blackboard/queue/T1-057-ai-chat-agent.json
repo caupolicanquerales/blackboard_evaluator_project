@@ -4,46 +4,38 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T0-006"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/ChatClientSummarizationAdapterTest.java",
-  "export": "ChatClientSummarizationAdapterTest",
-  "intent": "With a stubbed ChatClient: the prompt is built only via SummarizationPromptContract, the answer passes SummaryOutputGuard, and the blocking call is wrapped off the event loop; model failure propagates as an error.",
+  "path": "tests/chat_history_log/test_history_key_custody.py",
+  "export": "test_history_key_custody",
+  "intent": "Proves HistoryContentKeyProvider reads its key only from the history content key source, that it differs from the token verification material key source, and that a missing or identical source fails closed. Offline, no test secrets committed.",
   "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.memory",
-    "implements": [
-      "SummarizationPort"
-    ],
-    "dependencies": [
-      {
-        "type": "SummarizationPort",
-        "task_id": "T2-053"
-      },
-      {
-        "type": "SummarizationPromptContract",
-        "task_id": "T2-054"
-      },
-      {
-        "type": "SummaryOutputGuard",
-        "task_id": "T2-055"
-      },
-      {
-        "type": "SummarizationCredentialCustody",
-        "task_id": "T2-056"
-      }
-    ],
+    "package": "app.chat_history_log.history_content_key_provider",
+    "implements": [],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "Mono<String> summarize(String previousSummary, List<String> olderMessages)",
-        "returns": "Mono<String>"
+        "signature": "def content_key(self) -> bytes",
+        "returns": "bytes"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "history.content_key_source",
+        "kind": "value"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-18",
+        "capability": "key-separation"
+      }
+    ]
   }
 }

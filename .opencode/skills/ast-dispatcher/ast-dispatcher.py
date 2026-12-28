@@ -38,9 +38,6 @@ BUILDERS_DIR = Path(__file__).resolve().parent / "builders"
 NON_BUILDER_MODULES = {"base"}
 DEFAULT_TIMEOUT_SECONDS = 600
 
-# The tester names every test as `method_condition_expected` (java-junit5 skill).
-RE_METHOD_CALL = re.compile(r"\b([a-z][A-Za-z0-9_]*)\s*\(")
-
 
 def _bb(root: Path) -> Path:
     """The board folder: SWARM_BOARD_DIR (call time) else <root>/blackboard."""
@@ -125,25 +122,19 @@ def _clean_name(value) -> str | None:
     return value.split("(")[0].strip() or None
 
 
-def _method_from_symbols(missing: list) -> str | None:
-    """First missing symbol that looks like a method (lowerCamelCase), without parentheses."""
+def _method_from_symbols(missing: list, builder: AstBuilder) -> str | None:
+    """First missing symbol the builder's language reads as a method, without parentheses."""
     for item in missing:
         name = item.get("name") if isinstance(item, dict) else item
-        if isinstance(name, str) and name and name[0].islower():
+        if isinstance(name, str) and name and builder.is_method_symbol(name):
             cleaned = _clean_name(name)
             if cleaned:
                 return cleaned
     return None
 
 
-def _method_from_test_name(test: str) -> str | None:
-    """Apply the tester naming convention: `method_condition_expected`, optionally class-qualified."""
-    candidate = test.rsplit(".", 1)[-1].split("_", 1)[0].strip()
-    return candidate if candidate and candidate[0].islower() else None
-
-
-def _method_from_failures(failures: list) -> str | None:
-    """First method hinted by a failure: explicit keys, the test-name convention, then call syntax."""
+def _method_from_failures(failures: list, builder: AstBuilder) -> str | None:
+    """First method hinted by a failure: explicit keys, the test name, then the failure text."""
     for item in failures:
         if isinstance(item, dict):
             for key in ("method", "target_method", "name"):
@@ -152,15 +143,15 @@ def _method_from_failures(failures: list) -> str | None:
                     return cleaned
             test = item.get("test")
             if isinstance(test, str) and test.strip():
-                cleaned = _method_from_test_name(test.strip())
+                cleaned = builder.method_from_test_name(test.strip())
                 if cleaned:
                     return cleaned
             text = json.dumps(item)
         else:
             text = str(item)
-        match = RE_METHOD_CALL.search(text)
-        if match:
-            return match.group(1)
+        cleaned = builder.method_from_failure_text(text)
+        if cleaned:
+            return cleaned
     return None
 
 
@@ -183,33 +174,16 @@ def _method_from_queue(queue: dict) -> str | None:
     return None
 
 
-RE_TEST_METHOD = re.compile(r"\bvoid\s+([a-z][A-Za-z0-9_]*)\s*\(")
-LIFECYCLE_HELPERS = {"setup", "teardown", "beforeeach", "aftereach", "init", "cleanup", "main"}
-
-
-def _method_from_test_file(project_root: Path, queue: dict) -> str | None:
-    """First method under test, from the tester's own naming convention.
-
-    The tester names every case `method_condition_expected` (java-junit5 skill), so a
-    red phase that only reports missing TYPES still says which production method the
-    unit is about: only underscore-convention names qualify, and lifecycle helpers
-    (setUp/tearDown) are never the unit. Only the unit's test file is read, never a
-    sibling's.
-    """
+def _method_from_test_file(project_root: Path, queue: dict, builder: AstBuilder) -> str | None:
+    """Method under test as the unit's own test file names it. Only that file is read,
+    never a sibling's."""
     relative = queue.get("path")
     if not isinstance(relative, str) or not relative.strip():
         return None
     test_file = project_root / relative
     if not test_file.is_file():
         return None
-    names = [n for n in RE_TEST_METHOD.findall(_read_text(test_file))
-             if n.split("_", 1)[0].strip().lower() not in LIFECYCLE_HELPERS]
-    conventional = [n for n in names if "_" in n]
-    for name in conventional or names:
-        candidate = name.split("_", 1)[0].strip()
-        if candidate and candidate[0].islower():
-            return candidate
-    return None
+    return builder.method_from_test_source(_read_text(test_file))
 
 
 def _read_text(path: Path) -> str:
@@ -219,18 +193,19 @@ def _read_text(path: Path) -> str:
         return ""
 
 
-def _target_method(red: dict, queue: dict, project_root: Path | None = None,
+def _target_method(red: dict, queue: dict, builder: AstBuilder, project_root: Path | None = None,
                    test_task: dict | None = None) -> str | None:
     """Resolve the method: missing_symbols, then failures, then queue intent, then test name.
 
     The test-name fallback reads the tester's file, so it uses `test_task` (the stage-1
     record) rather than the production task whose `path` points at the code under build.
     """
-    return (_method_from_symbols(red.get("missing_symbols") or [])
-            or _method_from_failures(red.get("failures") or [])
+    return (_method_from_symbols(red.get("missing_symbols") or [], builder)
+            or _method_from_failures(red.get("failures") or [], builder)
             or _method_from_queue(queue)
             or _clean_name(queue.get("target_method") or queue.get("method"))
-            or (_method_from_test_file(project_root, test_task or queue) if project_root else None))
+            or (_method_from_test_file(project_root, test_task or queue, builder)
+                if project_root else None))
 
 
 def _task_files(root: Path) -> list[Path]:
@@ -253,7 +228,8 @@ def _producer_of(root: Path, tester_id: str) -> dict:
     return {}
 
 
-def load_task_context(root: Path, task_id: str, project_root: Path | None = None) -> dict:
+def load_task_context(root: Path, task_id: str, builder: AstBuilder,
+                      project_root: Path | None = None) -> dict:
     """Merge queue (target class) and red-phase (missing method) records for the task.
 
     The queue file is normally still in blackboard/queue while agent-tester runs, but
@@ -278,7 +254,7 @@ def load_task_context(root: Path, task_id: str, project_root: Path | None = None
                     or queue.get("export") or queue.get("target_class") or red.get("target_class"))
     return {
         "target_class": target_class,
-        "target_method": _target_method(red, producer or queue, project_root, queue),
+        "target_method": _target_method(red, producer or queue, builder, project_root, queue),
         "test_path": queue.get("path") if queue.get("stage") == 1 else None,
         "sources": {"queue": bool(queue), "red_phase": bool(red), "producer": bool(producer)},
     }
@@ -372,7 +348,7 @@ def dispatch(options: Options) -> dict:
     result["language"] = builder.language
     result["framework"] = framework
 
-    ctx = load_task_context(root, task_id, project_root)
+    ctx = load_task_context(root, task_id, builder, project_root)
     try:
         argv = builder.build(project_root, ctx, options.tool_root)
     except Exception as exc:  # noqa: BLE001

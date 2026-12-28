@@ -6,10 +6,10 @@
     "T2-014"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/session/infrastructure/JwtDecoderConfig.java",
-  "export": "JwtDecoderConfig",
-  "intent": "Refactor JwtDecoderConfig: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "infrastructure",
+  "path": "app/turn_orchestration/tool_call_executed.py",
+  "export": "ToolCallExecuted",
+  "intent": "Refactor ToolCallExecuted: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent"
 }

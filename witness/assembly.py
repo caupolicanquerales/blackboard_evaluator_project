@@ -198,16 +198,17 @@ def _configured_location_tokens(service_root: Path, stack: str) -> list:
 
 
 def _resolve_location(service_root: Path, token: str, stack: str) -> list:
-    """Concrete folders one location token addresses (classpath:X resolves under the
-    stack's resource roots; filesystem: and plain paths under the service root)."""
+    """Concrete folders one location token addresses: a resource-prefixed token resolves
+    under the stack's resource roots; path-prefixed and plain ones under the service root."""
     row = STACKS.get(stack) or {}
     roots = row.get("classpath_roots") or (".",)
     raw = token.strip()
-    for prefix in ("classpath:", "filesystem:", "file:"):
+    for prefix in row.get("resource_location_prefixes") or ():
+        if raw.startswith(prefix):
+            return [service_root / r / raw[len(prefix):] for r in roots]
+    for prefix in row.get("path_location_prefixes") or ():
         if raw.startswith(prefix):
             raw = raw[len(prefix):]
-            if prefix == "classpath:":
-                return [service_root / r / raw for r in roots]
             break
     return [service_root / raw]
 
@@ -284,9 +285,10 @@ def _test_witnesses(service_root: Path) -> str:
     Bounded read: test trees are small; a huge one simply witnesses nothing."""
     chunks = []
     total = 0
+    import red_guard
     for f in service_root.rglob("*"):
         try:
-            if not f.is_file() or "/test/" not in str(f).replace("\\", "/"):
+            if not f.is_file() or not red_guard.is_test_path(f.relative_to(service_root).as_posix()):
                 continue
             if f.suffix.lower() not in test_gate.SOURCE_SUFFIXES:
                 continue
@@ -315,20 +317,23 @@ def _base_config_problems(service_root: Path, stack: str) -> list:
     row = STACKS.get(stack) or {}
     globs = tuple(row.get("base_config_globs") or ())
     schemes = tuple(s.lower() for s in (row.get("substitute_value_markers") or ()))
+    connection = str(row.get("connection_line_pattern") or "")
+    segment_marker = str(row.get("profile_segment_marker") or "")
+    fallback = str(row.get("placeholder_fallback_pattern") or "")
     problems = []
-    if globs and schemes:
+    if globs and schemes and connection:
         witnesses = ""
         for pattern in globs:
             for f in service_root.glob(pattern):
                 if not f.is_file():
                     continue
                 text = _read(f)
-                base_segment = text.split("\n---")[0]
+                base_segment = text.split(segment_marker)[0] if segment_marker else text
                 for line in base_segment.splitlines():
                     low = line.lower()
                     if not any(s in low for s in schemes):
                         continue
-                    if not re.search(r"(url|jdbc|r2dbc|host|address)", low):
+                    if not re.search(connection, low):
                         continue
                     quoted = re.search(r"['\"]([^'\"]+)['\"]", line)
                     if quoted:
@@ -336,7 +341,7 @@ def _base_config_problems(service_root: Path, stack: str) -> list:
                     else:
                         parts = line.split(":", 1)
                         value = parts[1].strip() if len(parts) > 1 else ""
-                    inner = re.sub(r"^\$\{[^:}]+:", "", value).rstrip("}")
+                    inner = re.sub(fallback, "", value).rstrip("}") if fallback else value
                     if len(value) >= 8 or len(inner) >= 8:
                         if not witnesses:
                             witnesses = _test_witnesses(service_root)
@@ -347,8 +352,8 @@ def _base_config_problems(service_root: Path, stack: str) -> list:
                     problems.append(
                         f"{f.name}: base document carries the embedded substitute "
                         f"({line.strip()[:90]}) - production fiction whether spelled as a "
-                        "literal default or inside a ${VAR:...} fallback: the base "
-                        "value must be a bare ${...} placeholder (or the production "
+                        "literal default or inside a placeholder fallback: the base "
+                        "value must be a bare placeholder (or the production "
                         "store the description names), and the substitute reaches the "
                         "boot ONLY through the test-profile document + activation route "
                         "UNLESS a delivered test pins this exact value (then the posture "

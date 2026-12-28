@@ -6,10 +6,10 @@
     "T2-031"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/PayloadLimitFilter.java",
-  "export": "PayloadLimitFilter",
-  "intent": "Refactor PayloadLimitFilter: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "interface",
+  "path": "app/turn_orchestration/tool_request_validator.py",
+  "export": "ToolRequestValidator",
+  "intent": "Refactor ToolRequestValidator: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent"
 }

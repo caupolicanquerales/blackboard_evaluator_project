@@ -1,0 +1,62 @@
+[
+ {
+  "id": "T0-002",
+  "targetAgent": "agent-container",
+  "stage": 0,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "path": "app/migrations/versions/0001_create_chat_sessions.py",
+  "kind": "bootstrap",
+  "layer": "root",
+  "feature": null,
+  "export": "0001_create_chat_sessions",
+  "intent": "Alembic expand-only revision 0001 on PostgreSQL-compatible SQLAlchemy 2.x (SQLite aiosqlite substitute in tests): creates chat_sessions (id, user_id, tenant_id, created_at, version) with a tenant/user lookup index, for the Chat Session Ownership context.",
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T0-003",
+  "targetAgent": "agent-container",
+  "stage": 0,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "path": "app/migrations/versions/0002_create_chat_history_entries.py",
+  "kind": "bootstrap",
+  "layer": "root",
+  "feature": null,
+  "export": "0002_create_chat_history_entries",
+  "intent": "Alembic expand-only revision 0002 on SQLAlchemy 2.x: creates append-only chat_history_entries with kind/position/token CHECKs, UNIQUE(session_id, turn_id, position) as the idempotent dedup key and a (session_id, id) index, for the Chat History Log context.",
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T0-004",
+  "targetAgent": "agent-container",
+  "stage": 0,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "path": "app/migrations/versions/0003_create_running_summaries.py",
+  "kind": "bootstrap",
+  "layer": "root",
+  "feature": null,
+  "export": "0003_create_running_summaries",
+  "intent": "Alembic expand-only revision 0003 on SQLAlchemy 2.x: creates running_summaries keyed by session_id with summary text, covered_through_position, token_count and version, for the Conversation Memory context.",
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T0-005",
+  "targetAgent": "agent-container",
+  "stage": 0,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "path": "app/migrations/versions/0004_create_audit_records.py",
+  "kind": "bootstrap",
+  "layer": "root",
+  "feature": null,
+  "export": "0004_create_audit_records",
+  "intent": "Alembic expand-only revision 0004 on SQLAlchemy 2.x: creates append-only audit_records (actor, action, outcome, timestamp default now) for the shared audit trail of the ai-chat-agent domain.",
+  "project": "ai-chat-agent"
+ }
+]

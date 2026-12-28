@@ -4,39 +4,61 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T0-006"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/OfflineSummarizationStubTest.java",
-  "export": "OfflineSummarizationStubTest",
-  "intent": "AM-01 integration slice under the test profile: the context resolves SummarizationPort to OfflineSummarizationStub (not the production adapter), no live provider key is needed, and summarize returns a deterministic text.",
+  "path": "tests/chat_history_log/test_history_bearer_verifier.py",
+  "export": "test_history_bearer_verifier",
+  "intent": "Proves ChatHistoryBearerTokenVerifier returns a PrincipalContext (user, tenant) for a valid offline-signed token and refuses wrong signature, issuer, audience, algorithm, expired token (beyond skew) and a missing token; the verified user is never taken from an unverified claim.",
   "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.memory",
+    "package": "app.chat_history_log.history_bearer_verifier",
     "implements": [
-      "SummarizationPort"
+      "BearerTokenVerifier"
     ],
     "dependencies": [
       {
-        "type": "SummarizationPort",
-        "task_id": "T2-053"
+        "type": "Settings",
+        "task_id": "T2-001"
       }
     ],
     "methods": [
       {
-        "signature": "Mono<String> summarize(String previousSummary, List<String> olderMessages)",
-        "returns": "Mono<String>"
+        "signature": "def verify(self, token: str | None) -> PrincipalContext",
+        "returns": "PrincipalContext",
+        "semantics": "token None or invalid raises an authentication error"
       }
     ],
     "meters": [],
     "routes": [],
     "config": [
       {
-        "path": "aichat.model.offline",
-        "kind": "value",
-        "value": "false"
+        "path": "auth.issuer",
+        "kind": "value"
+      },
+      {
+        "path": "auth.audience",
+        "kind": "value"
+      },
+      {
+        "path": "auth.algorithms",
+        "kind": "list"
+      },
+      {
+        "path": "auth.verification_material",
+        "kind": "value"
+      },
+      {
+        "path": "auth.clock_skew_seconds",
+        "kind": "value"
+      }
+    ],
+    "security": [
+      {
+        "ref": "AZ-03",
+        "capability": "bearer-jwt-proof"
       }
     ]
   }

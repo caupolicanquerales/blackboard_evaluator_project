@@ -2,126 +2,115 @@
   "schema_version": "1.0",
   "report_type": "context-map",
   "metadata": {
-    "generated_at": "2026-12-28T12:40:00Z",
-    "agent": "agent-context-mapper",
+    "generated_at": "2026-12-28T17:55:00Z",
+    "agent": "domain-context-mapping-specialist",
     "source_report": "blackboard/domain"
   },
   "context_map": [
     {
-      "upstream": "Chat Session Access",
+      "upstream": "Chat Session Ownership",
       "downstream": "Turn Orchestration",
-      "relationship": "Customer-supplier",
-      "direction": "upstream->downstream",
-      "exchanged_information": "Synchronous QUERY, initiated by Turn Orchestration at turn start: is this user/tenant the owner of the Chat Session (allow or 403 Forbidden). Internals of ownership never leak.",
+      "relationship": "Open host service / published language",
+      "direction": "Chat Session Ownership -> Turn Orchestration",
+      "exchanged_information": "Event ChatSessionOpened (async); synchronous ownership check (query) called by Turn Orchestration before every Turn, answering owner/not-owner (403 Forbidden otherwise).",
       "products": [
-        "ChatSessionOwnershipDecision"
+        "ChatSessionOpened",
+        "SessionOwnershipVerdict"
       ],
-      "boundary_protection": "Turn Orchestration receives only an allow/deny decision; it never reads or stores ownership data."
+      "boundary_protection": "Turn Orchestration only receives session identity and an allow/deny verdict; user/tenant ownership records stay inside Chat Session Ownership."
+    },
+    {
+      "upstream": "Turn Orchestration",
+      "downstream": "Chat History Log",
+      "relationship": "Conformist",
+      "direction": "Turn Orchestration -> Chat History Log",
+      "exchanged_information": "Events TurnCompleted, TurnCancelled (with partial reply), TurnFailed, ToolCallExecuted carrying message, tool call and token-count data to append.",
+      "products": [
+        "TurnCompleted",
+        "TurnCancelled",
+        "TurnFailed",
+        "ToolCallExecuted"
+      ],
+      "boundary_protection": "History adopts the turn event vocabulary as-is; only published events cross, never turn internals (tool budget, stream state). Appends must be idempotent on redelivery (identity unresolved, see flows)."
+    },
+    {
+      "upstream": "Turn Orchestration",
+      "downstream": "Conversation Memory",
+      "relationship": "Conformist",
+      "direction": "Turn Orchestration -> Conversation Memory",
+      "exchanged_information": "Event TurnCompleted triggers Running Summary refresh.",
+      "products": [
+        "TurnCompleted"
+      ],
+      "boundary_protection": "Memory consumes only the completion event; it never reaches into streaming or tool state."
     },
     {
       "upstream": "Conversation Memory",
       "downstream": "Turn Orchestration",
       "relationship": "Customer-supplier",
-      "direction": "upstream->downstream",
-      "exchanged_information": "Synchronous QUERY, initiated by Turn Orchestration before calling the model: the Context Window (last 12 messages plus Rolling Summary, within 16,000 tokens).",
+      "direction": "Conversation Memory -> Turn Orchestration",
+      "exchanged_information": "Synchronous query for the Context Window (last 12 messages + Running Summary within 16,000 tokens), called by Turn Orchestration at the start of each Turn.",
       "products": [
         "ContextWindow"
       ],
-      "boundary_protection": "Turn Orchestration consumes the composed ContextWindow as is; it does not assemble or trim it."
+      "boundary_protection": "Turn receives an assembled ContextWindow only; summarization logic and Running Summary storage stay private. This edge and the TurnCompleted edge form a named coupling cycle (Turn Orchestration <-> Conversation Memory): events go one way, queries the other."
     },
     {
       "upstream": "Chat History Log",
       "downstream": "Conversation Memory",
       "relationship": "Customer-supplier",
-      "direction": "upstream->downstream",
-      "exchanged_information": "Synchronous QUERY, initiated by Conversation Memory when building the Context Window: recent history entries to keep in full and older ones to summarize.",
+      "direction": "Chat History Log -> Conversation Memory",
+      "exchanged_information": "Synchronous query for stored messages older than the last 12, called by Conversation Memory when building/refreshing the summary.",
       "products": [
         "ChatHistoryEntry"
       ],
-      "boundary_protection": "Memory gets read-only entries; it never writes the log and keeps summaries in its own model."
-    },
-    {
-      "upstream": "Turn Orchestration",
-      "downstream": "Chat History Log",
-      "relationship": "Customer-supplier",
-      "direction": "upstream->downstream",
-      "exchanged_information": "Async EVENTS ToolCallExecuted, TurnCompleted, TurnCancelled, TurnFailed (user message, tool calls, assistant reply or partial text, token counts) appended to the log; consumer must be idempotent (at-least-once).",
-      "products": [
-        "ToolCallExecuted",
-        "TurnCompleted",
-        "TurnCancelled",
-        "TurnFailed"
-      ],
-      "boundary_protection": "Only outcome events with payload needed for history cross; stream, model and timeout internals stay in Turn Orchestration."
-    },
-    {
-      "upstream": "Turn Orchestration",
-      "downstream": "Conversation Memory",
-      "relationship": "Customer-supplier",
-      "direction": "upstream->downstream",
-      "exchanged_information": "Async EVENTS TurnCompleted and TurnCancelled trigger Rolling Summary refresh.",
-      "products": [
-        "TurnCompleted",
-        "TurnCancelled"
-      ],
-      "boundary_protection": "Memory depends only on turn outcome events, not on streaming or tool details."
+      "boundary_protection": "Memory reads entries through a query contract; it never writes to or alters the append-only log."
     },
     {
       "upstream": "external",
       "downstream": "Turn Orchestration",
       "relationship": "Anticorruption layer",
-      "direction": "upstream->downstream",
-      "exchanged_information": "AI model service completions/token chunks and Backend tools results (order status, account details, help documents search); Turn Orchestration initiates calls.",
+      "direction": "external (AI model service, backend tools) -> Turn Orchestration",
+      "exchanged_information": "Model completions/token chunks and tool results (order status, account details, help-document search), requested by Turn Orchestration.",
       "products": [
         "ModelCompletionChunk",
         "ToolResult"
       ],
-      "boundary_protection": "Provider and tool models are translated into Turn, Tool Call and Token Stream; failures become the friendly error message; waits are non-blocking."
+      "boundary_protection": "Translator on the Turn side maps vendor/tool payloads and failures into Token Stream chunks, Tool Call results and friendly errors; no foreign types enter the domain."
     },
     {
       "upstream": "external",
       "downstream": "Conversation Memory",
       "relationship": "Anticorruption layer",
-      "direction": "upstream->downstream",
-      "exchanged_information": "AI model service summarization answer used for the Rolling Summary; Memory initiates the call.",
+      "direction": "external (AI model service) -> Conversation Memory",
+      "exchanged_information": "Summary text produced by the model for older messages, requested by Conversation Memory.",
       "products": [
-        "ModelSummaryResult"
+        "SummaryText"
       ],
-      "boundary_protection": "Provider response is translated into Rolling Summary; provider types stay out of the domain."
+      "boundary_protection": "Translator on the Memory side isolates the model API and enforces the 16,000-token limit before a summary is accepted."
     }
   ],
   "cross_boundary_flows": [
     {
-      "business_process": "Admit a user message to a Chat Session",
+      "business_process": "Open chat session then run Turn",
       "contexts_involved": [
-        "Turn Orchestration",
-        "Chat Session Access"
+        "Chat Session Ownership",
+        "Turn Orchestration"
       ],
-      "consistency_expectation": "immediate",
-      "notes": "QUERY from slice reads of Turn Orchestration; initiator Turn Orchestration, supplier Chat Session Access. Denied => 403 Forbidden, no turn starts."
+      "consistency_expectation": "eventual (ChatSessionOpened); immediate for the ownership check",
+      "notes": "Mechanisms: async event ChatSessionOpened WIRED to Turn Orchestration (its `consumes`); synchronous query ownership check from Turn's `reads`, initiated by Turn, supplier stays Ownership. Quoted: 'nobody can read or send messages into someone else's conversation (403 Forbidden)'. Failure: deny => 403, no Turn starts."
     },
     {
-      "business_process": "Assemble Context Window for a turn",
-      "contexts_involved": [
-        "Turn Orchestration",
-        "Conversation Memory",
-        "Chat History Log",
-        "external"
-      ],
-      "consistency_expectation": "immediate",
-      "notes": "QUERY Turn->Memory (reads) and QUERY Memory->History Log (reads). Read-after-event staleness posture: the summary refresh and history append for turn N are async after TurnCompleted/TurnCancelled; chosen posture is SERIALIZE: the Context Window read for turn N+1 in the same session waits until the refresh for turn N lands (bounded by the 30s turn limit; on wait expiry use the last-12 messages plus previous Rolling Summary and accept a stale summary, never exceeding 16,000 tokens)."
-    },
-    {
-      "business_process": "Record turn outcome in Chat History",
+      "business_process": "Turn outcome recorded in history",
       "contexts_involved": [
         "Turn Orchestration",
         "Chat History Log"
       ],
       "consistency_expectation": "eventual",
-      "notes": "WIRED, async event. Deciding phrase (Chat History Log): \"every user message, tool call and assistant reply is stored with its token counts\" and \"Partial assistant text written before a cancellation is saved\". Consumes ToolCallExecuted, TurnCompleted, TurnCancelled, TurnFailed. Failure posture: at-least-once delivery, idempotent append; dedup identity is an open ambiguity (message text vs client message id) in the slice."
+      "notes": "Mechanism: async events TurnCompleted/TurnCancelled/TurnFailed/ToolCallExecuted WIRED to History (its `consumes`); quoted: 'every user message, tool call and assistant reply is stored with token counts' and 'keep what was already written' on cancel. Failure: at-least-once redelivery; dedup identity is UNRESOLVED (slice ambiguity: client message key vs session+turn+position) - planning-blocking: planner must pick natural identity (session, turn, position) vs client-supplied key, mutable message text excluded from identity either way."
     },
     {
-      "business_process": "Refresh Rolling Summary after a turn",
+      "business_process": "Running Summary refresh after a Turn",
       "contexts_involved": [
         "Turn Orchestration",
         "Conversation Memory",
@@ -129,54 +118,59 @@
         "external"
       ],
       "consistency_expectation": "eventual",
-      "notes": "WIRED, async event. Deciding phrase (Conversation Memory): \"Older messages are summarized into a running summary\" and its consumes list TurnCompleted, TurnCancelled. Memory then QUERIES Chat History Log for entries; initiator Memory."
+      "notes": "Mechanism: async event TurnCompleted WIRED to Conversation Memory (its `consumes`); Memory then queries Chat History Log (its `reads`, immediate) and calls the external model for the summary. Quoted: 'Older messages are summarized into a running summary'. Read-after-event staleness posture: History append and Summary refresh are async, so the next Turn's Context Window read could lag. Committed posture: SERIALIZE - the next Turn of the same Chat Session does not read the Context Window until the prior Turn's history append and summary refresh have landed (alternative, bounded lag, rejected: a stale window drops the latest messages from the model's context)."
     },
     {
-      "business_process": "Run a turn against AI model and backend tools",
+      "business_process": "Context Window assembly at Turn start",
+      "contexts_involved": [
+        "Turn Orchestration",
+        "Conversation Memory"
+      ],
+      "consistency_expectation": "immediate",
+      "notes": "Mechanism: synchronous query (Turn's `reads` Conversation Memory), initiated by Turn; supplier Memory stays upstream. Not an event pair. Staleness: see serialize posture above. Coupling cycle Turn Orchestration <-> Conversation Memory named and accepted (event down, query up)."
+    },
+    {
+      "business_process": "Model and tool calls during a Turn",
       "contexts_involved": [
         "Turn Orchestration",
         "external"
       ],
       "consistency_expectation": "immediate",
-      "notes": "Synchronous calls initiated by Turn Orchestration; limits: 5 tool calls, 30 s; failure => friendly error, TurnFailed; cancellation keeps written text. external is upstream supplier behind an ACL."
+      "notes": "Synchronous commands/queries initiated by Turn to the AI model service and backend tools; bounded by 'At most 5 tool calls and a 30-second timeout per message'. Failures translated to friendly error (TurnFailed)."
     },
     {
-      "business_process": "Turn stopped by tool-call or time limit (TurnLimitReached)",
+      "business_process": "Dangling publish: RunningSummaryUpdated",
+      "contexts_involved": [
+        "Conversation Memory"
+      ],
+      "consistency_expectation": "eventual",
+      "notes": "ADJUDICATED OPEN, planning-blocking: no slice sentence names a consumer. Candidate A: no subscriber - Turn Orchestration obtains the summary only by the ContextWindow query, event is dropped from the plan. Candidate B: Turn Orchestration (or a cache of the window) subscribes to invalidate/refresh a held window, committing it to hold state and handle ordering. Default recommendation: A (matches Turn `reads` Memory)."
+    },
+    {
+      "business_process": "Dangling publish: HistoryEntryAppended",
+      "contexts_involved": [
+        "Chat History Log"
+      ],
+      "consistency_expectation": "eventual",
+      "notes": "ADJUDICATED OPEN, planning-blocking: no slice sentence names a consumer. Candidate A: Conversation Memory subscribes to learn new entries instead of polling via its history read, committing it to an extra event consumer and idempotency. Candidate B: no subscriber; usage tracking (described only as a reader of token counts) reads the log by query later, event dropped. Default recommendation: B."
+    },
+    {
+      "business_process": "Dangling publish: TurnLimitReached",
       "contexts_involved": [
         "Turn Orchestration",
-        "Chat History Log",
-        "Conversation Memory"
+        "Chat History Log"
       ],
       "consistency_expectation": "eventual",
-      "notes": "ADJUDICATED OPEN, PLANNING-BLOCKING. No slice sentence decides the consumer (slice open question: whether a limit counts as a completed turn). Candidate A: Chat History Log (and Memory) subscribe to TurnLimitReached as a fifth event; commits a new event contract and history entry kind. Candidate B: Turn Orchestration also emits TurnCompleted with a limit outcome and TurnLimitReached stays internal; commits existing consumers to interpret an outcome field. Needed before planning the history append."
+      "notes": "ADJUDICATED OPEN, planning-blocking: no slice sentence names a consumer. Candidate A: Chat History Log subscribes so the stop notice shown to the user is appended ('every ... assistant reply'), committing history to a fifth event type. Candidate B: limit stop is recorded via TurnCompleted/TurnFailed outcome and TurnLimitReached is dropped. Default recommendation: A is weakly favored by the append-only invariant."
     },
     {
-      "business_process": "ChatSessionOpened publication",
+      "business_process": "Reload past chat",
       "contexts_involved": [
-        "Chat Session Access",
-        "Chat History Log",
-        "Turn Orchestration"
+        "Chat Session Ownership",
+        "Chat History Log"
       ],
-      "consistency_expectation": "eventual",
-      "notes": "ADJUDICATED OPEN, PLANNING-BLOCKING. No slice phrase names a consumer; Turn already uses the synchronous ownership query. Candidate A: Chat History Log subscribes to anchor entries/reload listing to the session, committing it to hold session references. Candidate B: event is not published (ownership stays query-only), committing Chat Session Access to drop the publish. Coupling note: no cycle."
-    },
-    {
-      "business_process": "RollingSummaryUpdated publication",
-      "contexts_involved": [
-        "Conversation Memory",
-        "Turn Orchestration"
-      ],
-      "consistency_expectation": "eventual",
-      "notes": "ADJUDICATED OPEN, PLANNING-BLOCKING. No slice phrase names a consumer; Turn reads the Context Window synchronously. Candidate A: Turn Orchestration subscribes (e.g. to release the serialized wait), committing an event dependency Memory->Turn. Candidate B: drop it as an internal signal, committing the serialize posture to an internal completion mechanism."
-    },
-    {
-      "business_process": "HistoryEntryAppended publication",
-      "contexts_involved": [
-        "Chat History Log",
-        "Conversation Memory"
-      ],
-      "consistency_expectation": "eventual",
-      "notes": "ADJUDICATED OPEN, PLANNING-BLOCKING. No slice phrase names a consumer. Candidate A: Conversation Memory subscribes and refreshes the summary only after the append lands, removing the TurnCompleted-vs-append race but replacing its TurnCompleted/TurnCancelled consumption. Candidate B: not consumed; Memory keeps TurnCompleted/TurnCancelled and reads the log under the serialize posture. Coupling: with A and the Memory->History query the pair is a named cycle (History events -> Memory, Memory reads History)."
+      "consistency_expectation": "immediate",
+      "notes": "AMBIGUOUS: History's out_of_scope defers 'who may reload a chat' to Ownership, yet no slice declares the read edge. Treated as ownership verdict (query to Ownership, 403 otherwise) gated by the caller before querying History; no new context_map edge invented. Planner must name the caller (Turn Orchestration vs an inbound reload entry point)."
     }
   ]
 }

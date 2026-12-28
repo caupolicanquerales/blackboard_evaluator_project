@@ -5,38 +5,49 @@
   "dependsOn": [
     "T1-017",
     "T0-001",
-    "T2-036"
+    "T2-001",
+    "T2-027"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnTimeoutPolicy.java",
-  "export": "TurnTimeoutPolicy",
-  "intent": "PB-05 timeout-budget: Mono.timeout(Duration) per external await, deadline bound to aichat.turn.timeout (30 seconds); expiry stops cleanly with outcome limit_reached and the user is told. No hardcoded duration.",
-  "layer": "application",
+  "path": "app/turn_orchestration/sse_stream.py",
+  "export": "SseStreamDelivery",
+  "intent": "AC-01 incremental-progress-stream (stream-delivery) via sse-starlette: emits chunk and tool-step events then one terminal event, stopping at once on client disconnect. PI-03 bounded-buffer (resource-ceiling): bounded asyncio.Queue sized chat.sse_buffer_size with the chat.sse_buffer_policy reject outcome; overflow cancels the Turn; idle limit chat.sse_idle_timeout_seconds.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
+    "package": "app.turn_orchestration.sse_stream",
     "implements": [],
     "dependencies": [
       {
-        "type": "TurnOutcome",
-        "task_id": "T2-036"
+        "type": "ChatPort",
+        "task_id": "T2-027"
+      },
+      {
+        "type": "Settings",
+        "task_id": "T2-001"
       }
     ],
     "methods": [
       {
-        "signature": "<T> Flux<T> withinDeadline(Flux<T> stream)",
-        "returns": "Flux<T>",
-        "semantics": "stream non-null; on expiry completes with a timeout signal mapped to limit_reached"
+        "signature": "def deliver(self, events: AsyncIterator[ChatEvent]) -> AsyncIterator[str]",
+        "returns": "AsyncIterator[str]"
       }
     ],
     "meters": [],
     "routes": [],
     "config": [
       {
-        "path": "aichat.turn.timeout",
-        "kind": "value",
-        "value": "30s"
+        "path": "chat.sse_buffer_size",
+        "kind": "value"
+      },
+      {
+        "path": "chat.sse_buffer_policy",
+        "kind": "value"
+      },
+      {
+        "path": "chat.sse_idle_timeout_seconds",
+        "kind": "value"
       }
     ]
   }

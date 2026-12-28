@@ -30,6 +30,7 @@ class EnvironmentTest {
     // --- R12 ---
 
     @Test
+    @org.junit.jupiter.api.condition.DisabledOnOs(org.junit.jupiter.api.condition.OS.WINDOWS)
     void r12_twoPathsToOneFile_shareOneLock() throws Exception {
         Path real = Files.writeString(dir.resolve("Real.java"), "public class Real { }");
         Path link = Files.createSymbolicLink(dir.resolve("Link.java"), real);
@@ -62,6 +63,7 @@ class EnvironmentTest {
     }
 
     @Test
+    @org.junit.jupiter.api.condition.DisabledOnOs(org.junit.jupiter.api.condition.OS.WINDOWS)
     void r12_lockKeyOfAMissingFileUnderASymlinkedDirectory_isTheRealOne() throws IOException {
         Path realDir = Files.createDirectory(dir.resolve("realdir"));
         Path linkDir = Files.createSymbolicLink(dir.resolve("linkdir"), realDir);
@@ -71,6 +73,7 @@ class EnvironmentTest {
     }
 
     @Test
+    @org.junit.jupiter.api.condition.DisabledOnOs(org.junit.jupiter.api.condition.OS.WINDOWS)
     void r12_lockDirectoryIsPrivateToTheUser_andLockFilesToo() throws IOException {
         Path locks = dir.resolve("locks");
         Environment env = Environment.DEFAULT.withLockDirectory(locks);
@@ -89,6 +92,7 @@ class EnvironmentTest {
     }
 
     @Test
+    @org.junit.jupiter.api.condition.DisabledOnOs(org.junit.jupiter.api.condition.OS.WINDOWS)
     void r12_aLooseExistingLockDirectory_isTightened_andASymlinkedOneRefused() throws IOException {
         Path loose = Files.createDirectory(dir.resolve("loose"));
         Files.setPosixFilePermissions(loose, PosixFilePermissions.fromString("rwxrwxrwx"));

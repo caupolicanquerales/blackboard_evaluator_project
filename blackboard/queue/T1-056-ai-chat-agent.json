@@ -4,33 +4,45 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T0-005",
+    "T0-006"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/SummarizationCredentialCustodyTest.java",
-  "export": "SummarizationCredentialCustodyTest",
-  "intent": "SI-14: credential is read from the custody key, a blank credential fails fast, and toString/logging never exposes the secret.",
+  "path": "tests/chat_history_log/test_history_audit_recorder.py",
+  "export": "test_history_audit_recorder",
+  "intent": "Integration slice on the real migrated 0004 schema (SQLite substitute), unique actor per case: record appends one audit row with actor, action, outcome and timestamp; recorder exposes no update/delete member; two calls yield two rows.",
   "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.memory",
-    "implements": [],
-    "dependencies": [],
+    "package": "app.chat_history_log.history_audit_recorder",
+    "implements": [
+      "AuditPort"
+    ],
+    "dependencies": [
+      {
+        "type": "Settings",
+        "task_id": "T2-001"
+      }
+    ],
     "methods": [
       {
-        "signature": "Mono<String> credential()",
-        "returns": "Mono<String>",
-        "semantics": "error signal when the credential is blank"
+        "signature": "async def record(self, actor: str, action: str, outcome: str) -> None",
+        "returns": "None"
       }
     ],
     "meters": [],
     "routes": [],
     "config": [
       {
-        "path": "spring.ai.openai.api-key",
-        "kind": "value",
-        "value": "${AICHAT_MODEL_API_KEY}"
+        "path": "database.url",
+        "kind": "value"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-17",
+        "capability": "audit-event"
       }
     ]
   }

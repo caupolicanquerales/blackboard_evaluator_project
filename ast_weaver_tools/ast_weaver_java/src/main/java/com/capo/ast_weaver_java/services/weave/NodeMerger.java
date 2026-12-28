@@ -3,25 +3,24 @@ package com.capo.ast_weaver_java.services.weave;
 import com.github.javaparser.ast.Modifier;
 import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.NodeList;
+import com.github.javaparser.ast.body.AnnotationMemberDeclaration;
 import com.github.javaparser.ast.body.BodyDeclaration;
-import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
 import com.github.javaparser.ast.body.CompactConstructorDeclaration;
 import com.github.javaparser.ast.body.ConstructorDeclaration;
-import com.github.javaparser.ast.body.EnumDeclaration;
+import com.github.javaparser.ast.body.EnumConstantDeclaration;
 import com.github.javaparser.ast.body.FieldDeclaration;
 import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.body.Parameter;
 import com.github.javaparser.ast.body.RecordDeclaration;
 import com.github.javaparser.ast.body.TypeDeclaration;
 import com.github.javaparser.ast.body.VariableDeclarator;
-import com.github.javaparser.ast.expr.AnnotationExpr;
 import com.github.javaparser.ast.nodeTypes.NodeWithAnnotations;
 import com.github.javaparser.ast.nodeTypes.NodeWithModifiers;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.IntStream;
+import java.util.function.Consumer;
 
 /**
  * The single merge engine: how an incoming declaration lands on the twin that already
@@ -46,47 +45,41 @@ public final class NodeMerger {
     private NodeMerger() {
     }
 
-    /** Callables and fields are patched; types and the rest are complete definitions when re-sent. */
+    /** How much of a twin survives a restatement by default, as its kind states. */
     public static Policy defaultPolicy(BodyDeclaration<?> node) {
-        return node instanceof MethodDeclaration || node instanceof ConstructorDeclaration
-            || node instanceof CompactConstructorDeclaration || node instanceof FieldDeclaration
-            ? Policy.PATCH : Policy.REPLACE;
+        return DeclarationKinds.of(node).defaultPolicy();
     }
 
     /** Merges {@code node} into {@code twin}; returns whether the twin changed. */
     public static boolean merge(BodyDeclaration<?> twin, BodyDeclaration<?> node, Policy policy,
-            PayloadParser parser, List<String> outcomes) {
+            PayloadParser parser, List<String> outcomes, Consumer<String> warn) {
         if (Identity.sameStructure(twin, node)) {
             return false;
         }
-        if (policy != Policy.REPLACE) {
-            if (twin instanceof MethodDeclaration current && node instanceof MethodDeclaration incoming) {
-                return patchMethod(current, incoming, policy);
-            }
-            if (twin instanceof ConstructorDeclaration current && node instanceof ConstructorDeclaration incoming) {
-                return patchConstructor(current, incoming, policy);
-            }
-            if (twin instanceof CompactConstructorDeclaration current
-                    && node instanceof CompactConstructorDeclaration incoming) {
-                return setBodyUnlessKept(current, incoming.getBody(), policy)
-                    | carryAnnotations(current, incoming) | carryComment(current, incoming);
-            }
-            if (twin instanceof FieldDeclaration current && node instanceof FieldDeclaration incoming
-                    && sameNames(current, incoming)) {
-                return patchField(current, incoming);
-            }
-            if (twin instanceof TypeDeclaration<?> current && node instanceof TypeDeclaration<?> incoming
-                    && twin.getClass() == node.getClass()) {
-                return mergeType(current, incoming, parser, outcomes);
-            }
+        if (policy != Policy.REPLACE && twin.getClass() == node.getClass()) {
+            return DeclarationKinds.of(twin).patch(twin, node,
+                new DeclarationKind.Merge(policy, parser, outcomes, warn));
         }
         twin.replace(node);
         return true;
     }
 
+    /** The parts any declaration may carry: modifiers, annotations and a comment. */
+    static boolean patchCarriers(BodyDeclaration<?> current, BodyDeclaration<?> incoming) {
+        boolean changed = current instanceof NodeWithModifiers<?> target
+            && incoming instanceof NodeWithModifiers<?> source && carryModifiers(target, source);
+        return changed | carryAnnotations(current, incoming) | carryComment(current, incoming);
+    }
+
+    static boolean patchCompactConstructor(CompactConstructorDeclaration current,
+            CompactConstructorDeclaration incoming, Policy policy) {
+        return setBodyUnlessKept(current, incoming.getBody(), policy)
+            | carryAnnotations(current, incoming) | carryComment(current, incoming);
+    }
+
     /** Merges the members, annotations and record components of {@code incoming} into {@code current}. */
     public static boolean mergeType(TypeDeclaration<?> current, TypeDeclaration<?> incoming, PayloadParser parser,
-            List<String> outcomes) {
+            List<String> outcomes, Consumer<String> warn) {
         boolean changed = false;
         if (current instanceof RecordDeclaration record && incoming instanceof RecordDeclaration declared) {
             for (Parameter component : new ArrayList<>(declared.getParameters())) {
@@ -100,7 +93,7 @@ public final class NodeMerger {
         }
         changed |= carryAnnotations(current, incoming);
         return changed | MemberWeaver.merge(current, TypeDeclarations.all(incoming), parser, outcomes,
-            Operation.Type.PATCH, warning -> { });
+            Operation.Type.PATCH, warn);
     }
 
     /**
@@ -141,25 +134,8 @@ public final class NodeMerger {
         }
         current.setModifiers(incoming.getModifiers());
         current.setAnnotations(incoming.getAnnotations());
-        if (current instanceof EnumDeclaration currentEnum && incoming instanceof EnumDeclaration incomingEnum) {
-            currentEnum.setEntries(incomingEnum.getEntries());
-        }
         current.setMembers(incoming.getMembers());
-        if (current instanceof ClassOrInterfaceDeclaration currentType
-                && incoming instanceof ClassOrInterfaceDeclaration incomingType) {
-            currentType.setTypeParameters(incomingType.getTypeParameters());
-            currentType.setExtendedTypes(incomingType.getExtendedTypes());
-            currentType.setImplementedTypes(incomingType.getImplementedTypes());
-            currentType.setPermittedTypes(incomingType.getPermittedTypes());
-        } else if (current instanceof RecordDeclaration currentRecord
-                && incoming instanceof RecordDeclaration incomingRecord) {
-            currentRecord.setTypeParameters(incomingRecord.getTypeParameters());
-            currentRecord.setParameters(incomingRecord.getParameters());
-            currentRecord.setImplementedTypes(incomingRecord.getImplementedTypes());
-        } else if (current instanceof EnumDeclaration currentEnum
-                && incoming instanceof EnumDeclaration incomingEnum) {
-            currentEnum.setImplementedTypes(incomingEnum.getImplementedTypes());
-        }
+        DeclarationKinds.ofType(current).replaceHeader(current, incoming);
         if (incoming.getComment().isPresent()) {
             current.setComment(incoming.getComment().get().clone());
         }
@@ -168,7 +144,7 @@ public final class NodeMerger {
 
     // --- callable patcher ---
 
-    private static boolean patchMethod(MethodDeclaration current, MethodDeclaration incoming, Policy policy) {
+    static boolean patchMethod(MethodDeclaration current, MethodDeclaration incoming, Policy policy) {
         boolean implemented = current.getBody().isPresent();
         boolean keepsBody = incoming.getBody().isEmpty() && !incoming.hasModifier(Modifier.Keyword.ABSTRACT);
         boolean changed = patchSignature(current, incoming, keepsBody);
@@ -181,7 +157,7 @@ public final class NodeMerger {
         return changed | carryComment(current, incoming);
     }
 
-    private static boolean patchConstructor(ConstructorDeclaration current, ConstructorDeclaration incoming,
+    static boolean patchConstructor(ConstructorDeclaration current, ConstructorDeclaration incoming,
             Policy policy) {
         boolean changed = carryModifiers(current, incoming);
         changed |= setBodyUnlessKept(current, incoming.getBody(), policy);
@@ -276,7 +252,11 @@ public final class NodeMerger {
     // --- field patcher ---
 
     /** A field restatement is partial: a variable's initializer survives unless the payload gives one. */
-    private static boolean patchField(FieldDeclaration current, FieldDeclaration incoming) {
+    static boolean patchField(FieldDeclaration current, FieldDeclaration incoming) {
+        if (!sameNames(current, incoming)) {
+            current.replace(incoming);
+            return true;
+        }
         boolean changed = carryModifiers(current, incoming);
         for (VariableDeclarator wanted : incoming.getVariables()) {
             VariableDeclarator existing = current.getVariables().stream()
@@ -309,16 +289,35 @@ public final class NodeMerger {
 
     /** Adds the payload's annotations the target lacks (by simple name); never removes one. */
     static boolean carryAnnotations(NodeWithAnnotations<?> target, NodeWithAnnotations<?> source) {
+        return AnnotationWeaver.merge(target, source.getAnnotations());
+    }
+
+    static boolean patchEnumConstant(EnumConstantDeclaration current, EnumConstantDeclaration incoming) {
         boolean changed = false;
-        for (AnnotationExpr annotation : source.getAnnotations()) {
-            boolean present = target.getAnnotations().stream()
-                .anyMatch(existing -> existing.getNameAsString().equals(annotation.getNameAsString()));
-            if (!present) {
-                target.addAnnotation(annotation.clone());
-                changed = true;
-            }
+        if (!incoming.getArguments().isEmpty() && !current.getArguments().equals(incoming.getArguments())) {
+            current.setArguments(cloneAll(incoming.getArguments()));
+            changed = true;
         }
-        return changed;
+        if (!incoming.getClassBody().isEmpty() && !current.getClassBody().equals(incoming.getClassBody())) {
+            current.setClassBody(cloneAll(incoming.getClassBody()));
+            changed = true;
+        }
+        return changed | carryAnnotations(current, incoming) | carryComment(current, incoming);
+    }
+
+    static boolean patchAnnotationMember(AnnotationMemberDeclaration current,
+            AnnotationMemberDeclaration incoming) {
+        boolean changed = carryModifiers(current, incoming);
+        if (!Identity.same(current.getType(), incoming.getType())) {
+            current.setType(incoming.getType().clone());
+            changed = true;
+        }
+        if (incoming.getDefaultValue().isPresent()
+                && !incoming.getDefaultValue().equals(current.getDefaultValue())) {
+            current.setDefaultValue(incoming.getDefaultValue().get().clone());
+            changed = true;
+        }
+        return changed | carryAnnotations(current, incoming) | carryComment(current, incoming);
     }
 
     /** The existing Javadoc/comment wins; the payload's is taken only when none exists. */

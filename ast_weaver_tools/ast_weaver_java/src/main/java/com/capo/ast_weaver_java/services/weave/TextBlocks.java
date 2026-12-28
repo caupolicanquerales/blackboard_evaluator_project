@@ -2,6 +2,8 @@ package com.capo.ast_weaver_java.services.weave;
 
 import java.util.HashSet;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Finds the lines of a Java source fragment that begin INSIDE a text block ({@code """ ... """}).
@@ -17,7 +19,8 @@ final class TextBlocks {
     }
 
     /** Zero-based indexes of the lines that start inside a text block (the closing delimiter line included). */
-    static Set<Integer> protectedLines(String text) {
+    static Set<Integer> protectedLines(String source) {
+        String text = translate(source);
         Set<Integer> protectedLines = new HashSet<>();
         boolean inBlock = false;
         int line = 0;
@@ -66,6 +69,18 @@ final class TextBlocks {
             }
         }
         return protectedLines;
+    }
+
+    private static final Pattern UNICODE_ESCAPE =
+        Pattern.compile("(?<!\\\\)((?:\\\\\\\\)*)\\\\u+([0-9a-fA-F]{4})");
+
+    /** The text as javac first reads it: one line terminator, unicode escapes resolved, lines kept. */
+    private static String translate(String source) {
+        return UNICODE_ESCAPE.matcher(source.replaceAll("\r\n?", "\n")).replaceAll(match -> {
+            char c = (char) Integer.parseInt(match.group(2), 16);
+            String resolved = c == '\n' || c == '\r' ? match.group() : match.group(1) + c;
+            return Matcher.quoteReplacement(resolved);
+        });
     }
 
     /** The index just past a single-line string or char literal starting at {@code open}; stops before a newline. */

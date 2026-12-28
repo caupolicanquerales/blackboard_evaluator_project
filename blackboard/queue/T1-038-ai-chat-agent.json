@@ -4,42 +4,40 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-036"
+    "T0-006"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnCompletedTest.java",
-  "export": "TurnCompletedTest",
-  "intent": "TurnCompletedTest proves the event carries session id, clientMessageId (nullable), user text, assistant text, token counts and the completed or limit_reached outcome.",
-  "layer": "domain",
+  "path": "tests/conversation_memory/test_summary_redaction.py",
+  "export": "test_summary_redaction",
+  "intent": "Proves summary text under configured field names is masked in log records and error messages, while non-configured fields pass through unchanged; asserts caplog fields, not prose.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
-    "implements": [],
-    "dependencies": [
-      {
-        "type": "TurnOutcome",
-        "task_id": "T2-036"
-      }
+    "package": "app.conversation_memory",
+    "implements": [
+      "RedactionPort"
     ],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "String sessionId()",
-        "returns": "String",
-        "semantics": "non-null"
-      },
-      {
-        "signature": "String clientMessageId()",
-        "returns": "String",
-        "semantics": "nullable"
-      },
-      {
-        "signature": "TurnOutcome outcome()",
-        "returns": "TurnOutcome"
+        "signature": "def redact(record: dict[str, object]) -> dict[str, object]",
+        "returns": "dict[str, object]"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "memory.redacted_fields",
+        "kind": "list"
+      }
+    ],
+    "security": [
+      {
+        "ref": "DC-03",
+        "capability": "log-redaction"
+      }
+    ]
   }
 }

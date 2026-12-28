@@ -233,7 +233,8 @@ def derive_red_phase(task):
     return written.returncode == 0
 
 
-INFRA_FAULTS = ("tool_missing", "tool_timeout", "no_builder", "builder_crash", "dispatcher_unrunnable")
+INFRA_FAULTS = ("tool_missing", "tool_timeout", "no_builder", "builder_crash", "dispatcher_unrunnable",
+                "stack_unsupported")
 WEAVE_REJECT = "weave-reject:"      # the weaver refused the PAYLOAD: a free coder bounce
 TOOL_BLOCKER = "tool-blocker:"      # the environment/target blocks the weave: nobody's unit defect
 _TIMEOUT_NOTE = "timeout after"

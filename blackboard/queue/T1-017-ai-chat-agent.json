@@ -4,38 +4,48 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-036"
+    "T0-006"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnTimeoutPolicyTest.java",
-  "export": "TurnTimeoutPolicyTest",
-  "intent": "TurnTimeoutPolicyTest proves the configured deadline equals 30 seconds and that expiry on a virtual-time stream yields the limit_reached outcome, keeping text already emitted.",
-  "layer": "application",
+  "path": "tests/turn_orchestration/test_sse_stream.py",
+  "export": "test_sse_stream",
+  "intent": "Stub port scripted for N chunks: consumer sees N chunk events then exactly one terminal event, never first; client disconnect stops at once; buffer overflow cancels the Turn per policy.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
+    "package": "app.turn_orchestration.sse_stream",
     "implements": [],
     "dependencies": [
       {
-        "type": "TurnOutcome",
-        "task_id": "T2-036"
+        "type": "ChatPort",
+        "task_id": "T2-027"
+      },
+      {
+        "type": "Settings",
+        "task_id": "T2-001"
       }
     ],
     "methods": [
       {
-        "signature": "<T> Flux<T> withinDeadline(Flux<T> stream)",
-        "returns": "Flux<T>",
-        "semantics": "stream non-null; on expiry completes with a timeout signal mapped to limit_reached"
+        "signature": "def deliver(self, events: AsyncIterator[ChatEvent]) -> AsyncIterator[str]",
+        "returns": "AsyncIterator[str]"
       }
     ],
     "meters": [],
     "routes": [],
     "config": [
       {
-        "path": "aichat.turn.timeout",
-        "kind": "value",
-        "value": "30s"
+        "path": "chat.sse_buffer_size",
+        "kind": "value"
+      },
+      {
+        "path": "chat.sse_buffer_policy",
+        "kind": "value"
+      },
+      {
+        "path": "chat.sse_idle_timeout_seconds",
+        "kind": "value"
       }
     ]
   }

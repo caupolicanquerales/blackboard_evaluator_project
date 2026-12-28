@@ -4,35 +4,44 @@
   "stage": 2,
   "dependsOn": [
     "T1-052",
-    "T0-001",
-    "T2-051"
+    "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/FieldRedactor.java",
-  "export": "FieldRedactor",
-  "intent": "SI-13 log-redaction (redaction): RedactionPort adapter, no framework mask for fields - replaces summary and history content with a fixed mask before the audit/step-log write, never a logger call. Covers DC-03.",
-  "layer": "infrastructure",
+  "path": "app/chat_history_log/history_append_retry.py",
+  "export": "HistoryAppendRetry",
+  "intent": "PI-04 idempotent-retry, retry-policy: bounded async retry loop (idempotent-retry / bounded-attempts) over transient store failures only, safe because the append is deduped on session, turn, position. Attempts, base/max backoff and timeout from history.append_retry_attempts, history.append_retry_base_seconds, history.append_retry_max_seconds, history.append_timeout_seconds; exhaustion re-raises.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.memory",
-    "implements": [
-      "RedactionPort"
-    ],
-    "dependencies": [
-      {
-        "type": "RedactionPort",
-        "task_id": "T2-051"
-      }
-    ],
+    "package": "app.chat_history_log.history_append_retry",
+    "implements": [],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "String redact(String content)",
-        "returns": "String"
+        "signature": "async def run(self, operation: Callable[[], Awaitable[bool]]) -> bool",
+        "returns": "bool"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "history.append_retry_attempts",
+        "kind": "value"
+      },
+      {
+        "path": "history.append_retry_base_seconds",
+        "kind": "value"
+      },
+      {
+        "path": "history.append_retry_max_seconds",
+        "kind": "value"
+      },
+      {
+        "path": "history.append_timeout_seconds",
+        "kind": "value"
+      }
+    ]
   }
 }

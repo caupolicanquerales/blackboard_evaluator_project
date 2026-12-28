@@ -4,75 +4,36 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-035",
-    "T1-025",
-    "T1-026",
-    "T1-027",
-    "T1-032"
+    "T0-006"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnControllerTest.java",
-  "export": "TurnControllerTest",
-  "intent": "End-to-end request-path integration slice via WebTestClient on the stub port, UNIQUE sessionId and clientMessageId per case: owner streams N chunk events, a status event on a tool call, one completion; no bearer token denied 401; AZ-02 cross-owner: a valid token for another tenant's session refused 403 and no turn starts.",
-  "layer": "interface",
+  "path": "tests/turn_orchestration/test_fallback_policy.py",
+  "export": "test_fallback_policy",
+  "intent": "Stub port raising mid-stream yields the chunks already emitted, one friendly error event and one terminal event, no unhandled error status; unavailable model yields friendly error only.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
+    "package": "app.turn_orchestration.fallback_policy",
     "implements": [],
     "dependencies": [
       {
-        "type": "TurnOrchestrator",
-        "task_id": "T2-025"
-      },
-      {
-        "type": "SendMessageRequest",
-        "task_id": "T2-026"
-      },
-      {
-        "type": "TurnJwtDecoderConfig",
+        "type": "ChatPort",
         "task_id": "T2-027"
-      },
-      {
-        "type": "TurnStreamBackpressure",
-        "task_id": "T2-032"
-      },
-      {
-        "type": "ProgressEvent",
-        "task_id": "T2-035"
       }
     ],
     "methods": [
       {
-        "signature": "Flux<ServerSentEvent<ProgressEvent>> send(String sessionId, SendMessageRequest request, Authentication caller)",
-        "returns": "Flux<ServerSentEvent<ProgressEvent>>",
-        "semantics": "all non-null; produces text/event-stream"
+        "signature": "def select(self, failure: ChatFailure) -> FallbackOutcome",
+        "returns": "FallbackOutcome"
       }
     ],
     "meters": [],
-    "routes": [
-      {
-        "method": "POST",
-        "path": "/chat/sessions/{sessionId}/messages",
-        "duty": "serves"
-      }
-    ],
+    "routes": [],
     "config": [
       {
-        "path": "aichat.turn.idle-timeout",
+        "path": "chat.fallback_route",
         "kind": "value"
-      }
-    ],
-    "security": [
-      {
-        "ref": "AZ-02",
-        "capability": "bearer-jwt-proof"
-      }
-    ],
-    "test_rows": [
-      {
-        "ref": "AZ-02",
-        "case": "cross-owner"
       }
     ]
   }

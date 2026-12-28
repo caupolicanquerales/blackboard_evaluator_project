@@ -5,61 +5,49 @@
   "dependsOn": [
     "T1-045",
     "T0-001",
-    "T0-005",
-    "T2-041",
-    "T2-042",
+    "T2-039",
     "T2-043",
     "T2-044"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/SpringAiChatPort.java",
-  "export": "SpringAiChatPort",
-  "intent": "AM-01 adapter over ChatClient implementing ChatPort, production-only (active when aichat.model.offline is false); prompts only via PromptContract, output via StructuredOutputGuard, failures via ModelFailureFallback; stream consumed on boundedElastic, never blocking the event loop.",
+  "path": "app/conversation_memory/summary_fallback_policy.py",
+  "export": "SummaryFallbackPolicy",
+  "intent": "AC-12 fallback-model-route: explicit port-route selector (memory.summary_fallback_route = keep-prior-summary) for timeout, provider failure or invalid output; the previous Running Summary stays in SummaryStore, no implicit fallback, no extra model call; valid output replaces it.",
   "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
-    "implements": [
-      "ChatPort"
-    ],
+    "package": "app.conversation_memory",
+    "implements": [],
     "dependencies": [
       {
-        "type": "ChatPort",
-        "task_id": "T2-041"
+        "type": "SummaryStore",
+        "task_id": "T2-039"
       },
       {
-        "type": "PromptContract",
-        "task_id": "T2-042"
-      },
-      {
-        "type": "StructuredOutputGuard",
+        "type": "SummaryOutputValidator",
         "task_id": "T2-043"
       },
       {
-        "type": "ModelFailureFallback",
+        "type": "SummaryTimeoutPolicy",
         "task_id": "T2-044"
       }
     ],
     "methods": [
       {
-        "signature": "Flux<ProgressEvent> generate(String renderedPrompt)",
-        "returns": "Flux<ProgressEvent>"
+        "signature": "async def refresh_or_keep(session_id: str, older_messages: list[str], covered_through_position: int) -> bool",
+        "returns": "bool"
       }
     ],
     "meters": [],
     "routes": [],
     "config": [
       {
-        "path": "aichat.model.offline",
+        "path": "memory.summary_fallback_route",
         "kind": "value",
-        "value": "false"
-      },
-      {
-        "path": "spring.ai.openai.api-key",
-        "kind": "value",
-        "value": "${AICHAT_MODEL_API_KEY}"
+        "value": "keep-prior-summary"
       }
-    ]
+    ],
+    "security": []
   }
 }

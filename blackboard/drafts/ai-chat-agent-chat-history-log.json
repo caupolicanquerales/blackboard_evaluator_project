@@ -1,26 +1,26 @@
 [
  {
-  "id": "T1-066",
+  "id": "T1-050",
   "targetAgent": "agent-tester",
   "stage": 1,
   "dependsOn": [
    "T0-001"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/history/ChatHistoryEntryTest.java",
-  "export": "ChatHistoryEntryTest",
-  "intent": "ChatHistoryEntryTest proves the record carries kind, content, partial flag, prompt and completion tokens and a nullable clientMessageId, and that isPartial reflects the flag for a cancelled assistant reply.",
+  "path": "tests/chat_history_log/test_chat_history_entry.py",
+  "export": "test_chat_history_entry",
+  "intent": "Proves ChatHistoryEntry accepts kinds user-message, tool-call, assistant-reply with non-negative token counts, rejects any other kind or negative position/tokens, and dedup_key returns (session_id, turn_id, position).",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.history",
+   "package": "app.chat_history_log.chat_history_entry",
    "implements": [],
    "dependencies": [],
    "methods": [
     {
-     "signature": "boolean isPartial()",
-     "returns": "boolean"
+     "signature": "def dedup_key(self) -> tuple[str, str, int]",
+     "returns": "tuple[str, str, int]"
     }
    ],
    "meters": [],
@@ -29,28 +29,28 @@
   }
  },
  {
-  "id": "T2-066",
+  "id": "T2-050",
   "targetAgent": "agent-coder",
   "stage": 2,
   "dependsOn": [
-   "T1-066",
+   "T1-050",
    "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/history/ChatHistoryEntry.java",
+  "path": "app/chat_history_log/chat_history_entry.py",
   "export": "ChatHistoryEntry",
-  "intent": "Immutable record published to Conversation Memory: entryId, sessionId, sequence (null on input, assigned by the store), kind (USER_MESSAGE|TOOL_CALL|ASSISTANT_REPLY), content, partial, promptTokens, completionTokens, clientMessageId (nullable), createdAt. Append-only: no mutator exists.",
+  "intent": "Immutable Pydantic boundary model of one append-only history entry (session, turn, position, kind user-message|tool-call|assistant-reply, content, token counts). Published to Conversation Memory as ChatHistoryEntry. Invalid kind or negative position/token count raises validation error; dedup_key is the idempotent identity session+turn+position.",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.history",
+   "package": "app.chat_history_log.chat_history_entry",
    "implements": [],
    "dependencies": [],
    "methods": [
     {
-     "signature": "boolean isPartial()",
-     "returns": "boolean"
+     "signature": "def dedup_key(self) -> tuple[str, str, int]",
+     "returns": "tuple[str, str, int]"
     }
    ],
    "meters": [],
@@ -59,14 +59,14 @@
   }
  },
  {
-  "id": "T3-066",
+  "id": "T3-050",
   "targetAgent": "agent-evaluator",
   "stage": 3,
   "dependsOn": [
-   "T2-066"
+   "T2-050"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/history/ChatHistoryEntry.java",
+  "path": "app/chat_history_log/chat_history_entry.py",
   "export": "ChatHistoryEntry",
   "intent": "Refactor ChatHistoryEntry: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
   "layer": "domain",
@@ -74,1443 +74,1450 @@
   "project": "ai-chat-agent"
  },
  {
-  "id": "T1-067",
+  "id": "T1-051",
   "targetAgent": "agent-tester",
   "stage": 1,
   "dependsOn": [
    "T0-001"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/history/HistoryOwnershipPredicateTest.java",
-  "export": "HistoryOwnershipPredicateTest",
-  "intent": "HistoryOwnershipPredicateTest proves permits is true only when caller user and tenant both equal the owner's; a foreign tenant or foreign user with a valid id is denied (cross-owner); null arguments are rejected.",
-  "layer": "domain",
+  "path": "tests/chat_history_log/test_history_store_pool.py",
+  "export": "test_history_store_pool",
+  "intent": "Proves HistoryStorePool reads pool size and overflow from bounded keys; with every connection held, the next acquire raises PoolExhausted (mapped to 503) within the acquire timeout; released connection is reusable. Offline SQLite substitute.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.history",
+   "package": "app.chat_history_log.history_store_pool",
    "implements": [],
-   "dependencies": [],
+   "dependencies": [
+    {
+     "type": "Settings",
+     "task_id": "T2-001"
+    }
+   ],
    "methods": [
     {
-     "signature": "boolean permits(String callerUserId, String callerTenantId, String ownerUserId, String ownerTenantId)",
-     "returns": "boolean",
-     "semantics": "all four arguments non-null; null throws NullPointerException"
+     "signature": "async def acquire(self) -> AsyncSession",
+     "returns": "AsyncSession"
     }
    ],
    "meters": [],
    "routes": [],
-   "config": [],
-   "security": [
+   "config": [
     {
-     "ref": "SI-16",
-     "capability": "owner-scoped-query"
+     "path": "history.pool_size",
+     "kind": "value"
+    },
+    {
+     "path": "history.pool_max_overflow",
+     "kind": "value"
+    },
+    {
+     "path": "history.pool_timeout_seconds",
+     "kind": "value"
+    },
+    {
+     "path": "database.url",
+     "kind": "value"
     }
    ]
   }
  },
  {
-  "id": "T2-067",
+  "id": "T2-051",
   "targetAgent": "agent-coder",
   "stage": 2,
   "dependsOn": [
-   "T1-067",
-   "T0-001"
+   "T1-051",
+   "T0-001",
+   "T2-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/history/HistoryOwnershipPredicate.java",
-  "export": "HistoryOwnershipPredicate",
-  "intent": "SI-16 owner-scoped-query ownership-predicate: permits(...) is true only when caller user id and tenant id equal the session owner's; any mismatch is false. Pure, no I/O.",
-  "layer": "domain",
+  "path": "app/chat_history_log/history_store_pool.py",
+  "export": "HistoryStorePool",
+  "intent": "PB-07 pool-limit (covers WB-07), resource-ceiling: SQLAlchemy async pool whose size, overflow and acquire timeout come from history.pool_size, history.pool_max_overflow, history.pool_timeout_seconds; no implicit global pool. On exhaustion acquire raises PoolExhausted, surfaced as 503; otherwise yields an AsyncSession.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.history",
+   "package": "app.chat_history_log.history_store_pool",
    "implements": [],
-   "dependencies": [],
+   "dependencies": [
+    {
+     "type": "Settings",
+     "task_id": "T2-001"
+    }
+   ],
    "methods": [
     {
-     "signature": "boolean permits(String callerUserId, String callerTenantId, String ownerUserId, String ownerTenantId)",
-     "returns": "boolean",
-     "semantics": "all four arguments non-null; null throws NullPointerException"
+     "signature": "async def acquire(self) -> AsyncSession",
+     "returns": "AsyncSession"
     }
    ],
    "meters": [],
    "routes": [],
-   "config": [],
-   "security": [
+   "config": [
     {
-     "ref": "SI-16",
-     "capability": "owner-scoped-query"
+     "path": "history.pool_size",
+     "kind": "value"
+    },
+    {
+     "path": "history.pool_max_overflow",
+     "kind": "value"
+    },
+    {
+     "path": "history.pool_timeout_seconds",
+     "kind": "value"
+    },
+    {
+     "path": "database.url",
+     "kind": "value"
     }
    ]
   }
  },
  {
-  "id": "T3-067",
+  "id": "T3-051",
   "targetAgent": "agent-evaluator",
   "stage": 3,
   "dependsOn": [
-   "T2-067"
+   "T2-051"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/history/HistoryOwnershipPredicate.java",
-  "export": "HistoryOwnershipPredicate",
-  "intent": "Refactor HistoryOwnershipPredicate: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "domain",
+  "path": "app/chat_history_log/history_store_pool.py",
+  "export": "HistoryStorePool",
+  "intent": "Refactor HistoryStorePool: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent"
  },
  {
-  "id": "T1-068",
+  "id": "T1-052",
   "targetAgent": "agent-tester",
   "stage": 1,
   "dependsOn": [
    "T0-001"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/history/ChatHistoryStoreTest.java",
-  "export": "ChatHistoryStoreTest",
-  "intent": "ChatHistoryStoreTest proves the port contract through an in-memory fake with StepVerifier: append then readPage returns the entry in sequence order; a second append with the same sessionId and clientMessageId yields false; the port exposes no update or delete member.",
+  "path": "tests/chat_history_log/test_history_append_retry.py",
+  "export": "test_history_append_retry",
+  "intent": "Proves HistoryAppendRetry retries only a transient failure up to the configured attempts with backoff, returns on first success, and after exhaustion raises the last error; a non-transient error is never retried. Fake clock, no real sleep.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.history",
+   "package": "app.chat_history_log.history_append_retry",
    "implements": [],
-   "dependencies": [
-    {
-     "type": "ChatHistoryEntry",
-     "task_id": "T2-066"
-    }
-   ],
+   "dependencies": [],
    "methods": [
     {
-     "signature": "Mono<Boolean> append(ChatHistoryEntry entry)",
-     "returns": "Mono<Boolean>",
-     "semantics": "entry non-null; emits true when stored, false when (sessionId, clientMessageId) already exists"
-    },
-    {
-     "signature": "Flux<ChatHistoryEntry> readPage(String sessionId, long afterSequence, int pageSize)",
-     "returns": "Flux<ChatHistoryEntry>",
-     "semantics": "ascending by sequence, keyset on afterSequence, pageSize clamped by the implementation"
-    },
-    {
-     "signature": "Flux<ChatHistoryEntry> readRecent(String sessionId, int count)",
-     "returns": "Flux<ChatHistoryEntry>",
-     "semantics": "the last count entries of the session in ascending sequence"
+     "signature": "async def run(self, operation: Callable[[], Awaitable[bool]]) -> bool",
+     "returns": "bool"
     }
    ],
    "meters": [],
    "routes": [],
-   "config": [],
-   "security": [
+   "config": [
     {
-     "ref": "SI-17",
-     "capability": "append-only-history"
+     "path": "history.append_retry_attempts",
+     "kind": "value"
+    },
+    {
+     "path": "history.append_retry_base_seconds",
+     "kind": "value"
+    },
+    {
+     "path": "history.append_retry_max_seconds",
+     "kind": "value"
+    },
+    {
+     "path": "history.append_timeout_seconds",
+     "kind": "value"
     }
    ]
   }
  },
  {
-  "id": "T2-068",
+  "id": "T2-052",
   "targetAgent": "agent-coder",
   "stage": 2,
   "dependsOn": [
-   "T1-068",
-   "T0-001",
-   "T2-066"
+   "T1-052",
+   "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/history/ChatHistoryStore.java",
-  "export": "ChatHistoryStore",
-  "intent": "SI-17 append-only-history store port: insert-only operations, NO update or delete member. Serves the synchronous read-only query of ChatHistoryEntry for Conversation Memory (readRecent, readPage keyset on sequence).",
+  "path": "app/chat_history_log/history_append_retry.py",
+  "export": "HistoryAppendRetry",
+  "intent": "PI-04 idempotent-retry, retry-policy: bounded async retry loop (idempotent-retry / bounded-attempts) over transient store failures only, safe because the append is deduped on session, turn, position. Attempts, base/max backoff and timeout from history.append_retry_attempts, history.append_retry_base_seconds, history.append_retry_max_seconds, history.append_timeout_seconds; exhaustion re-raises.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.history",
+   "package": "app.chat_history_log.history_append_retry",
    "implements": [],
-   "dependencies": [
-    {
-     "type": "ChatHistoryEntry",
-     "task_id": "T2-066"
-    }
-   ],
+   "dependencies": [],
    "methods": [
     {
-     "signature": "Mono<Boolean> append(ChatHistoryEntry entry)",
-     "returns": "Mono<Boolean>",
-     "semantics": "entry non-null; emits true when stored, false when (sessionId, clientMessageId) already exists"
-    },
-    {
-     "signature": "Flux<ChatHistoryEntry> readPage(String sessionId, long afterSequence, int pageSize)",
-     "returns": "Flux<ChatHistoryEntry>",
-     "semantics": "ascending by sequence, keyset on afterSequence, pageSize clamped by the implementation"
-    },
-    {
-     "signature": "Flux<ChatHistoryEntry> readRecent(String sessionId, int count)",
-     "returns": "Flux<ChatHistoryEntry>",
-     "semantics": "the last count entries of the session in ascending sequence"
+     "signature": "async def run(self, operation: Callable[[], Awaitable[bool]]) -> bool",
+     "returns": "bool"
     }
    ],
    "meters": [],
    "routes": [],
-   "config": [],
-   "security": [
+   "config": [
     {
-     "ref": "SI-17",
-     "capability": "append-only-history"
+     "path": "history.append_retry_attempts",
+     "kind": "value"
+    },
+    {
+     "path": "history.append_retry_base_seconds",
+     "kind": "value"
+    },
+    {
+     "path": "history.append_retry_max_seconds",
+     "kind": "value"
+    },
+    {
+     "path": "history.append_timeout_seconds",
+     "kind": "value"
     }
    ]
   }
  },
  {
-  "id": "T3-068",
+  "id": "T3-052",
   "targetAgent": "agent-evaluator",
   "stage": 3,
   "dependsOn": [
-   "T2-068"
+   "T2-052"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/history/ChatHistoryStore.java",
+  "path": "app/chat_history_log/history_append_retry.py",
+  "export": "HistoryAppendRetry",
+  "intent": "Refactor HistoryAppendRetry: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-053",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-003",
+   "T1-050",
+   "T1-051"
+  ],
+  "kind": "test",
+  "path": "tests/chat_history_log/test_chat_history_store.py",
+  "export": "test_chat_history_store",
+  "intent": "Integration slice on the REAL migrated 0002 schema (SQLite substitute), unique session per case: append once inserts, duplicate session+turn+position returns False with one row; store exposes no update/delete member; list_page orders by position, clamps limit to the maximum; list_older_than_window excludes the last 12; another session's entries never returned or mutated.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_history_log.chat_history_store",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatHistoryEntry",
+     "task_id": "T2-050"
+    },
+    {
+     "type": "HistoryStorePool",
+     "task_id": "T2-051"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def append(self, entry: ChatHistoryEntry) -> bool",
+     "returns": "bool"
+    },
+    {
+     "signature": "async def list_page(self, session_id: str, after_position: int, limit: int | None) -> list[ChatHistoryEntry]",
+     "returns": "list[ChatHistoryEntry]",
+     "semantics": "limit None uses the default; a larger limit is clamped to the maximum"
+    },
+    {
+     "signature": "async def list_older_than_window(self, session_id: str) -> list[ChatHistoryEntry]",
+     "returns": "list[ChatHistoryEntry]"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "test_rows": [
+    {
+     "ref": "AZ-07",
+     "case": "cross-owner"
+    }
+   ],
+   "config": [
+    {
+     "path": "history.page_default_limit",
+     "kind": "value"
+    },
+    {
+     "path": "history.page_max_limit",
+     "kind": "value"
+    },
+    {
+     "path": "memory.window_message_count",
+     "kind": "value",
+     "value": "12"
+    }
+   ],
+   "security": [
+    {
+     "ref": "SI-04",
+     "capability": "append-only-history"
+    },
+    {
+     "ref": "SI-15",
+     "capability": "owner-scoped-query"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-053",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-053",
+   "T0-001",
+   "T0-003",
+   "T2-050",
+   "T2-051"
+  ],
+  "kind": "code",
+  "path": "app/chat_history_log/chat_history_store.py",
+  "export": "ChatHistoryStore",
+  "intent": "SI-04 append-only-history (covers AZ-07), policy-adapter: insert-only store port with NO update/delete member; duplicate session+turn+position is a no-op returning False. SI-15 owner-scoped-query: every read binds session_id as parameter. PB-06 page-size-limit (covers WB-03): list_page binds history.page_default_limit/history.page_max_limit, ordered by position. list_older_than_window serves Conversation Memory, skipping the last memory.window_message_count entries.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_history_log.chat_history_store",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatHistoryEntry",
+     "task_id": "T2-050"
+    },
+    {
+     "type": "HistoryStorePool",
+     "task_id": "T2-051"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def append(self, entry: ChatHistoryEntry) -> bool",
+     "returns": "bool"
+    },
+    {
+     "signature": "async def list_page(self, session_id: str, after_position: int, limit: int | None) -> list[ChatHistoryEntry]",
+     "returns": "list[ChatHistoryEntry]",
+     "semantics": "limit None uses the default; a larger limit is clamped to the maximum"
+    },
+    {
+     "signature": "async def list_older_than_window(self, session_id: str) -> list[ChatHistoryEntry]",
+     "returns": "list[ChatHistoryEntry]"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "test_rows": [
+    {
+     "ref": "AZ-07",
+     "case": "cross-owner"
+    }
+   ],
+   "config": [
+    {
+     "path": "history.page_default_limit",
+     "kind": "value"
+    },
+    {
+     "path": "history.page_max_limit",
+     "kind": "value"
+    },
+    {
+     "path": "memory.window_message_count",
+     "kind": "value",
+     "value": "12"
+    }
+   ],
+   "security": [
+    {
+     "ref": "SI-04",
+     "capability": "append-only-history"
+    },
+    {
+     "ref": "SI-15",
+     "capability": "owner-scoped-query"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-053",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-053"
+  ],
+  "kind": "refactor",
+  "path": "app/chat_history_log/chat_history_store.py",
   "export": "ChatHistoryStore",
   "intent": "Refactor ChatHistoryStore: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "application",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent"
  },
  {
-  "id": "T1-069",
+  "id": "T1-054",
   "targetAgent": "agent-tester",
   "stage": 1,
   "dependsOn": [
-   "T0-001",
-   "T0-003"
+   "T0-001"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/history/R2dbcChatHistoryStoreTest.java",
-  "export": "R2dbcChatHistoryStoreTest",
-  "intent": "Integration slice runs the REAL V2 migration DDL on embedded H2 and asserts rows back: append stores one row with tokens; same (sessionId, clientMessageId) twice leaves ONE row (SI-17, PB-11); readPage for 1000 returns at most 100 (PB-09); an update attempt fails. Isolation: UNIQUE session id per case.",
-  "layer": "infrastructure",
+  "path": "tests/chat_history_log/test_history_intake_queue.py",
+  "export": "test_history_intake_queue",
+  "intent": "Proves HistoryIntakeQueue accepts up to the bound, rejects the overflow item (offer returns False) and increments rejected_count by exactly one relative to its baseline; take returns items FIFO.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.history",
-   "implements": [
-    "ChatHistoryStore"
-   ],
-   "dependencies": [
-    {
-     "type": "ChatHistoryStore",
-     "task_id": "T2-068"
-    },
-    {
-     "type": "ChatHistoryEntry",
-     "task_id": "T2-066"
-    }
-   ],
+   "package": "app.chat_history_log.history_intake_queue",
+   "implements": [],
+   "dependencies": [],
    "methods": [
     {
-     "signature": "Mono<Boolean> append(ChatHistoryEntry entry)",
-     "returns": "Mono<Boolean>"
+     "signature": "def offer(self, entry: ChatHistoryEntry) -> bool",
+     "returns": "bool"
     },
     {
-     "signature": "Flux<ChatHistoryEntry> readPage(String sessionId, long afterSequence, int pageSize)",
-     "returns": "Flux<ChatHistoryEntry>"
-    },
-    {
-     "signature": "Flux<ChatHistoryEntry> readRecent(String sessionId, int count)",
-     "returns": "Flux<ChatHistoryEntry>"
+     "signature": "async def take(self) -> ChatHistoryEntry",
+     "returns": "ChatHistoryEntry"
     }
    ],
    "meters": [],
    "routes": [],
    "config": [
     {
-     "path": "aichat.history.page-size-default",
-     "kind": "value",
-     "value": "50"
+     "path": "history.intake_queue_max",
+     "kind": "value"
     },
     {
-     "path": "aichat.history.page-size-max",
-     "kind": "value",
-     "value": "100"
-    },
-    {
-     "path": "spring.r2dbc.pool.max-size",
-     "kind": "value",
-     "value": "10"
-    }
-   ],
-   "security": [
-    {
-     "ref": "SI-17",
-     "capability": "append-only-history"
+     "path": "history.intake_overflow_policy",
+     "kind": "value"
     }
    ]
   }
  },
  {
-  "id": "T2-069",
+  "id": "T2-054",
   "targetAgent": "agent-coder",
   "stage": 2,
   "dependsOn": [
-   "T1-069",
+   "T1-054",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/chat_history_log/history_intake_queue.py",
+  "export": "HistoryIntakeQueue",
+  "intent": "PI-01 bounded-queue, admission-control: plan-owned bounded asyncio.Queue sized by history.intake_queue_max with policy history.intake_overflow_policy = reject. offer returns True when queued; on overflow returns False and increments rejected_count; never blocks the event loop.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_history_log.history_intake_queue",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "def offer(self, entry: ChatHistoryEntry) -> bool",
+     "returns": "bool"
+    },
+    {
+     "signature": "async def take(self) -> ChatHistoryEntry",
+     "returns": "ChatHistoryEntry"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "history.intake_queue_max",
+     "kind": "value"
+    },
+    {
+     "path": "history.intake_overflow_policy",
+     "kind": "value"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-054",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-054"
+  ],
+  "kind": "refactor",
+  "path": "app/chat_history_log/history_intake_queue.py",
+  "export": "HistoryIntakeQueue",
+  "intent": "Refactor HistoryIntakeQueue: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-055",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/chat_history_log/test_history_redactor.py",
+  "export": "test_history_redactor",
+  "intent": "Proves ChatHistoryRedactor replaces the configured content fields with a fixed marker in a log/audit mapping and leaves other fields intact; an unconfigured field passes through; caplog output never contains the raw history content.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_history_log.history_redactor",
+   "implements": [
+    "RedactionPort"
+   ],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "def redact(self, fields: Mapping[str, object]) -> dict[str, object]",
+     "returns": "dict[str, object]"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "history.redacted_fields",
+     "kind": "list"
+    }
+   ],
+   "security": [
+    {
+     "ref": "DC-04",
+     "capability": "log-redaction"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-055",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-055",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/chat_history_log/history_redactor.py",
+  "export": "ChatHistoryRedactor",
+  "intent": "DC-04 log-redaction (covers SI-16), redaction: RedactionPort applied before logs, audit and error bodies; replaces history content fields named by history.redacted_fields with a marker. Only configured field names are touched; history content never reaches a log line or error.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_history_log.history_redactor",
+   "implements": [
+    "RedactionPort"
+   ],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "def redact(self, fields: Mapping[str, object]) -> dict[str, object]",
+     "returns": "dict[str, object]"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "history.redacted_fields",
+     "kind": "list"
+    }
+   ],
+   "security": [
+    {
+     "ref": "DC-04",
+     "capability": "log-redaction"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-055",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-055"
+  ],
+  "kind": "refactor",
+  "path": "app/chat_history_log/history_redactor.py",
+  "export": "ChatHistoryRedactor",
+  "intent": "Refactor ChatHistoryRedactor: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-056",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-005"
+  ],
+  "kind": "test",
+  "path": "tests/chat_history_log/test_history_audit_recorder.py",
+  "export": "test_history_audit_recorder",
+  "intent": "Integration slice on the real migrated 0004 schema (SQLite substitute), unique actor per case: record appends one audit row with actor, action, outcome and timestamp; recorder exposes no update/delete member; two calls yield two rows.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_history_log.history_audit_recorder",
+   "implements": [
+    "AuditPort"
+   ],
+   "dependencies": [
+    {
+     "type": "Settings",
+     "task_id": "T2-001"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def record(self, actor: str, action: str, outcome: str) -> None",
+     "returns": "None"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "database.url",
+     "kind": "value"
+    }
+   ],
+   "security": [
+    {
+     "ref": "SI-17",
+     "capability": "audit-event"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-056",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-056",
+   "T0-001",
+   "T0-005",
+   "T2-001"
+  ],
+  "kind": "code",
+  "path": "app/chat_history_log/history_audit_recorder.py",
+  "export": "HistoryAuditRecorder",
+  "intent": "SI-17 audit-event, audit-event: AuditPort adapter appending (actor, action, outcome, timestamp) to the append-only audit_records table at the owning decision boundary, one event per history reload (action 'reload history'). Insert-only, no ad-hoc logger.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_history_log.history_audit_recorder",
+   "implements": [
+    "AuditPort"
+   ],
+   "dependencies": [
+    {
+     "type": "Settings",
+     "task_id": "T2-001"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def record(self, actor: str, action: str, outcome: str) -> None",
+     "returns": "None"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "database.url",
+     "kind": "value"
+    }
+   ],
+   "security": [
+    {
+     "ref": "SI-17",
+     "capability": "audit-event"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-056",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-056"
+  ],
+  "kind": "refactor",
+  "path": "app/chat_history_log/history_audit_recorder.py",
+  "export": "HistoryAuditRecorder",
+  "intent": "Refactor HistoryAuditRecorder: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-057",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/chat_history_log/test_history_key_custody.py",
+  "export": "test_history_key_custody",
+  "intent": "Proves HistoryContentKeyProvider reads its key only from the history content key source, that it differs from the token verification material key source, and that a missing or identical source fails closed. Offline, no test secrets committed.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_history_log.history_content_key_provider",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "def content_key(self) -> bytes",
+     "returns": "bytes"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "history.content_key_source",
+     "kind": "value"
+    }
+   ],
+   "security": [
+    {
+     "ref": "SI-18",
+     "capability": "key-separation"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-057",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-057",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/chat_history_log/history_content_key_provider.py",
+  "export": "HistoryContentKeyProvider",
+  "intent": "SI-18 key-separation (covers DC-04), key-custody: history content key resolved from its own named source history.content_key_source, distinct from the token verification material auth.verification_material; one key never serves another purpose. Source absent or equal to the token source raises, failing closed.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_history_log.history_content_key_provider",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "def content_key(self) -> bytes",
+     "returns": "bytes"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "history.content_key_source",
+     "kind": "value"
+    }
+   ],
+   "security": [
+    {
+     "ref": "SI-18",
+     "capability": "key-separation"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-057",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-057"
+  ],
+  "kind": "refactor",
+  "path": "app/chat_history_log/history_content_key_provider.py",
+  "export": "HistoryContentKeyProvider",
+  "intent": "Refactor HistoryContentKeyProvider: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-058",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/chat_history_log/test_history_bearer_verifier.py",
+  "export": "test_history_bearer_verifier",
+  "intent": "Proves ChatHistoryBearerTokenVerifier returns a PrincipalContext (user, tenant) for a valid offline-signed token and refuses wrong signature, issuer, audience, algorithm, expired token (beyond skew) and a missing token; the verified user is never taken from an unverified claim.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_history_log.history_bearer_verifier",
+   "implements": [
+    "BearerTokenVerifier"
+   ],
+   "dependencies": [
+    {
+     "type": "Settings",
+     "task_id": "T2-001"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def verify(self, token: str | None) -> PrincipalContext",
+     "returns": "PrincipalContext",
+     "semantics": "token None or invalid raises an authentication error"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "auth.issuer",
+     "kind": "value"
+    },
+    {
+     "path": "auth.audience",
+     "kind": "value"
+    },
+    {
+     "path": "auth.algorithms",
+     "kind": "list"
+    },
+    {
+     "path": "auth.verification_material",
+     "kind": "value"
+    },
+    {
+     "path": "auth.clock_skew_seconds",
+     "kind": "value"
+    }
+   ],
+   "security": [
+    {
+     "ref": "AZ-03",
+     "capability": "bearer-jwt-proof"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-058",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-058",
+   "T0-001",
+   "T2-001"
+  ],
+  "kind": "code",
+  "path": "app/chat_history_log/history_bearer_verifier.py",
+  "export": "ChatHistoryBearerTokenVerifier",
+  "intent": "AZ-03 bearer-jwt-proof, credential-handling: BearerTokenVerifier dependency verifies signature, issuer, audience, expiry, algorithm and clock skew, then returns PrincipalContext; an unverified token is never trusted. Reads auth.issuer, auth.audience, auth.algorithms, auth.verification_material, auth.clock_skew_seconds; offline test binding.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_history_log.history_bearer_verifier",
+   "implements": [
+    "BearerTokenVerifier"
+   ],
+   "dependencies": [
+    {
+     "type": "Settings",
+     "task_id": "T2-001"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def verify(self, token: str | None) -> PrincipalContext",
+     "returns": "PrincipalContext",
+     "semantics": "token None or invalid raises an authentication error"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "auth.issuer",
+     "kind": "value"
+    },
+    {
+     "path": "auth.audience",
+     "kind": "value"
+    },
+    {
+     "path": "auth.algorithms",
+     "kind": "list"
+    },
+    {
+     "path": "auth.verification_material",
+     "kind": "value"
+    },
+    {
+     "path": "auth.clock_skew_seconds",
+     "kind": "value"
+    }
+   ],
+   "security": [
+    {
+     "ref": "AZ-03",
+     "capability": "bearer-jwt-proof"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-058",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-058"
+  ],
+  "kind": "refactor",
+  "path": "app/chat_history_log/history_bearer_verifier.py",
+  "export": "ChatHistoryBearerTokenVerifier",
+  "intent": "Refactor ChatHistoryBearerTokenVerifier: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-059",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-053"
+  ],
+  "kind": "test",
+  "path": "tests/chat_history_log/test_history_read_scope.py",
+  "export": "test_history_read_scope",
+  "intent": "Proves HistoryReadScope returns the session's page only after an allow verdict from the injected ownership port; a deny verdict (another member's session_id) raises the not-found refusal and the store is never called; cross-owner case refused.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_history_log.history_read_scope",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatHistoryStore",
+     "task_id": "T2-053"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def read(self, principal: PrincipalContext, session_id: str, after_position: int, limit: int | None) -> list[ChatHistoryEntry]",
+     "returns": "list[ChatHistoryEntry]"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "test_rows": [
+    {
+     "ref": "SI-15",
+     "case": "cross-owner"
+    }
+   ],
+   "security": [
+    {
+     "ref": "SI-15",
+     "capability": "owner-scoped-query"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-059",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-059",
+   "T0-001",
+   "T2-053"
+  ],
+  "kind": "code",
+  "path": "app/chat_history_log/history_read_scope.py",
+  "export": "HistoryReadScope",
+  "intent": "SI-15 owner-scoped-query, ownership-predicate: reads one session's history through ChatHistoryStore only after the injected ownership verdict port allows the principal; on deny raises the forbidden-not-found refusal with no existence leak and never queries the store.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_history_log.history_read_scope",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatHistoryStore",
+     "task_id": "T2-053"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def read(self, principal: PrincipalContext, session_id: str, after_position: int, limit: int | None) -> list[ChatHistoryEntry]",
+     "returns": "list[ChatHistoryEntry]"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "test_rows": [
+    {
+     "ref": "SI-15",
+     "case": "cross-owner"
+    }
+   ],
+   "security": [
+    {
+     "ref": "SI-15",
+     "capability": "owner-scoped-query"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-059",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-059"
+  ],
+  "kind": "refactor",
+  "path": "app/chat_history_log/history_read_scope.py",
+  "export": "HistoryReadScope",
+  "intent": "Refactor HistoryReadScope: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-060",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
    "T0-001",
    "T0-003",
-   "T2-066",
-   "T2-068"
-  ],
-  "kind": "code",
-  "path": "src/main/java/com/aichat/agent/history/R2dbcChatHistoryStore.java",
-  "export": "R2dbcChatHistoryStore",
-  "intent": "SI-17 append-only-history policy-adapter over DatabaseClient: insert-only, no UPDATE/DELETE statement. Assigns next sequence per session; a (session_id, client_message_id) unique violation emits false, a sequence conflict errors for the bounded retry. PB-09 page-size-limit: every list query binds LIMIT :limit, clamped to aichat.history.page-size-max, default aichat.history.page-size-default. PB-12 pool-limit: spring.r2dbc.pool.max-size is 10.",
-  "layer": "infrastructure",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.history",
-   "implements": [
-    "ChatHistoryStore"
-   ],
-   "dependencies": [
-    {
-     "type": "ChatHistoryStore",
-     "task_id": "T2-068"
-    },
-    {
-     "type": "ChatHistoryEntry",
-     "task_id": "T2-066"
-    }
-   ],
-   "methods": [
-    {
-     "signature": "Mono<Boolean> append(ChatHistoryEntry entry)",
-     "returns": "Mono<Boolean>"
-    },
-    {
-     "signature": "Flux<ChatHistoryEntry> readPage(String sessionId, long afterSequence, int pageSize)",
-     "returns": "Flux<ChatHistoryEntry>"
-    },
-    {
-     "signature": "Flux<ChatHistoryEntry> readRecent(String sessionId, int count)",
-     "returns": "Flux<ChatHistoryEntry>"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": [
-    {
-     "path": "aichat.history.page-size-default",
-     "kind": "value",
-     "value": "50"
-    },
-    {
-     "path": "aichat.history.page-size-max",
-     "kind": "value",
-     "value": "100"
-    },
-    {
-     "path": "spring.r2dbc.pool.max-size",
-     "kind": "value",
-     "value": "10"
-    }
-   ],
-   "security": [
-    {
-     "ref": "SI-17",
-     "capability": "append-only-history"
-    }
-   ]
-  }
- },
- {
-  "id": "T3-069",
-  "targetAgent": "agent-evaluator",
-  "stage": 3,
-  "dependsOn": [
-   "T2-069"
-  ],
-  "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/history/R2dbcChatHistoryStore.java",
-  "export": "R2dbcChatHistoryStore",
-  "intent": "Refactor R2dbcChatHistoryStore: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "infrastructure",
-  "feature": null,
-  "project": "ai-chat-agent"
- },
- {
-  "id": "T1-070",
-  "targetAgent": "agent-tester",
-  "stage": 1,
-  "dependsOn": [
-   "T0-001"
+   "T1-052",
+   "T1-053",
+   "T1-054",
+   "T1-055",
+   "T1-035",
+   "T1-036",
+   "T1-013",
+   "T1-014"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/history/HistoryRedactionPortTest.java",
-  "export": "HistoryRedactionPortTest",
-  "intent": "HistoryRedactionPortTest proves through a fake that redact never returns the input content verbatim and rejects null.",
+  "path": "tests/chat_history_log/test_turn_history_appender.py",
+  "export": "test_turn_history_appender",
+  "intent": "Integration slice on the real migrated 0002 schema, unique session per case: a valid TurnCompleted appends once and counts chat.history.appended; a redelivered event is a no-op counted deduplicated=true; malformed event dropped; TurnCancelled keeps the partial reply; TurnFailed and ToolCallExecuted append; another session's event never mutates existing rows; a full intake queue rejects.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.history",
-   "implements": [],
-   "dependencies": [],
-   "methods": [
-    {
-     "signature": "String redact(String content)",
-     "returns": "String",
-     "semantics": "content non-null; returns a masked form carrying no conversation text"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": [],
-   "security": [
-    {
-     "ref": "SI-18",
-     "capability": "log-redaction"
-    }
-   ]
-  }
- },
- {
-  "id": "T2-070",
-  "targetAgent": "agent-coder",
-  "stage": 2,
-  "dependsOn": [
-   "T1-070",
-   "T0-001"
-  ],
-  "kind": "code",
-  "path": "src/main/java/com/aichat/agent/history/HistoryRedactionPort.java",
-  "export": "HistoryRedactionPort",
-  "intent": "SI-18 log-redaction redaction port (RedactionPort role): masks history content before any audit or step-log write.",
-  "layer": "application",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.history",
-   "implements": [],
-   "dependencies": [],
-   "methods": [
-    {
-     "signature": "String redact(String content)",
-     "returns": "String",
-     "semantics": "content non-null; returns a masked form carrying no conversation text"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": [],
-   "security": [
-    {
-     "ref": "SI-18",
-     "capability": "log-redaction"
-    }
-   ]
-  }
- },
- {
-  "id": "T3-070",
-  "targetAgent": "agent-evaluator",
-  "stage": 3,
-  "dependsOn": [
-   "T2-070"
-  ],
-  "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/history/HistoryRedactionPort.java",
-  "export": "HistoryRedactionPort",
-  "intent": "Refactor HistoryRedactionPort: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "application",
-  "feature": null,
-  "project": "ai-chat-agent"
- },
- {
-  "id": "T1-071",
-  "targetAgent": "agent-tester",
-  "stage": 1,
-  "dependsOn": [
-   "T0-001"
-  ],
-  "kind": "test",
-  "path": "src/test/java/com/aichat/agent/history/MaskingHistoryRedactionTest.java",
-  "export": "MaskingHistoryRedactionTest",
-  "intent": "MaskingHistoryRedactionTest proves redact output contains none of the input text, keeps only a length marker, and a blank input yields the marker for zero.",
-  "layer": "infrastructure",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.history",
-   "implements": [
-    "HistoryRedactionPort"
-   ],
-   "dependencies": [
-    {
-     "type": "HistoryRedactionPort",
-     "task_id": "T2-070"
-    }
-   ],
-   "methods": [
-    {
-     "signature": "String redact(String content)",
-     "returns": "String"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": [],
-   "security": [
-    {
-     "ref": "SI-18",
-     "capability": "log-redaction"
-    }
-   ]
-  }
- },
- {
-  "id": "T2-071",
-  "targetAgent": "agent-coder",
-  "stage": 2,
-  "dependsOn": [
-   "T1-071",
-   "T0-001",
-   "T2-070"
-  ],
-  "kind": "code",
-  "path": "src/main/java/com/aichat/agent/history/MaskingHistoryRedaction.java",
-  "export": "MaskingHistoryRedaction",
-  "intent": "SI-18 log-redaction adapter of HistoryRedactionPort, a @Component: replaces content with a fixed mask plus its length, so no conversation text reaches logs or exports.",
-  "layer": "infrastructure",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.history",
-   "implements": [
-    "HistoryRedactionPort"
-   ],
-   "dependencies": [
-    {
-     "type": "HistoryRedactionPort",
-     "task_id": "T2-070"
-    }
-   ],
-   "methods": [
-    {
-     "signature": "String redact(String content)",
-     "returns": "String"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": [],
-   "security": [
-    {
-     "ref": "SI-18",
-     "capability": "log-redaction"
-    }
-   ]
-  }
- },
- {
-  "id": "T3-071",
-  "targetAgent": "agent-evaluator",
-  "stage": 3,
-  "dependsOn": [
-   "T2-071"
-  ],
-  "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/history/MaskingHistoryRedaction.java",
-  "export": "MaskingHistoryRedaction",
-  "intent": "Refactor MaskingHistoryRedaction: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "infrastructure",
-  "feature": null,
-  "project": "ai-chat-agent"
- },
- {
-  "id": "T1-072",
-  "targetAgent": "agent-tester",
-  "stage": 1,
-  "dependsOn": [
-   "T0-001"
-  ],
-  "kind": "test",
-  "path": "src/test/java/com/aichat/agent/history/HistoryAppenderTest.java",
-  "export": "HistoryAppenderTest",
-  "intent": "HistoryAppenderTest proves with StepVerifier and a SimpleMeterRegistry: same event delivered twice leaves one stored entry and counts chat.history.append outcome=duplicate; a transient store error is retried up to aichat.history.append-max-attempts then surfaced; entry without clientMessageId is not deduplicated; partial text is saved.",
-  "layer": "application",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.history",
+   "package": "app.chat_history_log.turn_history_appender",
    "implements": [],
    "dependencies": [
     {
      "type": "ChatHistoryStore",
-     "task_id": "T2-068"
+     "task_id": "T2-053"
     },
     {
-     "type": "HistoryRedactionPort",
-     "task_id": "T2-070"
+     "type": "HistoryAppendRetry",
+     "task_id": "T2-052"
     },
     {
-     "type": "ChatHistoryEntry",
-     "task_id": "T2-066"
+     "type": "HistoryIntakeQueue",
+     "task_id": "T2-054"
+    },
+    {
+     "type": "ChatHistoryRedactor",
+     "task_id": "T2-055"
+    },
+    {
+     "type": "TurnCompleted",
+     "task_id": "T2-035"
+    },
+    {
+     "type": "TurnCancelled",
+     "task_id": "T2-036"
+    },
+    {
+     "type": "TurnFailed",
+     "task_id": "T2-013"
+    },
+    {
+     "type": "ToolCallExecuted",
+     "task_id": "T2-014"
     }
    ],
    "methods": [
     {
-     "signature": "Mono<Boolean> append(ChatHistoryEntry entry)",
-     "returns": "Mono<Boolean>",
-     "semantics": "entry non-null; true when newly stored, false when duplicate ignored"
+     "signature": "async def on_event(self, event: TurnCompleted | TurnCancelled | TurnFailed | ToolCallExecuted) -> None",
+     "returns": "None"
+    },
+    {
+     "signature": "async def drain(self) -> None",
+     "returns": "None"
     }
    ],
    "meters": [
     {
-     "name": "chat.history.append",
+     "name": "chat.history.appended",
      "duty": "owns"
     }
    ],
    "routes": [],
-   "config": [
-    {
-     "path": "aichat.history.append-max-attempts",
-     "kind": "value",
-     "value": "3"
-    }
-   ],
+   "config": [],
    "security": [
     {
-     "ref": "SI-18",
-     "capability": "log-redaction"
+     "ref": "SI-04",
+     "capability": "append-only-history"
     }
    ]
   },
   "observability": {
    "step_logs": [
     "history entry appended",
-    "history duplicate ignored"
+    "history append deduplicated"
    ]
   }
  },
  {
-  "id": "T2-072",
+  "id": "T2-060",
   "targetAgent": "agent-coder",
   "stage": 2,
   "dependsOn": [
-   "T1-072",
+   "T1-060",
    "T0-001",
-   "T2-066",
-   "T2-068",
-   "T2-070"
+   "T0-003",
+   "T2-052",
+   "T2-053",
+   "T2-054",
+   "T2-055",
+   "T2-035",
+   "T2-036",
+   "T2-013",
+   "T2-014"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/history/HistoryAppender.java",
-  "export": "HistoryAppender",
-  "intent": "PB-11 idempotent-retry retry-policy: append via ChatHistoryStore with retryWhen(Retry.backoff(aichat.history.append-max-attempts, backoff)), retrying ONLY behind the (sessionId, clientMessageId) dedup identity; without a clientMessageId retries may duplicate (accepted). Counts chat.history.append {kind, outcome: appended|duplicate|retried|failed}; logs content only via HistoryRedactionPort.",
+  "path": "app/chat_history_log/turn_history_appender.py",
+  "export": "TurnHistoryAppender",
+  "intent": "Unit IS surface 'append turn history internal call': consumes TurnCompleted, TurnCancelled (partial reply kept), TurnFailed, ToolCallExecuted through HistoryIntakeQueue, appends via ChatHistoryStore under HistoryAppendRetry, deduped on session+turn+position (redelivery safe); malformed event dropped. Owns chat.history.appended (kind, deduplicated); logs through ChatHistoryRedactor, never raw content. Append lands before the next turn reads the window.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.history",
+   "package": "app.chat_history_log.turn_history_appender",
    "implements": [],
    "dependencies": [
     {
      "type": "ChatHistoryStore",
-     "task_id": "T2-068"
+     "task_id": "T2-053"
     },
     {
-     "type": "HistoryRedactionPort",
-     "task_id": "T2-070"
+     "type": "HistoryAppendRetry",
+     "task_id": "T2-052"
     },
     {
-     "type": "ChatHistoryEntry",
-     "task_id": "T2-066"
+     "type": "HistoryIntakeQueue",
+     "task_id": "T2-054"
+    },
+    {
+     "type": "ChatHistoryRedactor",
+     "task_id": "T2-055"
+    },
+    {
+     "type": "TurnCompleted",
+     "task_id": "T2-035"
+    },
+    {
+     "type": "TurnCancelled",
+     "task_id": "T2-036"
+    },
+    {
+     "type": "TurnFailed",
+     "task_id": "T2-013"
+    },
+    {
+     "type": "ToolCallExecuted",
+     "task_id": "T2-014"
     }
    ],
    "methods": [
     {
-     "signature": "Mono<Boolean> append(ChatHistoryEntry entry)",
-     "returns": "Mono<Boolean>",
-     "semantics": "entry non-null; true when newly stored, false when duplicate ignored"
+     "signature": "async def on_event(self, event: TurnCompleted | TurnCancelled | TurnFailed | ToolCallExecuted) -> None",
+     "returns": "None"
+    },
+    {
+     "signature": "async def drain(self) -> None",
+     "returns": "None"
     }
    ],
    "meters": [
     {
-     "name": "chat.history.append",
+     "name": "chat.history.appended",
      "duty": "owns"
     }
    ],
    "routes": [],
-   "config": [
-    {
-     "path": "aichat.history.append-max-attempts",
-     "kind": "value",
-     "value": "3"
-    }
-   ],
+   "config": [],
    "security": [
     {
-     "ref": "SI-18",
-     "capability": "log-redaction"
+     "ref": "SI-04",
+     "capability": "append-only-history"
     }
    ]
   },
   "observability": {
    "step_logs": [
     "history entry appended",
-    "history duplicate ignored"
+    "history append deduplicated"
    ]
   }
  },
  {
-  "id": "T3-072",
+  "id": "T3-060",
   "targetAgent": "agent-evaluator",
   "stage": 3,
   "dependsOn": [
-   "T2-072"
+   "T2-060"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/history/HistoryAppender.java",
-  "export": "HistoryAppender",
-  "intent": "Refactor HistoryAppender: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "path": "app/chat_history_log/turn_history_appender.py",
+  "export": "TurnHistoryAppender",
+  "intent": "Refactor TurnHistoryAppender: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent"
  },
  {
-  "id": "T1-073",
+  "id": "T1-061",
   "targetAgent": "agent-tester",
   "stage": 1,
   "dependsOn": [
-   "T0-001"
-  ],
-  "kind": "test",
-  "path": "src/test/java/com/aichat/agent/history/ChatHistoryReaderTest.java",
-  "export": "ChatHistoryReaderTest",
-  "intent": "ChatHistoryReaderTest proves with StepVerifier: owner's page is returned keyset-ordered; a VALID session id owned by a foreign user or tenant yields not-found and the store is never read (SI-16 cross-owner); a missing owner yields not-found.",
-  "layer": "application",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.history",
-   "implements": [],
-   "dependencies": [
-    {
-     "type": "ChatHistoryStore",
-     "task_id": "T2-068"
-    },
-    {
-     "type": "HistoryOwnershipPredicate",
-     "task_id": "T2-067"
-    },
-    {
-     "type": "ChatHistoryEntry",
-     "task_id": "T2-066"
-    }
-   ],
-   "methods": [
-    {
-     "signature": "Flux<ChatHistoryEntry> reload(String sessionId, String callerUserId, String callerTenantId, long afterSequence, int pageSize)",
-     "returns": "Flux<ChatHistoryEntry>",
-     "semantics": "all identifiers non-null; empty page allowed"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": [],
-   "security": [
-    {
-     "ref": "SI-16",
-     "capability": "owner-scoped-query"
-    }
-   ],
-   "test_rows": [
-    {
-     "ref": "SI-16",
-     "case": "cross-owner"
-    }
-   ]
-  }
- },
- {
-  "id": "T2-073",
-  "targetAgent": "agent-coder",
-  "stage": 2,
-  "dependsOn": [
-   "T1-073",
-   "T0-001",
-   "T2-066",
-   "T2-067",
-   "T2-068"
-  ],
-  "kind": "code",
-  "path": "src/main/java/com/aichat/agent/history/ChatHistoryReader.java",
-  "export": "ChatHistoryReader",
-  "intent": "SI-16 owner-scoped-query at the lookup: reload consults HistoryOwnershipPredicate.permits for the caller's user and tenant before ChatHistoryStore.readPage; a denial emits NotFound (never a 403, existence undisclosed) and reads nothing.",
-  "layer": "application",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.history",
-   "implements": [],
-   "dependencies": [
-    {
-     "type": "ChatHistoryStore",
-     "task_id": "T2-068"
-    },
-    {
-     "type": "HistoryOwnershipPredicate",
-     "task_id": "T2-067"
-    },
-    {
-     "type": "ChatHistoryEntry",
-     "task_id": "T2-066"
-    }
-   ],
-   "methods": [
-    {
-     "signature": "Flux<ChatHistoryEntry> reload(String sessionId, String callerUserId, String callerTenantId, long afterSequence, int pageSize)",
-     "returns": "Flux<ChatHistoryEntry>",
-     "semantics": "all identifiers non-null; empty page allowed"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": [],
-   "security": [
-    {
-     "ref": "SI-16",
-     "capability": "owner-scoped-query"
-    }
-   ],
-   "test_rows": [
-    {
-     "ref": "SI-16",
-     "case": "cross-owner"
-    }
-   ]
-  }
- },
- {
-  "id": "T3-073",
-  "targetAgent": "agent-evaluator",
-  "stage": 3,
-  "dependsOn": [
-   "T2-073"
-  ],
-  "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/history/ChatHistoryReader.java",
-  "export": "ChatHistoryReader",
-  "intent": "Refactor ChatHistoryReader: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "application",
-  "feature": null,
-  "project": "ai-chat-agent"
- },
- {
-  "id": "T1-074",
-  "targetAgent": "agent-tester",
-  "stage": 1,
-  "dependsOn": [
-   "T0-001",
-   "T0-005"
-  ],
-  "kind": "test",
-  "path": "src/test/java/com/aichat/agent/history/HistoryJwtProofConfigTest.java",
-  "export": "HistoryJwtProofConfigTest",
-  "intent": "HistoryJwtProofConfigTest proves the ReactiveJwtDecoder bean accepts a token signed by the offline jwk-set key with RS256 and matching audience, and rejects a wrong-audience or unsigned token.",
-  "layer": "infrastructure",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.history",
-   "implements": [],
-   "dependencies": [],
-   "methods": [
-    {
-     "signature": "ReactiveJwtDecoder historyJwtDecoder()",
-     "returns": "ReactiveJwtDecoder"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": [
-    {
-     "path": "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
-     "kind": "value"
-    },
-    {
-     "path": "spring.security.oauth2.resourceserver.jwt.jws-algorithms",
-     "kind": "list",
-     "value": "RS256"
-    },
-    {
-     "path": "spring.security.oauth2.resourceserver.jwt.audiences",
-     "kind": "list"
-    },
-    {
-     "path": "spring.security.oauth2.resourceserver.jwt.issuer-uri",
-     "kind": "value",
-     "value": "${AICHAT_JWT_ISSUER_URI}"
-    }
-   ],
-   "security": [
-    {
-     "ref": "AZ-03",
-     "capability": "bearer-jwt-proof"
-    }
-   ],
-   "installs": [
-    "bearer-jwt-proof"
-   ]
-  }
- },
- {
-  "id": "T2-074",
-  "targetAgent": "agent-coder",
-  "stage": 2,
-  "dependsOn": [
-   "T1-074",
-   "T0-001",
-   "T0-005"
-  ],
-  "kind": "code",
-  "path": "src/main/java/com/aichat/agent/history/HistoryJwtProofConfig.java",
-  "export": "HistoryJwtProofConfig",
-  "intent": "AZ-03 bearer-jwt-proof policy-adapter: @Configuration providing the resource-server JWT decoder bean (ReactiveJwtDecoder) on the chain, validating signature via jwk-set-uri (offline/test route), jws-algorithms RS256 and audiences, so caller proof is verified before any history read.",
-  "layer": "infrastructure",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.history",
-   "implements": [],
-   "dependencies": [],
-   "methods": [
-    {
-     "signature": "ReactiveJwtDecoder historyJwtDecoder()",
-     "returns": "ReactiveJwtDecoder"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": [
-    {
-     "path": "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
-     "kind": "value"
-    },
-    {
-     "path": "spring.security.oauth2.resourceserver.jwt.jws-algorithms",
-     "kind": "list",
-     "value": "RS256"
-    },
-    {
-     "path": "spring.security.oauth2.resourceserver.jwt.audiences",
-     "kind": "list"
-    },
-    {
-     "path": "spring.security.oauth2.resourceserver.jwt.issuer-uri",
-     "kind": "value",
-     "value": "${AICHAT_JWT_ISSUER_URI}"
-    }
-   ],
-   "security": [
-    {
-     "ref": "AZ-03",
-     "capability": "bearer-jwt-proof"
-    }
-   ],
-   "installs": [
-    "bearer-jwt-proof"
-   ]
-  }
- },
- {
-  "id": "T3-074",
-  "targetAgent": "agent-evaluator",
-  "stage": 3,
-  "dependsOn": [
-   "T2-074"
-  ],
-  "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/history/HistoryJwtProofConfig.java",
-  "export": "HistoryJwtProofConfig",
-  "intent": "Refactor HistoryJwtProofConfig: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "infrastructure",
-  "feature": null,
-  "project": "ai-chat-agent"
- },
- {
-  "id": "T1-075",
-  "targetAgent": "agent-tester",
-  "stage": 1,
-  "dependsOn": [
-   "T0-001",
-   "T0-005"
-  ],
-  "kind": "test",
-  "path": "src/test/java/com/aichat/agent/history/HistoryPageRequestTest.java",
-  "export": "HistoryPageRequestTest",
-  "intent": "HistoryPageRequestTest proves with a Validator that a blank session id, negative cursor and non-positive page size violate constraints, and that a size of 1000 is valid (clamped downstream, not rejected).",
-  "layer": "interface",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.history",
-   "implements": [],
-   "dependencies": [],
-   "methods": [
-    {
-     "signature": "static HistoryPageRequest of(String sessionId, Long afterSequence, Integer pageSize)",
-     "returns": "HistoryPageRequest",
-     "semantics": "afterSequence null means start; pageSize null means the default"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": [],
-   "security": [
-    {
-     "ref": "SI-20",
-     "capability": "boundary-validation"
-    }
-   ]
-  }
- },
- {
-  "id": "T2-075",
-  "targetAgent": "agent-coder",
-  "stage": 2,
-  "dependsOn": [
-   "T1-075",
-   "T0-001",
-   "T0-005"
-  ],
-  "kind": "code",
-  "path": "src/main/java/com/aichat/agent/history/HistoryPageRequest.java",
-  "export": "HistoryPageRequest",
-  "intent": "SI-20 boundary-validation validator: record DTO with jakarta.validation constraints - @NotBlank @Size-bounded sessionId, @PositiveOrZero afterSequence cursor, @Positive pageSize; activated by @Valid on the controller handler parameter.",
-  "layer": "interface",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.history",
-   "implements": [],
-   "dependencies": [],
-   "methods": [
-    {
-     "signature": "static HistoryPageRequest of(String sessionId, Long afterSequence, Integer pageSize)",
-     "returns": "HistoryPageRequest",
-     "semantics": "afterSequence null means start; pageSize null means the default"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": [],
-   "security": [
-    {
-     "ref": "SI-20",
-     "capability": "boundary-validation"
-    }
-   ]
-  }
- },
- {
-  "id": "T3-075",
-  "targetAgent": "agent-evaluator",
-  "stage": 3,
-  "dependsOn": [
-   "T2-075"
-  ],
-  "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/history/HistoryPageRequest.java",
-  "export": "HistoryPageRequest",
-  "intent": "Refactor HistoryPageRequest: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "interface",
-  "feature": null,
-  "project": "ai-chat-agent"
- },
- {
-  "id": "T1-076",
-  "targetAgent": "agent-tester",
-  "stage": 1,
-  "dependsOn": [
-   "T0-001",
-   "T0-003",
-   "T0-005"
-  ],
-  "kind": "test",
-  "path": "src/test/java/com/aichat/agent/history/ChatHistoryControllerTest.java",
-  "export": "ChatHistoryControllerTest",
-  "intent": "End-to-end request-path integration slice with WebTestClient on embedded H2 drives GET /chat/sessions/{sessionId}/history: AZ-03 owner reloads history; no bearer token denied; SI-16 cross-owner - a valid session of a foreign tenant returns not-found; SI-20 invalid cursor refused; PB-09 request for 1000 returns at most 100. Isolation: UNIQUE session id per case.",
-  "layer": "interface",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.history",
-   "implements": [],
-   "dependencies": [
-    {
-     "type": "ChatHistoryReader",
-     "task_id": "T2-073"
-    },
-    {
-     "type": "HistoryJwtProofConfig",
-     "task_id": "T2-074"
-    },
-    {
-     "type": "HistoryPageRequest",
-     "task_id": "T2-075"
-    },
-    {
-     "type": "ChatHistoryEntry",
-     "task_id": "T2-066"
-    }
-   ],
-   "methods": [
-    {
-     "signature": "Flux<ChatHistoryEntry> reload(String sessionId, @Valid HistoryPageRequest page, Jwt caller)",
-     "returns": "Flux<ChatHistoryEntry>",
-     "semantics": "sessionId non-blank; caller non-null verified JWT"
-    }
-   ],
-   "meters": [],
-   "routes": [
-    {
-     "method": "GET",
-     "path": "/chat/sessions/{sessionId}/history",
-     "duty": "serves"
-    }
-   ],
-   "config": [],
-   "security": [
-    {
-     "ref": "AZ-03",
-     "capability": "bearer-jwt-proof"
-    },
-    {
-     "ref": "SI-16",
-     "capability": "owner-scoped-query"
-    },
-    {
-     "ref": "SI-20",
-     "capability": "boundary-validation"
-    }
-   ],
-   "test_rows": [
-    {
-     "ref": "AZ-03",
-     "case": "cross-owner"
-    },
-    {
-     "ref": "SI-16",
-     "case": "cross-owner"
-    }
-   ]
-  }
- },
- {
-  "id": "T2-076",
-  "targetAgent": "agent-coder",
-  "stage": 2,
-  "dependsOn": [
-   "T1-076",
    "T0-001",
    "T0-003",
    "T0-005",
-   "T2-066",
-   "T2-073",
-   "T2-074",
-   "T2-075"
+   "T1-053",
+   "T1-055",
+   "T1-056",
+   "T1-058",
+   "T1-059"
   ],
-  "kind": "code",
-  "path": "src/main/java/com/aichat/agent/history/ChatHistoryController.java",
-  "export": "ChatHistoryController",
-  "intent": "Unit IS the surface 'chat history reload HTTP inbound': @Controller @Validated GET handler with @Valid HistoryPageRequest; takes caller user and tenant from the verified bearer JWT (HistoryJwtProofConfig, AZ-03) and delegates to ChatHistoryReader (SI-16), so another owner's session answers not-found. No logic beyond mapping.",
+  "kind": "test",
+  "path": "tests/chat_history_log/test_history_router.py",
+  "export": "test_history_router",
+  "intent": "End-to-end request-path integration slice on the real migrated schema via httpx AsyncClient with dependency_overrides, unique session per case: owner's GET reloads entries ordered by position, page clamped to the maximum, audit row written; anonymous request 401/denied; a VALID token of another member's session_id REFUSED forbidden-not-found with no existence leak (cross-owner, AZ-03/SI-15).",
   "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-   "package": "com.aichat.agent.history",
+   "package": "app.chat_history_log.history_router",
    "implements": [],
    "dependencies": [
     {
-     "type": "ChatHistoryReader",
-     "task_id": "T2-073"
+     "type": "ChatHistoryBearerTokenVerifier",
+     "task_id": "T2-058"
     },
     {
-     "type": "HistoryJwtProofConfig",
-     "task_id": "T2-074"
+     "type": "HistoryReadScope",
+     "task_id": "T2-059"
     },
     {
-     "type": "HistoryPageRequest",
-     "task_id": "T2-075"
+     "type": "ChatHistoryStore",
+     "task_id": "T2-053"
     },
     {
-     "type": "ChatHistoryEntry",
-     "task_id": "T2-066"
+     "type": "HistoryAuditRecorder",
+     "task_id": "T2-056"
+    },
+    {
+     "type": "ChatHistoryRedactor",
+     "task_id": "T2-055"
     }
    ],
    "methods": [
     {
-     "signature": "Flux<ChatHistoryEntry> reload(String sessionId, @Valid HistoryPageRequest page, Jwt caller)",
-     "returns": "Flux<ChatHistoryEntry>",
-     "semantics": "sessionId non-blank; caller non-null verified JWT"
+     "signature": "async def reload_history(session_id: str, after_position: int = 0, limit: int | None = None) -> list[ChatHistoryEntryResponse]",
+     "returns": "list[ChatHistoryEntryResponse]"
     }
    ],
    "meters": [],
    "routes": [
     {
      "method": "GET",
-     "path": "/chat/sessions/{sessionId}/history",
+     "path": "/chat/sessions/{session_id}/messages",
      "duty": "serves"
     }
    ],
    "config": [],
+   "test_rows": [
+    {
+     "ref": "AZ-03",
+     "case": "cross-owner"
+    },
+    {
+     "ref": "SI-15",
+     "case": "cross-owner"
+    }
+   ],
    "security": [
     {
      "ref": "AZ-03",
      "capability": "bearer-jwt-proof"
     },
     {
-     "ref": "SI-16",
-     "capability": "owner-scoped-query"
+     "ref": "SI-17",
+     "capability": "audit-event"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-061",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-061",
+   "T0-001",
+   "T0-003",
+   "T0-005",
+   "T2-053",
+   "T2-055",
+   "T2-056",
+   "T2-058",
+   "T2-059"
+  ],
+  "kind": "code",
+  "path": "app/chat_history_log/history_router.py",
+  "export": "history_router",
+  "intent": "Unit IS surface 'reload chat history HTTP inbound': verifies bearer via ChatHistoryBearerTokenVerifier (AZ-03), reads only through HistoryReadScope (SI-15), refusing a foreign session as forbidden-not-found, then records an audit event per reload (SI-17) via HistoryAuditRecorder; errors redacted by ChatHistoryRedactor. Store pool exhaustion returns 503. Page size clamped by the store.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_history_log.history_router",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatHistoryBearerTokenVerifier",
+     "task_id": "T2-058"
     },
     {
-     "ref": "SI-20",
-     "capability": "boundary-validation"
+     "type": "HistoryReadScope",
+     "task_id": "T2-059"
+    },
+    {
+     "type": "ChatHistoryStore",
+     "task_id": "T2-053"
+    },
+    {
+     "type": "HistoryAuditRecorder",
+     "task_id": "T2-056"
+    },
+    {
+     "type": "ChatHistoryRedactor",
+     "task_id": "T2-055"
     }
    ],
+   "methods": [
+    {
+     "signature": "async def reload_history(session_id: str, after_position: int = 0, limit: int | None = None) -> list[ChatHistoryEntryResponse]",
+     "returns": "list[ChatHistoryEntryResponse]"
+    }
+   ],
+   "meters": [],
+   "routes": [
+    {
+     "method": "GET",
+     "path": "/chat/sessions/{session_id}/messages",
+     "duty": "serves"
+    }
+   ],
+   "config": [],
    "test_rows": [
     {
      "ref": "AZ-03",
      "case": "cross-owner"
     },
     {
-     "ref": "SI-16",
+     "ref": "SI-15",
      "case": "cross-owner"
-    }
-   ]
-  }
- },
- {
-  "id": "T3-076",
-  "targetAgent": "agent-evaluator",
-  "stage": 3,
-  "dependsOn": [
-   "T2-076"
-  ],
-  "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/history/ChatHistoryController.java",
-  "export": "ChatHistoryController",
-  "intent": "Refactor ChatHistoryController: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "interface",
-  "feature": null,
-  "project": "ai-chat-agent"
- },
- {
-  "id": "T1-077",
-  "targetAgent": "agent-tester",
-  "stage": 1,
-  "dependsOn": [
-   "T0-001",
-   "T1-037",
-   "T1-038",
-   "T1-039",
-   "T1-040"
-  ],
-  "kind": "test",
-  "path": "src/test/java/com/aichat/agent/history/TurnOutcomeHistoryConsumerTest.java",
-  "export": "TurnOutcomeHistoryConsumerTest",
-  "intent": "TurnOutcomeHistoryConsumerTest proves: admitted outcome appended with token counts; partial text of a TurnCancelled saved; malformed event and session-mismatched event dropped and counted; event 501 beyond aichat.history.consumer-queue is refused to the producer, pending depth never above 500.",
-  "layer": "interface",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.history",
-   "implements": [],
-   "dependencies": [
-    {
-     "type": "HistoryAppender",
-     "task_id": "T2-072"
-    },
-    {
-     "type": "ChatHistoryEntry",
-     "task_id": "T2-066"
-    },
-    {
-     "type": "ToolCallExecuted",
-     "task_id": "T2-037"
-    },
-    {
-     "type": "TurnCompleted",
-     "task_id": "T2-038"
-    },
-    {
-     "type": "TurnCancelled",
-     "task_id": "T2-039"
-    },
-    {
-     "type": "TurnFailed",
-     "task_id": "T2-040"
-    }
-   ],
-   "methods": [
-    {
-     "signature": "Mono<Boolean> onToolCallExecuted(ToolCallExecuted event)",
-     "returns": "Mono<Boolean>",
-     "semantics": "event non-null; false when dropped or refused"
-    },
-    {
-     "signature": "Mono<Boolean> onTurnCompleted(TurnCompleted event)",
-     "returns": "Mono<Boolean>",
-     "semantics": "event non-null; false when dropped or refused"
-    },
-    {
-     "signature": "Mono<Boolean> onTurnCancelled(TurnCancelled event)",
-     "returns": "Mono<Boolean>",
-     "semantics": "event non-null; partial text kept"
-    },
-    {
-     "signature": "Mono<Boolean> onTurnFailed(TurnFailed event)",
-     "returns": "Mono<Boolean>",
-     "semantics": "event non-null; false when dropped or refused"
-    }
-   ],
-   "meters": [
-    {
-     "name": "chat.history.append",
-     "duty": "uses"
-    }
-   ],
-   "routes": [],
-   "config": [
-    {
-     "path": "aichat.history.consumer-queue",
-     "kind": "value",
-     "value": "500"
     }
    ],
    "security": [
     {
-     "ref": "AZ-04",
-     "capability": "deny-by-default"
-    }
-   ],
-   "test_rows": [
+     "ref": "AZ-03",
+     "capability": "bearer-jwt-proof"
+    },
     {
-     "ref": "AZ-04",
-     "case": "cross-owner"
+     "ref": "SI-17",
+     "capability": "audit-event"
     }
    ]
   }
  },
  {
-  "id": "T2-077",
-  "targetAgent": "agent-coder",
-  "stage": 2,
-  "dependsOn": [
-   "T1-077",
-   "T0-001",
-   "T2-066",
-   "T2-072",
-   "T2-037",
-   "T2-038",
-   "T2-039",
-   "T2-040"
-  ],
-  "kind": "code",
-  "path": "src/main/java/com/aichat/agent/history/TurnOutcomeHistoryConsumer.java",
-  "export": "TurnOutcomeHistoryConsumer",
-  "intent": "Unit IS the surface 'turn outcome history consumer'. AZ-04 deny-by-default (covers SI-19): drops, never appends, events without a valid admitted session or with mismatched session. PB-10 bounded-queue: Sinks onBackpressureBuffer(aichat.history.consumer-queue, false); overflow event refused to the producer. Maps events to ChatHistoryEntry and calls HistoryAppender; counts every drop or refusal on chat.history.append outcome=dropped.",
-  "layer": "interface",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.history",
-   "implements": [],
-   "dependencies": [
-    {
-     "type": "HistoryAppender",
-     "task_id": "T2-072"
-    },
-    {
-     "type": "ChatHistoryEntry",
-     "task_id": "T2-066"
-    },
-    {
-     "type": "ToolCallExecuted",
-     "task_id": "T2-037"
-    },
-    {
-     "type": "TurnCompleted",
-     "task_id": "T2-038"
-    },
-    {
-     "type": "TurnCancelled",
-     "task_id": "T2-039"
-    },
-    {
-     "type": "TurnFailed",
-     "task_id": "T2-040"
-    }
-   ],
-   "methods": [
-    {
-     "signature": "Mono<Boolean> onToolCallExecuted(ToolCallExecuted event)",
-     "returns": "Mono<Boolean>",
-     "semantics": "event non-null; false when dropped or refused"
-    },
-    {
-     "signature": "Mono<Boolean> onTurnCompleted(TurnCompleted event)",
-     "returns": "Mono<Boolean>",
-     "semantics": "event non-null; false when dropped or refused"
-    },
-    {
-     "signature": "Mono<Boolean> onTurnCancelled(TurnCancelled event)",
-     "returns": "Mono<Boolean>",
-     "semantics": "event non-null; partial text kept"
-    },
-    {
-     "signature": "Mono<Boolean> onTurnFailed(TurnFailed event)",
-     "returns": "Mono<Boolean>",
-     "semantics": "event non-null; false when dropped or refused"
-    }
-   ],
-   "meters": [
-    {
-     "name": "chat.history.append",
-     "duty": "uses"
-    }
-   ],
-   "routes": [],
-   "config": [
-    {
-     "path": "aichat.history.consumer-queue",
-     "kind": "value",
-     "value": "500"
-    }
-   ],
-   "security": [
-    {
-     "ref": "AZ-04",
-     "capability": "deny-by-default"
-    }
-   ]
-  }
- },
- {
-  "id": "T3-077",
+  "id": "T3-061",
   "targetAgent": "agent-evaluator",
   "stage": 3,
   "dependsOn": [
-   "T2-077"
+   "T2-061"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/history/TurnOutcomeHistoryConsumer.java",
-  "export": "TurnOutcomeHistoryConsumer",
-  "intent": "Refactor TurnOutcomeHistoryConsumer: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "path": "app/chat_history_log/history_router.py",
+  "export": "history_router",
+  "intent": "Refactor history_router: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
   "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent"

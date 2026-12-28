@@ -17,6 +17,7 @@ class Ecosystem:
     wrappers = ()              # launcher scripts that must stay executable
     test_suffixes = ()         # test-file suffixes `scoped_test` accepts
     scoped_without_marker = False
+    source_suffixes = ()       # source-file suffixes of the ecosystem's language
     source_dirs = ()           # production source roots, relative to the project
     build_output_dirs = ()     # regenerable output a killed build may leave half-written
     skip_dirs = ()             # output/dependency folders never scanned for sources
@@ -72,6 +73,10 @@ class Ecosystem:
         """(effective, imported) sets of `group:name` or `name` the manifest really declares;
         None when this adapter cannot read the format."""
         return None
+
+    def declared_type_names(self, text):
+        """Names of the types one source file declares, nested ones included."""
+        return set()
 
     def external_types(self, root):
         """simple name -> fully qualified names offered by the dependencies."""

@@ -4,50 +4,55 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-002",
-    "T1-004",
-    "T1-007"
+    "T0-006"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/session/infrastructure/R2dbcChatSessionStoreTest.java",
-  "export": "R2dbcChatSessionStoreTest",
-  "intent": "Runs the REAL V1__create_chat_sessions.sql against embedded H2 and asserts the saved row back. SI-01 cross-owner: a valid session id owned by another user, or by another tenant, is never returned (empty); the owner gets it. Unique ids per case isolate rows.",
+  "path": "tests/chat_session_ownership/test_bearer_token_verifier.py",
+  "export": "test_bearer_token_verifier",
+  "intent": "test_bearer_token_verifier uses the offline verification material: a valid token yields PrincipalContext(user_id, tenant_id); bad signature, wrong issuer, wrong audience, expired and disallowed-algorithm tokens, and a missing token, all raise the unauthenticated error.",
   "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session.infrastructure",
-    "implements": [
-      "ChatSessionStore"
-    ],
-    "dependencies": [
-      {
-        "type": "ChatSessionStore",
-        "task_id": "T2-007"
-      },
-      {
-        "type": "ChatSession",
-        "task_id": "T2-004"
-      }
-    ],
+    "package": "app.chat_session_ownership.infrastructure",
+    "implements": [],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "Mono<ChatSession> byIdAndTenant(String sessionId, String userId, String tenantId)",
-        "returns": "Mono<ChatSession>"
-      },
-      {
-        "signature": "Mono<ChatSession> save(ChatSession session)",
-        "returns": "Mono<ChatSession>"
-      }
-    ],
-    "test_rows": [
-      {
-        "ref": "SI-01",
-        "case": "cross-owner"
+        "signature": "def verify(self, token: str | None) -> PrincipalContext",
+        "returns": "PrincipalContext",
+        "semantics": "token None or empty raises unauthenticated"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "security.jwt.issuer",
+        "kind": "value"
+      },
+      {
+        "path": "security.jwt.audience",
+        "kind": "value"
+      },
+      {
+        "path": "security.jwt.algorithms",
+        "kind": "list"
+      },
+      {
+        "path": "security.jwt.verification_key",
+        "kind": "value"
+      },
+      {
+        "path": "security.jwt.clock_skew_seconds",
+        "kind": "value"
+      }
+    ],
+    "security": [
+      {
+        "ref": "AZ-01",
+        "capability": "bearer-jwt-proof"
+      }
+    ]
   }
 }

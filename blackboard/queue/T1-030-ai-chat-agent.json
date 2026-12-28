@@ -4,45 +4,42 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T0-006"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnRateLimitFilterTest.java",
-  "export": "TurnRateLimitFilterTest",
-  "intent": "TurnRateLimitFilterTest proves submission number 31 by one user in one window returns 429 with Retry-After, submissions 1-30 pass, and another user's window is independent.",
-  "layer": "interface",
+  "path": "tests/turn_orchestration/test_tool_call_guard.py",
+  "export": "test_tool_call_guard",
+  "intent": "Non-enumerated tool and another user's/tenant's session both refused forbidden with tool executed zero times; enumerated read-only tool for the owner executes once.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
-    "implements": [
-      "WebFilter"
+    "package": "app.turn_orchestration.tool_call_guard",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "Settings",
+        "task_id": "T2-001"
+      }
     ],
-    "dependencies": [],
     "methods": [
       {
-        "signature": "Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain)",
-        "returns": "Mono<Void>"
+        "signature": "async def admit(self, tool_name: str, user_id: str, tenant_id: str, session_owner_id: str) -> bool",
+        "returns": "bool"
       }
     ],
-    "meters": [
-      {
-        "name": "chat.turn.outcome",
-        "duty": "uses"
-      }
-    ],
-    "routes": [
-      {
-        "method": "POST",
-        "path": "/chat/sessions/{sessionId}/messages",
-        "duty": "uses"
-      }
-    ],
+    "meters": [],
+    "routes": [],
     "config": [
       {
-        "path": "aichat.turn.rate-limit.per-window",
-        "kind": "value",
-        "value": "30"
+        "path": "chat.allowed_tools",
+        "kind": "list"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-10",
+        "capability": "owner-scoped-query"
       }
     ]
   }

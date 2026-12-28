@@ -4,34 +4,44 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T0-006"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/FieldRedactorTest.java",
-  "export": "FieldRedactorTest",
-  "intent": "Proves summary and history text never appears in the masked output and a Logback ListAppender line built from it holds no original content; null is handled.",
-  "layer": "infrastructure",
+  "path": "tests/chat_history_log/test_history_append_retry.py",
+  "export": "test_history_append_retry",
+  "intent": "Proves HistoryAppendRetry retries only a transient failure up to the configured attempts with backoff, returns on first success, and after exhaustion raises the last error; a non-transient error is never retried. Fake clock, no real sleep.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.memory",
-    "implements": [
-      "RedactionPort"
-    ],
-    "dependencies": [
-      {
-        "type": "RedactionPort",
-        "task_id": "T2-051"
-      }
-    ],
+    "package": "app.chat_history_log.history_append_retry",
+    "implements": [],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "String redact(String content)",
-        "returns": "String"
+        "signature": "async def run(self, operation: Callable[[], Awaitable[bool]]) -> bool",
+        "returns": "bool"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "history.append_retry_attempts",
+        "kind": "value"
+      },
+      {
+        "path": "history.append_retry_base_seconds",
+        "kind": "value"
+      },
+      {
+        "path": "history.append_retry_max_seconds",
+        "kind": "value"
+      },
+      {
+        "path": "history.append_timeout_seconds",
+        "kind": "value"
+      }
+    ]
   }
 }

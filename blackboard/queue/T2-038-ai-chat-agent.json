@@ -4,43 +4,40 @@
   "stage": 2,
   "dependsOn": [
     "T1-038",
-    "T0-001",
-    "T2-036"
+    "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnCompleted.java",
-  "export": "TurnCompleted",
-  "intent": "Published event TurnCompleted: sessionId, clientMessageId (nullable), user message, assistant reply, prompt and completion token counts, outcome, requestId. Consumed in-process, at-least-once, by Chat History Log and Conversation Memory (summary refresh).",
-  "layer": "domain",
+  "path": "app/conversation_memory/summary_redaction.py",
+  "export": "SummaryRedaction",
+  "intent": "DC-03 log-redaction (covers SI-09): application port RedactionPort plus adapter applied before logs and errors, masking summary text for the configured field names memory.redacted_fields only; unconfigured fields pass through.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
-    "implements": [],
-    "dependencies": [
-      {
-        "type": "TurnOutcome",
-        "task_id": "T2-036"
-      }
+    "package": "app.conversation_memory",
+    "implements": [
+      "RedactionPort"
     ],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "String sessionId()",
-        "returns": "String",
-        "semantics": "non-null"
-      },
-      {
-        "signature": "String clientMessageId()",
-        "returns": "String",
-        "semantics": "nullable"
-      },
-      {
-        "signature": "TurnOutcome outcome()",
-        "returns": "TurnOutcome"
+        "signature": "def redact(record: dict[str, object]) -> dict[str, object]",
+        "returns": "dict[str, object]"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "memory.redacted_fields",
+        "kind": "list"
+      }
+    ],
+    "security": [
+      {
+        "ref": "DC-03",
+        "capability": "log-redaction"
+      }
+    ]
   }
 }

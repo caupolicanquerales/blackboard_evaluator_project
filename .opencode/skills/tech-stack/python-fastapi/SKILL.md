@@ -1,43 +1,56 @@
 ---
 name: python-fastapi
-description: "Stack constraints for planning and emission; technology names and versions come from here."
+description: "FastAPI stack constraints for planning, emission, payloads, persistence, observability, and scaffold dependencies."
 ---
-# Stack facts
-Python 3.11+; FastAPI >=0.115; Uvicorn ASGI; pydantic v2 (pydantic-settings for config). Layout: `src/app` (or `app`) with routers/, services/ (use cases), domain models as pydantic models or dataclasses, persistence adapters behind Protocols.
-# Conventions (planning)
-Async endpoints (`async def`) with no blocking calls inside (sync drivers go behind `run_in_threadpool` or are declared non-async); dependency injection via `Depends` on thin provider functions; Pydantic DTOs at boundaries, never DB models in responses; domain errors raised as typed exceptions, mapped centrally by exception handlers; configuration ONLY through a settings object with safe defaults (env-file overrides), never module-level `os.getenv` in business code; background work via `BackgroundTasks` or a declared worker - no threads in request paths.
-# Persistence & test
-SQLAlchemy 2.x async OR a declared driver per strategy; Alembic for expand-only migrations (`<rev>_<slug>.py`); pytest + httpx AsyncClient + `dependency_overrides` (tests only), in-memory sqlite for boot verification. Migration RUNNER config lives where the runtime reads it: `script_location`/`version_locations` in `alembic.ini` (or the settings object's migration path), and the env target imports the app's settings - never a standalone profile fragment nothing loads. The versions folder the runner names must contain the migration scripts the plan's `db/migrations` produced (generate or copy them there).
-# Observability & audit design (concrete side of the strategy's `observability` object)
-Logs: stdlib `logging` via ONE configured logger (or structlog if the strategy names it), JSON output configured in the settings object - levels/format keys are config-unit literals, never `print()`. Export for external tools (the strategy's `observability.export`): the contract sink is a rotating file of JSON lines (`logging.dictConfig` FileHandler/RotatingFileHandler or structlog's file renderer, keys carried by the settings object: path, max bytes, backups), tailed by Filebeat/Fluent Bit/Vector into Elasticsearch - the app writes files, the platform ships them. Direct handlers (elasticsearch-py, OTLP push) ONLY when the description names the endpoint, disabled under the test profile so boot passes offline. Console may stay human-readable; the FILE is the contract surface. Correlation: one ASGI middleware unit attaching `request_id` through the request state / contextvars so every log record and audit row carries it. Audit trail: application port (a `Protocol`) recording the tabled entry (actor, action, outcome, timestamp, correlation id) + a persistence adapter writing an append-only table through the same driver/migration the database step owns; transactional join or best-effort is stated per invariant. Metrics only if the strategy names them: a thin counting port the adapters satisfy (prometheus client only when the description asks), bounded labels. Test surfaces the tester asserts: pytest `caplog` records' FIELDS (message template args/extra, not formatted text), the audit Protocol's recording fake in `dependency_overrides`, and counting-port totals; a meter name or record field missing from `ast_hints` is a plan hole.
-# Build/run
-`uvicorn main:app`; requirements.txt pinned exact versions; no poetry/pipenv unless the strategy says.
-# Record keys (board `ast_hints` vocabulary -> this language)
-`package` = the module's import path (dotted location of the file, e.g. `app.intake`);
-`implements` = base classes / `typing.Protocol` names the unit declares (`[]` for plain
-modules); `methods[].signature` is the Python `def` header (name, typed parameters, return
-type); `config[].path` = dotted settings/pydantic fields; `path` = the `.py` file.
-`routes[].method`/`path` = the verb and path string of the router decorator (`@router.post("/ingress/packets")`); A build
-`coordinate` = the pinned requirement string (`fastapi==x.y.z`) spelled EXACTLY as the
-manifest carries it, and `missing_coordinates` / the ONE manifest's intent use that same
-spelling (requirements.txt / pyproject), never a short-id alias.
-# Scaffold facts (the strategy phase's ONLY dependency source)
-Scaffold generator: the FastAPI project generator (mcp-server-fastapi). Spell dependencies
-as their REQUIREMENTS-NATIVE distribution names - `fastapi`, `uvicorn[standard]`, `pydantic`,
-`sqlalchemy` or the declared driver, `pytest`, `httpx` - NEVER import names (`uvicorn`
-extras spelled with the bracket form the resolver expects). The list MUST include `pytest`
-and `httpx` (the test artifact + test client); the test lane runs against the ASGI app in
--process. The generator's default version is a trap - the strategy's pin wins; the stage-0
-re-pin fallback keeps requirements equal to it.
+# Stack and code
+Python 3.11+, strategy-pinned FastAPI >=0.115, Uvicorn, Pydantic v2 and `pydantic-settings`.
+Preserve pins and `app = FastAPI(...)`/`create_app()`. Layout is `src/app` or `app`, with
+routers, application services, domain models, and adapters behind `Protocol` ports.
+- Match module/export/`body`/signature/return exactly. Signatures include `def`/`async def`.
+  Preserve AST `decorators`/`function_decorators`; otherwise use complete `members`/body.
+  Never emit Java `methodAnnotations`.
+- Routers own HTTP parameter/response mapping only and include once. Use tabled `Depends`,
+  parameter source, verb/path, status, `response_model`, and `response_class`; no invented
+  routes. Providers yield owned sessions/resources and handle transaction/cleanup.
+- Async paths never block: sync drivers/CPU use declared sync dependencies or
+  `run_in_threadpool`; await only async contracts. Background work uses tabled
+  `BackgroundTasks`/worker, never detached tasks, threads, or globals.
+- DTOs are Pydantic boundary models, never ORM entities. Map/validate explicitly, raise the
+  exact typed domain error, and use the tabled exception-handler status/shape.
+
+# Config, wiring, persistence, tests
+- One injected `BaseSettings` owns config. Safe non-secret defaults may boot locally; no
+  module-level `os.getenv`, secrets, or duplicate `ast_hints.config` facts.
+- One root registers routers, middleware, handlers, dependencies, and `lifespan`; lifecycle
+  cleanup is async/idempotent, middleware calls downstream once. CORS/security/trusted hosts
+  exist only when tabled.
+- Use tabled async SQLAlchemy 2.x/driver ports, never queries/sessions in routers/use cases.
+  Await async operations and preserve tenant filters, ordering, pagination, idempotency,
+  transaction, and row lock. Request code never calls Alembic/DDL.
+- Alembic is expand-only `<rev>_<slug>.py`; runtime `script_location`/`version_locations`
+  in `alembic.ini` or settings points at planned scripts. Tests use pytest/httpx
+  `AsyncClient`, `dependency_overrides`, and real schema substitute; mocks do not prove schema.
+
+# Payload and scaffold
+- `signature` is a complete header without terminal `:`; `returns` repeats its type (`None`
+  allowed). Decorator AST values omit `@` when emitted. `imports` are exact non-wildcard
+  symbols; `missing` names absent required symbols; `members` defines only a tabled type.
+- `package` is dotted module path; `implements` carries bases/Protocols; `config[].path` is
+  a settings field; `routes` is verb/path; coordinates are exact requirement strings.
+- The FastAPI MCP generator is the dependency source. Use requirement-native names:
+  pinned `fastapi`, `uvicorn[standard]`, `pydantic`, declared driver, `pytest`, `httpx`.
+  Re-pin generator defaults to strategy. Run `uvicorn main:app`; no poetry/pipenv unless said.
+
+# Observability
+Use one configured logger/declared structlog, never `print()`. Settings own structured
+rotating-file path/size/backups; direct OTLP/Elasticsearch requires an endpoint and stays
+offline in tests. Middleware carries `request_id` through state/contextvars. Audit is a
+`Protocol` plus append-only adapter/migration on the owning driver; transaction/best-effort
+is tabled. Metrics use exact names and bounded tags; tests assert `caplog` fields, audit fake,
+and meter totals—not prose. Missing route/meter/config literals are plan holes.
 
 # Worked draft example
-TWO honest unit records for THIS stack - the planner brief lifts them
-verbatim; the shape is law everywhere, these spellings are Python/FastAPI's only.
-Unit 21 is the OWNER (inbound surface, its own serves/owns literals, its claimed
-step). Unit 22 is the CONSUMER: `uses_meters`/`uses_routes`/`claims_steps` reference
-21's literals - never a re-spelling; the engine hydrates the canonical entries at
-claim. Unit 21 expands to
-T1-021/T2-021/T3-021 with the IDENTICAL ast_hints pair (the engine mirrors it):
+Two honest unit records; owner literals are canonical and consumers reference them verbatim:
 ```json
 [
  {"n": 21, "project": "telemetry", "layer": "interface", "feature": null,
@@ -51,7 +64,7 @@ T1-021/T2-021/T3-021 with the IDENTICAL ast_hints pair (the engine mirrors it):
            "claims_steps": ["packet received"],
            "ast_hints": {"package": "app.intake", "implements": [],
              "dependencies": [{"type": "SampleStore", "task_id": "T2-020"}],
-             "methods": [{"signature": "ingest(request: IngressRequest) -> None", "returns": "None"}],
+             "methods": [{"signature": "async def ingest(request: IngressRequest) -> None", "returns": "None"}],
              "meters": [{"name": "telemetry.ingest.accepted", "duty": "owns"}],
              "routes": [{"method": "POST", "path": "/ingress/packets", "duty": "serves"}],
              "config": []}}},
@@ -65,7 +78,7 @@ T1-021/T2-021/T3-021 with the IDENTICAL ast_hints pair (the engine mirrors it):
            "intent": "window_reader subscribes the accepted-sample feed and counts the shared meter per forwarded frame; it owns no literal - every fact it reads belongs to unit 21's table.",
            "ast_hints": {"package": "app.intake", "implements": [],
              "dependencies": [{"type": "ingress_router", "task_id": "T2-021"}],
-             "methods": [{"signature": "drain(frame: SampleFrame) -> None", "returns": "None"}],
+             "methods": [{"signature": "async def drain(frame: SampleFrame) -> None", "returns": "None"}],
              "meters": [], "routes": [], "config": []},
            "uses_meters": ["telemetry.ingest.accepted"],
            "uses_routes": ["POST /ingress/packets"],
@@ -74,4 +87,5 @@ T1-021/T2-021/T3-021 with the IDENTICAL ast_hints pair (the engine mirrors it):
 ```
 
 # Prohibitions in tasks
-blocking IO in async endpoints, module-level env reads, ORM models serialized directly, test secrets, unpinned dependencies, `python -m pytest` with network fixtures.
+Blocking IO in async endpoints, module-level env reads, ORM models in responses, test
+secrets, unpinned dependencies, or `python -m pytest` with network fixtures.

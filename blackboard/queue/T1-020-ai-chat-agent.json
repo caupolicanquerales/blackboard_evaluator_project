@@ -4,45 +4,44 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T0-006"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/ServiceCredentialAuthenticationManagerTest.java",
-  "export": "ServiceCredentialAuthenticationManagerTest",
-  "intent": "ServiceCredentialAuthenticationManagerTest proves a configured service id with a matching secret hash authenticates with its scope, an unknown id or wrong secret is refused, and the secret never appears in the result or messages.",
-  "layer": "infrastructure",
+  "path": "tests/turn_orchestration/test_log_redactor.py",
+  "export": "test_log_redactor",
+  "intent": "Message, tool and model content fields are stripped from log records and metric tags; configured field names only; other fields intact.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
+    "package": "app.turn_orchestration.log_redactor",
     "implements": [
-      "ReactiveAuthenticationManager"
+      "RedactionPort"
     ],
-    "dependencies": [],
+    "dependencies": [
+      {
+        "type": "Settings",
+        "task_id": "T2-001"
+      }
+    ],
     "methods": [
       {
-        "signature": "Mono<Authentication> authenticate(Authentication authentication)",
-        "returns": "Mono<Authentication>",
-        "semantics": "unknown id or hash mismatch completes with an authentication error"
+        "signature": "def redact(self, fields: dict[str, str]) -> dict[str, str]",
+        "returns": "dict[str, str]"
       }
     ],
     "meters": [],
     "routes": [],
     "config": [
       {
-        "path": "aichat.turn.service-credentials",
-        "kind": "list",
-        "fields": [
-          "id",
-          "secret-hash",
-          "scope"
-        ]
+        "path": "logging.redacted_fields",
+        "kind": "list"
       }
     ],
     "security": [
       {
-        "ref": "SI-11",
-        "capability": "service-credential-proof"
+        "ref": "SI-06",
+        "capability": "log-redaction"
       }
     ]
   }

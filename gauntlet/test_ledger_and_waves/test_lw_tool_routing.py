@@ -195,6 +195,22 @@ def test_tr_document_artifact_applies_verbatim(engine_world):
             "other face: a green verdict over bytes no tool claims to have written")
 
 
+def test_tr_unimplemented_weaver_is_an_unsupported_stack(engine_world, tmp_path):
+    """A detected stack without an executable weaver parks the drain with its own verdict."""
+    script = _REPO / ".opencode" / "skills" / "code-weaver-dispatcher" / "code-weaver-dispatcher.py"
+    (tmp_path / "blackboard" / "coder-changes").mkdir(parents=True)
+    (tmp_path / "proj").mkdir()
+    (tmp_path / "proj" / "go.mod").write_text("module x\n")
+    (tmp_path / "blackboard" / "coder-changes" / "T2-720.json").write_text(json.dumps(
+        {"id": "T2-720", "targetFile": "box.go", "export": "Box", "method": "open",
+         "language": "go", "body": "return"}))
+    run = subprocess.run([sys.executable, str(script), "--root", str(tmp_path), "--project-root",
+                          str(tmp_path / "proj"), "--task-id", "T2-720"],
+                         capture_output=True, text=True, timeout=120)
+    route = dispatchers._route_weave_failure(run.stdout, "")
+    assert route.startswith(dispatchers.TOOL_BLOCKER) and "stack_unsupported" in route, route
+
+
 def test_tr_engine_states_documentness_from_the_record_path(engine_world):
     """The engine passes the flag ONLY for a target the profile declares a configuration
     artifact (data-driven); a source path must never take the document branch, and a

@@ -5,33 +5,39 @@
   "dependsOn": [
     "T1-041",
     "T0-001",
-    "T2-035"
+    "T2-040"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/ChatPort.java",
-  "export": "ChatPort",
-  "intent": "AM-01 offline-model-port: the outbound generation port (anticorruption layer) translating model chunks and tool requests into ProgressEvents; Reactor-only imports. Adapter and offline stub implement it; nothing else reaches the model.",
-  "layer": "application",
+  "path": "app/conversation_memory/summary_model_port.py",
+  "export": "SummaryModelPort",
+  "intent": "Anticorruption port for the external SummaryText: a Protocol over ChatPort plus one LangChain provider adapter, selected by memory.summary_model_provider; renders SummaryPromptContract and returns the summary text for the older messages.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
-    "implements": [],
+    "package": "app.conversation_memory",
+    "implements": [
+      "Protocol"
+    ],
     "dependencies": [
       {
-        "type": "ProgressEvent",
-        "task_id": "T2-035"
+        "type": "SummaryPromptContract",
+        "task_id": "T2-040"
       }
     ],
     "methods": [
       {
-        "signature": "Flux<ProgressEvent> generate(String renderedPrompt)",
-        "returns": "Flux<ProgressEvent>",
-        "semantics": "renderedPrompt non-null; emits only on demand"
+        "signature": "async def summarize(older_messages: list[str], prior_summary: str | None) -> str",
+        "returns": "str"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "memory.summary_model_provider",
+        "kind": "value"
+      }
+    ]
   }
 }

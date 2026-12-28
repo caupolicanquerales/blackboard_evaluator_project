@@ -6,10 +6,10 @@
     "T2-023"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/TurnAdmissionPolicy.java",
-  "export": "TurnAdmissionPolicy",
-  "intent": "Refactor TurnAdmissionPolicy: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "application",
+  "path": "app/turn_orchestration/bearer_token_verifier.py",
+  "export": "BearerTokenVerifier",
+  "intent": "Refactor BearerTokenVerifier: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent"
 }

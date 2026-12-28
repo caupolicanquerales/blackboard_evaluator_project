@@ -6,10 +6,10 @@
     "T2-020"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/ServiceCredentialAuthenticationManager.java",
-  "export": "ServiceCredentialAuthenticationManager",
-  "intent": "Refactor ServiceCredentialAuthenticationManager: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "infrastructure",
+  "path": "app/turn_orchestration/log_redactor.py",
+  "export": "LogRedactor",
+  "intent": "Refactor LogRedactor: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent"
 }

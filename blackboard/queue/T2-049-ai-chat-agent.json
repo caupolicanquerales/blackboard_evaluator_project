@@ -5,38 +5,79 @@
   "dependsOn": [
     "T1-049",
     "T0-001",
-    "T2-047"
+    "T2-038",
+    "T2-039",
+    "T2-046",
+    "T2-048",
+    "T2-050"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/RollingSummaryStore.java",
-  "export": "RollingSummaryStore",
-  "intent": "Application port for the Rolling Summary memory: find by admitted session and upsert with optimistic version. Mono-returning only; upsert answers false on version conflict. Imports only reactor and java types.",
-  "layer": "application",
+  "path": "app/conversation_memory/context_window.py",
+  "export": "ContextWindow",
+  "intent": "Unit IS the surface 'assemble context window internal call': SI-07 deny-by-default (covers AZ-05, AZ-06) rejects calls lacking a verified session, scopes SummaryStore to it; PB-08 payload-limit (covers WB-05) caps 12 messages and 16,000 tokens via ContextBudget; awaits SummaryRefresh.settled first; counts chat.memory.window_assembled.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.memory",
+    "package": "app.conversation_memory",
     "implements": [],
     "dependencies": [
       {
-        "type": "RollingSummary",
-        "task_id": "T2-047"
+        "type": "ChatHistoryEntry",
+        "task_id": "T2-050"
+      },
+      {
+        "type": "SummaryRedaction",
+        "task_id": "T2-038"
+      },
+      {
+        "type": "SummaryStore",
+        "task_id": "T2-039"
+      },
+      {
+        "type": "ContextBudget",
+        "task_id": "T2-046"
+      },
+      {
+        "type": "SummaryRefresh",
+        "task_id": "T2-048"
       }
     ],
     "methods": [
       {
-        "signature": "Mono<RollingSummary> find(String admittedSessionId, String admittedTenantId, String sessionId)",
-        "returns": "Mono<RollingSummary>",
-        "semantics": "empty Mono when absent or not permitted"
-      },
-      {
-        "signature": "Mono<Boolean> upsert(String admittedSessionId, String admittedTenantId, RollingSummary summary, long expectedVersion)",
-        "returns": "Mono<Boolean>",
-        "semantics": "false on version conflict"
+        "signature": "async def assemble(session_id: str, verified_session: VerifiedSession | None) -> WindowSelection",
+        "returns": "WindowSelection",
+        "semantics": "verified_session must be non-null and match session_id, else denied"
       }
     ],
-    "meters": [],
+    "meters": [
+      {
+        "name": "chat.memory.window_assembled",
+        "duty": "owns"
+      }
+    ],
     "routes": [],
-    "config": []
+    "config": [],
+    "test_rows": [
+      {
+        "ref": "AZ-05",
+        "case": "cross-owner"
+      },
+      {
+        "ref": "AZ-06",
+        "case": "cross-owner"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-07",
+        "capability": "deny-by-default"
+      }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "context window assembled"
+    ]
   }
 }

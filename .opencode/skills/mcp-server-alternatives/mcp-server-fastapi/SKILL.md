@@ -14,5 +14,5 @@ MISSING_IMAGE => tell the user `.env` lacks the var, stop. WORKSPACE_READY => St
 `--user` gives host-owned files; HOME=/tmp gives pip a writable home; stdio exits with the client - never `docker exec`, no container kept. Image auto-pulls on first run; session closes immediately => report its stderr.
 # Step 3: call create_fastapi_project with project_name kebab-case; `COMPILE OK` => Step 4; else report exactly what failed.
 # Step 4 Scaffold verification (mandatory before reporting ready)
-Read `mcp_workspace/projects/<name>/requirements.txt`; pin the MAJOR version the strategy names (replace loose `fastapi` / `uvicorn` lines with `fastapi==<major>.*` style + compatible `uvicorn[...]`). Re-check the file reflects the pin.
+Read `mcp_workspace/projects/<name>/requirements.txt`; apply the EXACT versions the strategy names (replace loose `fastapi` / `uvicorn` lines with `fastapi==<exact>` and compatible `uvicorn[...]==<exact>` forms). Re-check the file reflects both pins.
 # Step 5: report name, path, `COMPILE OK`, the pin applied. No edits to generated code - report issues instead.

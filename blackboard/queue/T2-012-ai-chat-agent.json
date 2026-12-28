@@ -5,33 +5,63 @@
   "dependsOn": [
     "T1-012",
     "T0-001",
-    "T0-005"
+    "T2-007",
+    "T2-008",
+    "T2-009",
+    "T2-011"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/session/interfaces/SessionOpenRateLimiter.java",
-  "export": "SessionOpenRateLimiter",
-  "intent": "PB-01 rate-limit (covers WB-01): token-bucket-shaped permit guard, per user, tryAcquire refuses once the per-window ceiling read from aichat.session.rate-limit.per-window is spent, so the controller answers 429 on open number 11. Bounded per-user state; Clock injected.",
+  "path": "app/chat_session_ownership/interface/chat_session_router.py",
+  "export": "chat_session_router",
+  "intent": "Unit IS the surface 'open chat session HTTP inbound' (AZ-01 bearer-jwt-proof enforced via BearerTokenVerifier dependency; PB-01 via OpenSessionRateLimiter): user and tenant derive from PrincipalContext only, body identity ignored; delegates to OpenChatSession; 401 unauthenticated, 429 rate-limited, 201 on open.",
   "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session.interfaces",
+    "package": "app.chat_session_ownership.interface",
     "implements": [],
-    "dependencies": [],
-    "methods": [
+    "dependencies": [
       {
-        "signature": "boolean tryAcquire(String userId)",
-        "returns": "boolean",
-        "semantics": "userId non-null; false when the window ceiling is spent"
+        "type": "BearerTokenVerifier",
+        "task_id": "T2-008"
+      },
+      {
+        "type": "OpenSessionRateLimiter",
+        "task_id": "T2-009"
+      },
+      {
+        "type": "OpenChatSession",
+        "task_id": "T2-011"
+      },
+      {
+        "type": "ChatLogRedactor",
+        "task_id": "T2-007"
       }
     ],
-    "meters": [],
-    "routes": [],
-    "config": [
+    "methods": [
       {
-        "path": "aichat.session.rate-limit.per-window",
-        "kind": "value",
-        "value": "10"
+        "signature": "async def open_session(principal: PrincipalContext) -> OpenSessionResponse",
+        "returns": "OpenSessionResponse"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.session.opened",
+        "duty": "uses"
+      }
+    ],
+    "routes": [
+      {
+        "method": "POST",
+        "path": "/chat/sessions",
+        "duty": "serves"
+      }
+    ],
+    "config": [],
+    "test_rows": [
+      {
+        "ref": "AZ-01",
+        "case": "cross-owner"
       }
     ]
   }

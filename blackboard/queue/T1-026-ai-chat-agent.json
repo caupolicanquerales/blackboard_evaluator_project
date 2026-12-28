@@ -4,43 +4,36 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T0-006"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/SendMessageRequestTest.java",
-  "export": "SendMessageRequestTest",
-  "intent": "SendMessageRequestTest proves a blank message, a message over 8192 bytes and a malformed clientMessageId violate constraints, a valid body passes, and the body binds to the typed record (no Map).",
-  "layer": "interface",
+  "path": "tests/turn_orchestration/test_turn_eval_harness.py",
+  "export": "test_turn_eval_harness",
+  "intent": "Every versioned golden case runs against the offline stub port; its expected property (tool called, chunk count, refusal) holds with zero live calls.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
+    "package": "app.turn_orchestration.turn_eval_harness",
     "implements": [],
-    "dependencies": [],
-    "methods": [
+    "dependencies": [
       {
-        "signature": "String message()",
-        "returns": "String",
-        "semantics": "non-blank"
+        "type": "OfflineChatPort",
+        "task_id": "T2-028"
       },
       {
-        "signature": "String clientMessageId()",
-        "returns": "String",
-        "semantics": "nullable"
+        "type": "TurnRunner",
+        "task_id": "T2-016"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def run_golden_set(self) -> list[GoldenResult]",
+        "returns": "list[GoldenResult]"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": [],
-    "security": [
-      {
-        "ref": "SI-06",
-        "capability": "boundary-validation"
-      },
-      {
-        "ref": "SI-07",
-        "capability": "typed-deserialization"
-      }
-    ]
+    "config": []
   }
 }

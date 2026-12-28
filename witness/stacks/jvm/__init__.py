@@ -4,7 +4,7 @@ import re
 from xml.etree import ElementTree
 
 from ..base import Ecosystem
-from . import classpath, gaps, lang
+from . import classpath, gaps, imports, lang
 
 JVM_SUFFIXES = (".java", ".kt", ".kts", ".scala")
 
@@ -16,6 +16,7 @@ class Maven(Ecosystem):
     markers = ("pom.xml",)
     wrappers = ("mvnw",)
     test_suffixes = JVM_SUFFIXES
+    source_suffixes = JVM_SUFFIXES + (".groovy",)
     source_dirs = ("src/main/java",)
     build_output_dirs = ("target",)
     skip_dirs = ("target",)
@@ -94,8 +95,7 @@ class Maven(Ecosystem):
         return f"src/main/java/{gap['package'].replace('.', '/')}/{gap['class']}.java"
 
     def canonicalize(self, root):
-        import test_gate
-        return test_gate.repair_test_imports(root) or 0
+        return imports.repair_test_imports(root) or 0
 
     def test_imports(self, text):
         package = re.search(lang.PACKAGE_REGEX, text)
@@ -109,8 +109,10 @@ class Maven(Ecosystem):
         return classpath.external_type_index(root)
 
     def builtin_type_names(self):
-        import test_gate
-        return test_gate.java_lang_names() | set(lang.JDK_TYPES)
+        return imports.java_lang_names() | set(lang.JDK_TYPES)
+
+    def declared_type_names(self, text):
+        return set(re.findall(r"\b(?:class|interface|enum|record|object|trait)\s+([A-Z]\w*)", text))
 
     def strip_builtin_references(self, text):
         return re.sub(r"\b(?:java|javax|jakarta)\.[\w.]*", "", text)

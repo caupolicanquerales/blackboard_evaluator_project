@@ -4,54 +4,22 @@
   "stage": 2,
   "dependsOn": [
     "T1-013",
-    "T0-001",
-    "T2-004",
-    "T2-007",
-    "T2-008"
+    "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/session/application/ChatSessionOpener.java",
-  "export": "ChatSessionOpener",
-  "intent": "Use case: open(userId, tenantId) creates a ChatSession owned by that user and tenant via ChatSessionStore.save, counts chat.session.opened (tag outcome success|error) and claims step 'session opened'. Owner values come only from the caller's verified identity.",
-  "layer": "application",
+  "path": "app/turn_orchestration/turn_failed.py",
+  "export": "TurnFailed",
+  "intent": "Event TurnFailed published to Chat History Log (downstream subscribers); frozen model carrying session_id, turn_id, position, partial reply, safe error code and token counts; dedup identity session_id+turn_id+position.",
+  "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session.application",
+    "package": "app.turn_orchestration.turn_failed",
     "implements": [],
-    "dependencies": [
-      {
-        "type": "ChatSessionStore",
-        "task_id": "T2-007"
-      },
-      {
-        "type": "ChatSession",
-        "task_id": "T2-004"
-      },
-      {
-        "type": "R2dbcChatSessionStore",
-        "task_id": "T2-008"
-      }
-    ],
-    "methods": [
-      {
-        "signature": "Mono<ChatSession> open(String userId, String tenantId)",
-        "returns": "Mono<ChatSession>",
-        "semantics": "userId and tenantId non-null and non-blank"
-      }
-    ],
-    "meters": [
-      {
-        "name": "chat.session.opened",
-        "duty": "owns"
-      }
-    ],
+    "dependencies": [],
+    "methods": [],
+    "meters": [],
     "routes": [],
     "config": []
-  },
-  "observability": {
-    "step_logs": [
-      "session opened"
-    ]
   }
 }

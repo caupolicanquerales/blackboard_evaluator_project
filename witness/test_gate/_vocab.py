@@ -14,17 +14,19 @@ import telemetry
 import workspace
 
 # Compile/test error locations across toolchains: javac "Foo.java:[12,3]", tsc "foo.ts(12,5)",
-# go "main.go:12:5", pytest "test_foo.py:12:5", kotlinc "Foo.kt: (12, 3)". One generic pattern
-# so the engine's blame/defer logic is not Maven-only: any source file + line (+col).
-SOURCE_EXT = (r"(?:java|kt|kts|scala|groovy|ts|tsx|js|jsx|mjs|cjs|go|py|rs|rb|php|c|h|cc|cpp|hpp|cs|m|swift|vue|svelte)")
-
-FILE_REFERENCE_RE = re.compile(rf"([^\s:()\[\]]+\.{SOURCE_EXT})[\s\[\(:]+(\d+)\s*[,:]?\s*(\d+)?")
-
 # Phrases that mark a CASCADING error (a symbol missing because a FOREIGN file is broken),
 # not a structural defect of the blamed file itself.
 SOURCE_SUFFIXES = {".java", ".kt", ".kts", ".scala", ".groovy", ".ts", ".tsx", ".js", ".jsx",
                    ".mjs", ".cjs", ".go", ".py", ".rs", ".rb", ".php", ".c", ".h", ".cc",
-                   ".cpp", ".hpp", ".cs", ".m", ".swift", ".vue", ".svelte"}
+                   ".cpp", ".hpp", ".cs", ".m", ".swift", ".vue", ".svelte", *stacks.SOURCE_SUFFIXES}
+
+# Compile/test error locations across toolchains: javac "Foo.java:[12,3]", tsc "foo.ts(12,5)",
+# go "main.go:12:5", pytest "test_foo.py:12:5", kotlinc "Foo.kt: (12, 3)". One generic pattern
+# so the engine's blame/defer logic is not Maven-only: any source file + line (+col).
+SOURCE_EXT = "(?:" + "|".join(sorted((s[1:] for s in SOURCE_SUFFIXES),
+                                     key=lambda s: (-len(s), s))) + ")"
+
+FILE_REFERENCE_RE = re.compile(rf"([^\s:()\[\]]+\.{SOURCE_EXT})[\s\[\(:]+(\d+)\s*[,:]?\s*(\d+)?")
 
 # Verdict identity must cover EVERY file a build reads, not only compilable sources:
 # a re-woven config/.sql file moves no source byte, so a memo

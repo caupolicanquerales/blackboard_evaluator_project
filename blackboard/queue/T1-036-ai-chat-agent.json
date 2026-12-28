@@ -4,30 +4,20 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T0-006"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnOutcomeTest.java",
-  "export": "TurnOutcomeTest",
-  "intent": "TurnOutcomeTest proves the closed value set completed, cancelled, failed, limit_reached and that each wire name round-trips through fromWire.",
+  "path": "tests/turn_orchestration/test_turn_cancelled.py",
+  "export": "test_turn_cancelled",
+  "intent": "TurnCancelled is immutable and keeps the partial reply and token counts.",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
+    "package": "app.turn_orchestration.turn_cancelled",
     "implements": [],
     "dependencies": [],
-    "methods": [
-      {
-        "signature": "String wire()",
-        "returns": "String"
-      },
-      {
-        "signature": "static TurnOutcome fromWire(String wire)",
-        "returns": "TurnOutcome",
-        "semantics": "unknown wire name throws IllegalArgumentException; null rejected"
-      }
-    ],
+    "methods": [],
     "meters": [],
     "routes": [],
     "config": []

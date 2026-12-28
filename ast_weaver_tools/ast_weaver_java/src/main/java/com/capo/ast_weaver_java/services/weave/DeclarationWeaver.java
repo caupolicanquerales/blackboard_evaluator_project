@@ -119,7 +119,7 @@ public final class DeclarationWeaver {
                     changed |= NodeMerger.replaceContents(sibling, type, ctx.memberOutcomes());
                     ctx.memberOutcomes().add("replaced type " + type.getNameAsString());
                 } else if (mode == Operation.Type.PATCH) {
-                    changed |= NodeMerger.mergeType(sibling, type, ctx.parser(), ctx.memberOutcomes());
+                    changed |= NodeMerger.mergeType(sibling, type, ctx.parser(), ctx.memberOutcomes(), ctx::warn);
                 } else {
                     ctx.memberOutcomes().add("unchanged type " + type.getNameAsString());
                 }
@@ -152,6 +152,6 @@ public final class DeclarationWeaver {
         if (mode == Operation.Type.REPLACE) {
             return NodeMerger.replaceContents(owner, type, ctx.memberOutcomes());
         }
-        return NodeMerger.mergeType(owner, type, ctx.parser(), ctx.memberOutcomes());
+        return NodeMerger.mergeType(owner, type, ctx.parser(), ctx.memberOutcomes(), ctx::warn);
     }
 }

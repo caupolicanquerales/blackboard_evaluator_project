@@ -4,170 +4,80 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T0-006"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/shared/ApplicationConfigTest.java",
-  "export": "ApplicationConfigTest",
-  "intent": "ApplicationConfigTest loads both documents of application.yml: base keys equal the tabled defaults (turn deadline 30s, 5 tool calls, 12 recent messages, 16000 tokens, pool max 10, history page 50/100, queues 500/200, flyway locations classpath:db/migration, ECS file sink); base has no H2 literal; test profile activates embedded H2 with flyway disabled and the offline model port.",
+  "path": "tests/shared/test_settings.py",
+  "export": "test_settings",
+  "intent": "test_settings loads Settings with no environment and asserts every seeded default: max_tool_calls 5, turn_timeout_seconds 30, window_message_count 12, window_token_limit 16000, log sink path/rotation, migration script_location and version_locations resolving to app/migrations; test profile selects the aiosqlite in-process URL and never a live model endpoint.",
   "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.shared",
-    "implements": [],
+    "package": "app.shared.settings",
+    "implements": [
+      "BaseSettings"
+    ],
     "dependencies": [],
-    "methods": [],
+    "methods": [
+      {
+        "signature": "def get_settings() -> Settings",
+        "returns": "Settings"
+      }
+    ],
     "meters": [],
     "routes": [],
-    "files": [
-      "src/main/resources/application.yml"
-    ],
     "config": [
       {
-        "path": "spring.flyway.enabled",
-        "kind": "value",
-        "value": "true"
-      },
-      {
-        "path": "spring.flyway.locations",
-        "kind": "value",
-        "value": "classpath:db/migration"
-      },
-      {
-        "path": "spring.flyway.url",
-        "kind": "value",
-        "value": "${AICHAT_JDBC_URL}"
-      },
-      {
-        "path": "spring.r2dbc.url",
-        "kind": "value",
-        "value": "${AICHAT_R2DBC_URL}"
-      },
-      {
-        "path": "spring.r2dbc.pool.max-size",
-        "kind": "value",
-        "value": "10"
-      },
-      {
-        "path": "spring.security.oauth2.resourceserver.jwt.issuer-uri",
-        "kind": "value",
-        "value": "${AICHAT_JWT_ISSUER_URI}"
-      },
-      {
-        "path": "spring.ai.openai.api-key",
-        "kind": "value",
-        "value": "${AICHAT_MODEL_API_KEY}"
-      },
-      {
-        "path": "aichat.model.offline",
-        "kind": "value",
-        "value": "false"
-      },
-      {
-        "path": "aichat.turn.timeout",
-        "kind": "value",
-        "value": "30s"
-      },
-      {
-        "path": "aichat.turn.max-tool-calls",
+        "path": "chat.max_tool_calls",
         "kind": "value",
         "value": "5"
       },
       {
-        "path": "aichat.turn.max-concurrent",
-        "kind": "value",
-        "value": "20"
-      },
-      {
-        "path": "aichat.turn.max-message-bytes",
-        "kind": "value",
-        "value": "8192"
-      },
-      {
-        "path": "aichat.turn.stream-buffer",
-        "kind": "value",
-        "value": "256"
-      },
-      {
-        "path": "aichat.turn.rate-limit.per-window",
+        "path": "chat.turn_timeout_seconds",
         "kind": "value",
         "value": "30"
       },
       {
-        "path": "aichat.session.rate-limit.per-window",
-        "kind": "value",
-        "value": "10"
-      },
-      {
-        "path": "aichat.memory.recent-messages",
+        "path": "memory.window_message_count",
         "kind": "value",
         "value": "12"
       },
       {
-        "path": "aichat.memory.max-context-tokens",
+        "path": "memory.window_token_limit",
         "kind": "value",
         "value": "16000"
       },
       {
-        "path": "aichat.memory.summary-wait",
-        "kind": "value",
-        "value": "30s"
+        "path": "database.url",
+        "kind": "value"
       },
       {
-        "path": "aichat.memory.summary-queue",
+        "path": "migrations.script_location",
         "kind": "value",
-        "value": "200"
+        "value": "app/migrations"
       },
       {
-        "path": "aichat.memory.summary-max-attempts",
+        "path": "migrations.version_locations",
         "kind": "value",
-        "value": "2"
+        "value": "app/migrations/versions"
       },
       {
-        "path": "aichat.history.page-size-default",
-        "kind": "value",
-        "value": "50"
+        "path": "logging.sink_path",
+        "kind": "value"
       },
       {
-        "path": "aichat.history.page-size-max",
-        "kind": "value",
-        "value": "100"
+        "path": "logging.sink_max_bytes",
+        "kind": "value"
       },
       {
-        "path": "aichat.history.consumer-queue",
-        "kind": "value",
-        "value": "500"
+        "path": "logging.sink_backup_count",
+        "kind": "value"
       },
       {
-        "path": "aichat.history.append-max-attempts",
+        "path": "app.profile",
         "kind": "value",
-        "value": "3"
-      },
-      {
-        "path": "aichat.history.retention-days",
-        "kind": "value",
-        "value": "365"
-      },
-      {
-        "path": "logging.file.name",
-        "kind": "value",
-        "value": "logs/ai-chat-agent.log"
-      },
-      {
-        "path": "logging.structured.format.file",
-        "kind": "value",
-        "value": "ecs"
-      },
-      {
-        "path": "logging.logback.rollingpolicy.max-file-size",
-        "kind": "value",
-        "value": "10MB"
-      },
-      {
-        "path": "logging.logback.rollingpolicy.max-history",
-        "kind": "value",
-        "value": "7"
+        "value": "test"
       }
     ]
   }

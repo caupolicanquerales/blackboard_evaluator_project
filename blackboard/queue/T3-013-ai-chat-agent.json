@@ -6,10 +6,10 @@
     "T2-013"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/session/application/ChatSessionOpener.java",
-  "export": "ChatSessionOpener",
-  "intent": "Refactor ChatSessionOpener: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "application",
+  "path": "app/turn_orchestration/turn_failed.py",
+  "export": "TurnFailed",
+  "intent": "Refactor TurnFailed: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent"
 }

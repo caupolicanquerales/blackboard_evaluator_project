@@ -4,40 +4,40 @@
   "stage": 2,
   "dependsOn": [
     "T1-009",
-    "T0-001",
-    "T2-005",
-    "T2-006"
+    "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/session/infrastructure/ApplicationEventAuditPort.java",
-  "export": "ApplicationEventAuditPort",
-  "intent": "SI-03 audit-event: the one infrastructure adapter of AuditPort; record publishes the AuditEntry through ApplicationEventPublisher for the AuditLogListener. @Component; never a second ad-hoc logger.",
-  "layer": "infrastructure",
+  "path": "app/chat_session_ownership/interface/open_session_rate_limiter.py",
+  "export": "OpenSessionRateLimiter",
+  "intent": "Discharges PB-01 (capability rate-limit, covers WB-01): OpenSessionRateLimiter is a bounded token/permit guard as ASGI dependency keyed by user identity; calls beyond the per-user ceiling raise the rate-limited error mapped to 429, within it the open call proceeds (201).",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session.infrastructure",
-    "implements": [
-      "AuditPort"
-    ],
-    "dependencies": [
-      {
-        "type": "AuditPort",
-        "task_id": "T2-006"
-      },
-      {
-        "type": "AuditEntry",
-        "task_id": "T2-005"
-      }
-    ],
+    "package": "app.chat_session_ownership.interface",
+    "implements": [],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "Mono<Void> record(AuditEntry entry)",
-        "returns": "Mono<Void>"
+        "signature": "async def acquire(self, user_id: str) -> None",
+        "returns": "None"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "ratelimit.open_session.rate",
+        "kind": "value"
+      },
+      {
+        "path": "ratelimit.open_session.burst",
+        "kind": "value"
+      },
+      {
+        "path": "ratelimit.open_session.window_seconds",
+        "kind": "value"
+      }
+    ]
   }
 }

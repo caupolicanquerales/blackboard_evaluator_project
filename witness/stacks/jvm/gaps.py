@@ -1,6 +1,7 @@
 """Java import-gap scan: types the tests reference that nothing is scheduled to produce."""
 import re
 
+from .imports import java_lang_names
 from .lang import PACKAGE_REGEX
 
 TYPE_POSITIONS = (
@@ -68,7 +69,6 @@ def _code_only(text):
 def _used_without_import(text, imported_or_same, declared, external=None):
     """Uppercase names appearing in type position that the file neither imports nor declares."""
     import tasks
-    import test_gate
     found = set()
     code = _code_only(text)
     for pattern in TYPE_POSITIONS:
@@ -80,7 +80,7 @@ def _used_without_import(text, imported_or_same, declared, external=None):
     qualified |= {m.group(1) for m in re.finditer(r"\b([A-Z]\w*)\.[a-z_]", code)}
     qualified |= {m.group(2) for m in re.finditer(r"\b([A-Z]\w*)\.([A-Z]\w*)\b", code)}
     # Auto-imported language types are never imported by name and need no producer task.
-    blocklist = _BLOCKLIST | test_gate.java_lang_names()
+    blocklist = _BLOCKLIST | java_lang_names()
     return {name for name in (found - imported_or_same - declared - blocklist - qualified
                               - (external or set()))
             if tasks.is_type_shape(name)}

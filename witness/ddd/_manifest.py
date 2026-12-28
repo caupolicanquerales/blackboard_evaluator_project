@@ -22,17 +22,26 @@ def _manifest_rows(slug):
     CONDITION; it schedules when any named token is planned. Over-inclusion costs one
     inert dependency the container merges blindly; under-inclusion kills the first red
     compile - so the safe direction is to include, and the scope text rides the intent
-    for the operator's eye."""
+    for the operator's eye.
+
+    A first cell that is not a literal artifact identifier - prose, a template with a
+    placeholder inside, or one cell naming several artifacts at once - is a CHOICE the
+    table expresses in words: the concrete name is decided later, by the unit that makes
+    the choice. Such a string can never appear verbatim in any build file, so the manifest
+    must never promise it: the row stays visible in the mechanisms table for the planner,
+    and the law reports it here as a placeholder. A table that happens to be all-literal
+    today does not make literals a law - every stack's table faces the same shape test.
+    Returns (rows, placeholders, problems)."""
     path, problems = PKG.write_phase2_digest(slug)
     if problems:
-        return None, problems
+        return None, [], problems
     try:
         digest = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
-        return None, [f"digest {path.name} unreadable: {exc}"]
+        return None, [], [f"digest {path.name} unreadable: {exc}"]
     planned = {str(d.get("capability", "")).strip().lower() for d in digest.get("duties") or []}
     scope_re = re.compile(r"\b(compile|test|runtime|provided|import|annotationProcessor)\b", re.I)
-    rows = []
+    rows, placeholders = [], []
     for phase in sorted((digest.get("build_coordinates") or {})):
         entry = digest["build_coordinates"][phase] or {}
         for cells in entry.get("rows") or []:
@@ -41,6 +50,9 @@ def _manifest_rows(slug):
             coordinate = str(cells[0]).strip()
             if not coordinate:
                 continue
+            if not is_buildable_coordinate(coordinate):
+                placeholders.append((phase, coordinate))
+                continue   # a choice expressed in words - guidance, never a literal promise
             scope = " ".join(str(c).strip() for c in cells[1:])
             scope = re.sub(r"[*`]", "", scope)
             tokens = {t for t in CAPABILITY_TOKEN_RE.findall(" ".join(str(c) for c in cells[1:]))}
@@ -52,7 +64,28 @@ def _manifest_rows(slug):
             rows.append((coordinate, found.group(1).lower() if found else "",
                          ("condition met: " + ", ".join(met) + " planned") if met
                          else "unconditional row"))
-    return rows, []
+    return rows, placeholders, []
+
+
+# A LITERAL build coordinate: a single artifact identifier - a name token (a scoped or
+# namespaced prefix is part of the name), optionally split into further identifier
+# segments by the stack's own id separators, optionally carrying a bracketed capability
+# list and one version constraint. Anything else - a cell with spaces, punctuation joining
+# several names, an angle-bracket placeholder, markup backticks - names no addressable
+# artifact: no build file can ever contain that string, so promising it guarantees an
+# undeliverable stage-0 record. Pure shape: no ecosystem is named, so every stack's
+# mapping table is judged by the same ladder.
+_BUILDABLE_COORDINATE_RE = re.compile(
+    r"^(?=[^A-Za-z0-9]*[A-Za-z0-9])[A-Za-z0-9_@][A-Za-z0-9_.\-/@]*"                 # name, scope or namespace prefix
+    r"(?::[A-Za-z0-9_.\-/@]+)*"                        # further identifier segments
+    r"(?:\[[A-Za-z0-9,._\-]+\])?"                      # bracketed capability list
+    r"(?:(?:[~=^<>!]=?|@)[0-9][A-Za-z0-9_.\-+]*)?$"   # one version constraint, any spelling
+)
+
+
+def is_buildable_coordinate(coordinate):
+    """Whether a table row's first cell is a literal coordinate the manifest may promise."""
+    return bool(_BUILDABLE_COORDINATE_RE.match(str(coordinate or "").strip()))
 
 def build_manifest_state(slug):
     """The manifest row the board already carries, or None (resume-safe read of
@@ -73,14 +106,20 @@ def plan_build_manifest(slug):
     """Queue the ONE stage-0 build-manifest task deterministically. Returns
     (task_id or None, notes, problems). Idempotent: an already-queued manifest is
     kept byte-exact and a relaunch says so."""
-    rows, problems = _manifest_rows(slug)
+    rows, placeholders, problems = _manifest_rows(slug)
     if problems:
         return None, [], problems
+    notes = []
+    if placeholders:
+        notes.append(f"{slug}: {len(placeholders)} table row(s) are strategy CHOICES expressed in "
+                     "words, not literal coordinates - left out of the manifest (they ride the "
+                     "mechanisms table; the unit that selects the package names it): "
+                     + "; ".join(f"[{phase}] {coord[:60]}" for phase, coord in placeholders[:6]))
     existing = build_manifest_state(slug)
     if existing:
-        return existing["id"], [f"build manifest already on the board: {existing['id']}"], []
+        return existing["id"], notes + [f"build manifest already on the board: {existing['id']}"], []
     if not rows:
-        return None, ["build_coordinates empty across every planned duty - the scaffold "
+        return None, notes + ["build_coordinates empty across every planned duty - the scaffold "
                       "carries every dependency; NO manifest scheduled (rule (b)'s "
                       "coordinate half: empty => none)"], []
     scaffold = None
@@ -128,7 +167,7 @@ def plan_build_manifest(slug):
         return None, [], [f"{slug}: {destination.name} already exists - the manifest "
                           "prepass queues, it never overwrites a stage-0 record"]
     destination.write_text(json.dumps(task, indent=2) + "\n", encoding="utf-8")
-    return tid, [f"{tid}: build manifest queued by the ENGINE from the stack table "
+    return tid, notes + [f"{tid}: build manifest queued by the ENGINE from the stack table "
                  f"({len(rows)} coordinate row(s)) - zero sessions"], []
 
 # _SIB is wired by the package __init__ AFTER every submodule exists: module

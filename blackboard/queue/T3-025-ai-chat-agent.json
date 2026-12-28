@@ -6,10 +6,10 @@
     "T2-025"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/TurnOrchestrator.java",
-  "export": "TurnOrchestrator",
-  "intent": "Refactor TurnOrchestrator: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "application",
+  "path": "app/turn_orchestration/chat_router.py",
+  "export": "chat_router",
+  "intent": "Refactor chat_router: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent"
 }

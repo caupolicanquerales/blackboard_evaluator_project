@@ -1,9 +1,9 @@
 """YAML units: the payload carries the whole file text in `body`.
 
-Spring configuration (`application.yml`) is not an AST unit: there is no weaver tool for
+A configuration document (e.g. `application.yml`) is not an AST unit: there is no weaver tool for
 it and none is needed. The coder's brief for a config task asks for the full desired file,
 so weaving is a validated full write of `body` to `targetFile`; content correctness belongs
-to the following build gate (Spring parses the file at boot).
+to the following build gate.
 """
 import sys
 from pathlib import Path
@@ -15,10 +15,7 @@ class YamlWeaver(CodeWeaver):
     language = "yaml"
 
     def detect(self, root: Path) -> str | None:
-        for resources in (root / "src" / "main" / "resources", root / "src" / "test" / "resources"):
-            if resources.is_dir() and any(f.suffix in (".yml", ".yaml") for f in resources.rglob("*")):
-                return "springboot"
-        return None
+        return "none" if next(root.rglob("*.y*ml"), None) else None
 
     def build(self, root: Path, changes: dict, changes_path: Path,
               tool_root: Path | None) -> list[str] | None:

@@ -5,33 +5,35 @@
   "dependsOn": [
     "T1-006",
     "T0-001",
-    "T2-005"
+    "T0-005"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/session/application/AuditPort.java",
-  "export": "AuditPort",
-  "intent": "Application port of the append-only audit trail (SI-03 audit-event): record(AuditEntry) returns Mono<Void>. Imports only reactor and java types; the one infrastructure adapter implements it.",
-  "layer": "application",
+  "path": "app/chat_session_ownership/infrastructure/chat_session_audit_recorder.py",
+  "export": "ChatSessionAuditRecorder",
+  "intent": "Discharges SI-11 (capability audit-event): ChatSessionAuditRecorder is the tabled AuditPort adapter appending to audit_records (actor, action, outcome, timestamp) for 'open session' and 'ownership denied' at the owning decision boundary. Actor is masked via ChatLogRedactor before append.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session.application",
-    "implements": [],
-    "dependencies": [
-      {
-        "type": "AuditEntry",
-        "task_id": "T2-005"
-      }
+    "package": "app.chat_session_ownership.infrastructure",
+    "implements": [
+      "AuditPort"
     ],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "Mono<Void> record(AuditEntry entry)",
-        "returns": "Mono<Void>",
-        "semantics": "entry non-null"
+        "signature": "async def record(self, actor: str, action: str, outcome: str) -> None",
+        "returns": "None"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-11",
+        "capability": "audit-event"
+      }
+    ]
   }
 }

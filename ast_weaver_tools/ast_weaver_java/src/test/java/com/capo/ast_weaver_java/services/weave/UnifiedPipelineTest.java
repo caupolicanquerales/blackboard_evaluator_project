@@ -52,7 +52,7 @@ class UnifiedPipelineTest {
             MethodDeclaration twin = host.getMethodsByName("n").get(0);
             MethodDeclaration incoming = method("public int n() { return 2; }");
 
-            NodeMerger.merge(twin, incoming, policy, PARSER, new ArrayList<>());
+            NodeMerger.merge(twin, incoming, policy, PARSER, new ArrayList<>(), warning -> { });
 
             boolean replacedBody = host.getMethodsByName("n").get(0).getBody().orElseThrow().toString().contains("2");
             assertThat(replacedBody).as(policy.name()).isEqualTo(policy != NodeMerger.Policy.KEEP_EXISTING_BODY);

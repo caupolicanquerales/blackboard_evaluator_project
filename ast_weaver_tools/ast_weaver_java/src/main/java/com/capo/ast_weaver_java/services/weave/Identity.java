@@ -4,21 +4,9 @@ import com.capo.ast_weaver_java.records.CoderChangesPayload;
 import com.github.javaparser.ast.Modifier;
 import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.NodeList;
-import com.github.javaparser.ast.body.AnnotationDeclaration;
-import com.github.javaparser.ast.body.AnnotationMemberDeclaration;
 import com.github.javaparser.ast.body.BodyDeclaration;
 import com.github.javaparser.ast.body.CallableDeclaration;
-import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
-import com.github.javaparser.ast.body.CompactConstructorDeclaration;
-import com.github.javaparser.ast.body.ConstructorDeclaration;
-import com.github.javaparser.ast.body.EnumConstantDeclaration;
-import com.github.javaparser.ast.body.EnumDeclaration;
-import com.github.javaparser.ast.body.FieldDeclaration;
-import com.github.javaparser.ast.body.InitializerDeclaration;
-import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.body.Parameter;
-import com.github.javaparser.ast.body.RecordDeclaration;
-import com.github.javaparser.ast.body.TypeDeclaration;
 import com.github.javaparser.ast.comments.Comment;
 import com.github.javaparser.ast.expr.AssignExpr;
 import com.github.javaparser.ast.expr.FieldAccessExpr;
@@ -29,14 +17,11 @@ import com.github.javaparser.ast.type.Type;
 import com.github.javaparser.ast.type.TypeParameter;
 import com.github.javaparser.ast.type.WildcardType;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Function;
 
 /**
  * The one place that answers "are these the same thing": types (qualified or simple, with or
@@ -63,18 +48,10 @@ public final class Identity {
     /** {@link #sameMember(BodyDeclaration, BodyDeclaration)} with the keys already computed (callers cache them per pass). */
     public static boolean sameMember(BodyDeclaration<?> left, String leftKey, BodyDeclaration<?> right,
             String rightKey) {
-        if (left instanceof FieldDeclaration && right instanceof FieldDeclaration) {
-            return !Collections.disjoint(fieldNames(left), fieldNames(right));
+        if (left.getClass() == right.getClass()) {
+            return DeclarationKinds.of(left).same(left, leftKey, right, rightKey);
         }
-        String key = leftKey;
-        if (!key.equals(rightKey)) {
-            return false;
-        }
-        if (left instanceof CallableDeclaration<?> a && right instanceof CallableDeclaration<?> b) {
-            return sameErasure(a.getParameters(), variablesOf(a.getTypeParameters()),
-                b.getParameters(), variablesOf(b.getTypeParameters()));
-        }
-        return true;
+        return leftKey.equals(rightKey);
     }
 
     public static boolean sameParameters(List<Parameter> actual, List<Parameter> expected) {
@@ -90,49 +67,14 @@ public final class Identity {
         return true;
     }
 
-    /** One identity rule per concrete declaration type; the set is closed (see DeclarationFirstTest). */
-    private static final Map<Class<? extends BodyDeclaration<?>>, Function<BodyDeclaration<?>, String>> RULES =
-        new LinkedHashMap<>();
-
-    static {
-        rule(CompactConstructorDeclaration.class, member -> "compact-ctor()");
-        rule(ConstructorDeclaration.class, member -> "ctor(" + callableKey(member) + ")");
-        rule(MethodDeclaration.class, member -> member.getNameAsString() + "(" + callableKey(member) + ")");
-        // same key as the method spelling `String value();`: either parse of one member is one member
-        rule(AnnotationMemberDeclaration.class, member -> member.getNameAsString() + "()");
-        rule(EnumConstantDeclaration.class, member -> "enum-const " + member.getNameAsString());
-        rule(ClassOrInterfaceDeclaration.class, member -> "type " + member.getNameAsString());
-        rule(EnumDeclaration.class, member -> "type " + member.getNameAsString());
-        rule(RecordDeclaration.class, member -> "type " + member.getNameAsString());
-        rule(AnnotationDeclaration.class, member -> "type " + member.getNameAsString());
-        rule(FieldDeclaration.class, member -> "field " + String.join(",", fieldNames(member)));
-        // Initializer blocks carry no name: their identity is their own (normalized) text.
-        rule(InitializerDeclaration.class, member -> "init " + canonical(member));
+    /** The declaration types registered in {@link DeclarationKinds}. */
+    public static Set<Class<?>> supportedKinds() {
+        return DeclarationKinds.registered();
     }
 
-    @SuppressWarnings("unchecked")
-    private static <T extends BodyDeclaration<?>> void rule(Class<T> type, Function<T, String> key) {
-        RULES.put(type, (Function<BodyDeclaration<?>, String>) (Function<?, String>) key);
-    }
-
-    /** The declaration types that have an identity rule. */
-    public static Set<Class<? extends BodyDeclaration<?>>> supportedKinds() {
-        return Collections.unmodifiableSet(RULES.keySet());
-    }
-
-    /** Total: a declaration type without a rule keys on its normalized text, never on nothing. */
+    /** Total: an unregistered declaration type keys on its normalized text, never on nothing. */
     public static String keyOf(BodyDeclaration<?> member) {
-        Function<BodyDeclaration<?>, String> rule = RULES.get(member.getClass());
-        if (rule == null) {
-            return "text " + canonical(member);
-        }
-        return rule.apply(member);
-    }
-
-    private static List<String> fieldNames(BodyDeclaration<?> member) {
-        List<String> names = new ArrayList<>();
-        ((FieldDeclaration) member).getVariables().forEach(variable -> names.add(variable.getNameAsString()));
-        return names;
+        return DeclarationKinds.of(member).key(member);
     }
 
     public static String paramKey(List<Parameter> parameters) {

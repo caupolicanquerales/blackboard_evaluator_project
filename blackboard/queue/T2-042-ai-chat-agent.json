@@ -5,28 +5,38 @@
   "dependsOn": [
     "T1-042",
     "T0-001",
-    "T0-005"
+    "T2-041"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/PromptContract.java",
-  "export": "PromptContract",
-  "intent": "AC-02 prompt-contract: Java PromptContract type holding the FIVE members (version, role, placeholders, output-schema ref, refusal); ChatClient.prompt() is reached ONLY through it; no template file. render fills placeholders from the Context Window and user message.",
-  "layer": "application",
+  "path": "app/conversation_memory/offline_summary_stub.py",
+  "export": "OfflineSummaryStub",
+  "intent": "AC-13 offline-model-port: offline-stub implementing SummaryModelPort over ChatPort; wins over the production adapter whenever app.profile is the test profile, returns queued structured answers, counts calls, holds no provider credentials.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
-    "implements": [],
-    "dependencies": [],
+    "package": "app.conversation_memory",
+    "implements": [
+      "SummaryModelPort"
+    ],
+    "dependencies": [
+      {
+        "type": "SummaryModelPort",
+        "task_id": "T2-041"
+      }
+    ],
     "methods": [
       {
-        "signature": "String render(String contextWindowText, String userMessage)",
-        "returns": "String",
-        "semantics": "both non-null; unfilled placeholder throws IllegalStateException"
+        "signature": "async def summarize(older_messages: list[str], prior_summary: str | None) -> str",
+        "returns": "str"
       },
       {
-        "signature": "String refusal()",
-        "returns": "String"
+        "signature": "def queue_answer(answer: str) -> None",
+        "returns": "None"
+      },
+      {
+        "signature": "def call_count() -> int",
+        "returns": "int"
       }
     ],
     "meters": [],

@@ -5,51 +5,47 @@
   "dependsOn": [
     "T1-015",
     "T0-001",
-    "T0-002",
-    "T0-005",
-    "T2-012",
+    "T2-035",
+    "T2-036",
     "T2-013",
     "T2-014"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/session/interfaces/ChatSessionOpenController.java",
-  "export": "ChatSessionOpenController",
-  "intent": "Unit IS the surface 'chat session open HTTP inbound': @Controller POST /chat/sessions takes no body, derives owner and tenant from the verified Jwt alone (AZ-01 bearer-jwt-proof via the pinned JwtDecoderConfig), answers 429 when SessionOpenRateLimiter refuses (PB-01, covers WB-01), else 201 with the new session id via ChatSessionOpener.",
-  "layer": "interface",
+  "path": "app/turn_orchestration/turn_event_publisher.py",
+  "export": "TurnEventPublisher",
+  "intent": "In-process async event bus publishing TurnCompleted, TurnCancelled, TurnFailed and ToolCallExecuted to the Chat History Log and Conversation Memory subscribers; publish awaits delivery so the next Turn never reads the Context Window before append and refresh landed; events keep session_id+turn_id+position dedup identity on redelivery.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session.interfaces",
+    "package": "app.turn_orchestration.turn_event_publisher",
     "implements": [],
     "dependencies": [
       {
-        "type": "SessionOpenRateLimiter",
-        "task_id": "T2-012"
+        "type": "TurnCompleted",
+        "task_id": "T2-035"
       },
       {
-        "type": "ChatSessionOpener",
+        "type": "TurnCancelled",
+        "task_id": "T2-036"
+      },
+      {
+        "type": "TurnFailed",
         "task_id": "T2-013"
       },
       {
-        "type": "JwtDecoderConfig",
+        "type": "ToolCallExecuted",
         "task_id": "T2-014"
       }
     ],
     "methods": [
       {
-        "signature": "Mono<ResponseEntity<Map<String, String>>> open(Jwt jwt)",
-        "returns": "Mono<ResponseEntity<Map<String, String>>>",
-        "semantics": "jwt non-null, supplied by the authenticated principal; owner and tenant read from its claims only"
+        "signature": "async def publish(self, event: TurnCompleted | TurnCancelled | TurnFailed | ToolCallExecuted) -> None",
+        "returns": "None"
       }
     ],
     "meters": [],
-    "routes": [
-      {
-        "method": "POST",
-        "path": "/chat/sessions",
-        "duty": "serves"
-      }
-    ],
+    "routes": [],
     "config": []
   }
 }

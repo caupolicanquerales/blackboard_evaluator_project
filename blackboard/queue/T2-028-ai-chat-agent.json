@@ -5,55 +5,42 @@
   "dependsOn": [
     "T1-028",
     "T0-001",
-    "T0-005"
+    "T2-027"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnErrorHandlers.java",
-  "export": "TurnErrorHandlers",
-  "intent": "SI-08 error-code-only: ServerAuthenticationEntryPoint and ServerAccessDeniedHandler for the chain's exceptionHandling answering code, human-safe message and requestId correlation key; server.error.include-message, include-stacktrace and include-binding-errors seeded never.",
-  "layer": "interface",
+  "path": "app/turn_orchestration/offline_chat_port.py",
+  "export": "OfflineChatPort",
+  "intent": "AM-01 offline-model-port: OfflineChatPort stub implements ChatPort, returns queued scripted events, counts calls, holds no provider credentials; explicit offline stub precedence over the single provider adapter whenever app.profile is the test profile, failing any live endpoint reach.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
+    "package": "app.turn_orchestration.offline_chat_port",
     "implements": [
-      "ServerAuthenticationEntryPoint",
-      "ServerAccessDeniedHandler"
+      "ChatPort"
     ],
-    "dependencies": [],
+    "dependencies": [
+      {
+        "type": "ChatPort",
+        "task_id": "T2-027"
+      }
+    ],
     "methods": [
       {
-        "signature": "Mono<Void> commence(ServerWebExchange exchange, AuthenticationException ex)",
-        "returns": "Mono<Void>"
+        "signature": "def stream(self, prompt: str, tool_results: list[str]) -> AsyncIterator[ChatEvent]",
+        "returns": "AsyncIterator[ChatEvent]"
       },
       {
-        "signature": "Mono<Void> handle(ServerWebExchange exchange, AccessDeniedException denied)",
-        "returns": "Mono<Void>"
+        "signature": "def queue(self, events: list[ChatEvent]) -> None",
+        "returns": "None"
       }
     ],
     "meters": [],
     "routes": [],
     "config": [
       {
-        "path": "server.error.include-message",
-        "kind": "value",
-        "value": "never"
-      },
-      {
-        "path": "server.error.include-stacktrace",
-        "kind": "value",
-        "value": "never"
-      },
-      {
-        "path": "server.error.include-binding-errors",
-        "kind": "value",
-        "value": "never"
-      }
-    ],
-    "security": [
-      {
-        "ref": "SI-08",
-        "capability": "error-code-only"
+        "path": "chat.model_provider",
+        "kind": "value"
       }
     ]
   }

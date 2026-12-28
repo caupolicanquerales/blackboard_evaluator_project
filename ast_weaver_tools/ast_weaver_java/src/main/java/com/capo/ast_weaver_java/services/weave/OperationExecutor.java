@@ -3,11 +3,7 @@ package com.capo.ast_weaver_java.services.weave;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.body.BodyDeclaration;
-import com.github.javaparser.ast.body.ConstructorDeclaration;
-import com.github.javaparser.ast.body.EnumConstantDeclaration;
-import com.github.javaparser.ast.body.EnumDeclaration;
 import com.github.javaparser.ast.body.FieldDeclaration;
-import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.body.Parameter;
 import com.github.javaparser.ast.body.RecordDeclaration;
 import com.github.javaparser.ast.body.TypeDeclaration;
@@ -65,19 +61,7 @@ public final class OperationExecutor {
             }
             TypeDeclaration<?> container = found.get().container();
             BodyDeclaration<?> existing = found.get().member();
-            if (existing instanceof EnumConstantDeclaration constant
-                    && container instanceof EnumDeclaration enumType) {
-                enumType.getEntries().remove(constant);
-            } else if (existing instanceof FieldDeclaration field && field.getVariables().size() > 1
-                    && wanted instanceof FieldDeclaration wantedField) {
-                field.getVariables().removeIf(variable -> wantedField.getVariables().stream()
-                    .anyMatch(w -> w.getNameAsString().equals(variable.getNameAsString())));
-                if (field.getVariables().isEmpty()) {
-                    field.remove();   // the last variable went: an empty 'int ;' is not Java (N3)
-                }
-            } else {
-                existing.remove();
-            }
+            DeclarationKinds.of(existing).remove(container, existing, wanted);
             ctx.memberOutcomes().add("removed " + Identity.keyOf(wanted) + scopeOf(owner, container));
             ctx.warn("REMOVE does not update references to '" + Identity.keyOf(wanted)
                 + "' elsewhere in the project");
@@ -212,32 +196,13 @@ public final class OperationExecutor {
     private static void recordNameEdit(WeaveContext ctx, BodyDeclaration<?> twin, BodyDeclaration<?> wanted,
             String newName) {
         Optional<FileSnapshot> snapshot = ctx.snapshot();
-        SimpleName name = nameNodeOf(twin, wanted);
+        SimpleName name = DeclarationKinds.of(twin).nameNode(twin, wanted);
         if (snapshot.isEmpty() || name == null || name.getRange().isEmpty()) {
             return;   // a new file (no snapshot) is printed whole anyway
         }
         LineIndex lines = snapshot.get().lines;
         ctx.recordNameEdit(twin, lines.startOffset(name.getRange().get()),
             lines.endOffset(name.getRange().get()), newName);
-    }
-
-    private static SimpleName nameNodeOf(BodyDeclaration<?> twin, BodyDeclaration<?> wanted) {
-        if (twin instanceof MethodDeclaration method) {
-            return method.getName();
-        }
-        if (twin instanceof TypeDeclaration<?> type) {
-            return type.getName();
-        }
-        if (twin instanceof EnumConstantDeclaration constant) {
-            return constant.getName();
-        }
-        if (twin instanceof FieldDeclaration field && wanted instanceof FieldDeclaration wantedField) {
-            String old = wantedField.getVariable(0).getNameAsString();
-            return field.getVariables().stream()
-                .filter(variable -> variable.getNameAsString().equals(old)).findFirst()
-                .map(VariableDeclarator::getName).orElse(null);
-        }
-        return null;
     }
 
     // --- target resolution: owner first, then nested types (N8) ---
@@ -290,22 +255,7 @@ public final class OperationExecutor {
     }
 
     private static void applyName(BodyDeclaration<?> twin, BodyDeclaration<?> wanted, String newName) {
-        if (twin instanceof MethodDeclaration method) {
-            method.setName(newName);
-        } else if (twin instanceof FieldDeclaration field && wanted instanceof FieldDeclaration wantedField) {
-            String old = wantedField.getVariable(0).getNameAsString();
-            VariableDeclarator variable = field.getVariables().stream()
-                .filter(v -> v.getNameAsString().equals(old)).findFirst().orElseThrow();
-            variable.setName(newName);
-        } else if (twin instanceof TypeDeclaration<?> type) {
-            type.setName(newName);
-        } else if (twin instanceof EnumConstantDeclaration constant) {
-            constant.setName(newName);
-        } else if (twin instanceof ConstructorDeclaration) {
-            throw new PayloadException("a constructor is renamed by renaming its type, not by RENAME");
-        } else {
-            throw new PayloadException("RENAME is not supported for " + Identity.keyOf(twin));
-        }
+        DeclarationKinds.of(twin).rename(twin, wanted, newName);
     }
 
     private static List<BodyDeclaration<?>> targetsOf(WeaveContext ctx, TypeDeclaration<?> owner, String target) {

@@ -4,13 +4,76 @@ The extractor location comes from the --tool-root option. Nothing is hardcoded h
 """
 import json
 import os
+import re
+import shutil
 import subprocess
+import sys
 from pathlib import Path
 
-from base import AstBuilder, build_tool_project
+from base import AstBuilder
 
 
 CONTRACT_TIMEOUT_SECONDS = 60
+TOOL_BUILD_TIMEOUT_SECONDS = int(os.environ.get("TOOL_BUILD_TIMEOUT", "900"))
+BUILD_MARKERS = ("pom.xml", "build.gradle", "build.gradle.kts")
+
+RE_METHOD_CALL = re.compile(r"\b([a-z][A-Za-z0-9_]*)\s*\(")
+RE_TEST_METHOD = re.compile(r"\bvoid\s+([a-z][A-Za-z0-9_]*)\s*\(")
+LIFECYCLE_HELPERS = {"setup", "teardown", "beforeeach", "aftereach", "init", "cleanup", "main"}
+
+
+def tool_project_dir(tool_root: Path) -> Path | None:
+    """Project folder able to rebuild the tool, from a JAR path, a target/ or a project dir."""
+    tool_root = tool_root.expanduser().resolve()
+    if tool_root.is_file():
+        parent = tool_root.parent
+        return parent.parent if parent.name == "target" else None
+    if tool_root.name == "target":
+        return tool_root.parent if any((tool_root.parent / marker).is_file()
+                                       for marker in BUILD_MARKERS) else None
+    if (tool_root / "target").is_dir() or any((tool_root / marker).is_file() for marker in BUILD_MARKERS):
+        return tool_root
+    return None
+
+
+def _build_command(project: Path) -> list[str] | None:
+    """Maven or Gradle command that produces the tool artifact without running its tests."""
+    if (project / "pom.xml").is_file():
+        args, script, binary = ["-q", "-DskipTests", "package"], "mvnw", "mvn"
+    elif (project / "build.gradle").is_file() or (project / "build.gradle.kts").is_file():
+        args, script, binary = ["-q", "build", "-x", "test"], "gradlew", "gradle"
+    else:
+        return None
+    wrapper = project / script
+    if wrapper.is_file():
+        return ([str(wrapper)] if os.access(wrapper, os.X_OK) else ["sh", str(wrapper)]) + args
+    return [binary, *args] if shutil.which(binary) else None
+
+
+def build_tool_project(tool_root: Path, timeout: int = TOOL_BUILD_TIMEOUT_SECONDS) -> bool:
+    """Compile the AST tool when its JAR is absent (a fresh clone ships sources only).
+
+    Messages go to stderr: the dispatcher writes its JSON contract on stdout and any
+    extra line there would corrupt it.
+    """
+    project = tool_project_dir(tool_root)
+    command = _build_command(project) if project else None
+    if command is None:
+        print(f"[tool] no Maven/Gradle project found from {tool_root}; cannot generate the JAR",
+              file=sys.stderr)
+        return False
+    print(f"[tool] {project.name}: JAR missing, building with {' '.join(command)}", file=sys.stderr)
+    try:
+        result = subprocess.run(command, cwd=str(project), capture_output=True, text=True,
+                                timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        print(f"[tool] build failed: {exc}", file=sys.stderr)
+        return False
+    if result.returncode != 0:
+        tail = (result.stdout + "\n" + result.stderr).strip().splitlines()[-8:]
+        print(f"[tool] build exit {result.returncode}: {' | '.join(tail)}", file=sys.stderr)
+        return False
+    return True
 
 
 def _contract_jar() -> Path | None:
@@ -98,6 +161,32 @@ def ensure_executable_jar(tool_root: Path) -> Path | None:
 
 class JavaBuilder(AstBuilder):
     language = "java"
+
+    def is_method_symbol(self, name: str) -> bool:
+        return name[:1].islower()
+
+    def method_from_test_name(self, test: str) -> str | None:
+        """The tester names every case `method_condition_expected` (java-junit5 skill),
+        optionally class-qualified."""
+        candidate = test.rsplit(".", 1)[-1].split("_", 1)[0].strip()
+        return candidate if candidate and candidate[0].islower() else None
+
+    def method_from_failure_text(self, text: str) -> str | None:
+        match = RE_METHOD_CALL.search(text)
+        return match.group(1) if match else None
+
+    def method_from_test_source(self, text: str) -> str | None:
+        """First method under test by the naming convention, so a red phase that only
+        reports missing types still says which production method the unit is about.
+        Lifecycle helpers (setUp/tearDown) are never the unit."""
+        names = [n for n in RE_TEST_METHOD.findall(text)
+                 if n.split("_", 1)[0].strip().lower() not in LIFECYCLE_HELPERS]
+        conventional = [n for n in names if "_" in n]
+        for name in conventional or names:
+            candidate = self.method_from_test_name(name)
+            if candidate:
+                return candidate
+        return None
 
     def test_contract(self, project_root: Path, ctx: dict) -> dict | None:
         """Precise Java extraction: overrides the language-neutral base with the test AST facts."""

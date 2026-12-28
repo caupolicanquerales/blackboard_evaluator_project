@@ -4,24 +4,32 @@
   "stage": 2,
   "dependsOn": [
     "T1-021",
-    "T0-001"
+    "T0-001",
+    "T0-005",
+    "T2-020"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/RedactionPort.java",
-  "export": "RedactionPort",
-  "intent": "SI-09 log-redaction (covers DC-02): application port applied BEFORE every audit or step-log write; redacts conversation content and tool arguments, never a logger-call mask. Reactor/java imports only.",
-  "layer": "application",
+  "path": "app/turn_orchestration/turn_audit_recorder.py",
+  "export": "TurnAuditRecorder",
+  "intent": "SI-12 audit-event (audit-event): tabled AuditPort plus one async SQLAlchemy adapter appends to audit_records at the owning decision boundary for failures, denials (send message, ownership denied) and sent messages; fields pass through RedactionPort; append-only.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
-    "implements": [],
-    "dependencies": [],
+    "package": "app.turn_orchestration.turn_audit_recorder",
+    "implements": [
+      "AuditPort"
+    ],
+    "dependencies": [
+      {
+        "type": "LogRedactor",
+        "task_id": "T2-020"
+      }
+    ],
     "methods": [
       {
-        "signature": "String redact(String content)",
-        "returns": "String",
-        "semantics": "null yields the marker; never returns the input"
+        "signature": "async def record(self, actor: str, action: str, outcome: str) -> None",
+        "returns": "None"
       }
     ],
     "meters": [],
@@ -29,8 +37,8 @@
     "config": [],
     "security": [
       {
-        "ref": "SI-09",
-        "capability": "log-redaction"
+        "ref": "SI-12",
+        "capability": "audit-event"
       }
     ]
   }

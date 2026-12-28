@@ -4,33 +4,46 @@
   "stage": 2,
   "dependsOn": [
     "T1-056",
-    "T0-001"
+    "T0-001",
+    "T0-005",
+    "T2-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/SummarizationCredentialCustody.java",
-  "export": "SummarizationCredentialCustody",
-  "intent": "SI-14 service-credential-proof (credential-handling): obtains the summarization credential from custody key spring.ai.openai.api-key, re-reads it per call so rotation applies, fails fast when blank and never exposes it in toString or logs.",
+  "path": "app/chat_history_log/history_audit_recorder.py",
+  "export": "HistoryAuditRecorder",
+  "intent": "SI-17 audit-event, audit-event: AuditPort adapter appending (actor, action, outcome, timestamp) to the append-only audit_records table at the owning decision boundary, one event per history reload (action 'reload history'). Insert-only, no ad-hoc logger.",
   "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.memory",
-    "implements": [],
-    "dependencies": [],
+    "package": "app.chat_history_log.history_audit_recorder",
+    "implements": [
+      "AuditPort"
+    ],
+    "dependencies": [
+      {
+        "type": "Settings",
+        "task_id": "T2-001"
+      }
+    ],
     "methods": [
       {
-        "signature": "Mono<String> credential()",
-        "returns": "Mono<String>",
-        "semantics": "error signal when the credential is blank"
+        "signature": "async def record(self, actor: str, action: str, outcome: str) -> None",
+        "returns": "None"
       }
     ],
     "meters": [],
     "routes": [],
     "config": [
       {
-        "path": "spring.ai.openai.api-key",
-        "kind": "value",
-        "value": "${AICHAT_MODEL_API_KEY}"
+        "path": "database.url",
+        "kind": "value"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-17",
+        "capability": "audit-event"
       }
     ]
   }

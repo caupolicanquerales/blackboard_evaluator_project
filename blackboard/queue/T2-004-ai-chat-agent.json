@@ -7,23 +7,17 @@
     "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/session/domain/ChatSession.java",
-  "export": "ChatSession",
-  "intent": "Immutable record of a Chat Session: id, userId, tenantId, createdAt, version. Owner user and tenant are immutable after creation; open() starts at version 0 and rejects null or blank identifiers.",
+  "path": "app/chat_session_ownership/domain/chat_session_opened.py",
+  "export": "ChatSessionOpened",
+  "intent": "ChatSessionOpened is the frozen domain event (session_id, user_id, tenant_id, occurred_at) published when a Chat Session is opened; consumed in-process by Turn Orchestration through the async event bus.",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session.domain",
+    "package": "app.chat_session_ownership.domain",
     "implements": [],
     "dependencies": [],
-    "methods": [
-      {
-        "signature": "static ChatSession open(String id, String userId, String tenantId, Instant createdAt)",
-        "returns": "ChatSession",
-        "semantics": "every argument non-null; id, userId and tenantId non-blank, else IllegalArgumentException"
-      }
-    ],
+    "methods": [],
     "meters": [],
     "routes": [],
     "config": []

@@ -1,4 +1,5 @@
 import json
+import re
 
 from ..base import Ecosystem
 from .gaps import ts_gaps
@@ -21,11 +22,15 @@ class Node(Ecosystem):
     closure_order = 30
     markers = ("package.json",)
     test_suffixes = (".ts", ".tsx", ".js", ".jsx", ".mjs")
+    source_suffixes = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".vue", ".svelte")
     build_output_dirs = ("build", "out")
     skip_dirs = ("dist", "node_modules")
     corrupt_json_suffixes = (".tsbuildinfo",)
     migration_dirs = ("migrations", "src/migrations")
     migration_globs = ("migrations/*", "src/migrations/*")
+
+    def declared_type_names(self, text):
+        return set(re.findall(r"\b(?:class|interface|enum|type)\s+([A-Za-z_$][\w$]*)", text))
 
     def verify(self, root, mode):
         # typechecks only where TypeScript is configured; it always "builds"

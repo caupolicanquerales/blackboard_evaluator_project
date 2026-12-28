@@ -3,7 +3,7 @@
   "report_type": "performance-spec",
   "slug": "ai-chat-agent",
   "metadata": {
-    "generated_at": "2026-12-28T12:45:00Z",
+    "generated_at": "2026-12-28T20:55:00Z",
     "agent": "agent-performance-architect",
     "inputs": [
       "blackboard/complete/execution-strategy-ai-chat-agent.json",
@@ -15,51 +15,58 @@
   "assumptions": [
     {
       "id": "PA-01",
-      "text": "Single-node baseline ceiling assumed wherever the description omits rates and volumes.",
+      "text": "Single-node baseline ceiling assumed; description omits rates and volumes.",
       "source": "baseline rule"
     },
     {
       "id": "PA-02",
-      "text": "Per-user rate ceiling of 30 turns per minute window; 20 concurrent turns per node.",
-      "source": "chat turn SSE HTTP inbound"
-    },
-    {
-      "id": "PA-03",
-      "text": "Chat History Entry volume per session unbounded by description; reads always keyset-paged.",
-      "source": "Chat History Entry"
+      "text": "One in-flight Turn per Chat Session; streams are per-client, long-lived.",
+      "source": "send chat message SSE inbound"
     }
   ],
   "workload": {
     "entries": [
       {
         "id": "WB-01",
-        "surface": "chat session open HTTP inbound",
-        "driver": "Low-rate small requests, one Chat Session write each, per PA-01",
-        "data": ["Chat Session"]
+        "surface": "open chat session HTTP inbound",
+        "driver": "Low rate, tiny payload, one insert per call, per PA-01.",
+        "data": ["Chat Session", "Session ownership"]
       },
       {
         "id": "WB-02",
-        "surface": "chat turn SSE HTTP inbound",
-        "driver": "Long-lived streams, up to 20 concurrent per node, up to 5 tool calls, per PA-02",
-        "data": ["Chat Session", "Chat History Entry", "Rolling Summary"]
+        "surface": "send chat message SSE inbound",
+        "driver": "Long-lived stream per Turn, one per session, bounded fan-out per PA-01.",
+        "data": ["Chat Session", "Chat History entry", "Running Summary"]
       },
       {
         "id": "WB-03",
-        "surface": "chat history reload HTTP inbound",
-        "driver": "Read-heavy keyset pages per session, per PA-03",
-        "data": ["Chat History Entry"]
+        "surface": "reload chat history HTTP inbound",
+        "driver": "Read burst on chat reopen; history grows unbounded per PA-01.",
+        "data": ["Chat History entry", "Session ownership"]
       },
       {
         "id": "WB-04",
-        "surface": "turn outcome history consumer",
-        "driver": "Up to 6 appended entries per turn, at-least-once redelivery, per PA-01",
-        "data": ["Chat History Entry"]
+        "surface": "verify session ownership internal call",
+        "driver": "One call per Turn and per reload, per PA-01.",
+        "data": ["Chat Session", "Session ownership"]
       },
       {
         "id": "WB-05",
-        "surface": "turn outcome summary consumer",
-        "driver": "One summary refresh per completed or cancelled turn, per PA-01",
-        "data": ["Rolling Summary", "Chat History Entry"]
+        "surface": "assemble context window internal call",
+        "driver": "One call per Turn; at most 12 messages plus one summary.",
+        "data": ["Chat History entry", "Running Summary"]
+      },
+      {
+        "id": "WB-06",
+        "surface": "refresh running summary on turn completed internal call",
+        "driver": "One event per completed Turn; one model call each, per PA-01.",
+        "data": ["Running Summary", "Chat History entry"]
+      },
+      {
+        "id": "WB-07",
+        "surface": "append turn history internal call",
+        "driver": "Few events per Turn, at-least-once; bounded appends per Turn.",
+        "data": ["Chat History entry", "Audit record"]
       }
     ],
     "surfaces_exempt": []
@@ -67,383 +74,275 @@
   "budgets": [
     {
       "id": "PB-01",
-      "target": "Chat Session opens per user",
-      "limit": "At most 10 opens per user per window; excess rejected",
+      "target": "Open-session admission per signed-in user",
+      "limit": "Fixed per-user ceiling; excess rejected 429.",
       "capability": "rate-limit",
       "measurement": {
         "kind": "status-code",
-        "assertion": "Open number 11 in one window returns 429"
+        "assertion": "Calls beyond the ceiling return 429; within it return 201."
       }
     },
     {
       "id": "PB-02",
-      "target": "Turn submissions per user",
-      "limit": "At most 30 per window per user; excess rejected",
-      "capability": "rate-limit",
+      "target": "Concurrent Turns per Chat Session",
+      "limit": "Exactly 1; second send rejected 409.",
+      "capability": "bounded-semaphore",
       "measurement": {
         "kind": "status-code",
-        "assertion": "Submission number 31 in one window returns 429"
+        "assertion": "Concurrent second send returns 409; first completes."
       }
     },
     {
       "id": "PB-03",
-      "target": "Concurrent running Turns per node",
-      "limit": "At most 20 in flight; excess rejected, never queued",
-      "capability": "bounded-semaphore",
+      "target": "Tool calls per Turn",
+      "limit": "At most 5; then stop cleanly.",
+      "capability": "bounded-attempts",
       "measurement": {
-        "kind": "status-code",
-        "assertion": "Turn number 21 while 20 are running returns 429"
+        "kind": "deterministic-count",
+        "assertion": "Stub model requesting 6 calls yields 5 executions plus limit event."
       }
     },
     {
       "id": "PB-04",
-      "target": "Tool Calls per message",
-      "limit": "At most 5; sixth stops the Turn cleanly",
-      "capability": "bounded-attempts",
+      "target": "Turn duration ceiling",
+      "limit": "Single bounded key of 30 seconds.",
+      "capability": "timeout-budget",
       "measurement": {
-        "kind": "deterministic-count",
-        "assertion": "Sixth requested tool call is not executed; Turn ends limit_reached"
+        "kind": "config-key",
+        "assertion": "Turn deadline reads the bounded key; injected expiry ends Turn with limit event."
       }
     },
     {
       "id": "PB-05",
-      "target": "Turn duration budget",
-      "limit": "30-second configured bound; expiry stops the Turn cleanly",
-      "capability": "timeout-budget",
+      "target": "Inbound chat message size",
+      "limit": "Bounded body size; oversize rejected 413.",
+      "capability": "payload-limit",
       "measurement": {
-        "kind": "config-key",
-        "assertion": "Turn deadline key equals 30 seconds; expiry yields limit_reached outcome"
+        "kind": "payload-size",
+        "assertion": "Body over limit returns 413; at limit accepted."
       }
     },
     {
       "id": "PB-06",
-      "target": "User message body size",
-      "limit": "At most 8192 bytes; larger rejected",
-      "capability": "payload-limit",
+      "target": "History reload page size",
+      "limit": "Bounded page size; larger requests clamped.",
+      "capability": "page-size-limit",
       "measurement": {
-        "kind": "payload-size",
-        "assertion": "Body of 8193 bytes returns 413"
+        "kind": "deterministic-count",
+        "assertion": "Reload returns at most page-limit entries ordered by position."
       }
     },
     {
       "id": "PB-07",
-      "target": "Token Stream outbound buffer per stream",
-      "limit": "At most 256 pending chunks; overflow ends stream with counter",
-      "capability": "bounded-buffer",
+      "target": "Relational store connections",
+      "limit": "Bounded pool; exhaustion rejected 503.",
+      "capability": "pool-limit",
       "measurement": {
-        "kind": "queue-depth",
-        "assertion": "Pending chunk depth never exceeds 256 under slow consumer"
+        "kind": "config-key",
+        "assertion": "Pool size and overflow read from bounded keys; saturation returns 503."
       }
     },
     {
       "id": "PB-08",
-      "target": "Token Stream production versus client demand",
-      "limit": "Emission follows consumer demand; event-loop threads never wait",
-      "capability": "backpressure",
+      "target": "Context Window size sent to model",
+      "limit": "At most 16,000 tokens, 12 recent messages.",
+      "capability": "payload-limit",
       "measurement": {
         "kind": "deterministic-count",
-        "assertion": "Chunks emitted never exceed chunks requested by test subscriber"
+        "assertion": "Assembled window token count never exceeds 16,000 with 12-message cap."
       }
     },
     {
       "id": "PB-09",
-      "target": "History reload page size",
-      "limit": "Default 50, maximum 100 entries per page",
-      "capability": "page-size-limit",
+      "target": "History reads per summary refresh",
+      "limit": "One query for all messages older than last 12.",
+      "capability": "batch-load",
       "measurement": {
-        "kind": "deterministic-count",
-        "assertion": "Request for 1000 entries returns at most 100"
+        "kind": "query-count",
+        "assertion": "Refresh issues exactly one history query regardless of message count."
       }
     },
     {
       "id": "PB-10",
-      "target": "History outcome consumer queue",
-      "limit": "At most 500 pending events; overflow refused to producer",
-      "capability": "bounded-queue",
-      "measurement": {
-        "kind": "queue-depth",
-        "assertion": "Pending depth never exceeds 500; event 501 is refused"
-      }
-    },
-    {
-      "id": "PB-11",
-      "target": "History append redelivery",
-      "limit": "Duplicate keyed append stores one row; at most 3 attempts",
-      "capability": "idempotent-retry",
-      "measurement": {
-        "kind": "deterministic-count",
-        "assertion": "Same event delivered twice leaves one stored entry"
-      }
-    },
-    {
-      "id": "PB-12",
-      "target": "History store connection pool",
-      "limit": "At most 10 connections; excess waits bounded, then rejected",
-      "capability": "pool-limit",
-      "measurement": {
-        "kind": "config-key",
-        "assertion": "Pool maximum key equals 10"
-      }
-    },
-    {
-      "id": "PB-13",
-      "target": "Context Window size",
-      "limit": "At most 16,000 tokens; last 12 messages kept in full",
-      "capability": "payload-limit",
-      "measurement": {
-        "kind": "deterministic-count",
-        "assertion": "Assembled window token count never exceeds 16,000"
-      }
-    },
-    {
-      "id": "PB-14",
-      "target": "Summary outcome consumer queue",
-      "limit": "At most 200 pending events; overflow dropped with counter",
-      "capability": "bounded-queue",
-      "measurement": {
-        "kind": "queue-depth",
-        "assertion": "Pending depth never exceeds 200; event 201 increments drop counter"
-      }
-    },
-    {
-      "id": "PB-15",
-      "target": "Concurrent summary refreshes per session",
-      "limit": "Exactly one in flight per session",
+      "target": "Concurrent summary refreshes",
+      "limit": "Bounded count; one per Chat Session.",
       "capability": "bounded-semaphore",
       "measurement": {
         "kind": "deterministic-count",
-        "assertion": "Two simultaneous refreshes for one session run one at a time"
-      }
-    },
-    {
-      "id": "PB-16",
-      "target": "Serialized Context Window wait",
-      "limit": "Bounded by the 30-second turn limit; then stale summary used",
-      "capability": "timeout-budget",
-      "measurement": {
-        "kind": "config-key",
-        "assertion": "Wait key not above turn deadline key; expiry returns previous summary"
-      }
-    },
-    {
-      "id": "PB-17",
-      "target": "Context Window assembly queries",
-      "limit": "At most 2 reads of Chat History Log per assembly",
-      "capability": "batch-load",
-      "measurement": {
-        "kind": "query-count",
-        "assertion": "Assembly executes at most 2 history queries regardless of session length"
-      }
-    },
-    {
-      "id": "PB-18",
-      "target": "Summarization model call attempts",
-      "limit": "At most 2 attempts per refresh; then previous summary kept",
-      "capability": "bounded-attempts",
-      "measurement": {
-        "kind": "deterministic-count",
-        "assertion": "Third attempt never issued after two failures"
+        "assertion": "Parallel refresh events never exceed the bounded count in flight."
       }
     }
   ],
   "invariants": [
     {
       "id": "PI-01",
-      "rule": "History consumer holds no unbounded queue; saturation is answered",
+      "rule": "History event intake queue is bounded; overflow rejected with counter.",
       "capability": "bounded-queue",
       "owner_context": "Chat History Log"
     },
     {
       "id": "PI-02",
-      "rule": "No unbounded Token Stream buffer at worst case",
-      "capability": "bounded-buffer",
-      "owner_context": "Turn Orchestration"
-    },
-    {
-      "id": "PI-03",
-      "rule": "Streaming and model waits never block event-loop threads",
-      "capability": "backpressure",
-      "owner_context": "Turn Orchestration"
-    },
-    {
-      "id": "PI-04",
-      "rule": "Summary consumer holds no unbounded queue; drops are counted",
+      "rule": "Turn-completed intake queue is bounded; overflow drops with counter.",
       "capability": "bounded-queue",
       "owner_context": "Conversation Memory"
     },
     {
-      "id": "PI-05",
-      "rule": "Tool Call execution never retried or looped beyond 5 per message",
-      "capability": "bounded-attempts",
+      "id": "PI-03",
+      "rule": "Per-stream outbound SSE buffer is bounded; slow client cancelled.",
+      "capability": "bounded-buffer",
       "owner_context": "Turn Orchestration"
+    },
+    {
+      "id": "PI-04",
+      "rule": "Redelivered turn events append once per session, turn, position.",
+      "capability": "idempotent-retry",
+      "owner_context": "Chat History Log"
+    },
+    {
+      "id": "PI-05",
+      "rule": "Summarization model call has bounded timeout; failure keeps prior summary.",
+      "capability": "timeout-budget",
+      "owner_context": "Conversation Memory"
     }
   ],
   "duties": [
     {
       "spec_ref": "PB-01",
-      "obligation": "Reject session opens beyond per-user window ceiling with 429",
+      "obligation": "Reject open-session calls beyond per-user ceiling with 429.",
       "capability": "rate-limit",
       "unit_kind": "rate-limit-policy",
-      "owner_context": "Chat Session Access",
+      "owner_context": "Chat Session Ownership",
       "covers": ["WB-01"]
     },
     {
       "spec_ref": "PB-02",
-      "obligation": "Reject turn submissions beyond per-user window ceiling with 429",
-      "capability": "rate-limit",
-      "unit_kind": "rate-limit-policy",
+      "obligation": "Hold one Turn permit per Chat Session; reject extra with 409.",
+      "capability": "bounded-semaphore",
+      "unit_kind": "concurrency-guard",
       "owner_context": "Turn Orchestration",
       "covers": ["WB-02"]
     },
     {
       "spec_ref": "PB-03",
-      "obligation": "Cap in-flight Turns; reject excess with 429",
-      "capability": "bounded-semaphore",
-      "unit_kind": "concurrency-guard",
+      "obligation": "Count tool calls per Turn; stop at 5.",
+      "capability": "bounded-attempts",
+      "unit_kind": "retry-policy",
       "owner_context": "Turn Orchestration"
     },
     {
       "spec_ref": "PB-04",
-      "obligation": "Count Tool Calls per Turn; stop cleanly at sixth",
-      "capability": "bounded-attempts",
-      "unit_kind": "retry-policy",
-      "owner_context": "Turn Orchestration",
-      "covers": ["PI-05"]
-    },
-    {
-      "spec_ref": "PB-05",
-      "obligation": "Enforce configured Turn deadline; stop cleanly and tell user",
+      "obligation": "Enforce Turn deadline from bounded key; end cleanly on expiry.",
       "capability": "timeout-budget",
       "unit_kind": "timeout-policy",
       "owner_context": "Turn Orchestration"
     },
     {
-      "spec_ref": "PB-06",
-      "obligation": "Reject oversized message bodies with 413",
+      "spec_ref": "PB-05",
+      "obligation": "Reject oversize message bodies with 413.",
       "capability": "payload-limit",
       "unit_kind": "admission-control",
       "owner_context": "Turn Orchestration"
     },
     {
-      "spec_ref": "PB-07",
-      "obligation": "Bound per-stream pending chunks; overflow ends stream with counter",
-      "capability": "bounded-buffer",
-      "unit_kind": "resource-ceiling",
-      "owner_context": "Turn Orchestration",
-      "covers": ["PI-02"]
-    },
-    {
-      "spec_ref": "PB-08",
-      "obligation": "Emit only on client demand; never block event-loop threads",
-      "capability": "backpressure",
-      "unit_kind": "resource-ceiling",
-      "owner_context": "Turn Orchestration",
-      "covers": ["PI-03"]
-    },
-    {
-      "spec_ref": "PB-09",
-      "obligation": "Clamp history page size to maximum",
+      "spec_ref": "PB-06",
+      "obligation": "Clamp history page size; order by position.",
       "capability": "page-size-limit",
       "unit_kind": "pagination-rule",
       "owner_context": "Chat History Log",
       "covers": ["WB-03"]
     },
     {
-      "spec_ref": "PB-10",
-      "obligation": "Bound pending outcome events; refuse overflow to producer",
-      "capability": "bounded-queue",
-      "unit_kind": "resource-ceiling",
-      "owner_context": "Chat History Log",
-      "covers": ["PI-01", "WB-04"]
-    },
-    {
-      "spec_ref": "PB-11",
-      "obligation": "Append idempotently on redelivery with bounded attempts",
-      "capability": "idempotent-retry",
-      "unit_kind": "retry-policy",
-      "owner_context": "Chat History Log"
-    },
-    {
-      "spec_ref": "PB-12",
-      "obligation": "Cap history store connections; reject excess after bounded wait",
+      "spec_ref": "PB-07",
+      "obligation": "Bound store connections; reject on exhaustion with 503.",
       "capability": "pool-limit",
       "unit_kind": "resource-ceiling",
-      "owner_context": "Chat History Log"
+      "owner_context": "Chat History Log",
+      "covers": ["WB-07"]
     },
     {
-      "spec_ref": "PB-13",
-      "obligation": "Trim Context Window to token ceiling",
+      "spec_ref": "PB-08",
+      "obligation": "Cap Context Window at 16,000 tokens and 12 messages.",
       "capability": "payload-limit",
       "unit_kind": "admission-control",
-      "owner_context": "Conversation Memory"
-    },
-    {
-      "spec_ref": "PB-14",
-      "obligation": "Bound pending summary events; drop overflow with counter",
-      "capability": "bounded-queue",
-      "unit_kind": "resource-ceiling",
       "owner_context": "Conversation Memory",
-      "covers": ["PI-04", "WB-05"]
+      "covers": ["WB-05"]
     },
     {
-      "spec_ref": "PB-15",
-      "obligation": "Allow one summary refresh per session at a time",
+      "spec_ref": "PB-09",
+      "obligation": "Load older messages in one query per refresh.",
+      "capability": "batch-load",
+      "unit_kind": "batch-policy",
+      "owner_context": "Conversation Memory",
+      "covers": ["WB-06"]
+    },
+    {
+      "spec_ref": "PB-10",
+      "obligation": "Bound concurrent summary refreshes; one per session.",
       "capability": "bounded-semaphore",
       "unit_kind": "concurrency-guard",
       "owner_context": "Conversation Memory"
     },
     {
-      "spec_ref": "PB-16",
-      "obligation": "Bound serialized wait by turn deadline; fall back to stale summary",
+      "spec_ref": "PI-01",
+      "obligation": "Bound history intake queue; count rejected overflow.",
+      "capability": "bounded-queue",
+      "unit_kind": "resource-ceiling",
+      "owner_context": "Chat History Log"
+    },
+    {
+      "spec_ref": "PI-02",
+      "obligation": "Bound summary intake queue; count dropped overflow.",
+      "capability": "bounded-queue",
+      "unit_kind": "resource-ceiling",
+      "owner_context": "Conversation Memory"
+    },
+    {
+      "spec_ref": "PI-03",
+      "obligation": "Bound SSE buffer per stream; cancel Turn on overflow.",
+      "capability": "bounded-buffer",
+      "unit_kind": "resource-ceiling",
+      "owner_context": "Turn Orchestration"
+    },
+    {
+      "spec_ref": "PI-04",
+      "obligation": "Dedupe appends on session, turn, position key.",
+      "capability": "idempotent-retry",
+      "unit_kind": "retry-policy",
+      "owner_context": "Chat History Log"
+    },
+    {
+      "spec_ref": "PI-05",
+      "obligation": "Bound summarization call; keep prior summary on failure.",
       "capability": "timeout-budget",
       "unit_kind": "timeout-policy",
-      "owner_context": "Conversation Memory"
-    },
-    {
-      "spec_ref": "PB-17",
-      "obligation": "Assemble window with at most 2 history reads",
-      "capability": "batch-load",
-      "unit_kind": "batch-policy",
-      "owner_context": "Conversation Memory"
-    },
-    {
-      "spec_ref": "PB-18",
-      "obligation": "Cap summarization attempts; keep previous summary on failure",
-      "capability": "bounded-attempts",
-      "unit_kind": "retry-policy",
-      "owner_context": "Conversation Memory"
+      "owner_context": "Conversation Memory",
+      "covers": ["WB-04"]
     }
   ],
   "risks": [
     {
       "id": "R-01",
-      "risk": "Stream idle duration beyond the 30-second message limit is undefined",
-      "mitigation": "PB-05",
-      "residual": "Idle streams after Turn end bounded only by client disconnect"
+      "risk": "History retention period unnamed; store grows without bound.",
+      "mitigation": "accepted: single-node baseline per PA-01",
+      "residual": "Disk growth unbounded until operator sets retention."
     },
     {
       "id": "R-02",
-      "risk": "Connection pools for Chat Session Access, Turn Orchestration, Conversation Memory unspecified",
-      "mitigation": "accepted: only history pool bounded explicitly",
-      "residual": "Other contexts rely on shared store defaults under saturation"
+      "risk": "Session count and message length limits unnamed by description.",
+      "mitigation": "PB-05",
+      "residual": "Session count per user stays unbounded."
     },
     {
       "id": "R-03",
-      "risk": "Summary length and history retention are not bounded by the description",
-      "mitigation": "PB-13",
-      "residual": "History growth and summary size unbounded beyond token ceiling"
+      "risk": "Model service latency is outside process control.",
+      "mitigation": "PB-04",
+      "residual": "Model slowness yields limit events, not success."
     },
     {
       "id": "R-04",
-      "risk": "Retries without client message id may duplicate history entries",
-      "mitigation": "PB-11",
-      "residual": "Keyless retries remain duplicates by accepted engineer default"
-    },
-    {
-      "id": "R-05",
-      "risk": "Model provider and tool latency cannot be bounded by this service",
-      "mitigation": "PB-05",
-      "residual": "Provider slowness consumes in-flight slots until deadline"
+      "risk": "In-process event bus loses queued events on restart.",
+      "mitigation": "accepted: at-least-once with dedup per PI-04",
+      "residual": "Events queued at crash are lost until history rebuilt."
     }
   ],
   "open_questions": []

@@ -7,45 +7,37 @@
     "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/SummarizationPromptContract.java",
-  "export": "SummarizationPromptContract",
-  "intent": "AC-11 prompt-contract: Java PromptContract type holding the FIVE members (version, role, placeholders, output-schema ref, refusal) for the AR-02 summarization prompt; ChatClient.prompt() is reached ONLY through it; render fills every placeholder or fails.",
+  "path": "app/chat_history_log/history_intake_queue.py",
+  "export": "HistoryIntakeQueue",
+  "intent": "PI-01 bounded-queue, admission-control: plan-owned bounded asyncio.Queue sized by history.intake_queue_max with policy history.intake_overflow_policy = reject. offer returns True when queued; on overflow returns False and increments rejected_count; never blocks the event loop.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.memory",
+    "package": "app.chat_history_log.history_intake_queue",
     "implements": [],
     "dependencies": [],
     "methods": [
       {
-        "signature": "String version()",
-        "returns": "String"
+        "signature": "def offer(self, entry: ChatHistoryEntry) -> bool",
+        "returns": "bool"
       },
       {
-        "signature": "String role()",
-        "returns": "String"
-      },
-      {
-        "signature": "List<String> placeholders()",
-        "returns": "List<String>"
-      },
-      {
-        "signature": "String outputSchemaRef()",
-        "returns": "String"
-      },
-      {
-        "signature": "String refusal()",
-        "returns": "String"
-      },
-      {
-        "signature": "String render(String previousSummary, List<String> olderMessages)",
-        "returns": "String",
-        "semantics": "throws IllegalStateException when a placeholder stays unfilled"
+        "signature": "async def take(self) -> ChatHistoryEntry",
+        "returns": "ChatHistoryEntry"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "history.intake_queue_max",
+        "kind": "value"
+      },
+      {
+        "path": "history.intake_overflow_policy",
+        "kind": "value"
+      }
+    ]
   }
 }

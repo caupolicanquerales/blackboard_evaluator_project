@@ -3,10 +3,8 @@ package com.capo.ast_weaver_java.services.weave;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.ImportDeclaration;
 import com.github.javaparser.ast.body.BodyDeclaration;
-import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
 import com.github.javaparser.ast.body.EnumConstantDeclaration;
 import com.github.javaparser.ast.body.EnumDeclaration;
-import com.github.javaparser.ast.body.RecordDeclaration;
 import com.github.javaparser.ast.body.TypeDeclaration;
 import com.github.javaparser.ast.comments.Comment;
 import com.github.javaparser.ast.nodeTypes.NodeWithAnnotations;
@@ -160,19 +158,16 @@ final class FileSnapshot {
     }
 
     private BodyState bodyOf(BodyDeclaration<?> member) {
-        com.github.javaparser.ast.stmt.BlockStmt body = null;
-        if (member instanceof com.github.javaparser.ast.body.MethodDeclaration method) {
-            body = method.getBody().orElse(null);
-        } else if (member instanceof com.github.javaparser.ast.body.ConstructorDeclaration constructor) {
-            body = constructor.getBody();
-        } else if (member instanceof com.github.javaparser.ast.body.CompactConstructorDeclaration compact) {
-            body = compact.getBody();
-        }
+        com.github.javaparser.ast.stmt.BlockStmt body = blockOf(member);
         if (body == null || body.getRange().isEmpty()) {
             return null;
         }
         return new BodyState(lines.startOffset(body.getRange().get()), lines.endOffset(body.getRange().get()),
             body.toString());
+    }
+
+    private static <T extends BodyDeclaration<?>> com.github.javaparser.ast.stmt.BlockStmt blockOf(T member) {
+        return DeclarationKinds.of(member).body(member).orElse(null);
     }
 
     /** The annotations of a member as one printed string: the identity a re-emitted member must keep (D7). */
@@ -244,6 +239,12 @@ final class FileSnapshot {
             char c = source.charAt(i);
             if (c == '"' || c == '\'') {
                 i = endOfLiteral(source, i);
+            } else if (c == '/' && source.startsWith("//", i)) {
+                int newline = source.indexOf('\n', i);
+                i = newline < 0 ? source.length() : newline;
+            } else if (c == '/' && source.startsWith("/*", i)) {
+                int close = source.indexOf("*/", i + 2);
+                i = close < 0 ? source.length() : close + 1;
             } else if (c == '(') {
                 parentheses++;
             } else if (c == ')') {
@@ -268,20 +269,8 @@ final class FileSnapshot {
     }
 
     /** Everything about a type's header that the weave can change, as one comparable string. */
-    static String signatureOf(TypeDeclaration<?> type) {
-        StringBuilder signature = new StringBuilder();
-        signature.append(type.getModifiers()).append('|').append(type.getAnnotations()).append('|')
-            .append(type.getClass().getSimpleName()).append('|').append(type.getNameAsString());
-        if (type instanceof ClassOrInterfaceDeclaration declared) {
-            signature.append('|').append(declared.isInterface()).append(declared.getTypeParameters())
-                .append(declared.getExtendedTypes()).append(declared.getImplementedTypes())
-                .append(declared.getPermittedTypes());
-        } else if (type instanceof EnumDeclaration enumType) {
-            signature.append('|').append(enumType.getImplementedTypes());
-        } else if (type instanceof RecordDeclaration record) {
-            signature.append('|').append(record.getTypeParameters()).append(record.getParameters())
-                .append(record.getImplementedTypes());
-        }
-        return signature.toString();
+    static <T extends TypeDeclaration<?>> String signatureOf(T type) {
+        return type.getModifiers() + "|" + type.getAnnotations() + '|' + type.getClass().getSimpleName() + '|'
+            + type.getNameAsString() + '|' + DeclarationKinds.ofType(type).headerDetails(type);
     }
 }

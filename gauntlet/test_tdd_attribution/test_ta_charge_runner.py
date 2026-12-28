@@ -264,6 +264,27 @@ def test_k_refactor_guard(engine_world):
           and art["agent_final_test"]["status"] == "passed" and art["engine_reverted_files"])
 
 
+def test_m_non_jvm_layouts(engine_world):
+    """Refactor snapshots and declared-type discovery read any stack's layout and grammar."""
+    import refactor_audit
+    import workspace
+    from tdd_engine import _pending
+    W = engine_world
+    root = workspace.project_root_for("poly")
+    for rel, text in (("app/svc.py", "class Ledger:\n    pass\n"),
+                      ("internal/box.go", "type Crate struct{}\n"),
+                      ("tests/test_svc.py", "class LedgerCase:\n    pass\n")):
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_text(text)
+    snapshot = refactor_audit.snapshot_sources({"project": "poly"})
+    W.check("M1 the refactor snapshot covers non-src/main sources and leaves tests out",
+            {"app/svc.py", "internal/box.go"} <= set(snapshot)
+            and "tests/test_svc.py" not in snapshot, str(sorted(snapshot)))
+    types = _pending._resolvable_types("poly", "T2-999")
+    W.check("M2 declared types resolve through each language's grammar",
+            {"Ledger", "Crate"} <= types, str(sorted(types)))
+
+
 def test_l_session_policy(engine_world):
     """Runtime session policy: allowlist + per-command caps enforced on the tool-call stream."""
     import session_policy as sp

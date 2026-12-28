@@ -4,50 +4,38 @@
   "stage": 2,
   "dependsOn": [
     "T1-057",
-    "T0-001",
-    "T2-053",
-    "T2-054",
-    "T2-055",
-    "T2-056"
+    "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/ChatClientSummarizationAdapter.java",
-  "export": "ChatClientSummarizationAdapter",
-  "intent": "Production SummarizationPort adapter over ChatClient (AM-01 production side): renders via SummarizationPromptContract, takes the credential from SummarizationCredentialCustody, validates through SummaryOutputGuard; the blocking call is wrapped on boundedElastic, never on Netty event-loop threads.",
+  "path": "app/chat_history_log/history_content_key_provider.py",
+  "export": "HistoryContentKeyProvider",
+  "intent": "SI-18 key-separation (covers DC-04), key-custody: history content key resolved from its own named source history.content_key_source, distinct from the token verification material auth.verification_material; one key never serves another purpose. Source absent or equal to the token source raises, failing closed.",
   "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.memory",
-    "implements": [
-      "SummarizationPort"
-    ],
-    "dependencies": [
-      {
-        "type": "SummarizationPort",
-        "task_id": "T2-053"
-      },
-      {
-        "type": "SummarizationPromptContract",
-        "task_id": "T2-054"
-      },
-      {
-        "type": "SummaryOutputGuard",
-        "task_id": "T2-055"
-      },
-      {
-        "type": "SummarizationCredentialCustody",
-        "task_id": "T2-056"
-      }
-    ],
+    "package": "app.chat_history_log.history_content_key_provider",
+    "implements": [],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "Mono<String> summarize(String previousSummary, List<String> olderMessages)",
-        "returns": "Mono<String>"
+        "signature": "def content_key(self) -> bytes",
+        "returns": "bytes"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "history.content_key_source",
+        "kind": "value"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-18",
+        "capability": "key-separation"
+      }
+    ]
   }
 }

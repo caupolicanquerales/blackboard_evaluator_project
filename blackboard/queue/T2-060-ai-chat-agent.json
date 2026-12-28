@@ -5,44 +5,89 @@
   "dependsOn": [
     "T1-060",
     "T0-001",
-    "T2-059"
+    "T0-003",
+    "T2-052",
+    "T2-053",
+    "T2-054",
+    "T2-055",
+    "T2-035",
+    "T2-036",
+    "T2-013",
+    "T2-014"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/SummaryWaitPolicy.java",
-  "export": "SummaryWaitPolicy",
-  "intent": "PB-16 timeout-budget (timeout-policy) and AC-10 fallback-model-route (fallback-policy): Mono.timeout(Duration) from aichat.memory.summary-wait, never above aichat.turn.timeout, over SummaryRefreshGuard.awaitIdle; .onErrorResume(declared route) answers false so the previous Rolling Summary plus last 12 messages are used. A stale summary is accepted on expiry.",
-  "layer": "infrastructure",
+  "path": "app/chat_history_log/turn_history_appender.py",
+  "export": "TurnHistoryAppender",
+  "intent": "Unit IS surface 'append turn history internal call': consumes TurnCompleted, TurnCancelled (partial reply kept), TurnFailed, ToolCallExecuted through HistoryIntakeQueue, appends via ChatHistoryStore under HistoryAppendRetry, deduped on session+turn+position (redelivery safe); malformed event dropped. Owns chat.history.appended (kind, deduplicated); logs through ChatHistoryRedactor, never raw content. Append lands before the next turn reads the window.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.memory",
+    "package": "app.chat_history_log.turn_history_appender",
     "implements": [],
     "dependencies": [
       {
-        "type": "SummaryRefreshGuard",
-        "task_id": "T2-059"
+        "type": "ChatHistoryStore",
+        "task_id": "T2-053"
+      },
+      {
+        "type": "HistoryAppendRetry",
+        "task_id": "T2-052"
+      },
+      {
+        "type": "HistoryIntakeQueue",
+        "task_id": "T2-054"
+      },
+      {
+        "type": "ChatHistoryRedactor",
+        "task_id": "T2-055"
+      },
+      {
+        "type": "TurnCompleted",
+        "task_id": "T2-035"
+      },
+      {
+        "type": "TurnCancelled",
+        "task_id": "T2-036"
+      },
+      {
+        "type": "TurnFailed",
+        "task_id": "T2-013"
+      },
+      {
+        "type": "ToolCallExecuted",
+        "task_id": "T2-014"
       }
     ],
     "methods": [
       {
-        "signature": "Mono<Boolean> awaitFresh(String sessionId)",
-        "returns": "Mono<Boolean>",
-        "semantics": "true when the refresh landed, false on wait expiry"
-      }
-    ],
-    "meters": [],
-    "routes": [],
-    "config": [
-      {
-        "path": "aichat.memory.summary-wait",
-        "kind": "value",
-        "value": "30s"
+        "signature": "async def on_event(self, event: TurnCompleted | TurnCancelled | TurnFailed | ToolCallExecuted) -> None",
+        "returns": "None"
       },
       {
-        "path": "aichat.turn.timeout",
-        "kind": "value",
-        "value": "30s"
+        "signature": "async def drain(self) -> None",
+        "returns": "None"
       }
+    ],
+    "meters": [
+      {
+        "name": "chat.history.appended",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-04",
+        "capability": "append-only-history"
+      }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "history entry appended",
+      "history append deduplicated"
     ]
   }
 }

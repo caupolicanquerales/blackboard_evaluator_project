@@ -6,10 +6,10 @@
     "T2-041"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/ChatPort.java",
-  "export": "ChatPort",
-  "intent": "Refactor ChatPort: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "application",
+  "path": "app/conversation_memory/summary_model_port.py",
+  "export": "SummaryModelPort",
+  "intent": "Refactor SummaryModelPort: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent"
 }

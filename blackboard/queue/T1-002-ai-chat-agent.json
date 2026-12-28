@@ -4,23 +4,28 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T1-001"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/shared/RootAdmissionGateTest.java",
-  "export": "RootAdmissionGateTest",
-  "intent": "RootAdmissionGateTest drives WebTestClient against the chain: a request with no credential to every addressed surface is refused 401; a request with a valid test JWT is admitted past the gate; an unmapped path is denied by default.",
+  "path": "tests/test_main.py",
+  "export": "test_main",
+  "intent": "End-to-end request-path integration slice boots create_app on the in-process aiosqlite substrate with unique identity per case: app starts without external services, every request carries a request_id in its JSON log line, unauthenticated calls to the composition-root surfaces are refused code-only.",
   "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.shared",
+    "package": "app.main",
     "implements": [],
-    "dependencies": [],
+    "dependencies": [
+      {
+        "type": "Settings",
+        "task_id": "T2-001"
+      }
+    ],
     "methods": [
       {
-        "signature": "SecurityWebFilterChain springSecurityFilterChain(ServerHttpSecurity http)",
-        "returns": "SecurityWebFilterChain"
+        "signature": "def create_app(settings: Settings | None = None) -> FastAPI",
+        "returns": "FastAPI"
       }
     ],
     "meters": [],
@@ -32,21 +37,15 @@
       },
       {
         "method": "POST",
-        "path": "/chat/sessions/{sessionId}/messages",
+        "path": "/chat/sessions/{session_id}/messages",
         "duty": "uses"
       },
       {
         "method": "GET",
-        "path": "/chat/sessions/{sessionId}/history",
+        "path": "/chat/sessions/{session_id}/messages",
         "duty": "uses"
       }
     ],
-    "config": [
-      {
-        "path": "spring.security.oauth2.resourceserver.jwt.issuer-uri",
-        "kind": "value",
-        "value": "${AICHAT_JWT_ISSUER_URI}"
-      }
-    ]
+    "config": []
   }
 }

@@ -92,6 +92,16 @@ public final class WeaveContext {
         return nameEdits;
     }
 
+    private boolean wholeFileReprint;
+
+    void markWholeFileReprint() {
+        wholeFileReprint = true;
+    }
+
+    public boolean wholeFileReprint() {
+        return wholeFileReprint;
+    }
+
     public void record(String stage, boolean changed) {
         if (changed) {
             changedStages.add(stage);

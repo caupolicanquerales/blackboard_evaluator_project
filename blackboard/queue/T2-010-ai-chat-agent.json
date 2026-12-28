@@ -6,36 +6,62 @@
     "T1-010",
     "T0-001",
     "T2-005",
-    "T2-009"
+    "T2-006"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/session/infrastructure/AuditLogListener.java",
-  "export": "AuditLogListener",
-  "intent": "SI-03 audit-event: @EventListener consumer of the AuditEntry events published by ApplicationEventAuditPort; appends each as one SLF4J record with actor, action, outcome, timestamp, correlationId to the ECS file sink. Never throws on a null correlationId.",
-  "layer": "infrastructure",
+  "path": "app/chat_session_ownership/application/session_ownership_verdict.py",
+  "export": "SessionOwnershipVerdict",
+  "intent": "Surface 'verify session ownership internal call': SessionOwnershipVerdict answers owner/not-owner via ChatSessionRepository.by_id_and_owner (SI-01 owner-scoped-query, covers AZ-04, DC-02); on not-owner records 'ownership denied' via ChatSessionAuditRecorder, logs step 'ownership denied', counts chat.session.ownership_denied (surface tag), returns false (caller answers 403).",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session.infrastructure",
+    "package": "app.chat_session_ownership.application",
     "implements": [],
     "dependencies": [
       {
-        "type": "ApplicationEventAuditPort",
-        "task_id": "T2-009"
+        "type": "ChatSessionRepository",
+        "task_id": "T2-005"
       },
       {
-        "type": "AuditEntry",
-        "task_id": "T2-005"
+        "type": "ChatSessionAuditRecorder",
+        "task_id": "T2-006"
       }
     ],
     "methods": [
       {
-        "signature": "void onAudit(AuditEntry entry)",
-        "returns": ""
+        "signature": "async def check(self, session_id: str, user_id: str, tenant_id: str) -> bool",
+        "returns": "bool"
       }
     ],
-    "meters": [],
+    "meters": [
+      {
+        "name": "chat.session.ownership_denied",
+        "duty": "owns"
+      }
+    ],
     "routes": [],
-    "config": []
+    "config": [],
+    "test_rows": [
+      {
+        "ref": "AZ-04",
+        "case": "cross-owner"
+      },
+      {
+        "ref": "SI-01",
+        "case": "cross-owner"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-01",
+        "capability": "owner-scoped-query"
+      }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "ownership denied"
+    ]
   }
 }

@@ -5,11 +5,11 @@
   "dependsOn": [
     "T0-001"
   ],
-  "path": "src/main/resources/db/migration/V3__create_rolling_summaries.sql",
+  "path": "app/migrations/versions/0003_create_running_summaries.py",
   "kind": "bootstrap",
   "layer": "root",
   "feature": null,
-  "export": "V3__create_rolling_summaries.sql",
-  "intent": "Conversation Memory context: PostgreSQL-dialect Flyway script V3__create_rolling_summaries.sql in classpath:db/migration, creating rolling_summaries keyed by session_id with covers_through_sequence and optimistic version default 0. Expand-only; derived data rebuildable from history.",
+  "export": "0003_create_running_summaries",
+  "intent": "Alembic expand-only revision 0003 on SQLAlchemy 2.x: creates running_summaries keyed by session_id with summary text, covered_through_position, token_count and version, for the Conversation Memory context.",
   "project": "ai-chat-agent"
 }

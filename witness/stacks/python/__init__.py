@@ -1,3 +1,4 @@
+import re
 import sys
 
 from ..base import Ecosystem
@@ -11,6 +12,7 @@ class Python(Ecosystem):
     markers = ("pyproject.toml", "setup.py", "setup.cfg", "requirements.txt")
     test_suffixes = (".py",)
     scoped_without_marker = True
+    source_suffixes = (".py",)
     source_dirs = MAIN_ROOTS
     skip_dirs = ("__pycache__", ".venv", "venv")
     migration_dirs = ("alembic", "migrations", "src/migrations", "src/alembic",
@@ -51,6 +53,9 @@ class Python(Ecosystem):
         return {"stack": "python-fastapi", "class": smoke.name,
                 "command": f"python3 -m pytest {smoke.relative_to(root).as_posix()}",
                 "entry": entry, "test_file": smoke}
+
+    def declared_type_names(self, text):
+        return set(re.findall(r"^[ \t]*class\s+(\w+)", text, re.M))
 
     def claims_closure(self, root):
         # its own marker list (setup.cfg alone is not evidence), or sources under its roots

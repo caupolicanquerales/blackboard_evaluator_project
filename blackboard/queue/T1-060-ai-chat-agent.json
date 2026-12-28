@@ -4,44 +4,89 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T0-003",
+    "T1-052",
+    "T1-053",
+    "T1-054",
+    "T1-055",
+    "T1-035",
+    "T1-036",
+    "T1-013",
+    "T1-014"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/SummaryWaitPolicyTest.java",
-  "export": "SummaryWaitPolicyTest",
-  "intent": "PB-16/AC-10 with virtual time: refresh landing inside aichat.memory.summary-wait yields true; a refresh that never completes yields false (stale route) once the wait elapses; the wait key is not above aichat.turn.timeout.",
-  "layer": "infrastructure",
+  "path": "tests/chat_history_log/test_turn_history_appender.py",
+  "export": "test_turn_history_appender",
+  "intent": "Integration slice on the real migrated 0002 schema, unique session per case: a valid TurnCompleted appends once and counts chat.history.appended; a redelivered event is a no-op counted deduplicated=true; malformed event dropped; TurnCancelled keeps the partial reply; TurnFailed and ToolCallExecuted append; another session's event never mutates existing rows; a full intake queue rejects.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.memory",
+    "package": "app.chat_history_log.turn_history_appender",
     "implements": [],
     "dependencies": [
       {
-        "type": "SummaryRefreshGuard",
-        "task_id": "T2-059"
+        "type": "ChatHistoryStore",
+        "task_id": "T2-053"
+      },
+      {
+        "type": "HistoryAppendRetry",
+        "task_id": "T2-052"
+      },
+      {
+        "type": "HistoryIntakeQueue",
+        "task_id": "T2-054"
+      },
+      {
+        "type": "ChatHistoryRedactor",
+        "task_id": "T2-055"
+      },
+      {
+        "type": "TurnCompleted",
+        "task_id": "T2-035"
+      },
+      {
+        "type": "TurnCancelled",
+        "task_id": "T2-036"
+      },
+      {
+        "type": "TurnFailed",
+        "task_id": "T2-013"
+      },
+      {
+        "type": "ToolCallExecuted",
+        "task_id": "T2-014"
       }
     ],
     "methods": [
       {
-        "signature": "Mono<Boolean> awaitFresh(String sessionId)",
-        "returns": "Mono<Boolean>",
-        "semantics": "true when the refresh landed, false on wait expiry"
-      }
-    ],
-    "meters": [],
-    "routes": [],
-    "config": [
-      {
-        "path": "aichat.memory.summary-wait",
-        "kind": "value",
-        "value": "30s"
+        "signature": "async def on_event(self, event: TurnCompleted | TurnCancelled | TurnFailed | ToolCallExecuted) -> None",
+        "returns": "None"
       },
       {
-        "path": "aichat.turn.timeout",
-        "kind": "value",
-        "value": "30s"
+        "signature": "async def drain(self) -> None",
+        "returns": "None"
       }
+    ],
+    "meters": [
+      {
+        "name": "chat.history.appended",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-04",
+        "capability": "append-only-history"
+      }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "history entry appended",
+      "history append deduplicated"
     ]
   }
 }

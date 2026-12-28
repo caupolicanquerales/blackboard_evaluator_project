@@ -1,0 +1,13 @@
+{
+  "id": "T0-001",
+  "targetAgent": "agent-container",
+  "stage": 0,
+  "dependsOn": [],
+  "kind": "bootstrap",
+  "layer": "root",
+  "feature": null,
+  "export": "project_scaffold",
+  "project": "ai-chat-agent",
+  "path": "requirements.txt",
+  "intent": "Scaffold the ai-chat-agent FastAPI project via the FastAPI MCP generator, pinned to Python 3.11+ and FastAPI >=0.115 (re-pin generator defaults to these; no version ranges beyond the stated lines). Requirements: fastapi, uvicorn[standard], pydantic, pydantic-settings, sqlalchemy 2.x with async driver, aiosqlite as the embeddable in-process substitute, alembic wired into the build with script_location/version_locations pointing at the migrations folder, langchain, langgraph, sse-starlette, pytest (test artifact listed first), pytest-asyncio, pytest-timeout, httpx. Require a SINGLE composition root (app = FastAPI(...) or create_app() in app/main.py, never a second boot class), pytest-timeout test-run guardrails so a hung test fails fast, and a migration runner plus in-process SQLite substitute so the scaffold boot test passes without external services. Run with uvicorn main:app; no poetry/pipenv."
+}

@@ -4,62 +4,52 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-037",
-    "T1-038",
-    "T1-039",
-    "T1-040"
+    "T1-010"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnEventBusTest.java",
-  "export": "TurnEventBusTest",
-  "intent": "TurnEventBusTest proves two late subscribers each receive published events, a cancelled subscriber does not terminate the sink, and an overflow is dropped and counted via chat.turn.outcome tag event_dropped.",
+  "path": "tests/turn_orchestration/test_turn_access_policy.py",
+  "export": "test_turn_access_policy",
+  "intent": "AZ-02 cross-owner case: owner permitted; anonymous denied; another member's valid session_id denied without existence leak; missing, deny or unavailable ownership verdict denied; denial audited.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
+    "package": "app.turn_orchestration.turn_access_policy",
     "implements": [],
     "dependencies": [
       {
-        "type": "ToolCallExecuted",
-        "task_id": "T2-037"
+        "type": "BearerTokenVerifier",
+        "task_id": "T2-023"
       },
       {
-        "type": "TurnCompleted",
-        "task_id": "T2-038"
+        "type": "TurnAuditRecorder",
+        "task_id": "T2-021"
       },
       {
-        "type": "TurnCancelled",
-        "task_id": "T2-039"
-      },
-      {
-        "type": "TurnFailed",
-        "task_id": "T2-040"
+        "type": "SessionOwnershipVerdict",
+        "task_id": "T2-010"
       }
     ],
     "methods": [
       {
-        "signature": "void publish(Object event)",
-        "returns": "",
-        "semantics": "event non-null and one of the four published types"
-      },
-      {
-        "signature": "Flux<Object> events()",
-        "returns": "Flux<Object>"
+        "signature": "async def authorize(self, bearer_token: str | None, session_id: str) -> PrincipalContext",
+        "returns": "PrincipalContext",
+        "semantics": "raises Forbidden on deny, missing or unavailable verdict"
       }
     ],
-    "meters": [
-      {
-        "name": "chat.turn.outcome",
-        "duty": "uses"
-      }
-    ],
+    "meters": [],
     "routes": [],
-    "config": [
+    "config": [],
+    "security": [
       {
-        "path": "aichat.turn.stream-buffer",
-        "kind": "value",
-        "value": "256"
+        "ref": "SI-02",
+        "capability": "deny-by-default"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "AZ-02",
+        "case": "cross-owner"
       }
     ]
   }

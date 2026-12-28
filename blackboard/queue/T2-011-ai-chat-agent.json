@@ -5,50 +5,48 @@
   "dependsOn": [
     "T1-011",
     "T0-001",
-    "T2-006",
-    "T2-007",
-    "T2-008"
+    "T2-003",
+    "T2-004",
+    "T2-005",
+    "T2-006"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/session/application/ChatSessionOwnershipDecision.java",
-  "export": "ChatSessionOwnershipDecision",
-  "intent": "Published ChatSessionOwnershipDecision query: decide(sessionId,userId,tenantId) looks up ChatSessionStore.byIdAndTenant (SI-01 owner-scoped-query) and answers true only on a match. SI-02 deny-by-default: missing input, no match or any store error answers false. Each denial records one AuditPort entry, counts chat.session.denied and claims step 'session access denied'; the caller maps false to 403.",
+  "path": "app/chat_session_ownership/application/open_chat_session.py",
+  "export": "OpenChatSession",
+  "intent": "OpenChatSession creates a ChatSession owned by the principal's user and tenant, persists via ChatSessionRepository, publishes ChatSessionOpened on the in-process async event bus to downstream subscribers, records 'open session' via ChatSessionAuditRecorder, logs step 'session opened', counts chat.session.opened (outcome tag).",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session.application",
+    "package": "app.chat_session_ownership.application",
     "implements": [],
     "dependencies": [
       {
-        "type": "AuditPort",
+        "type": "ChatSession",
+        "task_id": "T2-003"
+      },
+      {
+        "type": "ChatSessionOpened",
+        "task_id": "T2-004"
+      },
+      {
+        "type": "ChatSessionRepository",
+        "task_id": "T2-005"
+      },
+      {
+        "type": "ChatSessionAuditRecorder",
         "task_id": "T2-006"
-      },
-      {
-        "type": "ChatSessionStore",
-        "task_id": "T2-007"
-      },
-      {
-        "type": "R2dbcChatSessionStore",
-        "task_id": "T2-008"
       }
     ],
     "methods": [
       {
-        "signature": "Mono<Boolean> decide(String sessionId, String userId, String tenantId)",
-        "returns": "Mono<Boolean>",
-        "semantics": "null or blank argument yields false, never an error; any store failure yields false"
-      }
-    ],
-    "test_rows": [
-      {
-        "ref": "SI-01",
-        "case": "cross-owner"
+        "signature": "async def open(self, user_id: str, tenant_id: str) -> ChatSession",
+        "returns": "ChatSession"
       }
     ],
     "meters": [
       {
-        "name": "chat.session.denied",
+        "name": "chat.session.opened",
         "duty": "owns"
       }
     ],
@@ -57,7 +55,7 @@
   },
   "observability": {
     "step_logs": [
-      "session access denied"
+      "session opened"
     ]
   }
 }

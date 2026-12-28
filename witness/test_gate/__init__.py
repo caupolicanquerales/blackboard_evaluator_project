@@ -22,12 +22,6 @@ import tasks
 import telemetry
 import workspace
 from . import _vocab  # noqa: F401
-from stacks.jvm.lang import JAVA_LANG_NAMES, JDK_TYPES, _JAVA_NON_CODE, _JLANG_PROBE, _REPAIR_STATE
-from stacks.jvm.imports import (
-    _strip_non_code,
-    java_lang_names,
-    repair_test_imports,
-)
 from ._verdict import (
     _blame_lines,
     _count,

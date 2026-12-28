@@ -25,6 +25,7 @@ class AtomicWriterTest {
     }
 
     @Test
+    @org.junit.jupiter.api.condition.DisabledOnOs(org.junit.jupiter.api.condition.OS.WINDOWS)
     void existingFile_keepsItsPosixPermissions() throws IOException {
         Path file = Files.writeString(dir.resolve("Perm.java"), "public class Perm { }");
         Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rw-r--r--"));
@@ -36,6 +37,7 @@ class AtomicWriterTest {
     }
 
     @Test
+    @org.junit.jupiter.api.condition.DisabledOnOs(org.junit.jupiter.api.condition.OS.WINDOWS)
     void newFile_isWorldReadableNotOwnerOnly() throws IOException {
         Path file = dir.resolve("Fresh.java");
 
@@ -45,6 +47,7 @@ class AtomicWriterTest {
     }
 
     @Test
+    @org.junit.jupiter.api.condition.DisabledOnOs(org.junit.jupiter.api.condition.OS.WINDOWS)
     void symlinkedTarget_isUpdatedThroughTheLink() throws IOException {
         Path real = Files.writeString(dir.resolve("real.java"), "public class Linked { }");
         Path link = Files.createSymbolicLink(dir.resolve("Linked.java"), real);

@@ -6,10 +6,10 @@
     "T2-032"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/TurnStreamBackpressure.java",
-  "export": "TurnStreamBackpressure",
-  "intent": "Refactor TurnStreamBackpressure: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "interface",
+  "path": "app/turn_orchestration/loop_governor.py",
+  "export": "LoopGovernor",
+  "intent": "Refactor LoopGovernor: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent"
 }

@@ -38,18 +38,38 @@ import java.util.regex.Pattern;
 public final class SyntaxGate {
 
     /**
-     * Codes that hold without any classpath: duplicate declarations, erasure clashes, illegal
-     * modifier combinations, bodies vs abstractness, public type vs file name, final
-     * reassignment, record canonical constructors, cyclic inheritance.
+     * Codes whose verdict can depend on the classpath or on declarations outside this file (types,
+     * applicability, inheritance, access, definite assignment of an incomplete skeleton). Every
+     * other attribution code - including one a future JDK adds - fails closed as STRUCTURAL.
      */
-    private static final Set<String> STRUCTURAL_CODES = Set.of(
-        "already.defined", "already.defined.single.import", "already.defined.this.unit", "duplicate.class",
-        "name.clash.same.erasure", "name.clash.same.erasure.no.override", "name.clash.same.erasure.no.hide",
-        "class.public.should.be.in.file", "mod.not.allowed.here", "illegal.combination.of.modifiers",
-        "missing.meth.body.or.decl.abstract", "abstract.meth.cant.have.body", "intf.meth.cant.have.body",
-        "native.meth.cant.have.body", "cant.assign.val.to.var", "cant.assign.val.to.final.var",
-        "invalid.canonical.constructor.in.record", "enum.no.finalize", "cyclic.inheritance",
-        "override.weaker.access");
+    private static final Set<String> CONTEXT_CODES = Set.of(
+        // types and applicability
+        "prob.found.req", "cant.apply.symbol", "cant.apply.symbols", "cant.apply.diamond", "cant.apply.diamond1",
+        "cant.deref", "operator.cant.be.applied", "operator.cant.be.applied.1", "incomparable.types",
+        "inconvertible.types", "unexpected.type", "wrong.number.type.args", "type.found.req", "not.within.bounds",
+        "improperly.formed.type.param.missing", "generic.throwable", "neither.conditional.subtype",
+        "invalid.mref", "incompatible.thrown.types.in.mref", "not.a.functional.intf", "not.a.functional.intf.1",
+        "no.suitable.functional.intf.inst", "cant.infer.local.var.type",
+        // members, access and context
+        "ref.ambiguous", "report.access", "not.def.public", "not.def.access.package.cant.access", "cant.access",
+        "cant.ref.before.ctor.called", "non-static.cant.be.ref", "not.encl.class", "encl.class.required",
+        // inheritance and abstractness
+        "does.not.override.abstract", "method.does.not.override.superclass", "override.meth",
+        "override.incompatible.ret", "override.static", "override.unrelated", "types.incompatible",
+        "intf.expected.here", "no.intf.expected.here", "cant.inherit.from.final", "cant.inherit.from.anon",
+        "cant.inherit.diff.arg", "abstract.cant.be.instantiated", "abstract.cant.be.accessed.directly",
+        "cant.inherit.from.sealed", "class.is.not.allowed.to.subclass.sealed", "invalid.permits.clause",
+        "sealed.class.must.have.subclasses", "non.sealed.or.sealed.or.final.expected",
+        // flow of an incomplete skeleton
+        "var.not.initialized.in.default.constructor", "var.might.not.have.been.initialized",
+        "var.might.already.be.assigned", "missing.ret.stmt",
+        "unreported.exception.need.to.catch.or.throw", "unreported.exception.default.constructor",
+        "except.never.thrown.in.try", "not.exhaustive", "not.exhaustive.statement",
+        // constants and annotations declared elsewhere
+        "const.expr.req", "enum.label.must.be.enum.constant", "not.annotation.type",
+        "annotation.type.not.applicable", "annotation.type.not.applicable.to.type",
+        "annotation.value.must.be.name.value", "annotation.missing.value", "annotation.missing.value.1",
+        "duplicate.annotation.missing.container", "attribute.value.must.be.non.null");
 
     private static final String ERROR_PREFIX = "compiler.err.";
 
@@ -124,15 +144,12 @@ public final class SyntaxGate {
         return new GateReport(findings);
     }
 
-    /** By compiler code, once: structural list, unresolved symbols/packages, everything else semantic. */
+    /** By compiler code, once: unresolved symbols/packages, context-dependent errors, everything else structural. */
     static GateReport.Category classify(String code) {
-        if (STRUCTURAL_CODES.contains(code)) {
-            return GateReport.Category.STRUCTURAL;
-        }
         if (code.startsWith("cant.resolve") || code.equals("doesnt.exist")) {
             return GateReport.Category.UNRESOLVED;
         }
-        return GateReport.Category.SEMANTIC;
+        return CONTEXT_CODES.contains(code) ? GateReport.Category.SEMANTIC : GateReport.Category.STRUCTURAL;
     }
 
     /** The {@code symbol: <kind> <name>} detail javac folds into a cannot-find-symbol message. */

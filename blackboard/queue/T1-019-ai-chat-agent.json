@@ -4,54 +4,36 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-020"
+    "T0-006"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/ToolExecutionGuardTest.java",
-  "export": "ToolExecutionGuardTest",
-  "intent": "ToolExecutionGuardTest proves an enumerated tool runs with the caller's tenant and owner only; an unlisted tool or a foreign-tenant resource (cross-owner) is refused with zero executions on the stub backend.",
-  "layer": "infrastructure",
+  "path": "tests/turn_orchestration/test_payload_limit_guard.py",
+  "export": "test_payload_limit_guard",
+  "intent": "Body one byte over the limit answered 413 before buffering; body exactly at the limit accepted.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
+    "package": "app.turn_orchestration.payload_limit_guard",
     "implements": [],
     "dependencies": [
       {
-        "type": "ServiceCredentialAuthenticationManager",
-        "task_id": "T2-020"
+        "type": "Settings",
+        "task_id": "T2-001"
       }
     ],
     "methods": [
       {
-        "signature": "Mono<String> execute(ProgressEvent toolRequest, String userId, String tenantId)",
-        "returns": "Mono<String>",
-        "semantics": "userId and tenantId non-null; unlisted tool or foreign tenant completes with a refusal and no backend call"
+        "signature": "async def enforce(self, content_length: int | None) -> None",
+        "returns": "None"
       }
     ],
     "meters": [],
     "routes": [],
     "config": [
       {
-        "path": "aichat.turn.tool-allow-list",
-        "kind": "list",
-        "value": "order_status,account_details,help_documents_search"
-      },
-      {
-        "path": "aichat.turn.tools.base-url",
+        "path": "chat.max_message_bytes",
         "kind": "value"
-      }
-    ],
-    "security": [
-      {
-        "ref": "SI-05",
-        "capability": "tenant-scoped-query"
-      }
-    ],
-    "test_rows": [
-      {
-        "ref": "SI-05",
-        "case": "cross-owner"
       }
     ]
   }

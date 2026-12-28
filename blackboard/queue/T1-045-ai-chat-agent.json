@@ -4,61 +4,49 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005",
-    "T1-041",
-    "T1-042",
+    "T1-039",
     "T1-043",
     "T1-044"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/SpringAiChatPortTest.java",
-  "export": "SpringAiChatPortTest",
-  "intent": "SpringAiChatPortTest proves, with a stubbed ChatModel, that chunks map to chunk events, tool requests are validated through the guard, failures route to the fallback, and no live provider is contacted.",
+  "path": "tests/conversation_memory/test_summary_fallback_policy.py",
+  "export": "test_summary_fallback_policy",
+  "intent": "A failing stub port, a timeout and an over-limit summary each leave the stored Running Summary unchanged; no unhandled error escapes and no further model call is made; a good summary replaces it.",
   "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
-    "implements": [
-      "ChatPort"
-    ],
+    "package": "app.conversation_memory",
+    "implements": [],
     "dependencies": [
       {
-        "type": "ChatPort",
-        "task_id": "T2-041"
+        "type": "SummaryStore",
+        "task_id": "T2-039"
       },
       {
-        "type": "PromptContract",
-        "task_id": "T2-042"
-      },
-      {
-        "type": "StructuredOutputGuard",
+        "type": "SummaryOutputValidator",
         "task_id": "T2-043"
       },
       {
-        "type": "ModelFailureFallback",
+        "type": "SummaryTimeoutPolicy",
         "task_id": "T2-044"
       }
     ],
     "methods": [
       {
-        "signature": "Flux<ProgressEvent> generate(String renderedPrompt)",
-        "returns": "Flux<ProgressEvent>"
+        "signature": "async def refresh_or_keep(session_id: str, older_messages: list[str], covered_through_position: int) -> bool",
+        "returns": "bool"
       }
     ],
     "meters": [],
     "routes": [],
     "config": [
       {
-        "path": "aichat.model.offline",
+        "path": "memory.summary_fallback_route",
         "kind": "value",
-        "value": "false"
-      },
-      {
-        "path": "spring.ai.openai.api-key",
-        "kind": "value",
-        "value": "${AICHAT_MODEL_API_KEY}"
+        "value": "keep-prior-summary"
       }
-    ]
+    ],
+    "security": []
   }
 }

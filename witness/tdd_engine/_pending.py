@@ -56,11 +56,11 @@ def _resolvable_types(project, exclude_id):
     fixes, not holes. source_files() is layout- and extension-agnostic."""
     resolvable = _pending_symbols_of(project, exclude_id)
     project_root = workspace.project_root_for(project)
-    resolvable |= {f.stem for f in test_gate.source_files(project_root)}
     for src in test_gate.source_files(project_root):
+        resolvable.add(src.stem)
         try:
-            resolvable |= set(re.findall(r"\b(?:class|interface|enum|record)\s+([A-Z]\w*)",
-                                         src.read_text(encoding="utf-8", errors="ignore")))
+            resolvable |= stacks.declared_type_names(
+                src.suffix, src.read_text(encoding="utf-8", errors="ignore"))
         except OSError:
             continue
     return resolvable
@@ -102,7 +102,8 @@ def _unresolvable_missing(result, task):
     # Only TYPE-shaped symbols can be scheduling holes. Lowercase tokens are
     # method/variable mismatches between woven units: real code defects the normal
     # retry loop fixes with the compiler log, not aborts.
-    tokens = {t for t in _identifier_tokens(raw) if t[:1].isupper() and tasks.is_type_shape(t)}
+    project = task.get("project", "")
+    tokens = {t for t in _identifier_tokens(raw) if tasks.is_type_token(t, project)}
     tokens -= stacks.builtin_type_names()
     if not tokens:
         return []

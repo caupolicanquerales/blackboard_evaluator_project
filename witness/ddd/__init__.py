@@ -52,6 +52,7 @@ from ._planning import (
 )
 from ._manifest import (
     _manifest_rows,
+    is_buildable_coordinate,
     build_manifest_state,
     plan_build_manifest,
 )

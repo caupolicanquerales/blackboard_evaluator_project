@@ -102,8 +102,7 @@ def _t3_foreign_symbols(task, result):
     if not isinstance(result, dict):
         return set()
     raw = " ".join(str(item) for item in (result.get("missing_symbols") or []))
-    toks = {t for t in _identifier_tokens(raw)
-            if t[:1].isupper() and tasks.is_type_shape(t)}
+    toks = {t for t in _identifier_tokens(raw) if tasks.is_type_token(t, task.get("project", ""))}
     return toks & _pending_symbols_of(task.get("project", ""), task.get("id", ""))
 
 def _reopen_contract_regression_owners(result, task):

@@ -10,7 +10,7 @@ import workspace
 import settings
 
 # stable public API
-from task_identity import depends_transitively, exported_product, is_database_task, is_type_shape, step_log_entries, task_file_name, task_sort_key, validate_ast_hints
+from task_identity import depends_transitively, exported_product, is_database_task, is_type_shape, is_type_token, step_log_entries, task_file_name, task_sort_key, validate_ast_hints
 from task_signals import _path_is_config_artifact
 from task_rules import INBOUND_RE, correlation_declaration, floor_presence_problems, floor_step_meter_problems, strategy_floor_problems, strategy_language, strategy_layers
 

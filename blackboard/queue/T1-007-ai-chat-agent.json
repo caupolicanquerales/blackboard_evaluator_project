@@ -4,38 +4,40 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-004"
+    "T0-006"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/session/domain/ChatSessionStoreTest.java",
-  "export": "ChatSessionStoreTest",
-  "intent": "ChatSessionStoreTest proves through an in-memory fake that byIdAndTenant returns the session only for its owner user and tenant, completes empty for a foreign owner or tenant, and save returns the stored session.",
-  "layer": "domain",
+  "path": "tests/chat_session_ownership/test_chat_log_redactor.py",
+  "export": "test_chat_log_redactor",
+  "intent": "test_chat_log_redactor proves user_id and tenant_id values are masked in a log payload and unconfigured fields pass through unchanged; asserted on the returned mapping and caplog.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session.domain",
-    "implements": [],
-    "dependencies": [
-      {
-        "type": "ChatSession",
-        "task_id": "T2-004"
-      }
+    "package": "app.chat_session_ownership.infrastructure",
+    "implements": [
+      "RedactionPort"
     ],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "Mono<ChatSession> byIdAndTenant(String sessionId, String userId, String tenantId)",
-        "returns": "Mono<ChatSession>",
-        "semantics": "all arguments non-null; empty Mono when no session matches all three"
-      },
-      {
-        "signature": "Mono<ChatSession> save(ChatSession session)",
-        "returns": "Mono<ChatSession>",
-        "semantics": "session non-null"
+        "signature": "def redact(self, payload: dict[str, object]) -> dict[str, object]",
+        "returns": "dict[str, object]"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "logging.redacted_fields",
+        "kind": "list"
+      }
+    ],
+    "security": [
+      {
+        "ref": "DC-01",
+        "capability": "log-redaction"
+      }
+    ]
   }
 }

@@ -5,45 +5,44 @@
   "dependsOn": [
     "T1-020",
     "T0-001",
-    "T0-005"
+    "T2-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/ServiceCredentialAuthenticationManager.java",
-  "export": "ServiceCredentialAuthenticationManager",
-  "intent": "SI-11 service-credential-proof (covers DC-04): ReactiveAuthenticationManager over the configured service-credential list (fields id, secret-hash, scope) for outbound backend-tool calls; only hashes held, secrets never exposed, startup fails fast on an empty list.",
-  "layer": "infrastructure",
+  "path": "app/turn_orchestration/log_redactor.py",
+  "export": "LogRedactor",
+  "intent": "SI-06 log-redaction (redaction): tabled RedactionPort implemented by LogRedactor strips message, tool and model content before logs, audit and export, by configured field names in logging.redacted_fields only.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
+    "package": "app.turn_orchestration.log_redactor",
     "implements": [
-      "ReactiveAuthenticationManager"
+      "RedactionPort"
     ],
-    "dependencies": [],
+    "dependencies": [
+      {
+        "type": "Settings",
+        "task_id": "T2-001"
+      }
+    ],
     "methods": [
       {
-        "signature": "Mono<Authentication> authenticate(Authentication authentication)",
-        "returns": "Mono<Authentication>",
-        "semantics": "unknown id or hash mismatch completes with an authentication error"
+        "signature": "def redact(self, fields: dict[str, str]) -> dict[str, str]",
+        "returns": "dict[str, str]"
       }
     ],
     "meters": [],
     "routes": [],
     "config": [
       {
-        "path": "aichat.turn.service-credentials",
-        "kind": "list",
-        "fields": [
-          "id",
-          "secret-hash",
-          "scope"
-        ]
+        "path": "logging.redacted_fields",
+        "kind": "list"
       }
     ],
     "security": [
       {
-        "ref": "SI-11",
-        "capability": "service-credential-proof"
+        "ref": "SI-06",
+        "capability": "log-redaction"
       }
     ]
   }

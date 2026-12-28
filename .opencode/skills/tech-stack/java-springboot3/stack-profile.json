@@ -147,6 +147,13 @@
       ],
       "classpath_roots": [
         "src/main/resources"
+      ],
+      "resource_location_prefixes": [
+        "classpath:"
+      ],
+      "path_location_prefixes": [
+        "filesystem:",
+        "file:"
       ]
     },
     "request": {
@@ -187,7 +194,10 @@
         "h2:mem",
         "hsqldb:mem",
         "derby:mem"
-      ]
+      ],
+      "connection_line_pattern": "(url|jdbc|r2dbc|host|address)",
+      "profile_segment_marker": "\n---",
+      "placeholder_fallback_pattern": "^\\$\\{[^:}]+:"
     },
     "config_doc": {
       "config_doc_globs": [

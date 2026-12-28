@@ -4,33 +4,36 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-005"
+    "T0-005",
+    "T0-006"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/session/application/AuditPortTest.java",
-  "export": "AuditPortTest",
-  "intent": "AuditPortTest proves through a fake implementation that record(AuditEntry) is the single audit entry point: it returns an empty Mono completing after the entry is accepted and carries the entry unchanged.",
-  "layer": "application",
+  "path": "tests/chat_session_ownership/test_chat_session_audit_recorder.py",
+  "export": "test_chat_session_audit_recorder",
+  "intent": "test_chat_session_audit_recorder runs on the migrated substrate (migration 0004): recording 'open session' and 'ownership denied' appends rows with actor, action, outcome and timestamp; rows are append-only.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session.application",
-    "implements": [],
-    "dependencies": [
-      {
-        "type": "AuditEntry",
-        "task_id": "T2-005"
-      }
+    "package": "app.chat_session_ownership.infrastructure",
+    "implements": [
+      "AuditPort"
     ],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "Mono<Void> record(AuditEntry entry)",
-        "returns": "Mono<Void>",
-        "semantics": "entry non-null"
+        "signature": "async def record(self, actor: str, action: str, outcome: str) -> None",
+        "returns": "None"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-11",
+        "capability": "audit-event"
+      }
+    ]
   }
 }

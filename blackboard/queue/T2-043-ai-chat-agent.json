@@ -5,39 +5,39 @@
   "dependsOn": [
     "T1-043",
     "T0-001",
-    "T2-035"
+    "T2-040"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/StructuredOutputGuard.java",
-  "export": "StructuredOutputGuard",
-  "intent": "AC-04 structured-output-guard: BeanOutputConverter<T> validates model output and tool arguments before use (blocking call wrapped on boundedElastic); a violation yields one re-ask within the configured budget, then the declared refusal - never raw-parse.",
+  "path": "app/conversation_memory/summary_output_validator.py",
+  "export": "SummaryOutputValidator",
+  "intent": "AC-11 structured-output-guard: Pydantic output schema via the LangChain structured-output adapter; validates and token-counts each summary before it may replace the stored one, then bounded re-ask up to memory.summary_reask_limit or a named refusal; over memory.window_token_limit is rejected.",
   "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
+    "package": "app.conversation_memory",
     "implements": [],
     "dependencies": [
       {
-        "type": "ProgressEvent",
-        "task_id": "T2-035"
+        "type": "SummaryPromptContract",
+        "task_id": "T2-040"
       }
     ],
     "methods": [
       {
-        "signature": "Mono<ProgressEvent> validate(ProgressEvent toolRequest)",
-        "returns": "Mono<ProgressEvent>",
-        "semantics": "malformed request returns the refusal error event; never executes a tool"
+        "signature": "def validate(summary_text: str) -> RunningSummary",
+        "returns": "RunningSummary",
+        "semantics": "raises on schema failure or token count above the limit"
       }
     ],
     "meters": [],
     "routes": [],
     "config": [
       {
-        "path": "aichat.turn.reask-budget",
-        "kind": "value",
-        "value": "1"
+        "path": "memory.summary_reask_limit",
+        "kind": "value"
       }
-    ]
+    ],
+    "security": []
   }
 }

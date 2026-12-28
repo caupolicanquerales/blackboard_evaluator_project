@@ -7,38 +7,17 @@
     "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/ProgressEvent.java",
-  "export": "ProgressEvent",
-  "intent": "Immutable record of one Token Stream element: kind chunk | status | toolRequest | error | completion, text, tool name and arguments. Pure domain type, no framework import; chunk and toolRequest are what the model port translates provider output into.",
+  "path": "app/turn_orchestration/turn_completed.py",
+  "export": "TurnCompleted",
+  "intent": "Event TurnCompleted published to Chat History Log and Conversation Memory (downstream subscribers); frozen model carrying session_id, turn_id, position, assistant message and token counts; session_id+turn_id+position is the dedup identity so redelivery never duplicates history.",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
+    "package": "app.turn_orchestration.turn_completed",
     "implements": [],
     "dependencies": [],
-    "methods": [
-      {
-        "signature": "static ProgressEvent chunk(String text)",
-        "returns": "ProgressEvent"
-      },
-      {
-        "signature": "static ProgressEvent status(String text)",
-        "returns": "ProgressEvent"
-      },
-      {
-        "signature": "static ProgressEvent toolRequest(String toolName, String arguments)",
-        "returns": "ProgressEvent"
-      },
-      {
-        "signature": "static ProgressEvent error(String friendlyMessage)",
-        "returns": "ProgressEvent"
-      },
-      {
-        "signature": "static ProgressEvent completion(TurnOutcome outcome)",
-        "returns": "ProgressEvent"
-      }
-    ],
+    "methods": [],
     "meters": [],
     "routes": [],
     "config": []

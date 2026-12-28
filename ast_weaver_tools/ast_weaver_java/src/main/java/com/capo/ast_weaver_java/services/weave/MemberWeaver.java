@@ -105,7 +105,7 @@ public final class MemberWeaver {
         warnDroppedParameterNames(existing, node, mode, key, warn);
         NodeMerger.Policy policy = mode == Operation.Type.REPLACE ? NodeMerger.Policy.REPLACE
             : NodeMerger.defaultPolicy(node);
-        boolean changed = NodeMerger.merge(existing, node, policy, parser, outcomes);
+        boolean changed = NodeMerger.merge(existing, node, policy, parser, outcomes, warn);
         if (changed) {
             keys.clear();   // a patched or replaced member may carry a new identity
         }

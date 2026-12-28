@@ -1,5 +1,5 @@
 """Java name resolution: the language-provided type names and deterministic import repair.
-Re-exported by `test_gate`, whose package attributes stay the patchable entry points."""
+Reached through the JVM adapter; `test_gate` supplies the shared tree fingerprint and index."""
 import pathlib
 import re
 import subprocess

@@ -5,23 +5,28 @@
   "dependsOn": [
     "T1-002",
     "T0-001",
-    "T0-005"
+    "T2-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/shared/RootAdmissionGate.java",
-  "export": "RootAdmissionGate",
-  "intent": "The ONE root admission gate: a WebFlux SecurityWebFilterChain bean (@Configuration @EnableWebFluxSecurity) with JWT resource-server authentication; every addressed surface requires an authenticated principal, anything else is denied by default; unauthenticated yields 401 with a code-only body. Identity and tenant arrive from the validated token, never from request fields. CSRF off for the token API.",
+  "path": "app/main.py",
+  "export": "create_app",
+  "intent": "Single composition root: builds FastAPI app (run as uvicorn main:app), injects Settings, installs request-scoped request_id middleware propagating via contextvar into stream and event-handler tasks, the rotating JSON log sink, the code-only error handler, a lifespan with idempotent async cleanup, and includes each context router once. Root admission gate: every addressed surface requires the verified bearer credential; failure is closed.",
   "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.shared",
+    "package": "app.main",
     "implements": [],
-    "dependencies": [],
+    "dependencies": [
+      {
+        "type": "Settings",
+        "task_id": "T2-001"
+      }
+    ],
     "methods": [
       {
-        "signature": "SecurityWebFilterChain springSecurityFilterChain(ServerHttpSecurity http)",
-        "returns": "SecurityWebFilterChain"
+        "signature": "def create_app(settings: Settings | None = None) -> FastAPI",
+        "returns": "FastAPI"
       }
     ],
     "meters": [],
@@ -33,22 +38,16 @@
       },
       {
         "method": "POST",
-        "path": "/chat/sessions/{sessionId}/messages",
+        "path": "/chat/sessions/{session_id}/messages",
         "duty": "uses"
       },
       {
         "method": "GET",
-        "path": "/chat/sessions/{sessionId}/history",
+        "path": "/chat/sessions/{session_id}/messages",
         "duty": "uses"
       }
     ],
-    "config": [
-      {
-        "path": "spring.security.oauth2.resourceserver.jwt.issuer-uri",
-        "kind": "value",
-        "value": "${AICHAT_JWT_ISSUER_URI}"
-      }
-    ]
+    "config": []
   },
   "root_gate": true
 }

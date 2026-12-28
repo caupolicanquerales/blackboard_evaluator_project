@@ -4,26 +4,23 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T0-006"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/shared/CorrelationWebFilterTest.java",
-  "export": "CorrelationWebFilterTest",
-  "intent": "CorrelationWebFilterTest proves an inbound X-Request-Id is adopted and a missing one is generated; the requestId is readable from the Reactor Context downstream and reaches the log MDC after a scheduler hop; the response echoes it.",
-  "layer": "interface",
+  "path": "tests/chat_session_ownership/test_chat_session.py",
+  "export": "test_chat_session",
+  "intent": "test_chat_session proves a ChatSession carries id, user_id, tenant_id and created_at, is immutable, and exposes is_owned_by true only when both user and tenant match; any other user or tenant yields false.",
+  "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.shared",
-    "implements": [
-      "WebFilter"
-    ],
+    "package": "app.chat_session_ownership.domain",
+    "implements": [],
     "dependencies": [],
     "methods": [
       {
-        "signature": "Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain)",
-        "returns": "Mono<Void>",
-        "semantics": "exchange and chain non-null"
+        "signature": "def is_owned_by(self, user_id: str, tenant_id: str) -> bool",
+        "returns": "bool"
       }
     ],
     "meters": [],

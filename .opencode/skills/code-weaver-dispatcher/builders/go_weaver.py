@@ -9,6 +9,7 @@ from base_weaver import CodeWeaver
 
 class GoWeaver(CodeWeaver):
     language = "go"
+    implemented = False
 
     def detect(self, root: Path) -> str | None:
         return "none" if (root / "go.mod").is_file() else None

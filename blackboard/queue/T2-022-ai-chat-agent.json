@@ -5,39 +5,43 @@
   "dependsOn": [
     "T1-022",
     "T0-001",
-    "T2-021"
+    "T2-001",
+    "T2-020"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/ContentRedactor.java",
-  "export": "ContentRedactor",
-  "intent": "SI-09 log-redaction adapter (@Component) implementing RedactionPort: replaces whole content with the marker [redacted]; the only redaction bean injected into the orchestrator.",
-  "layer": "infrastructure",
+  "path": "app/turn_orchestration/error_code_mapper.py",
+  "export": "ErrorCodeMapper",
+  "intent": "SI-13 error-code-only (redaction, classification-rule): one FastAPI exception handler returns a safe code, human-safe friendly message and request_id correlation key; stack, claims, SQL, row existence and provider detail absent; visibility via chat.error_detail_visible.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
-    "implements": [
-      "RedactionPort"
-    ],
+    "package": "app.turn_orchestration.error_code_mapper",
+    "implements": [],
     "dependencies": [
       {
-        "type": "RedactionPort",
-        "task_id": "T2-021"
+        "type": "LogRedactor",
+        "task_id": "T2-020"
       }
     ],
     "methods": [
       {
-        "signature": "String redact(String content)",
-        "returns": "String"
+        "signature": "async def handle(self, request: Request, exc: Exception) -> JSONResponse",
+        "returns": "JSONResponse"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": [],
+    "config": [
+      {
+        "path": "chat.error_detail_visible",
+        "kind": "value"
+      }
+    ],
     "security": [
       {
-        "ref": "SI-09",
-        "capability": "log-redaction"
+        "ref": "SI-13",
+        "capability": "error-code-only"
       }
     ]
   }

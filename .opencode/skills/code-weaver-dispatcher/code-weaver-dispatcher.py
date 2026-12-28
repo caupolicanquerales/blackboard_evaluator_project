@@ -292,6 +292,13 @@ def dispatch(options: Options) -> dict:
     result["language"] = builder.language
     result["framework"] = framework
 
+    if not builder.implemented:
+        result["status"] = "unsupported"
+        result["fault"] = "stack_unsupported"
+        result["reason"] = (f"stack unsupported at stage 2: no code weaver is implemented for "
+                            f"'{builder.language}'")
+        return result
+
     try:
         argv = builder.build(project_root, changes, changes_path, options.tool_root)
     except Exception as exc:  # noqa: BLE001

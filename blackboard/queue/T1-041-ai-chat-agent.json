@@ -4,33 +4,39 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-035"
+    "T1-040"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/ChatPortContractTest.java",
-  "export": "ChatPortContractTest",
-  "intent": "ChatPortContractTest proves, against the stub, that generate returns a Flux of chunks followed by one terminal event and that the Flux subscribes without blocking.",
-  "layer": "application",
+  "path": "tests/conversation_memory/test_summary_model_port.py",
+  "export": "test_summary_model_port",
+  "intent": "Proves the SummaryModelPort adapter sends the rendered contract through ChatPort and returns the SummaryText, run against the offline stub only; no provider credentials are used.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
-    "implements": [],
+    "package": "app.conversation_memory",
+    "implements": [
+      "Protocol"
+    ],
     "dependencies": [
       {
-        "type": "ProgressEvent",
-        "task_id": "T2-035"
+        "type": "SummaryPromptContract",
+        "task_id": "T2-040"
       }
     ],
     "methods": [
       {
-        "signature": "Flux<ProgressEvent> generate(String renderedPrompt)",
-        "returns": "Flux<ProgressEvent>",
-        "semantics": "renderedPrompt non-null; emits only on demand"
+        "signature": "async def summarize(older_messages: list[str], prior_summary: str | None) -> str",
+        "returns": "str"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "memory.summary_model_provider",
+        "kind": "value"
+      }
+    ]
   }
 }

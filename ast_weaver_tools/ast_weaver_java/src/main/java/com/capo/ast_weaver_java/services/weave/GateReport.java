@@ -1,6 +1,8 @@
 package com.capo.ast_weaver_java.services.weave;
 
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * The verdict of ONE {@code javac} run over a rendered file: every error, classified once by
@@ -12,8 +14,8 @@ import java.util.List;
  *       illegal modifiers, bodies vs abstractness, public type vs file name, final reassignment.</li>
  *   <li>{@link Category#UNRESOLVED} - a symbol/package javac cannot find ({@code cant.resolve*},
  *       {@code doesnt.exist}): an error only if a classpath was supplied.</li>
- *   <li>{@link Category#SEMANTIC} - every other attribution error (types, arity, abstract
- *       methods not implemented, ...).</li>
+ *   <li>{@link Category#SEMANTIC} - an attribution error whose verdict depends on the classpath or on
+ *       other declarations (types, arity, abstract methods not implemented, ...).</li>
  * </ul>
  */
 public record GateReport(List<Finding> findings) {
@@ -28,11 +30,25 @@ public record GateReport(List<Finding> findings) {
             return "line " + line + " [" + code + "]: " + message;
         }
 
-        /** The finding without its position: lines shift while a weave edits the file, the rest does not. */
+        /**
+         * The finding without its position and volatile details: lines shift and javac's
+         * required/found/reason prose changes while a weave edits the file; the code, the headline
+         * and the symbol do not.
+         */
         public String identity() {
-            return code + ": " + message;
+            Matcher details = DETAILS.matcher(message);
+            if (!details.find()) {
+                return code + ": " + message;
+            }
+            Matcher symbol = SYMBOL_DETAIL.matcher(message);
+            return code + ": " + message.substring(0, details.start())
+                + (symbol.find() ? " (" + symbol.group() + ")" : "");
         }
     }
+
+    private static final Pattern DETAILS = Pattern.compile(" \\((?:symbol|required|found|reason):");
+
+    private static final Pattern SYMBOL_DETAIL = Pattern.compile("symbol:.*?(?=; |\\)$)");
 
     public GateReport {
         findings = List.copyOf(findings);

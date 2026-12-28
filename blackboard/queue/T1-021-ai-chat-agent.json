@@ -4,24 +4,31 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T0-005",
+    "T0-006"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/RedactionPortTest.java",
-  "export": "RedactionPortTest",
-  "intent": "RedactionPortTest proves, via a fake implementation, that conversation text and tool arguments are replaced by a fixed marker before any audit or step-log write.",
-  "layer": "application",
+  "path": "tests/turn_orchestration/test_turn_audit_recorder.py",
+  "export": "test_turn_audit_recorder",
+  "intent": "Against the real migrated audit_records table: failure, denial and sent-message events append rows with actor, action, outcome, timestamp; no content fields stored; unique identity per case.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
-    "implements": [],
-    "dependencies": [],
+    "package": "app.turn_orchestration.turn_audit_recorder",
+    "implements": [
+      "AuditPort"
+    ],
+    "dependencies": [
+      {
+        "type": "LogRedactor",
+        "task_id": "T2-020"
+      }
+    ],
     "methods": [
       {
-        "signature": "String redact(String content)",
-        "returns": "String",
-        "semantics": "null yields the marker; never returns the input"
+        "signature": "async def record(self, actor: str, action: str, outcome: str) -> None",
+        "returns": "None"
       }
     ],
     "meters": [],
@@ -29,8 +36,8 @@
     "config": [],
     "security": [
       {
-        "ref": "SI-09",
-        "capability": "log-redaction"
+        "ref": "SI-12",
+        "capability": "audit-event"
       }
     ]
   }

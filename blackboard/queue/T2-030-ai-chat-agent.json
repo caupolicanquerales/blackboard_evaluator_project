@@ -4,45 +4,43 @@
   "stage": 2,
   "dependsOn": [
     "T1-030",
-    "T0-001"
+    "T0-001",
+    "T2-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnRateLimitFilter.java",
-  "export": "TurnRateLimitFilter",
-  "intent": "PB-02 rate-limit: plan-added WebFilter permit guard (token-bucket shape) per authenticated user on POST /chat/sessions/{sessionId}/messages; ceiling aichat.turn.rate-limit.per-window (30); beyond it answers 429 with Retry-After before any turn work, counted on chat.turn.outcome outcome=rate_limited. Covers WB-02.",
-  "layer": "interface",
+  "path": "app/turn_orchestration/tool_call_guard.py",
+  "export": "ToolCallGuard",
+  "intent": "AC-03 tool-call-guard (tool-guard) and SI-10 owner-scoped-query (ownership-predicate): typed LangChain tool delegating to the use case, admits only the closed chat.allowed_tools read-only list, bound to the verified user and tenant by an owner/tenant-bound predicate; unlisted or foreign-scoped request refused forbidden, tool never run.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
-    "implements": [
-      "WebFilter"
+    "package": "app.turn_orchestration.tool_call_guard",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "Settings",
+        "task_id": "T2-001"
+      }
     ],
-    "dependencies": [],
     "methods": [
       {
-        "signature": "Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain)",
-        "returns": "Mono<Void>"
+        "signature": "async def admit(self, tool_name: str, user_id: str, tenant_id: str, session_owner_id: str) -> bool",
+        "returns": "bool"
       }
     ],
-    "meters": [
-      {
-        "name": "chat.turn.outcome",
-        "duty": "uses"
-      }
-    ],
-    "routes": [
-      {
-        "method": "POST",
-        "path": "/chat/sessions/{sessionId}/messages",
-        "duty": "uses"
-      }
-    ],
+    "meters": [],
+    "routes": [],
     "config": [
       {
-        "path": "aichat.turn.rate-limit.per-window",
-        "kind": "value",
-        "value": "30"
+        "path": "chat.allowed_tools",
+        "kind": "list"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-10",
+        "capability": "owner-scoped-query"
       }
     ]
   }

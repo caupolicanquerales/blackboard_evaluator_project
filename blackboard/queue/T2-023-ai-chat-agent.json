@@ -5,38 +5,67 @@
   "dependsOn": [
     "T1-023",
     "T0-001",
-    "T2-011"
+    "T2-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnAdmissionPolicy.java",
-  "export": "TurnAdmissionPolicy",
-  "intent": "SI-04 deny-by-default: policy port; turn start requires an allow ChatSessionOwnershipDecision from Chat Session Access, anything else (deny, error, empty) denies with Forbidden and no turn work starts; the chain's terminal anyExchange().denyAll() stays in the root gate.",
-  "layer": "application",
+  "path": "app/turn_orchestration/bearer_token_verifier.py",
+  "export": "BearerTokenVerifier",
+  "intent": "AZ-02 bearer-jwt-proof (credential-handling), covers P-02: tabled BearerTokenVerifier verifies signature, issuer, audience, expiry, algorithm and clock skew then returns PrincipalContext; never trusts an unverified token. SI-20 credential-rotation (key-custody): verification material re-read per auth.key_refresh_seconds, never cached forever; model and tool credentials injected at runtime.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
+    "package": "app.turn_orchestration.bearer_token_verifier",
     "implements": [],
     "dependencies": [
       {
-        "type": "ChatSessionOwnershipDecision",
-        "task_id": "T2-011"
+        "type": "Settings",
+        "task_id": "T2-001"
       }
     ],
     "methods": [
       {
-        "signature": "Mono<Void> admit(String sessionId, String userId, String tenantId)",
-        "returns": "Mono<Void>",
-        "semantics": "all arguments non-null; completes empty only on allow"
+        "signature": "async def verify(self, bearer_token: str | None) -> PrincipalContext",
+        "returns": "PrincipalContext",
+        "semantics": "raises Unauthorized on missing or invalid token"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": [],
+    "config": [
+      {
+        "path": "auth.issuer",
+        "kind": "value"
+      },
+      {
+        "path": "auth.audience",
+        "kind": "value"
+      },
+      {
+        "path": "auth.algorithms",
+        "kind": "list"
+      },
+      {
+        "path": "auth.verification_key",
+        "kind": "value"
+      },
+      {
+        "path": "auth.clock_skew_seconds",
+        "kind": "value"
+      },
+      {
+        "path": "auth.key_refresh_seconds",
+        "kind": "value"
+      }
+    ],
     "security": [
       {
-        "ref": "SI-04",
-        "capability": "deny-by-default"
+        "ref": "AZ-02",
+        "capability": "bearer-jwt-proof"
+      },
+      {
+        "ref": "SI-20",
+        "capability": "credential-rotation"
       }
     ]
   }

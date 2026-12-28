@@ -9,6 +9,7 @@ from base_weaver import CodeWeaver
 
 class TypeScriptWeaver(CodeWeaver):
     language = "typescript"
+    implemented = False
 
     def detect(self, root: Path) -> str | None:
         package = root / "package.json"

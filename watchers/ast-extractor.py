@@ -59,7 +59,7 @@ class AstExtractor(ToolAgent):
     def run_inputs(self, key):
         task = self._t1(key)
         return {"input_sha": (tdd_stage2.ast_inputs_sha(task) or "")[:16] if task else None,
-                "tool_sha": tdd_stage2.jar_sha("ast")}
+                "tool_sha": tdd_stage2.tool_sha("ast")}
 
     def run_tool(self, key):
         task = self._t1(key)
@@ -74,14 +74,14 @@ class AstExtractor(ToolAgent):
         status, detail = dispatchers.LAST_AST_DISPATCH.get(key, ("", ""))
         if ran and dispatchers.ast_file_problem(key) is None:
             data = tdd_stage2._read_json(context) or {}
-            data.update(inputs_sha=inputs, tool_sha=tdd_stage2.jar_sha("ast"), extracted_at=int(time.time()))
+            data.update(inputs_sha=inputs, tool_sha=tdd_stage2.tool_sha("ast"), extracted_at=int(time.time()))
             context.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
             error_file.unlink(missing_ok=True)
             return True, status
         kind = dispatchers.LAST_AST_FAULT.get(key) or "no_contract"
         error_file.write_text(json.dumps({
             "task_id": key, "kind": kind, "status": status, "reason": detail[:400],
-            "inputs_sha": inputs, "tool_sha": tdd_stage2.jar_sha("ast"), "at": int(time.time())},
+            "inputs_sha": inputs, "tool_sha": tdd_stage2.tool_sha("ast"), "at": int(time.time())},
             indent=2) + "\n", encoding="utf-8")
         return False, f"{kind}: {detail[:200]}"
 

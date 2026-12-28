@@ -4,49 +4,28 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-035",
-    "T1-041"
+    "T0-006"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/StubChatPortTest.java",
-  "export": "StubChatPortTest",
-  "intent": "StubChatPortTest proves the context resolves ChatPort to the stub under the test profile (not the production adapter), and the stub emits scripted chunks, tool requests or a mid-stream failure.",
+  "path": "tests/conversation_memory/test_context_budget.py",
+  "export": "test_context_budget",
+  "intent": "For histories of 0, 12 and 500 messages the window holds at most 12 verbatim messages and its token count never exceeds the configured limit; the summary is dropped last-resort order asserted; limits read from configuration.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
-    "implements": [
-      "ChatPort"
-    ],
-    "dependencies": [
-      {
-        "type": "ChatPort",
-        "task_id": "T2-041"
-      },
-      {
-        "type": "ProgressEvent",
-        "task_id": "T2-035"
-      }
-    ],
+    "package": "app.conversation_memory",
+    "implements": [],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "Flux<ProgressEvent> generate(String renderedPrompt)",
-        "returns": "Flux<ProgressEvent>"
-      },
-      {
-        "signature": "int invocationCount()",
-        "returns": "int"
+        "signature": "def select(messages: list[HistoryMessage], summary: RunningSummary | None) -> WindowSelection",
+        "returns": "WindowSelection"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": [
-      {
-        "path": "aichat.model.offline",
-        "kind": "value",
-        "value": "false"
-      }
-    ]
+    "config": [],
+    "security": []
   }
 }

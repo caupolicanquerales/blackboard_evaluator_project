@@ -6,10 +6,10 @@
     "T2-009"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/session/infrastructure/ApplicationEventAuditPort.java",
-  "export": "ApplicationEventAuditPort",
-  "intent": "Refactor ApplicationEventAuditPort: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "infrastructure",
+  "path": "app/chat_session_ownership/interface/open_session_rate_limiter.py",
+  "export": "OpenSessionRateLimiter",
+  "intent": "Refactor OpenSessionRateLimiter: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent"
 }

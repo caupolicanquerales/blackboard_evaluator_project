@@ -47,7 +47,9 @@ additions that reuse the name); `members[]`, `declarations[]` and the legacy met
 after it, all PATCH. To interleave steps, put them all in `operations[]`.
 
 A member is a *partial declaration*: what it states wins, what it omits survives (visibility, `static`, `final`,
-`throws`, body, field initializer). Default visibility applies only when a member is created.
+`throws`, body, field initializer, enum constant arguments, annotation member default). Default visibility applies only when a member is created.
+An annotation is matched by simple name: stating new arguments updates the single existing one, naming it without
+arguments keeps it, and several of one name (repeatable) are only added, never removed.
 `REMOVE`/`RENAME` targets are written without a body: `"int n(String a)"`, `"int count"`. They resolve in the owner
 first, then in its nested types — a unique nested match acts there (accounted `(in Outer.Inner)`), an ambiguous one
 is refused with the `export` to use. On a record, a single-variable field target (`"int x"`) names a header
@@ -57,7 +59,8 @@ component: `REMOVE`/`RENAME` edit the header, and a type mismatch is refused pre
 
 `status` (`applied|no_op|error`), `changed`, `errorCode`, `category`, `diagnostics[]`, `targetFile`, `warnings[]`,
 `changedMembers[]` (`added|replaced|unchanged|removed|renamed …`), `appliedFixups[]` (JLS rules the weaver applied,
-e.g. `[JLS 9.4.3] Api.a(): added 'default' …`), `hints[]` (closest legal form of a rejected input).
+e.g. `[JLS 9.4.3] Api.a(): added 'default' …`), `hints[]` (closest legal form of a rejected input),
+`wholeFileReprint` (the file was re-printed whole, so formatting may differ beyond the change).
 
 ## Exit codes
 
@@ -78,8 +81,20 @@ classpath (duplicates, erasure clashes, illegal modifiers, public type vs file n
 unresolved/semantic errors. The same baseline-diff fairness applies everywhere: only findings the weave
 *introduced* fail; pre-existing structural errors, semantic findings and import clashes are warnings. A type
 parameter declared in the file but used out of scope is a local structural failure even without a classpath; a
-type name declared nowhere stays an "unresolved" warning (a sibling may not exist yet in a TDD flow). Nothing is
-written when a gate fails.
+type name declared nowhere stays an "unresolved" warning (a sibling may not exist yet in a TDD flow). The gate
+fails closed: a diagnostic is structural unless its code is listed as context-dependent. Nothing is written when a
+gate fails.
+
+## Extending
+
+A declaration kind is one `DeclarationKind` (identity, merge, rename, remove, body) registered in
+`DeclarationKinds`; a type also implements `TypeKind` (members, clauses, header). Registering a type without
+`TypeKind` is rejected.
+
+## Rendering
+
+Edits are spliced into the original text. When a node cannot be placed by range, only the changed top-level types
+and the import block are re-printed; the whole file is re-printed only if that fails verification.
 
 ## Safety
 

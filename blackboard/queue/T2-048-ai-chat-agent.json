@@ -4,34 +4,81 @@
   "stage": 2,
   "dependsOn": [
     "T1-048",
-    "T0-001"
+    "T0-001",
+    "T2-038",
+    "T2-045",
+    "T2-047",
+    "T2-035",
+    "T2-050"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/MemoryOwnershipPredicate.java",
-  "export": "MemoryOwnershipPredicate",
-  "intent": "SI-12 owner-scoped-query (ownership-predicate): permits(...) on the unit that performs the LOOKUP's guard - true only when the requested session id equals the admitted session id and the admitted tenant is non-blank; any null/blank/foreign value returns false so context reads filter by admitted session owner.",
-  "layer": "domain",
+  "path": "app/conversation_memory/summary_refresh.py",
+  "export": "SummaryRefresh",
+  "intent": "Surface 'refresh running summary on turn completed internal call': consumes TurnCompleted via SummaryIntakeQueue, loads older-than-last-12 ChatHistoryEntry rows in ONE query (PB-09 batch-load, covers WB-06, max_size/max_wait keys), guards PB-10 bounded-semaphore asyncio.Semaphore with a per-session lock, delegates to SummaryFallbackPolicy, publishes RunningSummaryUpdated to downstream subscribers, counts chat.memory.summary_updated; settled(session_id) lets the next Turn wait.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.memory",
+    "package": "app.conversation_memory",
     "implements": [],
-    "dependencies": [],
-    "methods": [
+    "dependencies": [
       {
-        "signature": "boolean permits(String admittedSessionId, String admittedTenantId, String requestedSessionId)",
-        "returns": "boolean",
-        "semantics": "null or blank argument yields false, never an exception"
+        "type": "TurnCompleted",
+        "task_id": "T2-035"
+      },
+      {
+        "type": "ChatHistoryEntry",
+        "task_id": "T2-050"
+      },
+      {
+        "type": "SummaryRedaction",
+        "task_id": "T2-038"
+      },
+      {
+        "type": "SummaryFallbackPolicy",
+        "task_id": "T2-045"
+      },
+      {
+        "type": "SummaryIntakeQueue",
+        "task_id": "T2-047"
       }
     ],
-    "meters": [],
-    "routes": [],
-    "config": [],
-    "test_rows": [
+    "methods": [
       {
-        "ref": "SI-12",
-        "case": "cross-owner"
+        "signature": "async def on_turn_completed(event: TurnCompleted) -> None",
+        "returns": "None"
+      },
+      {
+        "signature": "async def settled(session_id: str) -> None",
+        "returns": "None"
       }
+    ],
+    "meters": [
+      {
+        "name": "chat.memory.summary_updated",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": [
+      {
+        "path": "memory.summary_max_concurrency",
+        "kind": "value"
+      },
+      {
+        "path": "memory.summary_batch_max_size",
+        "kind": "value"
+      },
+      {
+        "path": "memory.summary_batch_max_wait_seconds",
+        "kind": "value"
+      }
+    ],
+    "security": []
+  },
+  "observability": {
+    "step_logs": [
+      "running summary updated"
     ]
   }
 }

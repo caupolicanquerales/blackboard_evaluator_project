@@ -68,9 +68,10 @@ import java.util.Objects;
  * protocol: add it as a regression test against {@link com.capo.ast_weaver_java.services.weave.PayloadParser}
  * or {@code JavaASTWeaverGenericShapesTest}; in almost every case the ladder already
  * handles the shape and no code changes at all. Only a genuinely new JLS member context
- * adds a rung to {@code PayloadParser}, an identity rule to {@code Identity}, or a
- * violation rule to {@code SemanticFixups} - those are the only classes that hold
- * language knowledge, and they are independently testable.
+ * adds a rung to {@code PayloadParser}, a new declaration kind registers a
+ * {@code DeclarationKind} in {@code DeclarationKinds}, and a violation rule goes to
+ * {@code SemanticFixups} - those are where language knowledge lives, and each is testable
+ * on its own.
  */
 public final class JavaASTWeaver {
 
@@ -130,6 +131,8 @@ public final class JavaASTWeaver {
         String ownerKind = requireKindMatchesOwner(payload, kind, owner);
         ctx.record("supertypes", SuperTypeWeaver.apply(owner, payload.extendsType(), payload.implementsTypes(),
             payload.permitsTypes(), ctx.parser(), newFile ? warning -> { } : ctx::warn));
+        SuperTypeWeaver.warnUnsupported(owner, payload.extendsType(), payload.implementsTypes(),
+            payload.permitsTypes(), ctx::warn);
         ctx.record("annotations", AnnotationWeaver.applyAll(owner, payload.annotations(), ctx.parser()));
         ctx.record("operations", OperationExecutor.run(ctx, cu, owner,
             operationsOf(ctx, owner, payload, ownerKind), baseName(targetPath)));
@@ -193,6 +196,7 @@ public final class JavaASTWeaver {
         String summary = newFile ? "created new file"
             : "modified stages: " + (stages.isEmpty() ? "formatting" : String.join(", ", stages));
         return WeaveResult.applied(targetPath.toString(), List.of(summary), ctx.warnings())
+            .withWholeFileReprint(ctx.wholeFileReprint())
             .withChangedMembers(ctx.memberOutcomes()).withAppliedFixups(ctx.appliedFixups());
     }
 

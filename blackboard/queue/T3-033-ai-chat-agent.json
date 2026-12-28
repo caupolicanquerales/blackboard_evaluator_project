@@ -6,10 +6,10 @@
     "T2-033"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/TurnController.java",
-  "export": "TurnController",
-  "intent": "Refactor TurnController: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "interface",
+  "path": "app/turn_orchestration/fallback_policy.py",
+  "export": "FallbackPolicy",
+  "intent": "Refactor FallbackPolicy: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent"
 }

@@ -16,7 +16,9 @@ final class LineIndex {
         List<Integer> starts = new ArrayList<>();
         starts.add(0);
         for (int i = 0; i < source.length(); i++) {
-            if (source.charAt(i) == '\n') {
+            char c = source.charAt(i);
+            boolean loneReturn = c == '\r' && (i + 1 >= source.length() || source.charAt(i + 1) != '\n');
+            if (c == '\n' || loneReturn) {
                 starts.add(i + 1);
             }
         }

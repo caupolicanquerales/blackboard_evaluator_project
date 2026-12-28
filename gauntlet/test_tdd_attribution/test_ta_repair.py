@@ -30,7 +30,8 @@ def test_r_import_repair(engine_world):
                                                   "LocalDate": ("java.time.LocalDate",),
                                                   "Zeta": ("com.ext.Zeta",)}
     try:
-        test_gate.repair_test_imports(rroot)
+        from stacks.jvm import imports as jvm_imports
+        jvm_imports.repair_test_imports(rroot)
     finally:
         test_gate.external_type_index = _real_ext
     check("R1 comment/string words never trigger import insertion (run6 tree-break pin)",

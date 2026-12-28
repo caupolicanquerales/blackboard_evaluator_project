@@ -4,46 +4,41 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-035",
-    "T1-041",
-    "T1-046"
+    "T0-006"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnGoldenSetEvalTest.java",
-  "export": "TurnGoldenSetEvalTest",
-  "intent": "TurnGoldenSetEvalTest runs every versioned golden case offline against the stub port, asserts each property check passes and the executed case count equals the set size (5).",
+  "path": "tests/turn_orchestration/test_turn_permit_guard.py",
+  "export": "test_turn_permit_guard",
+  "intent": "Concurrent second acquire for one session is refused (409 outcome) while the first completes; a different session is unaffected; permit released after completion.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
+    "package": "app.turn_orchestration.turn_permit_guard",
     "implements": [],
     "dependencies": [
       {
-        "type": "StubChatPort",
-        "task_id": "T2-046"
-      },
-      {
-        "type": "ChatPort",
-        "task_id": "T2-041"
-      },
-      {
-        "type": "ProgressEvent",
-        "task_id": "T2-035"
+        "type": "Settings",
+        "task_id": "T2-001"
       }
     ],
     "methods": [
       {
-        "signature": "static List<GoldenCase> cases()",
-        "returns": "List<GoldenCase>"
+        "signature": "def try_acquire(self, session_id: str) -> bool",
+        "returns": "bool"
       },
       {
-        "signature": "static int version()",
-        "returns": "int"
+        "signature": "def release(self, session_id: str) -> None",
+        "returns": "None"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "chat.turn_permits_per_session",
+        "kind": "value"
+      }
+    ]
   }
 }

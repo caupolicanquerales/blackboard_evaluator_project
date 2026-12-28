@@ -4,28 +4,50 @@
   "stage": 2,
   "dependsOn": [
     "T1-005",
-    "T0-001"
+    "T0-001",
+    "T0-002",
+    "T2-003"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/session/domain/AuditEntry.java",
-  "export": "AuditEntry",
-  "intent": "Immutable audit record shape: actor, action, outcome, timestamp, correlationId. correlationId is nullable when no requestId is in the Reactor Context; every other field is required.",
-  "layer": "domain",
+  "path": "app/chat_session_ownership/infrastructure/chat_session_repository.py",
+  "export": "ChatSessionRepository",
+  "intent": "Discharges SI-01 (capability owner-scoped-query, covers AZ-04, DC-02): by_id_and_owner on the async SQLAlchemy 2.x ChatSessionRepository binds session id, user_id and tenant_id as predicate parameters, never concatenated; no match returns None. add persists a ChatSession to chat_sessions.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session.domain",
+    "package": "app.chat_session_ownership.infrastructure",
     "implements": [],
-    "dependencies": [],
+    "dependencies": [
+      {
+        "type": "ChatSession",
+        "task_id": "T2-003"
+      }
+    ],
     "methods": [
       {
-        "signature": "static AuditEntry of(String actor, String action, String outcome, Instant timestamp, String correlationId)",
-        "returns": "AuditEntry",
-        "semantics": "actor, action, outcome, timestamp non-null; correlationId may be null"
+        "signature": "async def add(self, session: ChatSession) -> None",
+        "returns": "None"
+      },
+      {
+        "signature": "async def by_id_and_owner(self, session_id: str, user_id: str, tenant_id: str) -> ChatSession | None",
+        "returns": "ChatSession | None"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [],
+    "test_rows": [
+      {
+        "ref": "SI-01",
+        "case": "cross-owner"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-01",
+        "capability": "owner-scoped-query"
+      }
+    ]
   }
 }

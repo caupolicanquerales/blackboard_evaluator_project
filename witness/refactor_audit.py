@@ -10,6 +10,7 @@ evidence, never a gate - the gate is the green test attached by the writer.
 import difflib
 import json
 
+import red_guard
 import settings
 import test_gate
 import workspace
@@ -19,10 +20,10 @@ MAX_DIFF_LINES = 240  # per file: the artifact stays readable, the cap is announ
 
 def snapshot_sources(task):
     """{relative path: text} for every production source of the task's domain."""
-    main_root = workspace.project_root_for(task["project"]) / "src" / "main"
     project_root = workspace.project_root_for(task["project"])
-    return {str(f.relative_to(project_root)): f.read_text(encoding="utf-8", errors="ignore")
-            for f in test_gate.source_files(main_root)} if main_root.is_dir() else {}
+    sources = {str(f.relative_to(project_root)): f for f in test_gate.source_files(project_root)}
+    return {rel: f.read_text(encoding="utf-8", errors="ignore")
+            for rel, f in sources.items() if not red_guard.is_test_path(rel)}
 
 
 def attach_engine_diff(task, before):

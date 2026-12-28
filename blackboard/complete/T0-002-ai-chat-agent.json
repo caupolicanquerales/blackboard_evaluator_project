@@ -5,11 +5,11 @@
   "dependsOn": [
     "T0-001"
   ],
-  "path": "src/main/resources/db/migration/V1__create_chat_sessions.sql",
+  "path": "app/migrations/versions/0001_create_chat_sessions.py",
   "kind": "bootstrap",
   "layer": "root",
   "feature": null,
-  "export": "V1__create_chat_sessions.sql",
-  "intent": "Chat Session Access context: PostgreSQL-dialect Flyway script V1__create_chat_sessions.sql in the packaged classpath:db/migration directory, creating chat_sessions (owner user and tenant, created_at, version default 0). Expand-only, idempotent; runs on PostgreSQL via Flyway and verbatim on embedded H2 in tests.",
+  "export": "0001_create_chat_sessions",
+  "intent": "Alembic expand-only revision 0001 on PostgreSQL-compatible SQLAlchemy 2.x (SQLite aiosqlite substitute in tests): creates chat_sessions (id, user_id, tenant_id, created_at, version) with a tenant/user lookup index, for the Chat Session Ownership context.",
   "project": "ai-chat-agent"
 }

@@ -7,36 +7,38 @@
     "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/RollingSummary.java",
-  "export": "RollingSummary",
-  "intent": "Immutable record of the derived Rolling Summary: session id, summary text, coversThroughSequence, optimistic version. Rejects blank session id/text and negative sequence/version at construction (IllegalArgumentException); derived data, rebuildable from history.",
-  "layer": "domain",
+  "path": "app/conversation_memory/summary_intake_queue.py",
+  "export": "SummaryIntakeQueue",
+  "intent": "PI-02 bounded-queue: plan-owned bounded asyncio.Queue sized memory.summary_queue_size with one explicit drop outcome on overflow; dropped events are counted, offer never blocks and never raises.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.memory",
+    "package": "app.conversation_memory",
     "implements": [],
     "dependencies": [],
     "methods": [
       {
-        "signature": "String sessionId()",
-        "returns": "String"
+        "signature": "def offer(session_id: str, turn_id: str) -> bool",
+        "returns": "bool"
       },
       {
-        "signature": "String summaryText()",
-        "returns": "String"
+        "signature": "async def take() -> tuple[str, str]",
+        "returns": "tuple[str, str]"
       },
       {
-        "signature": "long coversThroughSequence()",
-        "returns": "long"
-      },
-      {
-        "signature": "long version()",
-        "returns": "long"
+        "signature": "def dropped_count() -> int",
+        "returns": "int"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "memory.summary_queue_size",
+        "kind": "value"
+      }
+    ],
+    "security": []
   }
 }

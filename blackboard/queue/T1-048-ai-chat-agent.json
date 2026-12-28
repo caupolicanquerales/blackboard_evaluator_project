@@ -4,34 +4,80 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T1-038",
+    "T1-045",
+    "T1-047",
+    "T1-035",
+    "T1-050"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/MemoryOwnershipPredicateTest.java",
-  "export": "MemoryOwnershipPredicateTest",
-  "intent": "SI-12 row: the admitted session reading its own session id is permitted; a VALID foreign session id under the admitted identity is REFUSED (cross-owner); blank or null admitted tenant or session is refused.",
-  "layer": "domain",
+  "path": "tests/conversation_memory/test_summary_refresh.py",
+  "export": "test_summary_refresh",
+  "intent": "A TurnCompleted refresh issues exactly one history query for older messages whatever their count, counts chat.memory.summary_updated per outcome, never exceeds memory.summary_max_concurrency in flight nor two at once for one session, and publishes RunningSummaryUpdated only on success; settled waits for the in-flight refresh.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.memory",
+    "package": "app.conversation_memory",
     "implements": [],
-    "dependencies": [],
-    "methods": [
+    "dependencies": [
       {
-        "signature": "boolean permits(String admittedSessionId, String admittedTenantId, String requestedSessionId)",
-        "returns": "boolean",
-        "semantics": "null or blank argument yields false, never an exception"
+        "type": "TurnCompleted",
+        "task_id": "T2-035"
+      },
+      {
+        "type": "ChatHistoryEntry",
+        "task_id": "T2-050"
+      },
+      {
+        "type": "SummaryRedaction",
+        "task_id": "T2-038"
+      },
+      {
+        "type": "SummaryFallbackPolicy",
+        "task_id": "T2-045"
+      },
+      {
+        "type": "SummaryIntakeQueue",
+        "task_id": "T2-047"
       }
     ],
-    "meters": [],
-    "routes": [],
-    "config": [],
-    "test_rows": [
+    "methods": [
       {
-        "ref": "SI-12",
-        "case": "cross-owner"
+        "signature": "async def on_turn_completed(event: TurnCompleted) -> None",
+        "returns": "None"
+      },
+      {
+        "signature": "async def settled(session_id: str) -> None",
+        "returns": "None"
       }
+    ],
+    "meters": [
+      {
+        "name": "chat.memory.summary_updated",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": [
+      {
+        "path": "memory.summary_max_concurrency",
+        "kind": "value"
+      },
+      {
+        "path": "memory.summary_batch_max_size",
+        "kind": "value"
+      },
+      {
+        "path": "memory.summary_batch_max_wait_seconds",
+        "kind": "value"
+      }
+    ],
+    "security": []
+  },
+  "observability": {
+    "step_logs": [
+      "running summary updated"
     ]
   }
 }

@@ -5,54 +5,36 @@
   "dependsOn": [
     "T1-019",
     "T0-001",
-    "T2-020"
+    "T2-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/ToolExecutionGuard.java",
-  "export": "ToolExecutionGuard",
-  "intent": "AC-03 tool-call-guard + SI-05 tenant-scoped-query: ToolCallbacks DELEGATE to the backend tool use cases (order status, account details, help documents search) over WebClient; allow-list aichat.turn.tool-allow-list enumerated or refused; tenant and owner bound as request PARAMETERS, never ambient; foreign tenant refused.",
-  "layer": "infrastructure",
+  "path": "app/turn_orchestration/payload_limit_guard.py",
+  "export": "PayloadLimitGuard",
+  "intent": "PB-05 payload-limit (admission-control, resource-ceiling): ASGI body-size limit at the transport reading the stream, oversize message body refused 413 by chat.max_message_bytes without post-hoc buffering; at the limit accepted.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
+    "package": "app.turn_orchestration.payload_limit_guard",
     "implements": [],
     "dependencies": [
       {
-        "type": "ServiceCredentialAuthenticationManager",
-        "task_id": "T2-020"
+        "type": "Settings",
+        "task_id": "T2-001"
       }
     ],
     "methods": [
       {
-        "signature": "Mono<String> execute(ProgressEvent toolRequest, String userId, String tenantId)",
-        "returns": "Mono<String>",
-        "semantics": "userId and tenantId non-null; unlisted tool or foreign tenant completes with a refusal and no backend call"
+        "signature": "async def enforce(self, content_length: int | None) -> None",
+        "returns": "None"
       }
     ],
     "meters": [],
     "routes": [],
     "config": [
       {
-        "path": "aichat.turn.tool-allow-list",
-        "kind": "list",
-        "value": "order_status,account_details,help_documents_search"
-      },
-      {
-        "path": "aichat.turn.tools.base-url",
+        "path": "chat.max_message_bytes",
         "kind": "value"
-      }
-    ],
-    "security": [
-      {
-        "ref": "SI-05",
-        "capability": "tenant-scoped-query"
-      }
-    ],
-    "test_rows": [
-      {
-        "ref": "SI-05",
-        "case": "cross-owner"
       }
     ]
   }

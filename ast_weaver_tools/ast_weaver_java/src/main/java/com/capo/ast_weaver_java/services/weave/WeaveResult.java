@@ -11,11 +11,12 @@ import java.util.List;
  */
 public record WeaveResult(String status, boolean changed, String errorCode,
         List<String> diagnostics, String targetFile, List<String> warnings, String category,
-        List<String> changedMembers, List<String> hints, List<String> appliedFixups) {
+        List<String> changedMembers, List<String> hints, List<String> appliedFixups, boolean wholeFileReprint) {
 
     public WeaveResult(String status, boolean changed, String errorCode, List<String> diagnostics,
             String targetFile, List<String> warnings, String category) {
-        this(status, changed, errorCode, diagnostics, targetFile, warnings, category, List.of(), List.of(), List.of());
+        this(status, changed, errorCode, diagnostics, targetFile, warnings, category, List.of(), List.of(), List.of(),
+            false);
     }
 
     public WeaveResult {
@@ -42,25 +43,31 @@ public record WeaveResult(String status, boolean changed, String errorCode,
     /** The same result naming the file it concerns (failures know it only once the path has been resolved). */
     public WeaveResult withTargetFile(String file) {
         return new WeaveResult(status, changed, errorCode, diagnostics, file, warnings, category, changedMembers,
-            hints, appliedFixups);
+            hints, appliedFixups, wholeFileReprint);
+    }
+
+    /** Set when the file was re-printed whole, so formatting churn is never only a warning string. */
+    public WeaveResult withWholeFileReprint(boolean reprinted) {
+        return new WeaveResult(status, changed, errorCode, diagnostics, targetFile, warnings, category,
+            changedMembers, hints, appliedFixups, reprinted);
     }
 
     /** Per-fragment accounting: {@code added|replaced|unchanged <identity>}. */
     public WeaveResult withChangedMembers(List<String> members) {
         return new WeaveResult(status, changed, errorCode, diagnostics, targetFile, warnings, category,
-            members, hints, appliedFixups);
+            members, hints, appliedFixups, wholeFileReprint);
     }
 
     /** The JLS rules the weaver applied on its own ({@code [JLS 9.4.3] Api.size(): added 'default' …}). */
     public WeaveResult withAppliedFixups(List<String> fixups) {
         return new WeaveResult(status, changed, errorCode, diagnostics, targetFile, warnings, category,
-            changedMembers, hints, fixups);
+            changedMembers, hints, fixups, wholeFileReprint);
     }
 
     /** Repair hints for the coder: the closest legal form of what was rejected. */
     public WeaveResult withHints(List<String> repairHints) {
         return new WeaveResult(status, changed, errorCode, diagnostics, targetFile, warnings, category,
-            changedMembers, repairHints, appliedFixups);
+            changedMembers, repairHints, appliedFixups, wholeFileReprint);
     }
 
     public int exitCode() {

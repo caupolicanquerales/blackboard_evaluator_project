@@ -4,33 +4,35 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T0-006"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnConcurrencyGuardTest.java",
-  "export": "TurnConcurrencyGuardTest",
-  "intent": "TurnConcurrencyGuardTest proves Turn number 21 while 20 are running is refused (429 signal) and a released permit admits the next Turn; permits released on cancel and error.",
-  "layer": "application",
+  "path": "tests/turn_orchestration/test_send_message_request.py",
+  "export": "test_send_message_request",
+  "intent": "Valid message and session id accepted; empty, over-long or malformed session id rejected at the boundary with validation error.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
-    "implements": [],
+    "package": "app.turn_orchestration.send_message_request",
+    "implements": [
+      "BaseModel"
+    ],
     "dependencies": [],
     "methods": [
       {
-        "signature": "<T> Flux<T> guard(Flux<T> turn)",
-        "returns": "Flux<T>",
-        "semantics": "turn non-null; no permit => error mapped to 429, no turn work starts"
+        "signature": "def parse_session_id(raw: str) -> str",
+        "returns": "str",
+        "semantics": "rejects empty or malformed session id"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": [
+    "config": [],
+    "security": [
       {
-        "path": "aichat.turn.max-concurrent",
-        "kind": "value",
-        "value": "20"
+        "ref": "SI-05",
+        "capability": "boundary-validation"
       }
     ]
   }

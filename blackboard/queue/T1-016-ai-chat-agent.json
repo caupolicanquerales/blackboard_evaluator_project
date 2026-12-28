@@ -4,48 +4,78 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-036"
+    "T1-049"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/LoopGovernorTest.java",
-  "export": "LoopGovernorTest",
-  "intent": "LoopGovernorTest proves a stub that always requests another tool is allowed exactly 5 tool executions, the sixth is not executed and the Turn ends limit_reached; chat.turn.tool_calls counted per allowed call.",
+  "path": "tests/turn_orchestration/test_turn_runner.py",
+  "export": "test_turn_runner",
+  "intent": "With stub ChatPort and fake ContextWindow: normal turn publishes TurnCompleted once; cancellation keeps partial reply (TurnCancelled); mid-stream failure yields friendly error plus TurnFailed; 6 tool requests execute 5; context window read only after prior publish; chat.turn.outcome and chat.turn.tool_calls counted.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
+    "package": "app.turn_orchestration.turn_runner",
     "implements": [],
     "dependencies": [
       {
-        "type": "TurnOutcome",
-        "task_id": "T2-036"
+        "type": "ChatPort",
+        "task_id": "T2-027"
+      },
+      {
+        "type": "PromptContract",
+        "task_id": "T2-029"
+      },
+      {
+        "type": "ToolCallGuard",
+        "task_id": "T2-030"
+      },
+      {
+        "type": "ToolRequestValidator",
+        "task_id": "T2-031"
+      },
+      {
+        "type": "LoopGovernor",
+        "task_id": "T2-032"
+      },
+      {
+        "type": "FallbackPolicy",
+        "task_id": "T2-033"
+      },
+      {
+        "type": "TurnEventPublisher",
+        "task_id": "T2-015"
+      },
+      {
+        "type": "ContextWindow",
+        "task_id": "T2-049"
       }
     ],
     "methods": [
       {
-        "signature": "boolean tryAcquireToolCall(String toolName)",
-        "returns": "boolean",
-        "semantics": "false once max-tool-calls reached; toolName from the closed allow-list, non-null"
-      },
-      {
-        "signature": "TurnOutcome limitOutcome()",
-        "returns": "TurnOutcome"
+        "signature": "def run(self, session_id: str, user_id: str, tenant_id: str, message: str) -> AsyncIterator[ChatEvent]",
+        "returns": "AsyncIterator[ChatEvent]"
       }
     ],
     "meters": [
+      {
+        "name": "chat.turn.outcome",
+        "duty": "owns"
+      },
       {
         "name": "chat.turn.tool_calls",
         "duty": "owns"
       }
     ],
     "routes": [],
-    "config": [
-      {
-        "path": "aichat.turn.max-tool-calls",
-        "kind": "value",
-        "value": "5"
-      }
+    "config": []
+  },
+  "observability": {
+    "step_logs": [
+      "turn started",
+      "tool call executed",
+      "turn cancelled",
+      "turn failed",
+      "turn completed"
     ]
   }
 }

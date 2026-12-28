@@ -81,11 +81,14 @@ def record_file(tid):
 
 def _manifest_rows(task):
     """The (coordinate, scope) rows a build-manifest record promises: its TYPED
-    `build_coordinates` field, adjudicated by the engine at mint. Never scraped from prose."""
+    `build_coordinates` field, adjudicated by the engine at mint. Never scraped from prose.
+    Rows that are strategy CHOICES expressed in words (placeholders, templates, punctuation-joined cells) are not literals and are not deliverable - the same predicate that filters the
+    manifest at mint, re-applied here so an earlier record self-heals after the law fix."""
     typed = task.get("build_coordinates")
     return [(str(row.get("coordinate", "")).strip(), str(row.get("scope", "")).strip())
             for row in typed
-            if isinstance(row, dict) and str(row.get("coordinate", "")).strip()] \
+            if isinstance(row, dict) and str(row.get("coordinate", "")).strip()
+            and ddd.is_buildable_coordinate(row.get("coordinate"))] \
         if isinstance(typed, list) else []
 
 

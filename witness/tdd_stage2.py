@@ -28,6 +28,7 @@ from pathlib import Path
 import attempt_ledger
 import lifecycle
 import settings
+import stacks
 import task_queue
 import workspace
 
@@ -81,8 +82,8 @@ def _env(key):
     return ""
 
 
-def jar_sha(kind):
-    """Identity of the tool's executable ("ast" | "weaver"): a rebuilt jar is a new input."""
+def tool_sha(kind):
+    """Identity of the tool's executable ("ast" | "weaver"): a rebuilt artifact is a new input."""
     prefix = {"ast": "AST", "weaver": "WEAVER"}[kind]
     root = _env(f"{prefix}_TOOL_ROOT")
     name = _env(f"{prefix}_JAR_NAME")
@@ -90,16 +91,17 @@ def jar_sha(kind):
         return "no-tool-root"
     base = Path(root)
     base = base if base.is_absolute() else settings.ROOT / base
-    jar = base if base.is_file() else base / "target" / name
-    digest = sha_file(jar)
-    return digest[:16] if digest else "no-jar"
+    candidates = [base] if base.is_file() else (
+        [base / folder / name for folder in ("", *stacks.BUILD_OUTPUT_DIRS)] if name else [])
+    digest = next((d for d in map(sha_file, candidates) if d), None)
+    return digest[:16] if digest else "no-artifact"
 
 
 def weaver_identity():
     """Identity of the whole weaver: its executable AND the dispatcher that drives it. A fix in
     either makes an earlier refusal of the same payload worth re-judging."""
     scripts = sorted(settings.CODE_WEAVER_DISPATCHER.parent.rglob("*.py"))
-    return sha_bytes(jar_sha("weaver"), *(sha_file(p) for p in scripts))[:16]
+    return sha_bytes(tool_sha("weaver"), *(sha_file(p) for p in scripts))[:16]
 
 
 def rejection_is_stale(result):
@@ -131,7 +133,7 @@ def red_record_valid(t1_id):
 
 
 def ast_inputs_sha(t1_task, index=None):
-    """sha256(test || red record || production file || tool jar): what the extractor reads."""
+    """sha256(test || red record || production file || tool artifact): what the extractor reads."""
     index = index if index is not None else task_queue.load_index(include_error=True)
     project = t1_task.get("project", "")
     production = b"<none>"
@@ -141,7 +143,7 @@ def ast_inputs_sha(t1_task, index=None):
             break
     return sha_bytes(_file_bytes(workspace.task_path(project, t1_task.get("path", ""))),
                      _file_bytes(settings.RED_PHASE_DIR / f"{t1_task['id']}.json"),
-                     production, jar_sha("ast"))
+                     production, tool_sha("ast"))
 
 
 def ast_context_valid(t1_id, index=None):

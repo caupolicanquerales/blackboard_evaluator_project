@@ -5,44 +5,58 @@
   "dependsOn": [
     "T1-032",
     "T0-001",
-    "T2-035"
+    "T2-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnStreamBackpressure.java",
-  "export": "TurnStreamBackpressure",
-  "intent": "PB-07 bounded-buffer + PB-08 backpressure (covers PI-02, PI-03): per-stream onBackpressureBuffer(aichat.turn.stream-buffer=256) with an overflow handler ending the stream and counting chat.turn.outcome outcome=overflow; emits only on client demand, never blocking an event-loop thread.",
-  "layer": "interface",
+  "path": "app/turn_orchestration/loop_governor.py",
+  "export": "LoopGovernor",
+  "intent": "AC-05 and AM-02 loop-budget-cap (loop-governor): plan-owned counter plus LangGraph recursion_limit break the tool cycle at chat.max_tool_calls (5); PB-03 bounded-attempts counts tool calls per Turn; PB-04 timeout-budget wraps the turn in asyncio.timeout(chat.turn_timeout_seconds), 30s, ending cleanly with the turn-limit outcome, counting chat.turn.limit_reached by limit tag.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
+    "package": "app.turn_orchestration.loop_governor",
     "implements": [],
     "dependencies": [
       {
-        "type": "ProgressEvent",
-        "task_id": "T2-035"
+        "type": "Settings",
+        "task_id": "T2-001"
       }
     ],
     "methods": [
       {
-        "signature": "Flux<ProgressEvent> bound(Flux<ProgressEvent> stream)",
-        "returns": "Flux<ProgressEvent>",
-        "semantics": "stream non-null"
+        "signature": "def admit_tool_call(self) -> bool",
+        "returns": "bool"
+      },
+      {
+        "signature": "def deadline(self) -> float",
+        "returns": "float"
       }
     ],
     "meters": [
       {
-        "name": "chat.turn.outcome",
-        "duty": "uses"
+        "name": "chat.turn.limit_reached",
+        "duty": "owns"
       }
     ],
     "routes": [],
     "config": [
       {
-        "path": "aichat.turn.stream-buffer",
+        "path": "chat.max_tool_calls",
         "kind": "value",
-        "value": "256"
+        "value": "5"
+      },
+      {
+        "path": "chat.turn_timeout_seconds",
+        "kind": "value",
+        "value": "30"
       }
+    ],
+    "security": []
+  },
+  "observability": {
+    "step_logs": [
+      "turn limit reached"
     ]
   }
 }

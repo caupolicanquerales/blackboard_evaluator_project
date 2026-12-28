@@ -7,33 +7,35 @@
     "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/ToolCallExecuted.java",
-  "export": "ToolCallExecuted",
-  "intent": "Published event ToolCallExecuted: sessionId, tool name, redacted arguments, requestId. Delivered in-process at-least-once to Chat History Log (idempotent consumer); no sibling imports, a pure record.",
-  "layer": "domain",
+  "path": "app/conversation_memory/summary_key_custody.py",
+  "export": "SummaryKeyCustody",
+  "intent": "SI-19 key-separation (covers DC-03): key-custody unit resolving the summary content key from the one named key source memory.summary_key_source, distinct from every transport, token and data key; one key cannot serve unrelated purposes; missing source raises, never a default key.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
+    "package": "app.conversation_memory",
     "implements": [],
     "dependencies": [],
     "methods": [
       {
-        "signature": "String sessionId()",
-        "returns": "String",
-        "semantics": "non-null"
-      },
-      {
-        "signature": "String toolName()",
-        "returns": "String"
-      },
-      {
-        "signature": "String requestId()",
-        "returns": "String"
+        "signature": "def summary_key() -> bytes",
+        "returns": "bytes"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "memory.summary_key_source",
+        "kind": "value"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-19",
+        "capability": "key-separation"
+      }
+    ]
   }
 }

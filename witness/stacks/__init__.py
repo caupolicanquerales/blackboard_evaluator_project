@@ -37,6 +37,7 @@ def _union(attr):
 
 BUILD_MARKERS = _union("markers")
 WRAPPER_FILES = _union("wrappers")
+SOURCE_SUFFIXES = _union("source_suffixes")
 SOURCE_DIRS = _union("source_dirs")
 BUILD_OUTPUT_DIRS = _union("build_output_dirs")
 SKIP_DIRS = _union("skip_dirs")
@@ -130,6 +131,11 @@ def strip_builtin_references(text):
     for eco in ROWS:
         text = eco.strip_builtin_references(text)
     return text
+
+
+def declared_type_names(suffix, text):
+    return set().union(*(eco.declared_type_names(text) for eco in ROWS
+                         if suffix in eco.source_suffixes))
 
 
 def external_types(root):

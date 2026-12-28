@@ -6,9 +6,9 @@
     "T2-054"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/memory/SummarizationPromptContract.java",
-  "export": "SummarizationPromptContract",
-  "intent": "Refactor SummarizationPromptContract: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "path": "app/chat_history_log/history_intake_queue.py",
+  "export": "HistoryIntakeQueue",
+  "intent": "Refactor HistoryIntakeQueue: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent"

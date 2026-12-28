@@ -4,39 +4,38 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-035"
+    "T1-041"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/ModelFailureFallbackTest.java",
-  "export": "ModelFailureFallbackTest",
-  "intent": "ModelFailureFallbackTest proves a stub failing after K chunks yields K chunk events, one friendly error event and a terminal completion, with no error signal escaping and no 5xx.",
-  "layer": "infrastructure",
+  "path": "tests/conversation_memory/test_summary_timeout_policy.py",
+  "export": "test_summary_timeout_policy",
+  "intent": "A stub summarization call slower than memory.summary_timeout_seconds expires and returns the declared fallback (None) without raising; a fast call returns its text; the flow budget bounds total retries.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
+    "package": "app.conversation_memory",
     "implements": [],
     "dependencies": [
       {
-        "type": "ProgressEvent",
-        "task_id": "T2-035"
+        "type": "SummaryModelPort",
+        "task_id": "T2-041"
       }
     ],
     "methods": [
       {
-        "signature": "Flux<ProgressEvent> protect(Flux<ProgressEvent> modelStream)",
-        "returns": "Flux<ProgressEvent>",
-        "semantics": "modelStream non-null; error becomes friendly error event, never propagated"
+        "signature": "async def summarize_bounded(older_messages: list[str], prior_summary: str | None) -> str | None",
+        "returns": "str | None"
       }
     ],
     "meters": [],
     "routes": [],
     "config": [
       {
-        "path": "aichat.turn.fallback-message",
-        "kind": "value",
-        "value": "Sorry, the assistant is unavailable right now. Please try again."
+        "path": "memory.summary_timeout_seconds",
+        "kind": "value"
       }
-    ]
+    ],
+    "security": []
   }
 }

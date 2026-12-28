@@ -4,62 +4,27 @@
   "stage": 2,
   "dependsOn": [
     "T1-050",
-    "T0-001",
-    "T0-004",
-    "T2-047",
-    "T2-048",
-    "T2-049"
+    "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/R2dbcRollingSummaryStore.java",
-  "export": "R2dbcRollingSummaryStore",
-  "intent": "AC-09 memory-boundary (memory-adapter): the plan's durable store behind the RollingSummaryStore port over DatabaseClient on rolling_summaries from V3; session id and tenant bound as PARAMETERS, guarded by MemoryOwnershipPredicate.permits; upsert uses optimistic version. Stored summary covers through the oldest sequence outside the last 12; keeps window/retention/summary-interval keys.",
-  "layer": "infrastructure",
+  "path": "app/chat_history_log/chat_history_entry.py",
+  "export": "ChatHistoryEntry",
+  "intent": "Immutable Pydantic boundary model of one append-only history entry (session, turn, position, kind user-message|tool-call|assistant-reply, content, token counts). Published to Conversation Memory as ChatHistoryEntry. Invalid kind or negative position/token count raises validation error; dedup_key is the idempotent identity session+turn+position.",
+  "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.memory",
-    "implements": [
-      "RollingSummaryStore"
-    ],
-    "dependencies": [
-      {
-        "type": "RollingSummaryStore",
-        "task_id": "T2-049"
-      },
-      {
-        "type": "MemoryOwnershipPredicate",
-        "task_id": "T2-048"
-      },
-      {
-        "type": "RollingSummary",
-        "task_id": "T2-047"
-      }
-    ],
+    "package": "app.chat_history_log.chat_history_entry",
+    "implements": [],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "Mono<RollingSummary> find(String admittedSessionId, String admittedTenantId, String sessionId)",
-        "returns": "Mono<RollingSummary>"
-      },
-      {
-        "signature": "Mono<Boolean> upsert(String admittedSessionId, String admittedTenantId, RollingSummary summary, long expectedVersion)",
-        "returns": "Mono<Boolean>"
+        "signature": "def dedup_key(self) -> tuple[str, str, int]",
+        "returns": "tuple[str, str, int]"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": [
-      {
-        "path": "aichat.memory.recent-messages",
-        "kind": "value",
-        "value": "12"
-      }
-    ],
-    "test_rows": [
-      {
-        "ref": "SI-12",
-        "case": "cross-owner"
-      }
-    ]
+    "config": []
   }
 }

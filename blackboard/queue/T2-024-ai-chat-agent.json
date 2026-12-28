@@ -5,62 +5,54 @@
   "dependsOn": [
     "T1-024",
     "T0-001",
-    "T2-037",
-    "T2-038",
-    "T2-039",
-    "T2-040"
+    "T2-021",
+    "T2-023",
+    "T2-010"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnEventBus.java",
-  "export": "TurnEventBus",
-  "intent": "Publishes ToolCallExecuted, TurnCompleted, TurnCancelled, TurnFailed over Sinks.many().multicast().onBackpressureBuffer(aichat.turn.stream-buffer, false) to in-process downstream subscribers (history and summary consumers of sibling contexts), at-least-once; emitNext busyLooping, overflow DROPPED and counted on chat.turn.outcome outcome=event_dropped.",
+  "path": "app/turn_orchestration/turn_access_policy.py",
+  "export": "TurnAccessPolicy",
+  "intent": "SI-02 deny-by-default (policy-port), covers AZ-02: explicit security dependency on the send route; verifies the bearer principal, asks the SessionOwnershipVerdict before every Turn; missing, deny or unavailable verdict denies with the same 403/not-found shape for foreign and absent sessions; audits denial.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
+    "package": "app.turn_orchestration.turn_access_policy",
     "implements": [],
     "dependencies": [
       {
-        "type": "ToolCallExecuted",
-        "task_id": "T2-037"
+        "type": "BearerTokenVerifier",
+        "task_id": "T2-023"
       },
       {
-        "type": "TurnCompleted",
-        "task_id": "T2-038"
+        "type": "TurnAuditRecorder",
+        "task_id": "T2-021"
       },
       {
-        "type": "TurnCancelled",
-        "task_id": "T2-039"
-      },
-      {
-        "type": "TurnFailed",
-        "task_id": "T2-040"
+        "type": "SessionOwnershipVerdict",
+        "task_id": "T2-010"
       }
     ],
     "methods": [
       {
-        "signature": "void publish(Object event)",
-        "returns": "",
-        "semantics": "event non-null and one of the four published types"
-      },
-      {
-        "signature": "Flux<Object> events()",
-        "returns": "Flux<Object>"
+        "signature": "async def authorize(self, bearer_token: str | None, session_id: str) -> PrincipalContext",
+        "returns": "PrincipalContext",
+        "semantics": "raises Forbidden on deny, missing or unavailable verdict"
       }
     ],
-    "meters": [
-      {
-        "name": "chat.turn.outcome",
-        "duty": "uses"
-      }
-    ],
+    "meters": [],
     "routes": [],
-    "config": [
+    "config": [],
+    "security": [
       {
-        "path": "aichat.turn.stream-buffer",
-        "kind": "value",
-        "value": "256"
+        "ref": "SI-02",
+        "capability": "deny-by-default"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "AZ-02",
+        "case": "cross-owner"
       }
     ]
   }

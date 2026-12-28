@@ -3,11 +3,10 @@ package com.capo.ast_weaver_java.services.weave;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.ImportDeclaration;
 import com.github.javaparser.ast.body.BodyDeclaration;
-import com.github.javaparser.ast.body.CompactConstructorDeclaration;
-import com.github.javaparser.ast.body.ConstructorDeclaration;
 import com.github.javaparser.ast.body.EnumConstantDeclaration;
 import com.github.javaparser.ast.body.EnumDeclaration;
-import com.github.javaparser.ast.body.MethodDeclaration;
+import com.github.javaparser.ast.body.Parameter;
+import com.github.javaparser.ast.body.RecordDeclaration;
 import com.github.javaparser.ast.body.TypeDeclaration;
 import com.github.javaparser.ast.stmt.BlockStmt;
 
@@ -121,7 +120,7 @@ final class RangeRenderer {
         if (state == null) {
             return false;
         }
-        if (!FileSnapshot.signatureOf(type).equals(state.signature())) {
+        if (!FileSnapshot.signatureOf(type).equals(state.signature()) && !spliceComponents(type, state)) {
             edits.add(new Edit(state.typeBegin(), state.bodyOpen(), headerText(type) + " "));
         }
         if (type instanceof EnumDeclaration enumType && !sameEntries(enumType, state)) {
@@ -171,6 +170,46 @@ final class RangeRenderer {
             }
         }
         return added.isEmpty() || insert(type, state, added, indent);
+    }
+
+    /** Appends items after the last one of a comma-separated list, in the list's own style. */
+    private void appendSeparated(int listBegin, int lastEnd, String itemIndent, List<String> items) {
+        String separator = snapshot.source.substring(listBegin, lastEnd).contains("\n") ? ",\n" + itemIndent : ", ";
+        edits.add(new Edit(lastEnd, lastEnd, separator + String.join(separator, items)));
+    }
+
+    /**
+     * Components only APPENDED to a record header are spliced after the last original one, so the
+     * header keeps its layout. Returns false when the header changed in any other way.
+     */
+    private boolean spliceComponents(TypeDeclaration<?> type, FileSnapshot.TypeState state) {
+        if (!(type instanceof RecordDeclaration record) || record.getName().getRange().isEmpty()) {
+            return false;
+        }
+        for (int original = record.getParameters().size() - 1; original > 0; original--) {
+            RecordDeclaration before = record.clone();
+            while (before.getParameters().size() > original) {
+                before.getParameters().remove(original);
+            }
+            if (!FileSnapshot.signatureOf(before).equals(state.signature())) {
+                continue;
+            }
+            Parameter last = record.getParameter(original - 1);
+            if (last.getRange().isEmpty()) {
+                return false;
+            }
+            int start = snapshot.lines.startOffset(last.getRange().get());
+            int end = snapshot.lines.endOffset(last.getRange().get());
+            if (end > state.bodyOpen()
+                    || !snapshot.source.substring(start, end).endsWith(last.getNameAsString())) {
+                return false;
+            }
+            appendSeparated(snapshot.lines.endOffset(record.getName().getRange().get()), end,
+                indentAt(start, indentOf(state)), record.getParameters().stream().skip(original)
+                    .map(component -> component.toString()).toList());
+            return true;
+        }
+        return false;
     }
 
     private boolean insert(TypeDeclaration<?> type, FileSnapshot.TypeState state, List<BodyDeclaration<?>> added,
@@ -242,9 +281,7 @@ final class RangeRenderer {
             return Optional.empty();
         }
         BodyDeclaration<?> node = member.node();
-        BlockStmt body = node instanceof MethodDeclaration method ? method.getBody().orElse(null)
-            : node instanceof ConstructorDeclaration constructor ? constructor.getBody()
-            : node instanceof CompactConstructorDeclaration compact ? compact.getBody() : null;
+        BlockStmt body = blockOf(node).orElse(null);
         if (body == null) {
             return Optional.empty();
         }
@@ -319,11 +356,9 @@ final class RangeRenderer {
         boolean multiline = snapshot.source.substring(begin, rawEnd).contains("\n");
         String indent = indentAt(state.entrySpans().get(original - 1)[0], indentOf(state));
         List<String> added = type.getEntries().subList(original, type.getEntries().size()).stream()
-            .map(constant -> emit(constant, indent)).toList();
-        String comment = commentOf(rawEnd, tailEnd);
+            .map(constant -> emit(constant, indent)).toList();        String comment = commentOf(rawEnd, tailEnd);
         if (comment.isEmpty()) {
-            String separator = multiline ? ",\n" + indent : ", ";
-            edits.add(new Edit(rawEnd, rawEnd, separator + String.join(separator, added)));
+            appendSeparated(begin, rawEnd, indent, added);
         } else {
             boolean semicolon = snapshot.source.substring(rawEnd, tailEnd).strip().startsWith(";");
             edits.add(new Edit(rawEnd, tailEnd, "," + " " + comment + "\n" + indent
@@ -495,34 +530,23 @@ final class RangeRenderer {
         return reindent(text, indent);
     }
 
+    private static <T extends BodyDeclaration<?>> Optional<BlockStmt> blockOf(T node) {
+        return DeclarationKinds.of(node).body(node);
+    }
+
+    private static <T extends BodyDeclaration<?>> void replaceBody(T node, BlockStmt body) {
+        DeclarationKinds.of(node).setBody(node, body);
+    }
+
     private static String composed(BodyDeclaration<?> node) {
-        Optional<String> body = bodyText(node);
+        Optional<String> body = blockOf(node).flatMap(PayloadText::unchanged);
         if (body.isEmpty()) {
             return node.toString();
         }
         BodyDeclaration<?> shell = node.clone();
-        if (shell instanceof MethodDeclaration method) {
-            method.setBody(new BlockStmt());
-        } else if (shell instanceof ConstructorDeclaration constructor) {
-            constructor.setBody(new BlockStmt());
-        } else if (shell instanceof CompactConstructorDeclaration compact) {
-            compact.setBody(new BlockStmt());
-        }
+        replaceBody(shell, new BlockStmt());
         String header = shell.toString();
         return header.substring(0, header.lastIndexOf('{')).stripTrailing() + " " + body.get();
-    }
-
-    private static Optional<String> bodyText(BodyDeclaration<?> node) {
-        if (node instanceof MethodDeclaration method && method.getBody().isPresent()) {
-            return PayloadText.unchanged(method.getBody().get());
-        }
-        if (node instanceof ConstructorDeclaration constructor) {
-            return PayloadText.unchanged(constructor.getBody());
-        }
-        if (node instanceof CompactConstructorDeclaration compact) {
-            return PayloadText.unchanged(compact.getBody());
-        }
-        return Optional.empty();
     }
 
     /** Continuation lines get the member indentation; the first line is placed by the caller. */

@@ -11,6 +11,7 @@ CONFIG_FILES = ("pyproject.toml", "requirements.txt", "setup.py")
 
 class PythonWeaver(CodeWeaver):
     language = "python"
+    implemented = False
 
     def detect(self, root: Path) -> str | None:
         for name in CONFIG_FILES:

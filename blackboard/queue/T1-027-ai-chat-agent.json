@@ -4,52 +4,29 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T0-006"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnJwtDecoderConfigTest.java",
-  "export": "TurnJwtDecoderConfigTest",
-  "intent": "TurnJwtDecoderConfigTest proves the decoder bean validates a token signed with the offline jwk-set key, rejects an expired, wrong-audience or unsigned token, with no network.",
-  "layer": "infrastructure",
+  "path": "tests/turn_orchestration/test_chat_port.py",
+  "export": "test_chat_port",
+  "intent": "A scripted fake implementing ChatPort streams typed chunk and tool-request events then exactly one terminal result; asserts event order and that the terminal is never first.",
+  "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.turn",
-    "implements": [],
+    "package": "app.turn_orchestration.chat_port",
+    "implements": [
+      "Protocol"
+    ],
     "dependencies": [],
     "methods": [
       {
-        "signature": "ReactiveJwtDecoder reactiveJwtDecoder()",
-        "returns": "ReactiveJwtDecoder"
+        "signature": "def stream(self, prompt: str, tool_results: list[str]) -> AsyncIterator[ChatEvent]",
+        "returns": "AsyncIterator[ChatEvent]"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": [
-      {
-        "path": "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
-        "kind": "value"
-      },
-      {
-        "path": "spring.security.oauth2.resourceserver.jwt.jws-algorithms",
-        "kind": "value",
-        "value": "RS256"
-      },
-      {
-        "path": "spring.security.oauth2.resourceserver.jwt.audiences",
-        "kind": "list"
-      },
-      {
-        "path": "spring.security.oauth2.resourceserver.jwt.issuer-uri",
-        "kind": "value",
-        "value": "${AICHAT_JWT_ISSUER_URI}"
-      }
-    ],
-    "security": [
-      {
-        "ref": "AZ-02",
-        "capability": "bearer-jwt-proof"
-      }
-    ]
+    "config": []
   }
 }

@@ -3,7 +3,7 @@
   "report_type": "ai-spec",
   "slug": "ai-chat-agent",
   "metadata": {
-    "generated_at": "2026-12-28T12:45:00Z",
+    "generated_at": "2026-12-28T20:55:00Z",
     "agent": "agent-ai-architect",
     "inputs": [
       "blackboard/complete/execution-strategy-ai-chat-agent.json",
@@ -15,23 +15,28 @@
   "assumptions": [
     {
       "id": "AA-01",
-      "text": "The agent is a single generation role that loops with backend tools inside one turn, so no delegation between roles exists and no handoff topology is declared.",
+      "text": "The agent runs as a single generation role in a bounded think-and-call-tools loop, so no delegation topology exists and no handoff edge is planned.",
       "source": "the agent thinks through the request, calls backend tools when it needs real data or actions"
     },
     {
       "id": "AA-02",
-      "text": "Delivery is incremental: text chunks and tool-use status updates are pushed as they arrive, followed by one terminal completion event, never a polled completion.",
-      "source": "streams its answer back word by word in real time so the UI feels fast and responsive"
+      "text": "The backend tools (order status, account details, internal help documents search) are read-only, so no human-approval pause is planned.",
+      "source": "calls backend tools when it needs real data or actions"
     },
     {
       "id": "AA-03",
-      "text": "The tool catalogue is closed to order status, account details and internal help documents search, and no tool is high-impact enough to need an approval pause.",
-      "source": "chat turn SSE HTTP inbound"
+      "text": "Delivery is a push stream of text chunks and tool-step status events followed by one terminal completion event, never a polled completion.",
+      "source": "streams its answer back word by word in real time"
     },
     {
       "id": "AA-04",
-      "text": "Conversation continuity lives in the persisted Chat History Entry and Rolling Summary concepts, so memory is durable and bounded by the last 12 messages plus a rolling summary within 16,000 tokens.",
-      "source": "Assemble Context Window for a turn"
+      "text": "Conversation memory is the last 12 messages verbatim plus a persisted running summary of older ones, bounded at 16,000 tokens.",
+      "source": "assemble context window internal call"
+    },
+    {
+      "id": "AA-05",
+      "text": "No semantic recall is planned, so no retrieval scope duty exists beyond the session ownership check.",
+      "source": "baseline rule"
     }
   ],
   "model_roles": [
@@ -40,160 +45,170 @@
       "role": "generation",
       "statefulness": "durable",
       "memory_technique": "rolling-summary",
-      "data_classes": ["Chat History Entry", "Rolling Summary"]
+      "data_classes": ["Chat History entry", "Running Summary"]
     },
     {
       "id": "AR-02",
       "role": "summarization",
-      "statefulness": "durable",
-      "memory_technique": "rolling-summary",
-      "data_classes": ["Chat History Entry", "Rolling Summary"]
+      "statefulness": "none",
+      "data_classes": ["Chat History entry", "Running Summary"]
     }
   ],
   "capabilities": [
     {
       "id": "AC-01",
-      "surface_or_flow": "chat turn SSE HTTP inbound",
-      "requirement": "The answer is emitted as incremental text chunk events and tool-use status events over a non-blocking push channel, ending in exactly one terminal completion event.",
+      "surface_or_flow": "send chat message SSE inbound",
+      "requirement": "The reply is emitted as incremental text chunk and tool-step status events followed by exactly one terminal completion event.",
       "capability": "incremental-progress-stream",
       "roles": ["AR-01"],
       "measurement": {
         "kind": "deterministic-count",
-        "assertion": "A stub emitting N chunks and one tool call yields N chunk events and one status event in order, then exactly one terminal completion, with no blocking wait for the full reply."
+        "assertion": "With a stub port scripted to emit N chunks, the consumer observes N chunk events and then exactly one terminal event, never the terminal event first."
       }
     },
     {
       "id": "AC-02",
-      "surface_or_flow": "chat turn SSE HTTP inbound",
-      "requirement": "The generation prompt is a versioned source type whose members are version, role identity, input placeholders, output-schema reference and out-of-scope refusal text.",
+      "surface_or_flow": "send chat message SSE inbound",
+      "requirement": "The turn prompt is a versioned contract carrying version, role identity, input placeholders, output-schema reference and refusal text for out-of-scope asks.",
       "capability": "prompt-contract",
       "roles": ["AR-01"],
       "measurement": {
         "kind": "schema-validation",
-        "assertion": "The prompt source type exposes all five members non-empty and every declared placeholder is filled by the assembler."
+        "assertion": "The prompt contract source type exposes all five members and rendering it with the placeholders filled yields a prompt under the configured size."
       }
     },
     {
       "id": "AC-03",
-      "surface_or_flow": "Run a turn against AI model and backend tools",
-      "requirement": "Every tool the model requests is an enumerated operation that passes the same session ownership and tenant admission checks as the human path, and any other request is refused.",
+      "surface_or_flow": "send chat message SSE inbound",
+      "requirement": "Every tool call the model requests is limited to the enumerated read-only operations and passes the same ownership and tenant admission as the human path.",
       "capability": "tool-call-guard",
       "roles": ["AR-01"],
       "measurement": {
-        "kind": "stub-call-count",
-        "assertion": "A stub requesting an unlisted tool or a foreign-tenant resource produces a refusal and zero tool executions."
+        "kind": "status-code",
+        "assertion": "A stub model requesting a non-enumerated tool or a tool for another user's session is refused with a forbidden outcome and the tool executes zero times."
       }
     },
     {
       "id": "AC-04",
-      "surface_or_flow": "Run a turn against AI model and backend tools",
-      "requirement": "Model output and tool arguments are schema-validated before use, and a violation is refused or re-asked within a declared budget and never coerced.",
+      "surface_or_flow": "send chat message SSE inbound",
+      "requirement": "Tool-call arguments and model tool requests are schema-validated before execution and a violation is refused, never coerced.",
       "capability": "structured-output-guard",
       "roles": ["AR-01"],
       "measurement": {
         "kind": "schema-validation",
-        "assertion": "A stub returning a malformed tool request triggers no tool execution and ends in a refusal or a re-ask no larger than the configured budget."
+        "assertion": "A stub model emitting a malformed tool request yields a validation refusal and the tool stub call count stays zero."
       }
     },
     {
       "id": "AC-05",
-      "surface_or_flow": "Run a turn against AI model and backend tools",
-      "requirement": "A turn executes at most 5 tool calls and at most 30 seconds, then stops cleanly with a user-facing limit message and a limit_reached outcome.",
+      "surface_or_flow": "send chat message SSE inbound",
+      "requirement": "A turn stops cleanly after at most 5 tool calls or the 30-second timeout and tells the user, so the think-and-call-tools cycle always terminates.",
       "capability": "loop-budget-cap",
       "roles": ["AR-01"],
       "measurement": {
         "kind": "stub-call-count",
-        "assertion": "A stub that always requests another tool is called at most 5 times for tools, then the turn ends with the named limit outcome."
+        "assertion": "A stub model that requests tools forever is called a bounded number of times, the sixth tool request is not executed and the turn-limit outcome is emitted."
       }
     },
     {
       "id": "AC-06",
-      "surface_or_flow": "Run a turn against AI model and backend tools",
-      "requirement": "A model failure or unavailability mid-reply yields a friendly error message and a failed outcome, never a raw server error, and keeps the text already streamed.",
+      "surface_or_flow": "send chat message SSE inbound",
+      "requirement": "When the model service is unavailable or fails mid-reply, the turn degrades to a friendly error message instead of an unhandled failure, keeping the partial reply already written.",
       "capability": "fallback-model-route",
       "roles": ["AR-01"],
       "measurement": {
-        "kind": "status-code",
-        "assertion": "A stub that fails after K chunks produces K chunk events, one friendly error event and a terminal completion, with no 5xx."
+        "kind": "deterministic-count",
+        "assertion": "A stub port that raises mid-stream yields the already emitted chunks, one friendly error event and one terminal event, with no unhandled error status."
       }
     },
     {
       "id": "AC-07",
-      "surface_or_flow": "Run a turn against AI model and backend tools",
-      "requirement": "Generation behavior is pinned by a versioned golden set of inputs and expected properties that runs offline against the stub port.",
+      "surface_or_flow": "send chat message SSE inbound",
+      "requirement": "Turn behavior is pinned by a versioned golden set of inputs and expected properties that runs offline against the stub port.",
       "capability": "eval-golden-set",
       "roles": ["AR-01"],
       "measurement": {
         "kind": "deterministic-count",
-        "assertion": "Every golden case passes its property check against the stub and the case count equals the versioned set size."
+        "assertion": "Every golden case runs against the stub port and its expected property (tool called, chunk count, refusal) holds without any live call."
       }
     },
     {
       "id": "AC-08",
-      "surface_or_flow": "Assemble Context Window for a turn",
-      "requirement": "The context window never exceeds 16,000 tokens and keeps the last 12 messages in full with older ones represented only by the rolling summary.",
+      "surface_or_flow": "assemble context window internal call",
+      "requirement": "The context window keeps the last 12 messages in full plus the running summary and never exceeds 16,000 tokens.",
       "capability": "context-budget-cap",
       "roles": ["AR-01"],
       "measurement": {
         "kind": "payload-size",
-        "assertion": "For histories longer than 12 messages the assembled window holds exactly the last 12 verbatim plus the summary and stays under the token bound."
+        "assertion": "For a history of any length the assembled window holds at most 12 verbatim messages and its token count is at most the configured 16,000 limit."
       }
     },
     {
       "id": "AC-09",
-      "surface_or_flow": "Assemble Context Window for a turn",
-      "requirement": "Memory is durable per chat session using the rolling summary technique, readable only for the owning session, and is rebuilt from the append-only history.",
+      "surface_or_flow": "assemble context window internal call",
+      "requirement": "The generation role remembers durably through the persisted running summary and recent-message window, rolled up and bounded by the summary refresh.",
       "capability": "memory-boundary",
-      "roles": ["AR-01", "AR-02"],
+      "roles": ["AR-01"],
       "measurement": {
-        "kind": "deterministic-count",
-        "assertion": "After a stubbed refresh the stored summary covers through the sequence of the oldest message outside the last 12 and a second session sees none of it."
+        "kind": "config-key",
+        "assertion": "The verbatim window size and the token limit are read from configuration and the window never contains messages older than the configured window beyond the summary."
       }
     },
     {
       "id": "AC-10",
-      "surface_or_flow": "Assemble Context Window for a turn",
-      "requirement": "When the serialized wait for the previous summary refresh expires, the window falls back to the last 12 messages plus the previous summary within the token bound.",
-      "capability": "fallback-model-route",
-      "roles": ["AR-02"],
-      "measurement": {
-        "kind": "deterministic-count",
-        "assertion": "A stub that never completes the refresh yields a window built from the previous summary and the last 12 messages once the wait bound elapses."
-      }
-    },
-    {
-      "id": "AC-11",
-      "surface_or_flow": "Refresh Rolling Summary after a turn",
-      "requirement": "The summarization prompt is a versioned source type whose members are version, role identity, input placeholders, output-schema reference and refusal text.",
+      "surface_or_flow": "refresh running summary on turn completed internal call",
+      "requirement": "The summarization prompt is a versioned contract carrying version, role identity, input placeholders, output-schema reference and refusal text.",
       "capability": "prompt-contract",
       "roles": ["AR-02"],
       "measurement": {
         "kind": "schema-validation",
-        "assertion": "The summarization prompt source type exposes all five members non-empty and every placeholder is filled by the assembler."
+        "assertion": "The summarization prompt contract source type exposes all five members and renders under the configured size."
       }
     },
     {
-      "id": "AC-12",
-      "surface_or_flow": "Refresh Rolling Summary after a turn",
-      "requirement": "The summarization output is schema-validated and length-bounded before it is stored as the rolling summary.",
+      "id": "AC-11",
+      "surface_or_flow": "refresh running summary on turn completed internal call",
+      "requirement": "Summary text is schema-validated and token-counted before it is accepted, and an over-limit summary is refused or re-asked within a declared budget.",
       "capability": "structured-output-guard",
       "roles": ["AR-02"],
       "measurement": {
         "kind": "schema-validation",
-        "assertion": "A stub returning an invalid or oversize summary leaves the stored summary unchanged."
+        "assertion": "A stub summary over the token limit is rejected, the stored Running Summary is unchanged and re-ask calls do not exceed the configured budget."
+      }
+    },
+    {
+      "id": "AC-12",
+      "surface_or_flow": "refresh running summary on turn completed internal call",
+      "requirement": "When summarization fails, the previous Running Summary stays in force and the next window is still assembled within the limit.",
+      "capability": "fallback-model-route",
+      "roles": ["AR-02"],
+      "measurement": {
+        "kind": "stub-call-count",
+        "assertion": "A failing stub port leaves the stored Running Summary unchanged, no unhandled error escapes and no further model call is made."
+      }
+    },
+    {
+      "id": "AC-13",
+      "surface_or_flow": "refresh running summary on turn completed internal call",
+      "requirement": "The summarization model access is a port with an offline stand-in and no test reaches a live endpoint.",
+      "capability": "offline-model-port",
+      "roles": ["AR-02"],
+      "measurement": {
+        "kind": "stub-call-count",
+        "assertion": "The summarization test context resolves the port to the stand-in and counts its calls while the live adapter is never invoked."
       }
     }
   ],
   "invariants": [
     {
       "id": "AM-01",
-      "rule": "Every model access is a domain-owned port with an offline stand-in that holds precedence over the production adapter in every test and boot, and no unit test or slice reaches a live endpoint.",
+      "rule": "Every model access is a port with an offline stand-in that holds precedence over the production adapter, and no unit test, slice or boot may reach a live endpoint.",
       "capability": "offline-model-port",
       "roles": ["AR-01", "AR-02"]
     },
     {
       "id": "AM-02",
-      "rule": "The think-and-call-tool cycle of a turn is bounded by 5 tool calls and 30 seconds, and exceeding either ends the cycle with the limit_reached outcome.",
+      "rule": "The tool loop of the generation role performs at most 5 tool calls within a 30-second timeout and then ends with a named turn-limit outcome.",
       "capability": "loop-budget-cap",
       "roles": ["AR-01"]
     }
@@ -201,105 +216,105 @@
   "duties": [
     {
       "spec_ref": "AC-01",
-      "obligation": "Deliver chunk and status events then one terminal completion for AR-01 output through a non-blocking push contract, cancelling generation on client disconnect.",
+      "obligation": "A stream delivery unit emits chunk and tool-step events from the generation role's port and then one terminal completion event, stopping at once when the client disconnects.",
       "capability": "incremental-progress-stream",
       "unit_kind": "stream-delivery",
       "owner_context": "Turn Orchestration"
     },
     {
       "spec_ref": "AC-02",
-      "obligation": "Hold the generation prompt as a source type with the five members and expose it to the assembler only through that type.",
+      "obligation": "A prompt-contract source type holds version, role identity, input placeholders, output-schema reference and refusal text as members for the turn prompt of AR-01.",
       "capability": "prompt-contract",
       "unit_kind": "prompt-contract",
       "owner_context": "Turn Orchestration"
     },
     {
       "spec_ref": "AC-03",
-      "obligation": "Admit only enumerated tool operations requested by AR-01 after the ownership and tenant checks, and refuse the rest.",
+      "obligation": "A tool guard admits only enumerated read-only tools scoped to the session's user and tenant and refuses anything else.",
       "capability": "tool-call-guard",
       "unit_kind": "tool-guard",
       "owner_context": "Turn Orchestration"
     },
     {
       "spec_ref": "AC-04",
-      "obligation": "Validate AR-01 output and tool arguments against their schema before use and refuse or re-ask within budget.",
+      "obligation": "An output validator checks every model tool request against its schema before execution and refuses violations.",
       "capability": "structured-output-guard",
       "unit_kind": "output-validator",
       "owner_context": "Turn Orchestration"
     },
     {
       "spec_ref": "AC-05",
-      "obligation": "Count tool calls and elapsed time per turn and end the cycle with the named limit outcome and a user-facing message.",
+      "obligation": "A loop governor counts tool calls and elapsed time per message and breaks the cycle with the turn-limit outcome at 5 calls or 30 seconds.",
       "capability": "loop-budget-cap",
       "unit_kind": "loop-governor",
       "owner_context": "Turn Orchestration"
     },
     {
       "spec_ref": "AC-06",
-      "obligation": "Translate AR-01 failures into a friendly error event and failed outcome while preserving the partial text.",
+      "obligation": "A fallback policy converts model unavailability or mid-reply failure into a friendly error event while keeping the partial reply.",
       "capability": "fallback-model-route",
       "unit_kind": "fallback-policy",
       "owner_context": "Turn Orchestration"
     },
     {
       "spec_ref": "AC-07",
-      "obligation": "Run the versioned golden set of AR-01 cases offline against the stub port.",
+      "obligation": "An eval harness runs the versioned golden set for turns against the offline stand-in of AR-01.",
       "capability": "eval-golden-set",
       "unit_kind": "eval-harness",
       "owner_context": "Turn Orchestration"
     },
     {
       "spec_ref": "AC-08",
-      "obligation": "Assemble the context window from the last 12 messages and the summary and enforce the 16,000-token bound.",
+      "obligation": "A context budget unit selects the last 12 messages plus the running summary and enforces the 16,000-token bound on every assembly.",
       "capability": "context-budget-cap",
       "unit_kind": "context-budget",
       "owner_context": "Conversation Memory"
     },
     {
       "spec_ref": "AC-09",
-      "obligation": "Persist and read the rolling summary per session for AR-01 and AR-02 behind a memory port scoped to the owning session.",
+      "obligation": "A memory adapter persists and reads the Running Summary per session as the rolling-summary memory of AR-01.",
       "capability": "memory-boundary",
       "unit_kind": "memory-adapter",
       "owner_context": "Conversation Memory"
     },
     {
       "spec_ref": "AC-10",
-      "obligation": "Fall back to the previous summary plus the last 12 messages when the serialized refresh wait expires.",
-      "capability": "fallback-model-route",
-      "unit_kind": "fallback-policy",
-      "owner_context": "Conversation Memory"
-    },
-    {
-      "spec_ref": "AC-11",
-      "obligation": "Hold the summarization prompt for AR-02 as a source type with the five members.",
+      "obligation": "A prompt-contract source type holds version, role identity, input placeholders, output-schema reference and refusal text as members for the summarization prompt of AR-02.",
       "capability": "prompt-contract",
       "unit_kind": "prompt-contract",
       "owner_context": "Conversation Memory"
     },
     {
-      "spec_ref": "AC-12",
-      "obligation": "Validate and length-bound the AR-02 summary before it replaces the stored one.",
+      "spec_ref": "AC-11",
+      "obligation": "An output validator schema-checks and token-counts each summary from AR-02 before it replaces the stored Running Summary.",
       "capability": "structured-output-guard",
       "unit_kind": "output-validator",
       "owner_context": "Conversation Memory"
     },
     {
-      "spec_ref": "AM-01",
-      "obligation": "Provide a generation port, its adapter and an offline stand-in that wins precedence over the production adapter for AR-01, proven by the context resolving the port to the stand-in.",
-      "capability": "offline-model-port",
-      "unit_kind": "offline-stub",
-      "owner_context": "Turn Orchestration"
+      "spec_ref": "AC-12",
+      "obligation": "A fallback policy keeps the previous Running Summary when summarization by AR-02 fails.",
+      "capability": "fallback-model-route",
+      "unit_kind": "fallback-policy",
+      "owner_context": "Conversation Memory"
     },
     {
-      "spec_ref": "AM-01",
-      "obligation": "Provide a summarization port, its adapter and an offline stand-in that wins precedence over the production adapter for AR-02, proven by the context resolving the port to the stand-in.",
+      "spec_ref": "AC-13",
+      "obligation": "An offline stub stands in for the summarization port of AR-02 and wins over the production adapter in every test context.",
       "capability": "offline-model-port",
       "unit_kind": "offline-stub",
       "owner_context": "Conversation Memory"
     },
     {
+      "spec_ref": "AM-01",
+      "obligation": "An offline stub stands in for the generation port of AR-01, wins over the production adapter in every test context and fails any test that reaches a live endpoint.",
+      "capability": "offline-model-port",
+      "unit_kind": "offline-stub",
+      "owner_context": "Turn Orchestration"
+    },
+    {
       "spec_ref": "AM-02",
-      "obligation": "Govern the AR-01 tool cycle with a max-turns bound and a named cycle-break outcome proven by stub call count.",
+      "obligation": "A loop governor bounds the generation role's autonomous tool cycle by max-turns and timeout from configuration, proven by stub call count.",
       "capability": "loop-budget-cap",
       "unit_kind": "loop-governor",
       "owner_context": "Turn Orchestration"
@@ -308,27 +323,27 @@
   "risks": [
     {
       "id": "R-01",
-      "risk": "A stale rolling summary is used when the serialized refresh wait expires.",
-      "mitigation": "AC-10",
-      "residual": "Older context may be missing for one turn."
+      "risk": "A model-requested tool could reach data of another user or tenant.",
+      "mitigation": "AC-03",
+      "residual": "none"
     },
     {
       "id": "R-02",
-      "risk": "Tool results may carry another tenant's data if a tool skips its admission check.",
-      "mitigation": "AC-03",
-      "residual": "Correctness of each tool's own scoping stays with the tool owner."
+      "risk": "A runaway tool cycle or a stalled model call could hold a turn open indefinitely.",
+      "mitigation": "AM-02",
+      "residual": "none"
     },
     {
       "id": "R-03",
-      "risk": "The stream may outlive the 30-second turn bound while idle and is not bounded by the description.",
-      "mitigation": "accepted: the turn timeout ends generation and the terminal completion closes the stream",
-      "residual": "Idle connection duration beyond the turn is unbounded."
+      "risk": "A next turn could read a stale context window before the prior summary refresh lands.",
+      "mitigation": "accepted: turns of the same session are serialized by the orchestration, outside this spec's capabilities",
+      "residual": "A failed summary refresh leaves an older summary in force for the next turn."
     },
     {
       "id": "R-04",
-      "risk": "Conversation content sent to the model is personal data and no retention window is stated.",
-      "mitigation": "AC-09",
-      "residual": "Retention and deletion remain undecided upstream."
+      "risk": "Live model calls from tests would bill money and make results non-deterministic.",
+      "mitigation": "AM-01",
+      "residual": "none"
     }
   ],
   "open_questions": []

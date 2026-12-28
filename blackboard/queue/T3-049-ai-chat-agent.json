@@ -6,10 +6,10 @@
     "T2-049"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/memory/MemoryOwnerPredicate.java",
-  "export": "MemoryOwnerPredicate",
-  "intent": "Refactor MemoryOwnerPredicate: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "domain",
+  "path": "src/main/java/com/aichat/agent/memory/RollingSummaryStore.java",
+  "export": "RollingSummaryStore",
+  "intent": "Refactor RollingSummaryStore: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent"
 }

@@ -4,24 +4,38 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T1-036"
   ],
   "kind": "test",
   "path": "src/test/java/com/aichat/agent/turn/TurnCompletedTest.java",
   "export": "TurnCompletedTest",
-  "intent": "TurnCompletedTest proves the record carries user message, assistant reply and token counts and rejects a blank session id.",
+  "intent": "TurnCompletedTest proves the event carries session id, clientMessageId (nullable), user text, assistant text, token counts and the completed or limit_reached outcome.",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
     "implements": [],
-    "dependencies": [],
+    "dependencies": [
+      {
+        "type": "TurnOutcome",
+        "task_id": "T2-036"
+      }
+    ],
     "methods": [
       {
-        "signature": "TurnCompleted(String sessionId, String clientMessageId, String userMessage, String assistantReply, int promptTokens, int completionTokens)",
-        "returns": "",
-        "semantics": "sessionId non-blank; clientMessageId nullable"
+        "signature": "String sessionId()",
+        "returns": "String",
+        "semantics": "non-null"
+      },
+      {
+        "signature": "String clientMessageId()",
+        "returns": "String",
+        "semantics": "nullable"
+      },
+      {
+        "signature": "TurnOutcome outcome()",
+        "returns": "TurnOutcome"
       }
     ],
     "meters": [],

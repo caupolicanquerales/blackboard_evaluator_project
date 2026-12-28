@@ -5,14 +5,18 @@
   "dependsOn": [
     "T1-063",
     "T0-001",
-    "T2-001",
-    "T2-060"
+    "T2-047",
+    "T2-049",
+    "T2-051",
+    "T2-053",
+    "T2-059",
+    "T2-066"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/SerializedWaitFallback.java",
-  "export": "SerializedWaitFallback",
-  "intent": "PB-16 timeout-budget timeout-policy and AC-10 fallback-model-route fallback-policy: awaits SummaryRefreshGuard.awaitRefresh with Mono.timeout(chat.memory.serialize-wait-seconds, not above chat.turn.timeout-seconds).onErrorResume to the stale route (previous summary plus last 12 messages); a stale summary is accepted on expiry.",
-  "layer": "infrastructure",
+  "path": "src/main/java/com/aichat/agent/memory/RollingSummaryRefresher.java",
+  "export": "RollingSummaryRefresher",
+  "intent": "Refreshes the Rolling Summary from ChatHistoryEntry reads older than the last 12 via SummarizationPort inside SummaryRefreshGuard.runExclusive. PB-18 bounded-attempts (retry-policy): retryWhen(Retry.backoff(N, Duration)) with N from aichat.memory.summary-max-attempts, retried only behind the session id plus coversThroughSequence identity; on failure the previous summary stays. Counts chat.memory.summary_refresh by outcome; redacts before the step log.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
@@ -20,30 +24,60 @@
     "implements": [],
     "dependencies": [
       {
+        "type": "ChatHistoryEntry",
+        "task_id": "T2-066"
+      },
+      {
+        "type": "RollingSummaryStore",
+        "task_id": "T2-049"
+      },
+      {
+        "type": "SummarizationPort",
+        "task_id": "T2-053"
+      },
+      {
         "type": "SummaryRefreshGuard",
-        "task_id": "T2-060"
+        "task_id": "T2-059"
+      },
+      {
+        "type": "RedactionPort",
+        "task_id": "T2-051"
+      },
+      {
+        "type": "RollingSummary",
+        "task_id": "T2-047"
       }
     ],
     "methods": [
       {
-        "signature": "Mono<Boolean> awaitFresh(String sessionId)",
+        "signature": "Mono<Boolean> refresh(String sessionId, String tenantId)",
         "returns": "Mono<Boolean>",
-        "semantics": "true when the refresh landed, false on wait expiry (stale route)"
+        "semantics": "true when stored, false when the previous summary was kept"
       }
     ],
-    "meters": [],
+    "meters": [
+      {
+        "name": "chat.memory.summary_refresh",
+        "duty": "owns"
+      }
+    ],
     "routes": [],
     "config": [
       {
-        "path": "chat.memory.serialize-wait-seconds",
+        "path": "aichat.memory.summary-max-attempts",
         "kind": "value",
-        "value": "30"
+        "value": "2"
       },
       {
-        "path": "chat.turn.timeout-seconds",
+        "path": "aichat.memory.recent-messages",
         "kind": "value",
-        "value": "30"
+        "value": "12"
       }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "rolling summary refreshed"
     ]
   }
 }

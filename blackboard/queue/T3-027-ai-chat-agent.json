@@ -6,9 +6,9 @@
     "T2-027"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/ModelOutputGuard.java",
-  "export": "ModelOutputGuard",
-  "intent": "Refactor ModelOutputGuard: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "path": "src/main/java/com/aichat/agent/turn/TurnJwtDecoderConfig.java",
+  "export": "TurnJwtDecoderConfig",
+  "intent": "Refactor TurnJwtDecoderConfig: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
   "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent"

@@ -5,8 +5,7 @@
   "dependsOn": [
     "T1-057",
     "T0-001",
-    "T0-005",
-    "T2-001",
+    "T2-053",
     "T2-054",
     "T2-055",
     "T2-056"
@@ -14,7 +13,7 @@
   "kind": "code",
   "path": "src/main/java/com/aichat/agent/memory/ChatClientSummarizationAdapter.java",
   "export": "ChatClientSummarizationAdapter",
-  "intent": "Production SummarizationPort adapter over ChatClient (OpenAI-compatible, spring.ai.openai.api-key from custody, never logged): renders through SummarizationPromptContract, validates through SummaryOutputValidator; blocking call wrapped on boundedElastic. Inactive under the test profile.",
+  "intent": "Production SummarizationPort adapter over ChatClient (AM-01 production side): renders via SummarizationPromptContract, takes the credential from SummarizationCredentialCustody, validates through SummaryOutputGuard; the blocking call is wrapped on boundedElastic, never on Netty event-loop threads.",
   "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
@@ -26,14 +25,18 @@
     "dependencies": [
       {
         "type": "SummarizationPort",
-        "task_id": "T2-054"
+        "task_id": "T2-053"
       },
       {
         "type": "SummarizationPromptContract",
+        "task_id": "T2-054"
+      },
+      {
+        "type": "SummaryOutputGuard",
         "task_id": "T2-055"
       },
       {
-        "type": "SummaryOutputValidator",
+        "type": "SummarizationCredentialCustody",
         "task_id": "T2-056"
       }
     ],
@@ -45,12 +48,6 @@
     ],
     "meters": [],
     "routes": [],
-    "config": [
-      {
-        "path": "spring.ai.openai.api-key",
-        "kind": "value",
-        "value": "${CHAT_MODEL_API_KEY}"
-      }
-    ]
+    "config": []
   }
 }

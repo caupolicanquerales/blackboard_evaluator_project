@@ -4,56 +4,28 @@
   "stage": 2,
   "dependsOn": [
     "T1-051",
-    "T0-001",
-    "T0-004",
-    "T2-048",
-    "T2-049",
-    "T2-050"
+    "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/R2dbcRollingSummaryStore.java",
-  "export": "R2dbcRollingSummaryStore",
-  "intent": "AC-09 memory-boundary memory-adapter: persists and reads rolling_summaries per session through DatabaseClient with sessionId and tenantId bound as parameters (SI-12 owner-scoped-query, MemoryOwnerPredicate consulted); upsert guarded by optimistic version.",
-  "layer": "infrastructure",
+  "path": "src/main/java/com/aichat/agent/memory/RedactionPort.java",
+  "export": "RedactionPort",
+  "intent": "Application port masking summary and history content, applied BEFORE any step-log or audit write.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.memory",
-    "implements": [
-      "RollingSummaryStore"
-    ],
-    "dependencies": [
-      {
-        "type": "RollingSummaryStore",
-        "task_id": "T2-050"
-      },
-      {
-        "type": "MemoryOwnerPredicate",
-        "task_id": "T2-049"
-      },
-      {
-        "type": "RollingSummary",
-        "task_id": "T2-048"
-      }
-    ],
+    "implements": [],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "Mono<RollingSummary> find(String sessionId, String tenantId)",
-        "returns": "Mono<RollingSummary>"
-      },
-      {
-        "signature": "Mono<Boolean> upsert(RollingSummary summary, long expectedVersion)",
-        "returns": "Mono<Boolean>"
+        "signature": "String redact(String content)",
+        "returns": "String",
+        "semantics": "null yields empty string"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": [],
-    "security": [
-      {
-        "ref": "SI-12",
-        "capability": "owner-scoped-query"
-      }
-    ]
+    "config": []
   }
 }

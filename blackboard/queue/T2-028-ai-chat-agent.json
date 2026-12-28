@@ -5,41 +5,55 @@
   "dependsOn": [
     "T1-028",
     "T0-001",
-    "T2-036",
-    "T2-016"
+    "T0-005"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/ModelFailureFallback.java",
-  "export": "ModelFailureFallback",
-  "intent": "AC-06 fallback-model-route: Mono.timeout(Duration).onErrorResume to the declared route under chat.turn.timeout-seconds; any model failure mid-reply becomes a friendly error ProgressEvent then terminal completion, partial text kept, never a 5xx.",
-  "layer": "infrastructure",
+  "path": "src/main/java/com/aichat/agent/turn/TurnErrorHandlers.java",
+  "export": "TurnErrorHandlers",
+  "intent": "SI-08 error-code-only: ServerAuthenticationEntryPoint and ServerAccessDeniedHandler for the chain's exceptionHandling answering code, human-safe message and requestId correlation key; server.error.include-message, include-stacktrace and include-binding-errors seeded never.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
-    "implements": [],
-    "dependencies": [
-      {
-        "type": "ProgressEvent",
-        "task_id": "T2-036"
-      },
-      {
-        "type": "TurnDeadline",
-        "task_id": "T2-016"
-      }
+    "implements": [
+      "ServerAuthenticationEntryPoint",
+      "ServerAccessDeniedHandler"
     ],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "Flux<ProgressEvent> recover(Flux<ProgressEvent> stream)",
-        "returns": "Flux<ProgressEvent>"
+        "signature": "Mono<Void> commence(ServerWebExchange exchange, AuthenticationException ex)",
+        "returns": "Mono<Void>"
+      },
+      {
+        "signature": "Mono<Void> handle(ServerWebExchange exchange, AccessDeniedException denied)",
+        "returns": "Mono<Void>"
       }
     ],
     "meters": [],
     "routes": [],
     "config": [
       {
-        "path": "chat.turn.timeout-seconds",
-        "kind": "value"
+        "path": "server.error.include-message",
+        "kind": "value",
+        "value": "never"
+      },
+      {
+        "path": "server.error.include-stacktrace",
+        "kind": "value",
+        "value": "never"
+      },
+      {
+        "path": "server.error.include-binding-errors",
+        "kind": "value",
+        "value": "never"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-08",
+        "capability": "error-code-only"
       }
     ]
   }

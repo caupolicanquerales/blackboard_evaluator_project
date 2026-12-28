@@ -7,9 +7,9 @@
    "T0-001"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/ContextWindowTest.java",
-  "export": "ContextWindowTest",
-  "intent": "ContextWindowTest proves tokenCount() sums the summary and the recent messages' token estimates, and that the record's message list is immutable (defensive copy).",
+  "path": "src/test/java/com/aichat/agent/memory/RollingSummaryTest.java",
+  "export": "RollingSummaryTest",
+  "intent": "RollingSummaryTest proves the record rejects a blank session id or summary text and a negative coversThroughSequence or version, and exposes the values it was built with.",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
@@ -19,8 +19,20 @@
    "dependencies": [],
    "methods": [
     {
-     "signature": "int tokenCount()",
-     "returns": "int"
+     "signature": "String sessionId()",
+     "returns": "String"
+    },
+    {
+     "signature": "String summaryText()",
+     "returns": "String"
+    },
+    {
+     "signature": "long coversThroughSequence()",
+     "returns": "long"
+    },
+    {
+     "signature": "long version()",
+     "returns": "long"
     }
    ],
    "meters": [],
@@ -37,9 +49,9 @@
    "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/ContextWindow.java",
-  "export": "ContextWindow",
-  "intent": "ContextWindow is the published product to Turn Orchestration: immutable record of the Rolling Summary text (nullable-free, empty when none), the last-12 recent messages in order and the assembled token count; tokenCount() returns the stored count.",
+  "path": "src/main/java/com/aichat/agent/memory/RollingSummary.java",
+  "export": "RollingSummary",
+  "intent": "Immutable record of the derived Rolling Summary: session id, summary text, coversThroughSequence, optimistic version. Rejects blank session id/text and negative sequence/version at construction (IllegalArgumentException); derived data, rebuildable from history.",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
@@ -49,8 +61,20 @@
    "dependencies": [],
    "methods": [
     {
-     "signature": "int tokenCount()",
-     "returns": "int"
+     "signature": "String sessionId()",
+     "returns": "String"
+    },
+    {
+     "signature": "String summaryText()",
+     "returns": "String"
+    },
+    {
+     "signature": "long coversThroughSequence()",
+     "returns": "long"
+    },
+    {
+     "signature": "long version()",
+     "returns": "long"
     }
    ],
    "meters": [],
@@ -66,9 +90,9 @@
    "T2-047"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/memory/ContextWindow.java",
-  "export": "ContextWindow",
-  "intent": "Refactor ContextWindow: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "path": "src/main/java/com/aichat/agent/memory/RollingSummary.java",
+  "export": "RollingSummary",
+  "intent": "Refactor RollingSummary: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent"
@@ -81,9 +105,9 @@
    "T0-001"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/RollingSummaryTest.java",
-  "export": "RollingSummaryTest",
-  "intent": "RollingSummaryTest proves a RollingSummary rejects a blank session id and a negative coversThroughSequence, and that withText returns a copy with the version unchanged.",
+  "path": "src/test/java/com/aichat/agent/memory/MemoryOwnershipPredicateTest.java",
+  "export": "MemoryOwnershipPredicateTest",
+  "intent": "SI-12 row: the admitted session reading its own session id is permitted; a VALID foreign session id under the admitted identity is REFUSED (cross-owner); blank or null admitted tenant or session is refused.",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
@@ -93,14 +117,20 @@
    "dependencies": [],
    "methods": [
     {
-     "signature": "RollingSummary withText(String text, long coversThroughSequence)",
-     "returns": "RollingSummary",
-     "semantics": "text non-null; coversThroughSequence >= 0"
+     "signature": "boolean permits(String admittedSessionId, String admittedTenantId, String requestedSessionId)",
+     "returns": "boolean",
+     "semantics": "null or blank argument yields false, never an exception"
     }
    ],
    "meters": [],
    "routes": [],
-   "config": []
+   "config": [],
+   "test_rows": [
+    {
+     "ref": "SI-12",
+     "case": "cross-owner"
+    }
+   ]
   }
  },
  {
@@ -112,9 +142,9 @@
    "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/RollingSummary.java",
-  "export": "RollingSummary",
-  "intent": "RollingSummary is the derived per-session record: sessionId, summary text, coversThroughSequence (>= 0) and optimistic version; rebuildable from history. Rejects blank sessionId and negative sequence with IllegalArgumentException.",
+  "path": "src/main/java/com/aichat/agent/memory/MemoryOwnershipPredicate.java",
+  "export": "MemoryOwnershipPredicate",
+  "intent": "SI-12 owner-scoped-query (ownership-predicate): permits(...) on the unit that performs the LOOKUP's guard - true only when the requested session id equals the admitted session id and the admitted tenant is non-blank; any null/blank/foreign value returns false so context reads filter by admitted session owner.",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
@@ -124,14 +154,20 @@
    "dependencies": [],
    "methods": [
     {
-     "signature": "RollingSummary withText(String text, long coversThroughSequence)",
-     "returns": "RollingSummary",
-     "semantics": "text non-null; coversThroughSequence >= 0"
+     "signature": "boolean permits(String admittedSessionId, String admittedTenantId, String requestedSessionId)",
+     "returns": "boolean",
+     "semantics": "null or blank argument yields false, never an exception"
     }
    ],
    "meters": [],
    "routes": [],
-   "config": []
+   "config": [],
+   "test_rows": [
+    {
+     "ref": "SI-12",
+     "case": "cross-owner"
+    }
+   ]
   }
  },
  {
@@ -142,9 +178,9 @@
    "T2-048"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/memory/RollingSummary.java",
-  "export": "RollingSummary",
-  "intent": "Refactor RollingSummary: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "path": "src/main/java/com/aichat/agent/memory/MemoryOwnershipPredicate.java",
+  "export": "MemoryOwnershipPredicate",
+  "intent": "Refactor MemoryOwnershipPredicate: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent"
@@ -157,32 +193,36 @@
    "T0-001"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/MemoryOwnerPredicateTest.java",
-  "export": "MemoryOwnerPredicateTest",
-  "intent": "MemoryOwnerPredicateTest asserts SI-12: the admitted session and tenant permitted; a VALID session id owned by another tenant or session REFUSED (cross-owner); blank inputs refused.",
-  "layer": "domain",
+  "path": "src/test/java/com/aichat/agent/memory/RollingSummaryStoreContractTest.java",
+  "export": "RollingSummaryStoreContractTest",
+  "intent": "Contract test over an in-memory fake: find returns empty when no summary exists; a conflicting expectedVersion upsert answers false and leaves the stored summary unchanged.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
    "package": "com.aichat.agent.memory",
    "implements": [],
-   "dependencies": [],
+   "dependencies": [
+    {
+     "type": "RollingSummary",
+     "task_id": "T2-047"
+    }
+   ],
    "methods": [
     {
-     "signature": "boolean permits(String admittedSessionId, String admittedTenantId, String sessionId, String tenantId)",
-     "returns": "boolean",
-     "semantics": "all arguments non-null; blank yields false"
+     "signature": "Mono<RollingSummary> find(String admittedSessionId, String admittedTenantId, String sessionId)",
+     "returns": "Mono<RollingSummary>",
+     "semantics": "empty Mono when absent or not permitted"
+    },
+    {
+     "signature": "Mono<Boolean> upsert(String admittedSessionId, String admittedTenantId, RollingSummary summary, long expectedVersion)",
+     "returns": "Mono<Boolean>",
+     "semantics": "false on version conflict"
     }
    ],
    "meters": [],
    "routes": [],
-   "config": [],
-   "security": [
-    {
-     "ref": "SI-12",
-     "capability": "owner-scoped-query"
-    }
-   ]
+   "config": []
   }
  },
  {
@@ -191,35 +231,40 @@
   "stage": 2,
   "dependsOn": [
    "T1-049",
-   "T0-001"
+   "T0-001",
+   "T2-047"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/MemoryOwnerPredicate.java",
-  "export": "MemoryOwnerPredicate",
-  "intent": "SI-12 owner-scoped-query: ownership-predicate permits(...) true only when the requested session id and tenant equal the admitted session's; any mismatch or blank is false, so context reads never cross owners.",
-  "layer": "domain",
+  "path": "src/main/java/com/aichat/agent/memory/RollingSummaryStore.java",
+  "export": "RollingSummaryStore",
+  "intent": "Application port for the Rolling Summary memory: find by admitted session and upsert with optimistic version. Mono-returning only; upsert answers false on version conflict. Imports only reactor and java types.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
    "package": "com.aichat.agent.memory",
    "implements": [],
-   "dependencies": [],
+   "dependencies": [
+    {
+     "type": "RollingSummary",
+     "task_id": "T2-047"
+    }
+   ],
    "methods": [
     {
-     "signature": "boolean permits(String admittedSessionId, String admittedTenantId, String sessionId, String tenantId)",
-     "returns": "boolean",
-     "semantics": "all arguments non-null; blank yields false"
+     "signature": "Mono<RollingSummary> find(String admittedSessionId, String admittedTenantId, String sessionId)",
+     "returns": "Mono<RollingSummary>",
+     "semantics": "empty Mono when absent or not permitted"
+    },
+    {
+     "signature": "Mono<Boolean> upsert(String admittedSessionId, String admittedTenantId, RollingSummary summary, long expectedVersion)",
+     "returns": "Mono<Boolean>",
+     "semantics": "false on version conflict"
     }
    ],
    "meters": [],
    "routes": [],
-   "config": [],
-   "security": [
-    {
-     "ref": "SI-12",
-     "capability": "owner-scoped-query"
-    }
-   ]
+   "config": []
   }
  },
  {
@@ -230,10 +275,10 @@
    "T2-049"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/memory/MemoryOwnerPredicate.java",
-  "export": "MemoryOwnerPredicate",
-  "intent": "Refactor MemoryOwnerPredicate: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "domain",
+  "path": "src/main/java/com/aichat/agent/memory/RollingSummaryStore.java",
+  "export": "RollingSummaryStore",
+  "intent": "Refactor RollingSummaryStore: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent"
  },
@@ -243,39 +288,59 @@
   "stage": 1,
   "dependsOn": [
    "T0-001",
-   "T1-048"
+   "T0-004"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/RollingSummaryStoreTest.java",
-  "export": "RollingSummaryStoreTest",
-  "intent": "RollingSummaryStoreTest proves the port contract with an in-memory fake: find on an unknown session completes empty, upsert with a stale expected version returns false, a second session sees none of the first's summary.",
-  "layer": "application",
+  "path": "src/test/java/com/aichat/agent/memory/R2dbcRollingSummaryStoreTest.java",
+  "export": "R2dbcRollingSummaryStoreTest",
+  "intent": "Integration slice runs the REAL V3 migration on embedded H2: upsert then find returns the row; a stale expectedVersion is refused; a second session sees none of the first's summary (AC-09, cross-owner SI-12 foreign session refused). Unique session ids per case.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
    "package": "com.aichat.agent.memory",
-   "implements": [],
+   "implements": [
+    "RollingSummaryStore"
+   ],
    "dependencies": [
     {
-     "type": "RollingSummary",
+     "type": "RollingSummaryStore",
+     "task_id": "T2-049"
+    },
+    {
+     "type": "MemoryOwnershipPredicate",
      "task_id": "T2-048"
+    },
+    {
+     "type": "RollingSummary",
+     "task_id": "T2-047"
     }
    ],
    "methods": [
     {
-     "signature": "Mono<RollingSummary> find(String sessionId, String tenantId)",
-     "returns": "Mono<RollingSummary>",
-     "semantics": "arguments non-null; empty Mono when none"
+     "signature": "Mono<RollingSummary> find(String admittedSessionId, String admittedTenantId, String sessionId)",
+     "returns": "Mono<RollingSummary>"
     },
     {
-     "signature": "Mono<Boolean> upsert(RollingSummary summary, long expectedVersion)",
-     "returns": "Mono<Boolean>",
-     "semantics": "false when expectedVersion mismatches"
+     "signature": "Mono<Boolean> upsert(String admittedSessionId, String admittedTenantId, RollingSummary summary, long expectedVersion)",
+     "returns": "Mono<Boolean>"
     }
    ],
    "meters": [],
    "routes": [],
-   "config": []
+   "config": [
+    {
+     "path": "aichat.memory.recent-messages",
+     "kind": "value",
+     "value": "12"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "SI-12",
+     "case": "cross-owner"
+    }
+   ]
   }
  },
  {
@@ -285,39 +350,62 @@
   "dependsOn": [
    "T1-050",
    "T0-001",
-   "T2-048"
+   "T0-004",
+   "T2-047",
+   "T2-048",
+   "T2-049"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/RollingSummaryStore.java",
-  "export": "RollingSummaryStore",
-  "intent": "RollingSummaryStore is the application memory port scoped to the owning session: find by session and tenant, optimistic upsert by expected version. Reactive, never Optional.",
-  "layer": "application",
+  "path": "src/main/java/com/aichat/agent/memory/R2dbcRollingSummaryStore.java",
+  "export": "R2dbcRollingSummaryStore",
+  "intent": "AC-09 memory-boundary (memory-adapter): the plan's durable store behind the RollingSummaryStore port over DatabaseClient on rolling_summaries from V3; session id and tenant bound as PARAMETERS, guarded by MemoryOwnershipPredicate.permits; upsert uses optimistic version. Stored summary covers through the oldest sequence outside the last 12; keeps window/retention/summary-interval keys.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
    "package": "com.aichat.agent.memory",
-   "implements": [],
+   "implements": [
+    "RollingSummaryStore"
+   ],
    "dependencies": [
     {
-     "type": "RollingSummary",
+     "type": "RollingSummaryStore",
+     "task_id": "T2-049"
+    },
+    {
+     "type": "MemoryOwnershipPredicate",
      "task_id": "T2-048"
+    },
+    {
+     "type": "RollingSummary",
+     "task_id": "T2-047"
     }
    ],
    "methods": [
     {
-     "signature": "Mono<RollingSummary> find(String sessionId, String tenantId)",
-     "returns": "Mono<RollingSummary>",
-     "semantics": "arguments non-null; empty Mono when none"
+     "signature": "Mono<RollingSummary> find(String admittedSessionId, String admittedTenantId, String sessionId)",
+     "returns": "Mono<RollingSummary>"
     },
     {
-     "signature": "Mono<Boolean> upsert(RollingSummary summary, long expectedVersion)",
-     "returns": "Mono<Boolean>",
-     "semantics": "false when expectedVersion mismatches"
+     "signature": "Mono<Boolean> upsert(String admittedSessionId, String admittedTenantId, RollingSummary summary, long expectedVersion)",
+     "returns": "Mono<Boolean>"
     }
    ],
    "meters": [],
    "routes": [],
-   "config": []
+   "config": [
+    {
+     "path": "aichat.memory.recent-messages",
+     "kind": "value",
+     "value": "12"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "SI-12",
+     "case": "cross-owner"
+    }
+   ]
   }
  },
  {
@@ -328,137 +416,6 @@
    "T2-050"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/memory/RollingSummaryStore.java",
-  "export": "RollingSummaryStore",
-  "intent": "Refactor RollingSummaryStore: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "application",
-  "feature": null,
-  "project": "ai-chat-agent"
- },
- {
-  "id": "T1-051",
-  "targetAgent": "agent-tester",
-  "stage": 1,
-  "dependsOn": [
-   "T0-001",
-   "T0-004",
-   "T1-049",
-   "T1-050"
-  ],
-  "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/R2dbcRollingSummaryStoreTest.java",
-  "export": "R2dbcRollingSummaryStoreTest",
-  "intent": "Integration slice over embedded H2 running the REAL V3 migration: upsert then find asserts the stored row (coversThroughSequence, version); stale version refused; AC-09 a second session sees none of it; SI-12 cross-owner tenant lookup returns empty. UNIQUE session id per case isolates rows.",
-  "layer": "infrastructure",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.memory",
-   "implements": [
-    "RollingSummaryStore"
-   ],
-   "dependencies": [
-    {
-     "type": "RollingSummaryStore",
-     "task_id": "T2-050"
-    },
-    {
-     "type": "MemoryOwnerPredicate",
-     "task_id": "T2-049"
-    },
-    {
-     "type": "RollingSummary",
-     "task_id": "T2-048"
-    }
-   ],
-   "methods": [
-    {
-     "signature": "Mono<RollingSummary> find(String sessionId, String tenantId)",
-     "returns": "Mono<RollingSummary>"
-    },
-    {
-     "signature": "Mono<Boolean> upsert(RollingSummary summary, long expectedVersion)",
-     "returns": "Mono<Boolean>"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": [],
-   "security": [
-    {
-     "ref": "SI-12",
-     "capability": "owner-scoped-query"
-    }
-   ]
-  }
- },
- {
-  "id": "T2-051",
-  "targetAgent": "agent-coder",
-  "stage": 2,
-  "dependsOn": [
-   "T1-051",
-   "T0-001",
-   "T0-004",
-   "T2-048",
-   "T2-049",
-   "T2-050"
-  ],
-  "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/R2dbcRollingSummaryStore.java",
-  "export": "R2dbcRollingSummaryStore",
-  "intent": "AC-09 memory-boundary memory-adapter: persists and reads rolling_summaries per session through DatabaseClient with sessionId and tenantId bound as parameters (SI-12 owner-scoped-query, MemoryOwnerPredicate consulted); upsert guarded by optimistic version.",
-  "layer": "infrastructure",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.memory",
-   "implements": [
-    "RollingSummaryStore"
-   ],
-   "dependencies": [
-    {
-     "type": "RollingSummaryStore",
-     "task_id": "T2-050"
-    },
-    {
-     "type": "MemoryOwnerPredicate",
-     "task_id": "T2-049"
-    },
-    {
-     "type": "RollingSummary",
-     "task_id": "T2-048"
-    }
-   ],
-   "methods": [
-    {
-     "signature": "Mono<RollingSummary> find(String sessionId, String tenantId)",
-     "returns": "Mono<RollingSummary>"
-    },
-    {
-     "signature": "Mono<Boolean> upsert(RollingSummary summary, long expectedVersion)",
-     "returns": "Mono<Boolean>"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": [],
-   "security": [
-    {
-     "ref": "SI-12",
-     "capability": "owner-scoped-query"
-    }
-   ]
-  }
- },
- {
-  "id": "T3-051",
-  "targetAgent": "agent-evaluator",
-  "stage": 3,
-  "dependsOn": [
-   "T2-051"
-  ],
-  "kind": "refactor",
   "path": "src/main/java/com/aichat/agent/memory/R2dbcRollingSummaryStore.java",
   "export": "R2dbcRollingSummaryStore",
   "intent": "Refactor R2dbcRollingSummaryStore: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
@@ -467,16 +424,16 @@
   "project": "ai-chat-agent"
  },
  {
-  "id": "T1-052",
+  "id": "T1-051",
   "targetAgent": "agent-tester",
   "stage": 1,
   "dependsOn": [
    "T0-001"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/RedactionPortTest.java",
-  "export": "RedactionPortTest",
-  "intent": "RedactionPortTest proves via a fake that redact(text) is the only way step-log content is passed on and that null yields an empty string.",
+  "path": "src/test/java/com/aichat/agent/memory/RedactionPortContractTest.java",
+  "export": "RedactionPortContractTest",
+  "intent": "Contract test with a fake: redact returns a masked string for any content and never returns the original text.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
@@ -489,6 +446,88 @@
      "signature": "String redact(String content)",
      "returns": "String",
      "semantics": "null yields empty string"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T2-051",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-051",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/memory/RedactionPort.java",
+  "export": "RedactionPort",
+  "intent": "Application port masking summary and history content, applied BEFORE any step-log or audit write.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.aichat.agent.memory",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "String redact(String content)",
+     "returns": "String",
+     "semantics": "null yields empty string"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T3-051",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-051"
+  ],
+  "kind": "refactor",
+  "path": "src/main/java/com/aichat/agent/memory/RedactionPort.java",
+  "export": "RedactionPort",
+  "intent": "Refactor RedactionPort: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-052",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/memory/FieldRedactorTest.java",
+  "export": "FieldRedactorTest",
+  "intent": "Proves summary and history text never appears in the masked output and a Logback ListAppender line built from it holds no original content; null is handled.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.aichat.agent.memory",
+   "implements": [
+    "RedactionPort"
+   ],
+   "dependencies": [
+    {
+     "type": "RedactionPort",
+     "task_id": "T2-051"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "String redact(String content)",
+     "returns": "String"
     }
    ],
    "meters": [],
@@ -502,24 +541,31 @@
   "stage": 2,
   "dependsOn": [
    "T1-052",
-   "T0-001"
+   "T0-001",
+   "T2-051"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/RedactionPort.java",
-  "export": "RedactionPort",
-  "intent": "RedactionPort is the application port applied BEFORE any step-log or audit write of summary or history content; returns the masked text.",
-  "layer": "application",
+  "path": "src/main/java/com/aichat/agent/memory/FieldRedactor.java",
+  "export": "FieldRedactor",
+  "intent": "SI-13 log-redaction (redaction): RedactionPort adapter, no framework mask for fields - replaces summary and history content with a fixed mask before the audit/step-log write, never a logger call. Covers DC-03.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
    "package": "com.aichat.agent.memory",
-   "implements": [],
-   "dependencies": [],
+   "implements": [
+    "RedactionPort"
+   ],
+   "dependencies": [
+    {
+     "type": "RedactionPort",
+     "task_id": "T2-051"
+    }
+   ],
    "methods": [
     {
      "signature": "String redact(String content)",
-     "returns": "String",
-     "semantics": "null yields empty string"
+     "returns": "String"
     }
    ],
    "meters": [],
@@ -535,10 +581,10 @@
    "T2-052"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/memory/RedactionPort.java",
-  "export": "RedactionPort",
-  "intent": "Refactor RedactionPort: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "application",
+  "path": "src/main/java/com/aichat/agent/memory/FieldRedactor.java",
+  "export": "FieldRedactor",
+  "intent": "Refactor FieldRedactor: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent"
  },
@@ -547,114 +593,12 @@
   "targetAgent": "agent-tester",
   "stage": 1,
   "dependsOn": [
-   "T0-001",
-   "T1-052"
-  ],
-  "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/ContentRedactionAdapterTest.java",
-  "export": "ContentRedactionAdapterTest",
-  "intent": "ContentRedactionAdapterTest asserts SI-13: a captured ListAppender log line never contains the summary or history text, only the masked marker; null and empty input handled.",
-  "layer": "infrastructure",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.memory",
-   "implements": [
-    "RedactionPort"
-   ],
-   "dependencies": [
-    {
-     "type": "RedactionPort",
-     "task_id": "T2-052"
-    }
-   ],
-   "methods": [
-    {
-     "signature": "String redact(String content)",
-     "returns": "String"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": [],
-   "security": [
-    {
-     "ref": "SI-13",
-     "capability": "log-redaction"
-    }
-   ]
-  }
- },
- {
-  "id": "T2-053",
-  "targetAgent": "agent-coder",
-  "stage": 2,
-  "dependsOn": [
-   "T1-053",
-   "T0-001",
-   "T2-052"
-  ],
-  "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/ContentRedactionAdapter.java",
-  "export": "ContentRedactionAdapter",
-  "intent": "SI-13 log-redaction redaction: RedactionPort adapter replacing summary and history content with a fixed masked marker (length only) before the audit/step-log write - never a logger call. Registered as a Spring @Component.",
-  "layer": "infrastructure",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.memory",
-   "implements": [
-    "RedactionPort"
-   ],
-   "dependencies": [
-    {
-     "type": "RedactionPort",
-     "task_id": "T2-052"
-    }
-   ],
-   "methods": [
-    {
-     "signature": "String redact(String content)",
-     "returns": "String"
-    }
-   ],
-   "meters": [],
-   "routes": [],
-   "config": [],
-   "security": [
-    {
-     "ref": "SI-13",
-     "capability": "log-redaction"
-    }
-   ]
-  }
- },
- {
-  "id": "T3-053",
-  "targetAgent": "agent-evaluator",
-  "stage": 3,
-  "dependsOn": [
-   "T2-053"
-  ],
-  "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/memory/ContentRedactionAdapter.java",
-  "export": "ContentRedactionAdapter",
-  "intent": "Refactor ContentRedactionAdapter: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "infrastructure",
-  "feature": null,
-  "project": "ai-chat-agent"
- },
- {
-  "id": "T1-054",
-  "targetAgent": "agent-tester",
-  "stage": 1,
-  "dependsOn": [
    "T0-001"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/SummarizationPortTest.java",
-  "export": "SummarizationPortTest",
-  "intent": "SummarizationPortTest proves via a fake that summarize receives the previous summary and the older messages and returns the new summary text in a Mono.",
+  "path": "src/test/java/com/aichat/agent/memory/SummarizationPortContractTest.java",
+  "export": "SummarizationPortContractTest",
+  "intent": "Contract test with a fake: summarize emits one summary text for the previous summary plus older messages, and an error signal propagates.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
@@ -666,7 +610,103 @@
     {
      "signature": "Mono<String> summarize(String previousSummary, List<String> olderMessages)",
      "returns": "Mono<String>",
-     "semantics": "previousSummary may be empty, never null; olderMessages non-null"
+     "semantics": "previousSummary may be null; olderMessages never null"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T2-053",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-053",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "src/main/java/com/aichat/agent/memory/SummarizationPort.java",
+  "export": "SummarizationPort",
+  "intent": "Outbound application port for AR-02 summarization (anticorruption boundary to the external AI model service); the model answer ModelSummaryResult is translated to a plain summary text.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.aichat.agent.memory",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "Mono<String> summarize(String previousSummary, List<String> olderMessages)",
+     "returns": "Mono<String>",
+     "semantics": "previousSummary may be null; olderMessages never null"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T3-053",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-053"
+  ],
+  "kind": "refactor",
+  "path": "src/main/java/com/aichat/agent/memory/SummarizationPort.java",
+  "export": "SummarizationPort",
+  "intent": "Refactor SummarizationPort: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-054",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "src/test/java/com/aichat/agent/memory/SummarizationPromptContractTest.java",
+  "export": "SummarizationPromptContractTest",
+  "intent": "AC-11 schema-validation: all five members (version, role, placeholders, output-schema ref, refusal) are non-empty and render leaves no unfilled placeholder.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "com.aichat.agent.memory",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "String version()",
+     "returns": "String"
+    },
+    {
+     "signature": "String role()",
+     "returns": "String"
+    },
+    {
+     "signature": "List<String> placeholders()",
+     "returns": "List<String>"
+    },
+    {
+     "signature": "String outputSchemaRef()",
+     "returns": "String"
+    },
+    {
+     "signature": "String refusal()",
+     "returns": "String"
+    },
+    {
+     "signature": "String render(String previousSummary, List<String> olderMessages)",
+     "returns": "String",
+     "semantics": "throws IllegalStateException when a placeholder stays unfilled"
     }
    ],
    "meters": [],
@@ -683,9 +723,9 @@
    "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/SummarizationPort.java",
-  "export": "SummarizationPort",
-  "intent": "SummarizationPort is the outbound model port for the Rolling Summary (AR-02): given the previous summary and the older messages it answers the new summary text. Anticorruption boundary; failures surface as errors.",
+  "path": "src/main/java/com/aichat/agent/memory/SummarizationPromptContract.java",
+  "export": "SummarizationPromptContract",
+  "intent": "AC-11 prompt-contract: Java PromptContract type holding the FIVE members (version, role, placeholders, output-schema ref, refusal) for the AR-02 summarization prompt; ChatClient.prompt() is reached ONLY through it; render fills every placeholder or fails.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
@@ -695,9 +735,29 @@
    "dependencies": [],
    "methods": [
     {
-     "signature": "Mono<String> summarize(String previousSummary, List<String> olderMessages)",
-     "returns": "Mono<String>",
-     "semantics": "previousSummary may be empty, never null; olderMessages non-null"
+     "signature": "String version()",
+     "returns": "String"
+    },
+    {
+     "signature": "String role()",
+     "returns": "String"
+    },
+    {
+     "signature": "List<String> placeholders()",
+     "returns": "List<String>"
+    },
+    {
+     "signature": "String outputSchemaRef()",
+     "returns": "String"
+    },
+    {
+     "signature": "String refusal()",
+     "returns": "String"
+    },
+    {
+     "signature": "String render(String previousSummary, List<String> olderMessages)",
+     "returns": "String",
+     "semantics": "throws IllegalStateException when a placeholder stays unfilled"
     }
    ],
    "meters": [],
@@ -713,9 +773,9 @@
    "T2-054"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/memory/SummarizationPort.java",
-  "export": "SummarizationPort",
-  "intent": "Refactor SummarizationPort: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "path": "src/main/java/com/aichat/agent/memory/SummarizationPromptContract.java",
+  "export": "SummarizationPromptContract",
+  "intent": "Refactor SummarizationPromptContract: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent"
@@ -728,26 +788,37 @@
    "T0-001"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/SummarizationPromptContractTest.java",
-  "export": "SummarizationPromptContractTest",
-  "intent": "SummarizationPromptContractTest asserts AC-11: all five members (version, role, placeholders, output-schema ref, refusal) are non-empty and render() fills every placeholder; a missing value fails.",
-  "layer": "application",
+  "path": "src/test/java/com/aichat/agent/memory/SummaryOutputGuardTest.java",
+  "export": "SummaryOutputGuardTest",
+  "intent": "AC-12: a valid summary passes; an invalid or oversize answer triggers exactly one re-ask, then the declared refusal (error signal) so the stored summary stays unchanged.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
    "package": "com.aichat.agent.memory",
    "implements": [],
-   "dependencies": [],
+   "dependencies": [
+    {
+     "type": "SummarizationPromptContract",
+     "task_id": "T2-054"
+    }
+   ],
    "methods": [
     {
-     "signature": "String render(String previousSummary, List<String> olderMessages)",
-     "returns": "String",
-     "semantics": "arguments non-null; throws IllegalStateException on an unfilled placeholder"
+     "signature": "Mono<String> validate(String candidateSummary, Mono<String> reAsk)",
+     "returns": "Mono<String>",
+     "semantics": "error signal after the single re-ask fails validation"
     }
    ],
    "meters": [],
    "routes": [],
-   "config": []
+   "config": [
+    {
+     "path": "aichat.memory.max-context-tokens",
+     "kind": "value",
+     "value": "16000"
+    }
+   ]
   }
  },
  {
@@ -756,29 +827,41 @@
   "stage": 2,
   "dependsOn": [
    "T1-055",
-   "T0-001"
+   "T0-001",
+   "T2-054"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/SummarizationPromptContract.java",
-  "export": "SummarizationPromptContract",
-  "intent": "AC-11 prompt-contract: Java PromptContract type holding the FIVE members version, role, placeholders, output-schema ref, refusal for the summarization prompt; render fills every placeholder; ChatClient.prompt() is used ONLY through it.",
-  "layer": "application",
+  "path": "src/main/java/com/aichat/agent/memory/SummaryOutputGuard.java",
+  "export": "SummaryOutputGuard",
+  "intent": "AC-12 structured-output-guard (output-validator): BeanOutputConverter validation of the AR-02 summary, length-bounded by the token ceiling aichat.memory.max-context-tokens; violation -> one re-ask then the declared refusal from SummarizationPromptContract, never raw-parse.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
    "package": "com.aichat.agent.memory",
    "implements": [],
-   "dependencies": [],
+   "dependencies": [
+    {
+     "type": "SummarizationPromptContract",
+     "task_id": "T2-054"
+    }
+   ],
    "methods": [
     {
-     "signature": "String render(String previousSummary, List<String> olderMessages)",
-     "returns": "String",
-     "semantics": "arguments non-null; throws IllegalStateException on an unfilled placeholder"
+     "signature": "Mono<String> validate(String candidateSummary, Mono<String> reAsk)",
+     "returns": "Mono<String>",
+     "semantics": "error signal after the single re-ask fails validation"
     }
    ],
    "meters": [],
    "routes": [],
-   "config": []
+   "config": [
+    {
+     "path": "aichat.memory.max-context-tokens",
+     "kind": "value",
+     "value": "16000"
+    }
+   ]
   }
  },
  {
@@ -789,10 +872,10 @@
    "T2-055"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/memory/SummarizationPromptContract.java",
-  "export": "SummarizationPromptContract",
-  "intent": "Refactor SummarizationPromptContract: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "application",
+  "path": "src/main/java/com/aichat/agent/memory/SummaryOutputGuard.java",
+  "export": "SummaryOutputGuard",
+  "intent": "Refactor SummaryOutputGuard: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent"
  },
@@ -804,9 +887,9 @@
    "T0-001"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/SummaryOutputValidatorTest.java",
-  "export": "SummaryOutputValidatorTest",
-  "intent": "SummaryOutputValidatorTest asserts AC-12: a valid summary passes; invalid or oversize output triggers exactly one re-ask then the declared refusal (error), leaving the stored summary untouched.",
+  "path": "src/test/java/com/aichat/agent/memory/SummarizationCredentialCustodyTest.java",
+  "export": "SummarizationCredentialCustodyTest",
+  "intent": "SI-14: credential is read from the custody key, a blank credential fails fast, and toString/logging never exposes the secret.",
   "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
@@ -816,14 +899,20 @@
    "dependencies": [],
    "methods": [
     {
-     "signature": "Mono<String> validate(String raw, Supplier<Mono<String>> reAsk)",
+     "signature": "Mono<String> credential()",
      "returns": "Mono<String>",
-     "semantics": "raw may be null (invalid); reAsk non-null"
+     "semantics": "error signal when the credential is blank"
     }
    ],
    "meters": [],
    "routes": [],
-   "config": []
+   "config": [
+    {
+     "path": "spring.ai.openai.api-key",
+     "kind": "value",
+     "value": "${AICHAT_MODEL_API_KEY}"
+    }
+   ]
   }
  },
  {
@@ -832,13 +921,12 @@
   "stage": 2,
   "dependsOn": [
    "T1-056",
-   "T0-001",
-   "T2-001"
+   "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/SummaryOutputValidator.java",
-  "export": "SummaryOutputValidator",
-  "intent": "AC-12 structured-output-guard output-validator: BeanOutputConverter validation plus length bound on the summary; violation -> one re-ask then the declared refusal error, never raw-parse. Blocking converter work wrapped on boundedElastic.",
+  "path": "src/main/java/com/aichat/agent/memory/SummarizationCredentialCustody.java",
+  "export": "SummarizationCredentialCustody",
+  "intent": "SI-14 service-credential-proof (credential-handling): obtains the summarization credential from custody key spring.ai.openai.api-key, re-reads it per call so rotation applies, fails fast when blank and never exposes it in toString or logs.",
   "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
@@ -848,14 +936,20 @@
    "dependencies": [],
    "methods": [
     {
-     "signature": "Mono<String> validate(String raw, Supplier<Mono<String>> reAsk)",
+     "signature": "Mono<String> credential()",
      "returns": "Mono<String>",
-     "semantics": "raw may be null (invalid); reAsk non-null"
+     "semantics": "error signal when the credential is blank"
     }
    ],
    "meters": [],
    "routes": [],
-   "config": []
+   "config": [
+    {
+     "path": "spring.ai.openai.api-key",
+     "kind": "value",
+     "value": "${AICHAT_MODEL_API_KEY}"
+    }
+   ]
   }
  },
  {
@@ -866,9 +960,9 @@
    "T2-056"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/memory/SummaryOutputValidator.java",
-  "export": "SummaryOutputValidator",
-  "intent": "Refactor SummaryOutputValidator: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "path": "src/main/java/com/aichat/agent/memory/SummarizationCredentialCustody.java",
+  "export": "SummarizationCredentialCustody",
+  "intent": "Refactor SummarizationCredentialCustody: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
   "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent"
@@ -878,16 +972,12 @@
   "targetAgent": "agent-tester",
   "stage": 1,
   "dependsOn": [
-   "T0-001",
-   "T0-005",
-   "T1-054",
-   "T1-055",
-   "T1-056"
+   "T0-001"
   ],
   "kind": "test",
   "path": "src/test/java/com/aichat/agent/memory/ChatClientSummarizationAdapterTest.java",
   "export": "ChatClientSummarizationAdapterTest",
-  "intent": "ChatClientSummarizationAdapterTest drives the adapter with a mocked ChatClient: prompt built only via SummarizationPromptContract, answer passes through SummaryOutputValidator, a model error propagates as error signal.",
+  "intent": "With a stubbed ChatClient: the prompt is built only via SummarizationPromptContract, the answer passes SummaryOutputGuard, and the blocking call is wrapped off the event loop; model failure propagates as an error.",
   "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
@@ -899,14 +989,18 @@
    "dependencies": [
     {
      "type": "SummarizationPort",
-     "task_id": "T2-054"
+     "task_id": "T2-053"
     },
     {
      "type": "SummarizationPromptContract",
+     "task_id": "T2-054"
+    },
+    {
+     "type": "SummaryOutputGuard",
      "task_id": "T2-055"
     },
     {
-     "type": "SummaryOutputValidator",
+     "type": "SummarizationCredentialCustody",
      "task_id": "T2-056"
     }
    ],
@@ -918,13 +1012,7 @@
    ],
    "meters": [],
    "routes": [],
-   "config": [
-    {
-     "path": "spring.ai.openai.api-key",
-     "kind": "value",
-     "value": "${CHAT_MODEL_API_KEY}"
-    }
-   ]
+   "config": []
   }
  },
  {
@@ -934,8 +1022,7 @@
   "dependsOn": [
    "T1-057",
    "T0-001",
-   "T0-005",
-   "T2-001",
+   "T2-053",
    "T2-054",
    "T2-055",
    "T2-056"
@@ -943,7 +1030,7 @@
   "kind": "code",
   "path": "src/main/java/com/aichat/agent/memory/ChatClientSummarizationAdapter.java",
   "export": "ChatClientSummarizationAdapter",
-  "intent": "Production SummarizationPort adapter over ChatClient (OpenAI-compatible, spring.ai.openai.api-key from custody, never logged): renders through SummarizationPromptContract, validates through SummaryOutputValidator; blocking call wrapped on boundedElastic. Inactive under the test profile.",
+  "intent": "Production SummarizationPort adapter over ChatClient (AM-01 production side): renders via SummarizationPromptContract, takes the credential from SummarizationCredentialCustody, validates through SummaryOutputGuard; the blocking call is wrapped on boundedElastic, never on Netty event-loop threads.",
   "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
@@ -955,14 +1042,18 @@
    "dependencies": [
     {
      "type": "SummarizationPort",
-     "task_id": "T2-054"
+     "task_id": "T2-053"
     },
     {
      "type": "SummarizationPromptContract",
+     "task_id": "T2-054"
+    },
+    {
+     "type": "SummaryOutputGuard",
      "task_id": "T2-055"
     },
     {
-     "type": "SummaryOutputValidator",
+     "type": "SummarizationCredentialCustody",
      "task_id": "T2-056"
     }
    ],
@@ -974,13 +1065,7 @@
    ],
    "meters": [],
    "routes": [],
-   "config": [
-    {
-     "path": "spring.ai.openai.api-key",
-     "kind": "value",
-     "value": "${CHAT_MODEL_API_KEY}"
-    }
-   ]
+   "config": []
   }
  },
  {
@@ -1003,13 +1088,12 @@
   "targetAgent": "agent-tester",
   "stage": 1,
   "dependsOn": [
-   "T0-001",
-   "T1-054"
+   "T0-001"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/StubSummarizationPortTest.java",
-  "export": "StubSummarizationPortTest",
-  "intent": "StubSummarizationPortTest asserts AM-01 under the test profile: the application context resolves SummarizationPort to the stub (not the production adapter), the stub answers deterministically offline, and no provider key is needed.",
+  "path": "src/test/java/com/aichat/agent/memory/OfflineSummarizationStubTest.java",
+  "export": "OfflineSummarizationStubTest",
+  "intent": "AM-01 integration slice under the test profile: the context resolves SummarizationPort to OfflineSummarizationStub (not the production adapter), no live provider key is needed, and summarize returns a deterministic text.",
   "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
@@ -1021,7 +1105,7 @@
    "dependencies": [
     {
      "type": "SummarizationPort",
-     "task_id": "T2-054"
+     "task_id": "T2-053"
     }
    ],
    "methods": [
@@ -1032,7 +1116,13 @@
    ],
    "meters": [],
    "routes": [],
-   "config": []
+   "config": [
+    {
+     "path": "aichat.model.offline",
+     "kind": "value",
+     "value": "false"
+    }
+   ]
   }
  },
  {
@@ -1042,12 +1132,12 @@
   "dependsOn": [
    "T1-058",
    "T0-001",
-   "T2-054"
+   "T2-053"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/StubSummarizationPort.java",
-  "export": "StubSummarizationPort",
-  "intent": "AM-01 offline-model-port offline-stub: @Profile(\"test\") @Primary SummarizationPort answering a deterministic summary with no network; wins precedence over ChatClientSummarizationAdapter, so no boot reaches a live model.",
+  "path": "src/main/java/com/aichat/agent/memory/OfflineSummarizationStub.java",
+  "export": "OfflineSummarizationStub",
+  "intent": "AM-01 offline-model-port (model-port-adapter + offline-stub): SummarizationPort stand-in bound @Primary under the test profile so it wins precedence over the production adapter for AR-02; deterministic summary, no network, no provider keys.",
   "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
@@ -1059,7 +1149,7 @@
    "dependencies": [
     {
      "type": "SummarizationPort",
-     "task_id": "T2-054"
+     "task_id": "T2-053"
     }
    ],
    "methods": [
@@ -1070,7 +1160,13 @@
    ],
    "meters": [],
    "routes": [],
-   "config": []
+   "config": [
+    {
+     "path": "aichat.model.offline",
+     "kind": "value",
+     "value": "false"
+    }
+   ]
   }
  },
  {
@@ -1081,9 +1177,9 @@
    "T2-058"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/memory/StubSummarizationPort.java",
-  "export": "StubSummarizationPort",
-  "intent": "Refactor StubSummarizationPort: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "path": "src/main/java/com/aichat/agent/memory/OfflineSummarizationStub.java",
+  "export": "OfflineSummarizationStub",
+  "intent": "Refactor OfflineSummarizationStub: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
   "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent"
@@ -1093,48 +1189,32 @@
   "targetAgent": "agent-tester",
   "stage": 1,
   "dependsOn": [
-   "T0-001",
-   "T0-005"
+   "T0-001"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/ServiceCredentialAuthenticationManagerTest.java",
-  "export": "ServiceCredentialAuthenticationManagerTest",
-  "intent": "ServiceCredentialAuthenticationManagerTest asserts SI-14: a configured service credential authenticates via secret-hash match; an unknown id or wrong secret is refused; the secret never appears in the exception or logs; an empty list fails fast.",
-  "layer": "infrastructure",
+  "path": "src/test/java/com/aichat/agent/memory/SummaryRefreshGuardTest.java",
+  "export": "SummaryRefreshGuardTest",
+  "intent": "PB-15: two simultaneous refreshes for one session run one at a time; different sessions run in parallel; awaitIdle completes only when no refresh is in flight.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
    "package": "com.aichat.agent.memory",
-   "implements": [
-    "ReactiveAuthenticationManager"
-   ],
+   "implements": [],
    "dependencies": [],
    "methods": [
     {
-     "signature": "Mono<Authentication> authenticate(Authentication authentication)",
-     "returns": "Mono<Authentication>",
-     "semantics": "authentication non-null; bad credentials yield BadCredentialsException"
+     "signature": "<T> Mono<T> runExclusive(String sessionId, Mono<T> refresh)",
+     "returns": "Mono<T>"
+    },
+    {
+     "signature": "Mono<Void> awaitIdle(String sessionId)",
+     "returns": "Mono<Void>"
     }
    ],
    "meters": [],
    "routes": [],
-   "config": [
-    {
-     "path": "chat.memory.service-credentials",
-     "kind": "list",
-     "fields": [
-      "id",
-      "secret-hash",
-      "scope"
-     ]
-    }
-   ],
-   "security": [
-    {
-     "ref": "SI-14",
-     "capability": "service-credential-proof"
-    }
-   ]
+   "config": []
   }
  },
  {
@@ -1143,49 +1223,32 @@
   "stage": 2,
   "dependsOn": [
    "T1-059",
-   "T0-001",
-   "T0-005",
-   "T2-001"
+   "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/ServiceCredentialAuthenticationManager.java",
-  "export": "ServiceCredentialAuthenticationManager",
-  "intent": "SI-14 service-credential-proof credential-handling: ReactiveAuthenticationManager over the configured service-credential list (id, secret-hash, scope) for summarization custody; compares hashes, supports rotation by list replacement, never exposes the secret; fails fast on an empty list.",
-  "layer": "infrastructure",
+  "path": "src/main/java/com/aichat/agent/memory/SummaryRefreshGuard.java",
+  "export": "SummaryRefreshGuard",
+  "intent": "PB-15 bounded-semaphore (concurrency-guard): one Semaphore(1) per session around the refresh critical path, released on completion, error or cancel; awaitIdle lets the serialized Context Window read wait for turn N's refresh without blocking threads.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
    "package": "com.aichat.agent.memory",
-   "implements": [
-    "ReactiveAuthenticationManager"
-   ],
+   "implements": [],
    "dependencies": [],
    "methods": [
     {
-     "signature": "Mono<Authentication> authenticate(Authentication authentication)",
-     "returns": "Mono<Authentication>",
-     "semantics": "authentication non-null; bad credentials yield BadCredentialsException"
+     "signature": "<T> Mono<T> runExclusive(String sessionId, Mono<T> refresh)",
+     "returns": "Mono<T>"
+    },
+    {
+     "signature": "Mono<Void> awaitIdle(String sessionId)",
+     "returns": "Mono<Void>"
     }
    ],
    "meters": [],
    "routes": [],
-   "config": [
-    {
-     "path": "chat.memory.service-credentials",
-     "kind": "list",
-     "fields": [
-      "id",
-      "secret-hash",
-      "scope"
-     ]
-    }
-   ],
-   "security": [
-    {
-     "ref": "SI-14",
-     "capability": "service-credential-proof"
-    }
-   ]
+   "config": []
   }
  },
  {
@@ -1196,10 +1259,10 @@
    "T2-059"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/memory/ServiceCredentialAuthenticationManager.java",
-  "export": "ServiceCredentialAuthenticationManager",
-  "intent": "Refactor ServiceCredentialAuthenticationManager: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "infrastructure",
+  "path": "src/main/java/com/aichat/agent/memory/SummaryRefreshGuard.java",
+  "export": "SummaryRefreshGuard",
+  "intent": "Refactor SummaryRefreshGuard: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent"
  },
@@ -1211,31 +1274,42 @@
    "T0-001"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/SummaryRefreshGuardTest.java",
-  "export": "SummaryRefreshGuardTest",
-  "intent": "SummaryRefreshGuardTest asserts PB-15: two simultaneous refreshes for one session run one at a time (StepVerifier ordering), different sessions run in parallel, awaitRefresh completes when none is in flight and only after the running one ends.",
-  "layer": "application",
+  "path": "src/test/java/com/aichat/agent/memory/SummaryWaitPolicyTest.java",
+  "export": "SummaryWaitPolicyTest",
+  "intent": "PB-16/AC-10 with virtual time: refresh landing inside aichat.memory.summary-wait yields true; a refresh that never completes yields false (stale route) once the wait elapses; the wait key is not above aichat.turn.timeout.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
    "package": "com.aichat.agent.memory",
    "implements": [],
-   "dependencies": [],
+   "dependencies": [
+    {
+     "type": "SummaryRefreshGuard",
+     "task_id": "T2-059"
+    }
+   ],
    "methods": [
     {
-     "signature": "<T> Mono<T> guarded(String sessionId, Mono<T> refresh)",
-     "returns": "Mono<T>",
-     "semantics": "sessionId non-null"
-    },
-    {
-     "signature": "Mono<Void> awaitRefresh(String sessionId)",
-     "returns": "Mono<Void>",
-     "semantics": "completes immediately when none in flight"
+     "signature": "Mono<Boolean> awaitFresh(String sessionId)",
+     "returns": "Mono<Boolean>",
+     "semantics": "true when the refresh landed, false on wait expiry"
     }
    ],
    "meters": [],
    "routes": [],
-   "config": []
+   "config": [
+    {
+     "path": "aichat.memory.summary-wait",
+     "kind": "value",
+     "value": "30s"
+    },
+    {
+     "path": "aichat.turn.timeout",
+     "kind": "value",
+     "value": "30s"
+    }
+   ]
   }
  },
  {
@@ -1244,34 +1318,46 @@
   "stage": 2,
   "dependsOn": [
    "T1-060",
-   "T0-001"
+   "T0-001",
+   "T2-059"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/SummaryRefreshGuard.java",
-  "export": "SummaryRefreshGuard",
-  "intent": "PB-15 bounded-semaphore concurrency-guard: one permit per session (Semaphore(1) per sessionId, reactive acquire, always released); awaitRefresh(sessionId) lets the Context Window read wait for the refresh in flight (SERIALIZE).",
-  "layer": "application",
+  "path": "src/main/java/com/aichat/agent/memory/SummaryWaitPolicy.java",
+  "export": "SummaryWaitPolicy",
+  "intent": "PB-16 timeout-budget (timeout-policy) and AC-10 fallback-model-route (fallback-policy): Mono.timeout(Duration) from aichat.memory.summary-wait, never above aichat.turn.timeout, over SummaryRefreshGuard.awaitIdle; .onErrorResume(declared route) answers false so the previous Rolling Summary plus last 12 messages are used. A stale summary is accepted on expiry.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
    "package": "com.aichat.agent.memory",
    "implements": [],
-   "dependencies": [],
+   "dependencies": [
+    {
+     "type": "SummaryRefreshGuard",
+     "task_id": "T2-059"
+    }
+   ],
    "methods": [
     {
-     "signature": "<T> Mono<T> guarded(String sessionId, Mono<T> refresh)",
-     "returns": "Mono<T>",
-     "semantics": "sessionId non-null"
-    },
-    {
-     "signature": "Mono<Void> awaitRefresh(String sessionId)",
-     "returns": "Mono<Void>",
-     "semantics": "completes immediately when none in flight"
+     "signature": "Mono<Boolean> awaitFresh(String sessionId)",
+     "returns": "Mono<Boolean>",
+     "semantics": "true when the refresh landed, false on wait expiry"
     }
    ],
    "meters": [],
    "routes": [],
-   "config": []
+   "config": [
+    {
+     "path": "aichat.memory.summary-wait",
+     "kind": "value",
+     "value": "30s"
+    },
+    {
+     "path": "aichat.turn.timeout",
+     "kind": "value",
+     "value": "30s"
+    }
+   ]
   }
  },
  {
@@ -1282,10 +1368,10 @@
    "T2-060"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/memory/SummaryRefreshGuard.java",
-  "export": "SummaryRefreshGuard",
-  "intent": "Refactor SummaryRefreshGuard: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "application",
+  "path": "src/main/java/com/aichat/agent/memory/SummaryWaitPolicy.java",
+  "export": "SummaryWaitPolicy",
+  "intent": "Refactor SummaryWaitPolicy: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent"
  },
@@ -1297,9 +1383,9 @@
    "T0-001"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/SummaryRetryPolicyTest.java",
-  "export": "SummaryRetryPolicyTest",
-  "intent": "SummaryRetryPolicyTest asserts PB-18: with max attempts 2 a third attempt is never issued after two failures, the error propagates for the caller to keep the previous summary, each attempt counts chat.memory.summary_refresh outcome retry.",
+  "path": "src/test/java/com/aichat/agent/memory/ContextWindowContractTest.java",
+  "export": "ContextWindowContractTest",
+  "intent": "Contract test with a fake: assemble emits one Assembled value holding messages and summary for the session.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
@@ -1309,25 +1395,14 @@
    "dependencies": [],
    "methods": [
     {
-     "signature": "<T> Mono<T> withRetry(Mono<T> attempt)",
-     "returns": "Mono<T>",
-     "semantics": "attempt non-null"
+     "signature": "Mono<ContextWindow.Assembled> assemble(String sessionId, String tenantId)",
+     "returns": "Mono<ContextWindow.Assembled>",
+     "semantics": "null or blank argument yields an error signal"
     }
    ],
-   "meters": [
-    {
-     "name": "chat.memory.summary_refresh",
-     "duty": "uses"
-    }
-   ],
+   "meters": [],
    "routes": [],
-   "config": [
-    {
-     "path": "chat.memory.summary-max-attempts",
-     "kind": "value",
-     "value": "2"
-    }
-   ]
+   "config": []
   }
  },
  {
@@ -1336,13 +1411,12 @@
   "stage": 2,
   "dependsOn": [
    "T1-061",
-   "T0-001",
-   "T2-001"
+   "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/SummaryRetryPolicy.java",
-  "export": "SummaryRetryPolicy",
-  "intent": "PB-18 bounded-attempts retry-policy: Reactor retryWhen(Retry.backoff(N, Duration)) with N from chat.memory.summary-max-attempts; retries only the idempotent refresh (same session and sequence), counts each attempt on chat.memory.summary_refresh, exhaustion propagates the error.",
+  "path": "src/main/java/com/aichat/agent/memory/ContextWindow.java",
+  "export": "ContextWindow",
+  "intent": "Published synchronous query port ContextWindow for Turn Orchestration: the last 12 messages plus the Rolling Summary within 16,000 tokens, carried in nested record Assembled (messages, summary text, token count).",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
@@ -1352,25 +1426,14 @@
    "dependencies": [],
    "methods": [
     {
-     "signature": "<T> Mono<T> withRetry(Mono<T> attempt)",
-     "returns": "Mono<T>",
-     "semantics": "attempt non-null"
+     "signature": "Mono<ContextWindow.Assembled> assemble(String sessionId, String tenantId)",
+     "returns": "Mono<ContextWindow.Assembled>",
+     "semantics": "null or blank argument yields an error signal"
     }
    ],
-   "meters": [
-    {
-     "name": "chat.memory.summary_refresh",
-     "duty": "uses"
-    }
-   ],
+   "meters": [],
    "routes": [],
-   "config": [
-    {
-     "path": "chat.memory.summary-max-attempts",
-     "kind": "value",
-     "value": "2"
-    }
-   ]
+   "config": []
   }
  },
  {
@@ -1381,9 +1444,9 @@
    "T2-061"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/memory/SummaryRetryPolicy.java",
-  "export": "SummaryRetryPolicy",
-  "intent": "Refactor SummaryRetryPolicy: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "path": "src/main/java/com/aichat/agent/memory/ContextWindow.java",
+  "export": "ContextWindow",
+  "intent": "Refactor ContextWindow: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent"
@@ -1394,79 +1457,75 @@
   "stage": 1,
   "dependsOn": [
    "T0-001",
-   "T0-004",
-   "T1-050",
-   "T1-052",
-   "T1-054",
-   "T1-060",
-   "T1-061",
-   "T1-067"
+   "T1-066"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/SummaryRefreshServiceTest.java",
-  "export": "SummaryRefreshServiceTest",
-  "intent": "SummaryRefreshServiceTest with stubbed ports asserts AC-09 the stored summary covers through the sequence of the oldest message outside the last 12; on model failure the previous summary stays; counts chat.memory.summary_refresh by outcome; step log content is redacted.",
+  "path": "src/test/java/com/aichat/agent/memory/ContextWindowAssemblerTest.java",
+  "export": "ContextWindowAssemblerTest",
+  "intent": "With fake ChatHistoryEntry reader, store and wait policy: >12 entries yield exactly the last 12 verbatim plus the summary under 16,000 tokens (AC-08, PB-13); at most 2 history queries per assembly (PB-17); expired wait uses previous summary; counts chat.memory.context_window_assembled; logs hold no raw content.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
    "package": "com.aichat.agent.memory",
-   "implements": [],
+   "implements": [
+    "ContextWindow"
+   ],
    "dependencies": [
     {
      "type": "ChatHistoryEntry",
-     "task_id": "T2-067"
+     "task_id": "T2-066"
     },
     {
      "type": "RollingSummaryStore",
-     "task_id": "T2-050"
+     "task_id": "T2-049"
     },
     {
-     "type": "SummarizationPort",
-     "task_id": "T2-054"
-    },
-    {
-     "type": "SummaryRefreshGuard",
+     "type": "SummaryWaitPolicy",
      "task_id": "T2-060"
     },
     {
-     "type": "SummaryRetryPolicy",
+     "type": "RedactionPort",
+     "task_id": "T2-051"
+    },
+    {
+     "type": "ContextWindow",
      "task_id": "T2-061"
     },
     {
-     "type": "RedactionPort",
-     "task_id": "T2-052"
-    },
-    {
      "type": "RollingSummary",
-     "task_id": "T2-048"
+     "task_id": "T2-047"
     }
    ],
    "methods": [
     {
-     "signature": "Mono<Void> refresh(String sessionId, String tenantId)",
-     "returns": "Mono<Void>",
-     "semantics": "arguments non-null; never errors upward after a failed model call"
+     "signature": "Mono<ContextWindow.Assembled> assemble(String sessionId, String tenantId)",
+     "returns": "Mono<ContextWindow.Assembled>"
     }
    ],
    "meters": [
     {
-     "name": "chat.memory.summary_refresh",
+     "name": "chat.memory.context_window_assembled",
      "duty": "owns"
     }
    ],
    "routes": [],
    "config": [
     {
-     "path": "chat.memory.recent-messages",
+     "path": "aichat.memory.recent-messages",
      "kind": "value",
      "value": "12"
+    },
+    {
+     "path": "aichat.memory.max-context-tokens",
+     "kind": "value",
+     "value": "16000"
     }
    ]
   },
   "observability": {
    "step_logs": [
-    "rolling summary refreshed"
+    "context window assembled"
    ]
   }
  },
@@ -1477,81 +1536,80 @@
   "dependsOn": [
    "T1-062",
    "T0-001",
-   "T0-004",
-   "T2-001",
-   "T2-048",
-   "T2-050",
-   "T2-052",
-   "T2-054",
+   "T2-047",
+   "T2-049",
+   "T2-051",
    "T2-060",
    "T2-061",
-   "T2-067"
+   "T2-066"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/SummaryRefreshService.java",
-  "export": "SummaryRefreshService",
-  "intent": "Refreshes the Rolling Summary: reads the ChatHistoryEntry entries older than the last chat.memory.recent-messages, summarizes via SummarizationPort inside SummaryRefreshGuard, upserts through RollingSummaryStore (version-guarded); on failure keeps the previous summary. Counts chat.memory.summary_refresh by outcome; logs step 'rolling summary refreshed' through RedactionPort.",
+  "path": "src/main/java/com/aichat/agent/memory/ContextWindowAssembler.java",
+  "export": "ContextWindowAssembler",
+  "intent": "ContextWindow implementation. AC-08 context-budget-cap: assembler selects last aichat.memory.recent-messages (12) verbatim plus the summary and truncates to aichat.memory.max-context-tokens (16,000). PB-13 payload-limit trims to that ceiling; PB-17 batch-load: at most 2 ChatHistoryEntry reads. Awaits SummaryWaitPolicy.awaitFresh (SERIALIZE); on false uses previous summary. Counts chat.memory.context_window_assembled by outcome; redacts via RedactionPort before the step log.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
    "package": "com.aichat.agent.memory",
-   "implements": [],
+   "implements": [
+    "ContextWindow"
+   ],
    "dependencies": [
     {
      "type": "ChatHistoryEntry",
-     "task_id": "T2-067"
+     "task_id": "T2-066"
     },
     {
      "type": "RollingSummaryStore",
-     "task_id": "T2-050"
+     "task_id": "T2-049"
     },
     {
-     "type": "SummarizationPort",
-     "task_id": "T2-054"
-    },
-    {
-     "type": "SummaryRefreshGuard",
+     "type": "SummaryWaitPolicy",
      "task_id": "T2-060"
     },
     {
-     "type": "SummaryRetryPolicy",
+     "type": "RedactionPort",
+     "task_id": "T2-051"
+    },
+    {
+     "type": "ContextWindow",
      "task_id": "T2-061"
     },
     {
-     "type": "RedactionPort",
-     "task_id": "T2-052"
-    },
-    {
      "type": "RollingSummary",
-     "task_id": "T2-048"
+     "task_id": "T2-047"
     }
    ],
    "methods": [
     {
-     "signature": "Mono<Void> refresh(String sessionId, String tenantId)",
-     "returns": "Mono<Void>",
-     "semantics": "arguments non-null; never errors upward after a failed model call"
+     "signature": "Mono<ContextWindow.Assembled> assemble(String sessionId, String tenantId)",
+     "returns": "Mono<ContextWindow.Assembled>"
     }
    ],
    "meters": [
     {
-     "name": "chat.memory.summary_refresh",
+     "name": "chat.memory.context_window_assembled",
      "duty": "owns"
     }
    ],
    "routes": [],
    "config": [
     {
-     "path": "chat.memory.recent-messages",
+     "path": "aichat.memory.recent-messages",
      "kind": "value",
      "value": "12"
+    },
+    {
+     "path": "aichat.memory.max-context-tokens",
+     "kind": "value",
+     "value": "16000"
     }
    ]
   },
   "observability": {
    "step_logs": [
-    "rolling summary refreshed"
+    "context window assembled"
    ]
   }
  },
@@ -1563,9 +1621,9 @@
    "T2-062"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/memory/SummaryRefreshService.java",
-  "export": "SummaryRefreshService",
-  "intent": "Refactor SummaryRefreshService: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "path": "src/main/java/com/aichat/agent/memory/ContextWindowAssembler.java",
+  "export": "ContextWindowAssembler",
+  "intent": "Refactor ContextWindowAssembler: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent"
@@ -1576,13 +1634,13 @@
   "stage": 1,
   "dependsOn": [
    "T0-001",
-   "T1-060"
+   "T1-066"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/SerializedWaitFallbackTest.java",
-  "export": "SerializedWaitFallbackTest",
-  "intent": "SerializedWaitFallbackTest asserts PB-16 and AC-10 with virtual time: a refresh that never completes yields the fallback signal once the wait bound elapses; a refresh landing in time yields the fresh path; the wait key never exceeds the turn timeout key.",
-  "layer": "infrastructure",
+  "path": "src/test/java/com/aichat/agent/memory/RollingSummaryRefresherTest.java",
+  "export": "RollingSummaryRefresherTest",
+  "intent": "With a stub SummarizationPort: refresh stores a summary covering through the oldest sequence outside the last 12; two failures stop at 2 attempts (third never issued, PB-18) and keep the previous summary; counts chat.memory.summary_refresh by outcome; log lines hold no raw content.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
@@ -1590,30 +1648,60 @@
    "implements": [],
    "dependencies": [
     {
+     "type": "ChatHistoryEntry",
+     "task_id": "T2-066"
+    },
+    {
+     "type": "RollingSummaryStore",
+     "task_id": "T2-049"
+    },
+    {
+     "type": "SummarizationPort",
+     "task_id": "T2-053"
+    },
+    {
      "type": "SummaryRefreshGuard",
-     "task_id": "T2-060"
+     "task_id": "T2-059"
+    },
+    {
+     "type": "RedactionPort",
+     "task_id": "T2-051"
+    },
+    {
+     "type": "RollingSummary",
+     "task_id": "T2-047"
     }
    ],
    "methods": [
     {
-     "signature": "Mono<Boolean> awaitFresh(String sessionId)",
+     "signature": "Mono<Boolean> refresh(String sessionId, String tenantId)",
      "returns": "Mono<Boolean>",
-     "semantics": "true when the refresh landed, false on wait expiry (stale route)"
+     "semantics": "true when stored, false when the previous summary was kept"
     }
    ],
-   "meters": [],
+   "meters": [
+    {
+     "name": "chat.memory.summary_refresh",
+     "duty": "owns"
+    }
+   ],
    "routes": [],
    "config": [
     {
-     "path": "chat.memory.serialize-wait-seconds",
+     "path": "aichat.memory.summary-max-attempts",
      "kind": "value",
-     "value": "30"
+     "value": "2"
     },
     {
-     "path": "chat.turn.timeout-seconds",
+     "path": "aichat.memory.recent-messages",
      "kind": "value",
-     "value": "30"
+     "value": "12"
     }
+   ]
+  },
+  "observability": {
+   "step_logs": [
+    "rolling summary refreshed"
    ]
   }
  },
@@ -1624,14 +1712,18 @@
   "dependsOn": [
    "T1-063",
    "T0-001",
-   "T2-001",
-   "T2-060"
+   "T2-047",
+   "T2-049",
+   "T2-051",
+   "T2-053",
+   "T2-059",
+   "T2-066"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/SerializedWaitFallback.java",
-  "export": "SerializedWaitFallback",
-  "intent": "PB-16 timeout-budget timeout-policy and AC-10 fallback-model-route fallback-policy: awaits SummaryRefreshGuard.awaitRefresh with Mono.timeout(chat.memory.serialize-wait-seconds, not above chat.turn.timeout-seconds).onErrorResume to the stale route (previous summary plus last 12 messages); a stale summary is accepted on expiry.",
-  "layer": "infrastructure",
+  "path": "src/main/java/com/aichat/agent/memory/RollingSummaryRefresher.java",
+  "export": "RollingSummaryRefresher",
+  "intent": "Refreshes the Rolling Summary from ChatHistoryEntry reads older than the last 12 via SummarizationPort inside SummaryRefreshGuard.runExclusive. PB-18 bounded-attempts (retry-policy): retryWhen(Retry.backoff(N, Duration)) with N from aichat.memory.summary-max-attempts, retried only behind the session id plus coversThroughSequence identity; on failure the previous summary stays. Counts chat.memory.summary_refresh by outcome; redacts before the step log.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
@@ -1639,30 +1731,60 @@
    "implements": [],
    "dependencies": [
     {
+     "type": "ChatHistoryEntry",
+     "task_id": "T2-066"
+    },
+    {
+     "type": "RollingSummaryStore",
+     "task_id": "T2-049"
+    },
+    {
+     "type": "SummarizationPort",
+     "task_id": "T2-053"
+    },
+    {
      "type": "SummaryRefreshGuard",
-     "task_id": "T2-060"
+     "task_id": "T2-059"
+    },
+    {
+     "type": "RedactionPort",
+     "task_id": "T2-051"
+    },
+    {
+     "type": "RollingSummary",
+     "task_id": "T2-047"
     }
    ],
    "methods": [
     {
-     "signature": "Mono<Boolean> awaitFresh(String sessionId)",
+     "signature": "Mono<Boolean> refresh(String sessionId, String tenantId)",
      "returns": "Mono<Boolean>",
-     "semantics": "true when the refresh landed, false on wait expiry (stale route)"
+     "semantics": "true when stored, false when the previous summary was kept"
     }
    ],
-   "meters": [],
+   "meters": [
+    {
+     "name": "chat.memory.summary_refresh",
+     "duty": "owns"
+    }
+   ],
    "routes": [],
    "config": [
     {
-     "path": "chat.memory.serialize-wait-seconds",
+     "path": "aichat.memory.summary-max-attempts",
      "kind": "value",
-     "value": "30"
+     "value": "2"
     },
     {
-     "path": "chat.turn.timeout-seconds",
+     "path": "aichat.memory.recent-messages",
      "kind": "value",
-     "value": "30"
+     "value": "12"
     }
+   ]
+  },
+  "observability": {
+   "step_logs": [
+    "rolling summary refreshed"
    ]
   }
  },
@@ -1674,10 +1796,10 @@
    "T2-063"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/memory/SerializedWaitFallback.java",
-  "export": "SerializedWaitFallback",
-  "intent": "Refactor SerializedWaitFallback: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "infrastructure",
+  "path": "src/main/java/com/aichat/agent/memory/RollingSummaryRefresher.java",
+  "export": "RollingSummaryRefresher",
+  "intent": "Refactor RollingSummaryRefresher: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent"
  },
@@ -1686,87 +1808,34 @@
   "targetAgent": "agent-tester",
   "stage": 1,
   "dependsOn": [
-   "T0-001",
-   "T0-004",
-   "T1-047",
-   "T1-049",
-   "T1-050",
-   "T1-052",
-   "T1-063",
-   "T1-067"
+   "T0-001"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/ContextWindowAssemblerTest.java",
-  "export": "ContextWindowAssemblerTest",
-  "intent": "ContextWindowAssemblerTest asserts AC-08 for a history over 12 the window holds exactly the last 12 verbatim plus the summary and tokenCount <= 16,000 (PB-13); at most 2 history queries (PB-17, counted); stale route used when the wait expires; SI-12 a foreign session id refused (cross-owner); counts the meter.",
+  "path": "src/test/java/com/aichat/agent/memory/OutcomeAdmissionPolicyTest.java",
+  "export": "OutcomeAdmissionPolicyTest",
+  "intent": "AZ-05: an event with a valid admitted session is admitted; a malformed event (blank/null session or tenant) is dropped; a VALID event for a foreign session is dropped (cross-owner).",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
    "package": "com.aichat.agent.memory",
    "implements": [],
-   "dependencies": [
-    {
-     "type": "ChatHistoryEntry",
-     "task_id": "T2-067"
-    },
-    {
-     "type": "RollingSummaryStore",
-     "task_id": "T2-050"
-    },
-    {
-     "type": "MemoryOwnerPredicate",
-     "task_id": "T2-049"
-    },
-    {
-     "type": "SerializedWaitFallback",
-     "task_id": "T2-063"
-    },
-    {
-     "type": "RedactionPort",
-     "task_id": "T2-052"
-    },
-    {
-     "type": "ContextWindow",
-     "task_id": "T2-047"
-    }
-   ],
+   "dependencies": [],
    "methods": [
     {
-     "signature": "Mono<ContextWindow> assemble(String sessionId, String tenantId)",
-     "returns": "Mono<ContextWindow>",
-     "semantics": "arguments non-null; foreign owner yields an error, never a window"
+     "signature": "boolean admits(String sessionId, String tenantId)",
+     "returns": "boolean",
+     "semantics": "null or blank yields false"
     }
    ],
-   "meters": [
-    {
-     "name": "chat.memory.context_window_assembled",
-     "duty": "owns"
-    }
-   ],
+   "meters": [],
    "routes": [],
-   "config": [
+   "config": [],
+   "test_rows": [
     {
-     "path": "chat.memory.recent-messages",
-     "kind": "value",
-     "value": "12"
-    },
-    {
-     "path": "chat.memory.max-context-tokens",
-     "kind": "value",
-     "value": "16000"
+     "ref": "AZ-05",
+     "case": "cross-owner"
     }
-   ],
-   "security": [
-    {
-     "ref": "SI-12",
-     "capability": "owner-scoped-query"
-    }
-   ]
-  },
-  "observability": {
-   "step_logs": [
-    "context window assembled"
    ]
   }
  },
@@ -1776,88 +1845,34 @@
   "stage": 2,
   "dependsOn": [
    "T1-064",
-   "T0-001",
-   "T0-004",
-   "T2-001",
-   "T2-047",
-   "T2-049",
-   "T2-050",
-   "T2-052",
-   "T2-063",
-   "T2-067"
+   "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/ContextWindowAssembler.java",
-  "export": "ContextWindowAssembler",
-  "intent": "Query port for Turn Orchestration returning ContextWindow: AC-08 context-budget-cap assembler (selection + truncation) of the last chat.memory.recent-messages plus the summary; PB-13 payload-limit trims to chat.memory.max-context-tokens (16,000); PB-17 batch-load: at most 2 ChatHistoryEntry reads; waits via SerializedWaitFallback; SI-12 owner-scoped via MemoryOwnerPredicate. Logs 'context window assembled' redacted.",
+  "path": "src/main/java/com/aichat/agent/memory/OutcomeAdmissionPolicy.java",
+  "export": "OutcomeAdmissionPolicy",
+  "intent": "AZ-05 deny-by-default (policy-port): admits an outcome event only with non-blank session and tenant of an admitted session, otherwise denies by default (reject-drop). Covers SI-15.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
    "package": "com.aichat.agent.memory",
    "implements": [],
-   "dependencies": [
-    {
-     "type": "ChatHistoryEntry",
-     "task_id": "T2-067"
-    },
-    {
-     "type": "RollingSummaryStore",
-     "task_id": "T2-050"
-    },
-    {
-     "type": "MemoryOwnerPredicate",
-     "task_id": "T2-049"
-    },
-    {
-     "type": "SerializedWaitFallback",
-     "task_id": "T2-063"
-    },
-    {
-     "type": "RedactionPort",
-     "task_id": "T2-052"
-    },
-    {
-     "type": "ContextWindow",
-     "task_id": "T2-047"
-    }
-   ],
+   "dependencies": [],
    "methods": [
     {
-     "signature": "Mono<ContextWindow> assemble(String sessionId, String tenantId)",
-     "returns": "Mono<ContextWindow>",
-     "semantics": "arguments non-null; foreign owner yields an error, never a window"
+     "signature": "boolean admits(String sessionId, String tenantId)",
+     "returns": "boolean",
+     "semantics": "null or blank yields false"
     }
    ],
-   "meters": [
-    {
-     "name": "chat.memory.context_window_assembled",
-     "duty": "owns"
-    }
-   ],
+   "meters": [],
    "routes": [],
-   "config": [
+   "config": [],
+   "test_rows": [
     {
-     "path": "chat.memory.recent-messages",
-     "kind": "value",
-     "value": "12"
-    },
-    {
-     "path": "chat.memory.max-context-tokens",
-     "kind": "value",
-     "value": "16000"
+     "ref": "AZ-05",
+     "case": "cross-owner"
     }
-   ],
-   "security": [
-    {
-     "ref": "SI-12",
-     "capability": "owner-scoped-query"
-    }
-   ]
-  },
-  "observability": {
-   "step_logs": [
-    "context window assembled"
    ]
   }
  },
@@ -1869,9 +1884,9 @@
    "T2-064"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/memory/ContextWindowAssembler.java",
-  "export": "ContextWindowAssembler",
-  "intent": "Refactor ContextWindowAssembler: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "path": "src/main/java/com/aichat/agent/memory/OutcomeAdmissionPolicy.java",
+  "export": "OutcomeAdmissionPolicy",
+  "intent": "Refactor OutcomeAdmissionPolicy: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent"
@@ -1881,33 +1896,62 @@
   "targetAgent": "agent-tester",
   "stage": 1,
   "dependsOn": [
-   "T0-001"
+   "T0-001",
+   "T1-038",
+   "T1-039"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/OutcomeAdmissionPolicyTest.java",
-  "export": "OutcomeAdmissionPolicyTest",
-  "intent": "OutcomeAdmissionPolicyTest asserts AZ-05: an admitted outcome event passes; a malformed event (blank ids) is dropped; a VALID event for a session that is not admitted is dropped (cross-owner/cross-session).",
-  "layer": "application",
+  "path": "src/test/java/com/aichat/agent/memory/TurnOutcomeSummaryConsumerTest.java",
+  "export": "TurnOutcomeSummaryConsumerTest",
+  "intent": "End-to-end integration slice on the surface 'turn outcome summary consumer' with unique session ids per case: an admitted TurnCompleted/TurnCancelled refreshes the summary; malformed and cross-session events are dropped (AZ-05); event 201 over pending depth 200 increments the drop counter (PB-14).",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
    "package": "com.aichat.agent.memory",
    "implements": [],
-   "dependencies": [],
-   "methods": [
+   "dependencies": [
     {
-     "signature": "boolean admits(String sessionId, String tenantId)",
-     "returns": "boolean",
-     "semantics": "null or blank arguments yield false"
+     "type": "TurnCompleted",
+     "task_id": "T2-038"
+    },
+    {
+     "type": "TurnCancelled",
+     "task_id": "T2-039"
+    },
+    {
+     "type": "RollingSummaryRefresher",
+     "task_id": "T2-063"
+    },
+    {
+     "type": "OutcomeAdmissionPolicy",
+     "task_id": "T2-064"
     }
    ],
-   "meters": [],
-   "routes": [],
-   "config": [],
-   "security": [
+   "methods": [
     {
-     "ref": "AZ-05",
-     "capability": "deny-by-default"
+     "signature": "Mono<Void> onTurnCompleted(TurnCompleted event)",
+     "returns": "Mono<Void>",
+     "semantics": "null event is dropped"
+    },
+    {
+     "signature": "Mono<Void> onTurnCancelled(TurnCancelled event)",
+     "returns": "Mono<Void>",
+     "semantics": "null event is dropped"
+    }
+   ],
+   "meters": [
+    {
+     "name": "chat.memory.summary_refresh",
+     "duty": "uses"
+    }
+   ],
+   "routes": [],
+   "config": [
+    {
+     "path": "aichat.memory.summary-queue",
+     "kind": "value",
+     "value": "200"
     }
    ]
   }
@@ -1918,33 +1962,64 @@
   "stage": 2,
   "dependsOn": [
    "T1-065",
-   "T0-001"
+   "T0-001",
+   "T2-063",
+   "T2-064",
+   "T2-038",
+   "T2-039"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/OutcomeAdmissionPolicy.java",
-  "export": "OutcomeAdmissionPolicy",
-  "intent": "AZ-05 deny-by-default policy-port: admits an outcome event only with a valid admitted session id and tenant; anything else is rejected and dropped (reject-drop). Terminal chain denyAll stays the root gate's.",
-  "layer": "application",
+  "path": "src/main/java/com/aichat/agent/memory/TurnOutcomeSummaryConsumer.java",
+  "export": "TurnOutcomeSummaryConsumer",
+  "intent": "Unit IS the surface 'turn outcome summary consumer': consumes TurnCompleted and TurnCancelled, drops events refused by OutcomeAdmissionPolicy (AZ-05), then refreshes via RollingSummaryRefresher. PB-14 bounded-queue (admission-control): Sinks onBackpressureBuffer(aichat.memory.summary-queue, false) capacity 200; overflow dropped and counted on chat.memory.summary_refresh outcome=dropped.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
    "package": "com.aichat.agent.memory",
    "implements": [],
-   "dependencies": [],
-   "methods": [
+   "dependencies": [
     {
-     "signature": "boolean admits(String sessionId, String tenantId)",
-     "returns": "boolean",
-     "semantics": "null or blank arguments yield false"
+     "type": "TurnCompleted",
+     "task_id": "T2-038"
+    },
+    {
+     "type": "TurnCancelled",
+     "task_id": "T2-039"
+    },
+    {
+     "type": "RollingSummaryRefresher",
+     "task_id": "T2-063"
+    },
+    {
+     "type": "OutcomeAdmissionPolicy",
+     "task_id": "T2-064"
     }
    ],
-   "meters": [],
-   "routes": [],
-   "config": [],
-   "security": [
+   "methods": [
     {
-     "ref": "AZ-05",
-     "capability": "deny-by-default"
+     "signature": "Mono<Void> onTurnCompleted(TurnCompleted event)",
+     "returns": "Mono<Void>",
+     "semantics": "null event is dropped"
+    },
+    {
+     "signature": "Mono<Void> onTurnCancelled(TurnCancelled event)",
+     "returns": "Mono<Void>",
+     "semantics": "null event is dropped"
+    }
+   ],
+   "meters": [
+    {
+     "name": "chat.memory.summary_refresh",
+     "duty": "uses"
+    }
+   ],
+   "routes": [],
+   "config": [
+    {
+     "path": "aichat.memory.summary-queue",
+     "kind": "value",
+     "value": "200"
     }
    ]
   }
@@ -1957,156 +2032,9 @@
    "T2-065"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/memory/OutcomeAdmissionPolicy.java",
-  "export": "OutcomeAdmissionPolicy",
-  "intent": "Refactor OutcomeAdmissionPolicy: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "application",
-  "feature": null,
-  "project": "ai-chat-agent"
- },
- {
-  "id": "T1-066",
-  "targetAgent": "agent-tester",
-  "stage": 1,
-  "dependsOn": [
-   "T0-001",
-   "T1-062",
-   "T1-065",
-   "T1-038",
-   "T1-039"
-  ],
-  "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/SummaryRefreshConsumerTest.java",
-  "export": "SummaryRefreshConsumerTest",
-  "intent": "SummaryRefreshConsumerTest (request-path slice of the internal-call surface, end-to-end with stubbed ports, UNIQUE session id per case) asserts AZ-05 an admitted TurnCompleted refreshes the summary; malformed and cross-session events dropped; PB-14 pending depth never exceeds 200 and event 201 increments chat.memory.summary_refresh outcome dropped.",
-  "layer": "interface",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.memory",
-   "implements": [],
-   "dependencies": [
-    {
-     "type": "TurnCompleted",
-     "task_id": "T2-038"
-    },
-    {
-     "type": "TurnCancelled",
-     "task_id": "T2-039"
-    },
-    {
-     "type": "SummaryRefreshService",
-     "task_id": "T2-062"
-    },
-    {
-     "type": "OutcomeAdmissionPolicy",
-     "task_id": "T2-065"
-    }
-   ],
-   "methods": [
-    {
-     "signature": "void onTurnCompleted(TurnCompleted event)",
-     "returns": ""
-    },
-    {
-     "signature": "void onTurnCancelled(TurnCancelled event)",
-     "returns": ""
-    }
-   ],
-   "meters": [
-    {
-     "name": "chat.memory.summary_refresh",
-     "duty": "uses"
-    }
-   ],
-   "routes": [],
-   "config": [
-    {
-     "path": "chat.memory.summary-queue-capacity",
-     "kind": "value",
-     "value": "200"
-    }
-   ]
-  }
- },
- {
-  "id": "T2-066",
-  "targetAgent": "agent-coder",
-  "stage": 2,
-  "dependsOn": [
-   "T1-066",
-   "T0-001",
-   "T2-001",
-   "T2-062",
-   "T2-065",
-   "T2-038",
-   "T2-039"
-  ],
-  "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/SummaryRefreshConsumer.java",
-  "export": "SummaryRefreshConsumer",
-  "intent": "Unit IS the surface 'turn outcome summary consumer': subscribes TurnCompleted and TurnCancelled, admits via OutcomeAdmissionPolicy (AZ-05 deny-by-default, dropped otherwise), refreshes via SummaryRefreshService; PB-14 bounded-queue: Sinks onBackpressureBuffer(chat.memory.summary-queue-capacity=200, false), overflow dropped and counted on chat.memory.summary_refresh outcome dropped; SmartLifecycle, disposed on shutdown. Consumers outside are in-process only.",
-  "layer": "interface",
-  "feature": null,
-  "project": "ai-chat-agent",
-  "ast_hints": {
-   "package": "com.aichat.agent.memory",
-   "implements": [],
-   "dependencies": [
-    {
-     "type": "TurnCompleted",
-     "task_id": "T2-038"
-    },
-    {
-     "type": "TurnCancelled",
-     "task_id": "T2-039"
-    },
-    {
-     "type": "SummaryRefreshService",
-     "task_id": "T2-062"
-    },
-    {
-     "type": "OutcomeAdmissionPolicy",
-     "task_id": "T2-065"
-    }
-   ],
-   "methods": [
-    {
-     "signature": "void onTurnCompleted(TurnCompleted event)",
-     "returns": ""
-    },
-    {
-     "signature": "void onTurnCancelled(TurnCancelled event)",
-     "returns": ""
-    }
-   ],
-   "meters": [
-    {
-     "name": "chat.memory.summary_refresh",
-     "duty": "uses"
-    }
-   ],
-   "routes": [],
-   "config": [
-    {
-     "path": "chat.memory.summary-queue-capacity",
-     "kind": "value",
-     "value": "200"
-    }
-   ]
-  }
- },
- {
-  "id": "T3-066",
-  "targetAgent": "agent-evaluator",
-  "stage": 3,
-  "dependsOn": [
-   "T2-066"
-  ],
-  "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/memory/SummaryRefreshConsumer.java",
-  "export": "SummaryRefreshConsumer",
-  "intent": "Refactor SummaryRefreshConsumer: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "path": "src/main/java/com/aichat/agent/memory/TurnOutcomeSummaryConsumer.java",
+  "export": "TurnOutcomeSummaryConsumer",
+  "intent": "Refactor TurnOutcomeSummaryConsumer: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
   "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent"

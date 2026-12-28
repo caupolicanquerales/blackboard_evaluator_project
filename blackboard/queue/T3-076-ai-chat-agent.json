@@ -6,10 +6,10 @@
     "T2-076"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/history/HistoryJwtDecoderConfiguration.java",
-  "export": "HistoryJwtDecoderConfiguration",
-  "intent": "Refactor HistoryJwtDecoderConfiguration: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "infrastructure",
+  "path": "src/main/java/com/aichat/agent/history/ChatHistoryController.java",
+  "export": "ChatHistoryController",
+  "intent": "Refactor ChatHistoryController: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent"
 }

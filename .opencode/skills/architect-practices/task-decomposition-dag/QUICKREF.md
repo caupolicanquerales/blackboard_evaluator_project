@@ -4,10 +4,11 @@ Default read. `SKILL.md` = one-line invariants keyed by the `ERR` pointer's lett
 open it ONLY for shapes this map does not summarize. `DECISIONS.md` = history, never
 read.
 
-**What the gate refuses:** only record schema, unsafe paths, duplicate ids, unresolvable
-`dependsOn` and cycles. Everything else below (including any "refused" wording) is drafting
-guidance that the engine reports as `[advice]` or does not check, so coverage of your slice
-is your responsibility.
+**What the gate refuses:** record schema, unsafe paths, duplicate ids, unresolvable
+`dependsOn`, cycles, and at the batch emit a sibling anchor no export answers and an owned
+authorization row with no typed cross-owner `test_rows` entry. Everything else below
+(including any "refused" wording) is drafting guidance that the engine reports as `[advice]`
+or does not check, so coverage of your slice is your responsibility.
 
 ## Draft record - what you write
 
@@ -108,7 +109,8 @@ exposures stay unplanned by choice).
   unit pins the enforcing unit; its T1 carries the row id and the cross-owner case.
   Performance (PB-/PI-, WB- only where no PB- covers the capability) and AI (AC-/AM-) ride
   the same form and placement WITHOUT the reach law; the digest's `spec` label names each
-  family. PA- assumptions and AI roles/assumptions NEVER carry claims.
+  family. PA- assumptions and AI roles/assumptions NEVER carry claims. A unit that enforces
+  a duty also cites every id in that duty's `covers` (in its intent or typed `security`).
 - The HOME OF THE ARTIFACT is a SOURCE unit, and the writable channel is language source or
   configuration document ONLY - a template file has no writer on this board.
 - Parallel siblings: when the brief names siblings drafting NOW, their ids do not exist
@@ -117,9 +119,10 @@ exposures stay unplanned by choice).
   `ast_hints.dependencies` with NO `task_id` - the engine binds the concrete id and the
   mirrored test-side edge at the batch. The type is the PRODUCT NAME the
   CROSS-BOUNDARY FLOWS section states for that sibling, spelled as its exported type
-  name; a name matching the sibling's only product binds itself, and anything else is
-  refused with that context's candidate contracts for the bounded repair to choose
-  from. `dependsOn` still cites only symbol-table ids,
+  name; a name matching the sibling's only product binds itself, and anything else refuses
+  the batch for the bounded repair. A product the flows section does not state has no name
+  to guess: never invent or shorten one. When two contexts would export the same simple type
+  name, qualify yours with your context, or depend on ONE shared unit. `dependsOn` still cites only symbol-table ids,
   queued/complete ids and ids inside this file.
 
 ## Persistence & config (emit-checked)
@@ -144,9 +147,10 @@ exposures stay unplanned by choice).
 - A refusal status is a TABLED fact - spec, `rules` or a stack line names it; else
   assert the behavior (refused + code-only body), never an invented oracle number.
 
-## Typed fields (gen-2; every one OPTIONAL - the prose form still passes, logged `[legacy-prose]`)
+## Typed fields (gen-2)
 
 State the fact as DATA beside (never instead of) your intent; the gates read the field first.
+Each is optional except `test_rows` on an owned authorization row.
 Record level: `pairs` "T1-nnn" (on a T2/T3: its stage-1 twin - renumbering follows it, the id
 suffix is only the fallback); `kind` "integration" (a T1 that IS the end-to-end / real-substrate
 slice: the request-path and real-DDL demands read the mark, not your wording).
@@ -155,8 +159,10 @@ slice: the request-path and real-DDL demands read the mark, not your wording).
   fields?, value?}] - the shared-literal tables above (rule z).
 - `files` [path] - every file artifact this unit's duties name; each must be OWNED by some
   task `path` (normalized equality) - replaces scanning your intent for file names.
-- `test_rows` [{ref, case}] - on a T1: a security row it asserts; `case` is `cross-owner`
-  (a valid identifier owned by someone else, refused) - replaces spelling it in the intent.
+- `test_rows` [{ref, case}] - a security row the unit's test asserts; `case` is `cross-owner`
+  (a valid identifier owned by someone else, refused). REQUIRED for every authorization row
+  whose `ownership_rule` is not `none`/`public`: the batch refuses without it. Compact form:
+  type it in `code.ast_hints`.
 - `security` [{ref, capability}] - on a T2: the duty ref + the spec's capability token it
   enforces - replaces pasting both tokens into the intent.
 - `installs` [token] - on a T2: the mechanism token(s) it installs (dependency + boot wiring),

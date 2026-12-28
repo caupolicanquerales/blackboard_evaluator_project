@@ -4,73 +4,45 @@
   "stage": 2,
   "dependsOn": [
     "T1-031",
-    "T0-001",
-    "T2-037",
-    "T2-038",
-    "T2-039",
-    "T2-040"
+    "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnEventBus.java",
-  "export": "TurnEventBus",
-  "intent": "Publishes ToolCallExecuted, TurnCompleted, TurnCancelled and TurnFailed in-process to downstream subscribers (Chat History Log, Conversation Memory consumers). Sinks.many().multicast().onBackpressureBuffer(capacity, false) sized chat.history.consumer-queue-capacity; emitNext with busyLooping; FAIL_OVERFLOW counted chat.turn.outcome tagged outcome=event_dropped.",
-  "layer": "application",
+  "path": "src/main/java/com/aichat/agent/turn/PayloadLimitFilter.java",
+  "export": "PayloadLimitFilter",
+  "intent": "PB-06 payload-limit: rejects POST /chat/sessions/{sessionId}/messages bodies larger than aichat.turn.max-message-bytes (8192) with 413 before decoding; spring.codec.max-in-memory-size bounds the codec to the same ceiling.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
-    "implements": [],
-    "dependencies": [
-      {
-        "type": "ToolCallExecuted",
-        "task_id": "T2-037"
-      },
-      {
-        "type": "TurnCompleted",
-        "task_id": "T2-038"
-      },
-      {
-        "type": "TurnCancelled",
-        "task_id": "T2-039"
-      },
-      {
-        "type": "TurnFailed",
-        "task_id": "T2-040"
-      }
+    "implements": [
+      "WebFilter"
     ],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "void publish(ToolCallExecuted event)",
-        "returns": ""
-      },
-      {
-        "signature": "void publish(TurnCompleted event)",
-        "returns": ""
-      },
-      {
-        "signature": "void publish(TurnCancelled event)",
-        "returns": ""
-      },
-      {
-        "signature": "void publish(TurnFailed event)",
-        "returns": ""
-      },
-      {
-        "signature": "Flux<Object> events()",
-        "returns": "Flux<Object>"
+        "signature": "Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain)",
+        "returns": "Mono<Void>"
       }
     ],
-    "meters": [
+    "meters": [],
+    "routes": [
       {
-        "name": "chat.turn.outcome",
+        "method": "POST",
+        "path": "/chat/sessions/{sessionId}/messages",
         "duty": "uses"
       }
     ],
-    "routes": [],
     "config": [
       {
-        "path": "chat.history.consumer-queue-capacity",
-        "kind": "value"
+        "path": "spring.codec.max-in-memory-size",
+        "kind": "value",
+        "value": "8192"
+      },
+      {
+        "path": "aichat.turn.max-message-bytes",
+        "kind": "value",
+        "value": "8192"
       }
     ]
   }

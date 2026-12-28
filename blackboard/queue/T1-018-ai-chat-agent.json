@@ -7,10 +7,10 @@
     "T0-005"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnRateLimiterTest.java",
-  "export": "TurnRateLimiterTest",
-  "intent": "TurnRateLimiterTest proves, per user with a fixed clock, submission number 31 in one window returns 429, another user is unaffected, and the next window resets.",
-  "layer": "interface",
+  "path": "src/test/java/com/aichat/agent/turn/TurnConcurrencyGuardTest.java",
+  "export": "TurnConcurrencyGuardTest",
+  "intent": "TurnConcurrencyGuardTest proves Turn number 21 while 20 are running is refused (429 signal) and a released permit admits the next Turn; permits released on cancel and error.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
@@ -19,32 +19,18 @@
     "dependencies": [],
     "methods": [
       {
-        "signature": "boolean tryAcquire(String userId)",
-        "returns": "boolean",
-        "semantics": "userId non-blank"
+        "signature": "<T> Flux<T> guard(Flux<T> turn)",
+        "returns": "Flux<T>",
+        "semantics": "turn non-null; no permit => error mapped to 429, no turn work starts"
       }
     ],
-    "meters": [
-      {
-        "name": "chat.turn.outcome",
-        "duty": "uses"
-      }
-    ],
-    "routes": [
-      {
-        "method": "POST",
-        "path": "/chat/sessions/{sessionId}/messages",
-        "duty": "uses"
-      }
-    ],
+    "meters": [],
+    "routes": [],
     "config": [
       {
-        "path": "chat.turn.rate-limit.max-per-window",
-        "kind": "value"
-      },
-      {
-        "path": "chat.rate-limit.window-seconds",
-        "kind": "value"
+        "path": "aichat.turn.max-concurrent",
+        "kind": "value",
+        "value": "20"
       }
     ]
   }

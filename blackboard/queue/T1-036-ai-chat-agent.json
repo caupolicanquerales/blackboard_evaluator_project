@@ -7,9 +7,9 @@
     "T0-005"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/ProgressEventTest.java",
-  "export": "ProgressEventTest",
-  "intent": "ProgressEventTest proves each factory yields its kind (chunk, status, error, complete) with the text carried and a null-text chunk rejected.",
+  "path": "src/test/java/com/aichat/agent/turn/TurnOutcomeTest.java",
+  "export": "TurnOutcomeTest",
+  "intent": "TurnOutcomeTest proves the closed value set completed, cancelled, failed, limit_reached and that each wire name round-trips through fromWire.",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
@@ -19,21 +19,13 @@
     "dependencies": [],
     "methods": [
       {
-        "signature": "static ProgressEvent chunk(String text)",
-        "returns": "ProgressEvent",
-        "semantics": "text must not be null"
+        "signature": "String wire()",
+        "returns": "String"
       },
       {
-        "signature": "static ProgressEvent status(String text)",
-        "returns": "ProgressEvent"
-      },
-      {
-        "signature": "static ProgressEvent error(String friendlyMessage)",
-        "returns": "ProgressEvent"
-      },
-      {
-        "signature": "static ProgressEvent complete(String outcome)",
-        "returns": "ProgressEvent"
+        "signature": "static TurnOutcome fromWire(String wire)",
+        "returns": "TurnOutcome",
+        "semantics": "unknown wire name throws IllegalArgumentException; null rejected"
       }
     ],
     "meters": [],

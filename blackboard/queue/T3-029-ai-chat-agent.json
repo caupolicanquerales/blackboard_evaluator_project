@@ -6,9 +6,9 @@
     "T2-029"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/OpenAiChatAdapter.java",
-  "export": "OpenAiChatAdapter",
-  "intent": "Refactor OpenAiChatAdapter: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "path": "src/main/java/com/aichat/agent/turn/TurnMetricTagFilter.java",
+  "export": "TurnMetricTagFilter",
+  "intent": "Refactor TurnMetricTagFilter: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
   "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent"

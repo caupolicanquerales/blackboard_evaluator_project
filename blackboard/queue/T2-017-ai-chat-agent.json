@@ -4,46 +4,39 @@
   "stage": 2,
   "dependsOn": [
     "T1-017",
-    "T0-001"
+    "T0-001",
+    "T2-036"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnConcurrencyGuard.java",
-  "export": "TurnConcurrencyGuard",
-  "intent": "PB-03 bounded-semaphore: Semaphore(int) permits bound to chat.turn.max-concurrent (20) around the turn; tryAcquire false means 429 and a count on chat.turn.outcome tagged outcome=rejected; release on completion, cancel or error.",
+  "path": "src/main/java/com/aichat/agent/turn/TurnTimeoutPolicy.java",
+  "export": "TurnTimeoutPolicy",
+  "intent": "PB-05 timeout-budget: Mono.timeout(Duration) per external await, deadline bound to aichat.turn.timeout (30 seconds); expiry stops cleanly with outcome limit_reached and the user is told. No hardcoded duration.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
     "implements": [],
-    "dependencies": [],
+    "dependencies": [
+      {
+        "type": "TurnOutcome",
+        "task_id": "T2-036"
+      }
+    ],
     "methods": [
       {
-        "signature": "boolean tryAcquire()",
-        "returns": "boolean"
-      },
-      {
-        "signature": "void release()",
-        "returns": ""
+        "signature": "<T> Flux<T> withinDeadline(Flux<T> stream)",
+        "returns": "Flux<T>",
+        "semantics": "stream non-null; on expiry completes with a timeout signal mapped to limit_reached"
       }
     ],
-    "meters": [
-      {
-        "name": "chat.turn.outcome",
-        "duty": "uses"
-      }
-    ],
-    "routes": [
-      {
-        "method": "POST",
-        "path": "/chat/sessions/{sessionId}/messages",
-        "duty": "uses"
-      }
-    ],
+    "meters": [],
+    "routes": [],
     "config": [
       {
-        "path": "chat.turn.max-concurrent",
-        "kind": "value"
+        "path": "aichat.turn.timeout",
+        "kind": "value",
+        "value": "30s"
       }
     ]
   }

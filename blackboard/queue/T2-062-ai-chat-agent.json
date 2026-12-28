@@ -5,81 +5,80 @@
   "dependsOn": [
     "T1-062",
     "T0-001",
-    "T0-004",
-    "T2-001",
-    "T2-048",
-    "T2-050",
-    "T2-052",
-    "T2-054",
+    "T2-047",
+    "T2-049",
+    "T2-051",
     "T2-060",
     "T2-061",
-    "T2-067"
+    "T2-066"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/SummaryRefreshService.java",
-  "export": "SummaryRefreshService",
-  "intent": "Refreshes the Rolling Summary: reads the ChatHistoryEntry entries older than the last chat.memory.recent-messages, summarizes via SummarizationPort inside SummaryRefreshGuard, upserts through RollingSummaryStore (version-guarded); on failure keeps the previous summary. Counts chat.memory.summary_refresh by outcome; logs step 'rolling summary refreshed' through RedactionPort.",
+  "path": "src/main/java/com/aichat/agent/memory/ContextWindowAssembler.java",
+  "export": "ContextWindowAssembler",
+  "intent": "ContextWindow implementation. AC-08 context-budget-cap: assembler selects last aichat.memory.recent-messages (12) verbatim plus the summary and truncates to aichat.memory.max-context-tokens (16,000). PB-13 payload-limit trims to that ceiling; PB-17 batch-load: at most 2 ChatHistoryEntry reads. Awaits SummaryWaitPolicy.awaitFresh (SERIALIZE); on false uses previous summary. Counts chat.memory.context_window_assembled by outcome; redacts via RedactionPort before the step log.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.memory",
-    "implements": [],
+    "implements": [
+      "ContextWindow"
+    ],
     "dependencies": [
       {
         "type": "ChatHistoryEntry",
-        "task_id": "T2-067"
+        "task_id": "T2-066"
       },
       {
         "type": "RollingSummaryStore",
-        "task_id": "T2-050"
+        "task_id": "T2-049"
       },
       {
-        "type": "SummarizationPort",
-        "task_id": "T2-054"
-      },
-      {
-        "type": "SummaryRefreshGuard",
+        "type": "SummaryWaitPolicy",
         "task_id": "T2-060"
       },
       {
-        "type": "SummaryRetryPolicy",
+        "type": "RedactionPort",
+        "task_id": "T2-051"
+      },
+      {
+        "type": "ContextWindow",
         "task_id": "T2-061"
       },
       {
-        "type": "RedactionPort",
-        "task_id": "T2-052"
-      },
-      {
         "type": "RollingSummary",
-        "task_id": "T2-048"
+        "task_id": "T2-047"
       }
     ],
     "methods": [
       {
-        "signature": "Mono<Void> refresh(String sessionId, String tenantId)",
-        "returns": "Mono<Void>",
-        "semantics": "arguments non-null; never errors upward after a failed model call"
+        "signature": "Mono<ContextWindow.Assembled> assemble(String sessionId, String tenantId)",
+        "returns": "Mono<ContextWindow.Assembled>"
       }
     ],
     "meters": [
       {
-        "name": "chat.memory.summary_refresh",
+        "name": "chat.memory.context_window_assembled",
         "duty": "owns"
       }
     ],
     "routes": [],
     "config": [
       {
-        "path": "chat.memory.recent-messages",
+        "path": "aichat.memory.recent-messages",
         "kind": "value",
         "value": "12"
+      },
+      {
+        "path": "aichat.memory.max-context-tokens",
+        "kind": "value",
+        "value": "16000"
       }
     ]
   },
   "observability": {
     "step_logs": [
-      "rolling summary refreshed"
+      "context window assembled"
     ]
   }
 }

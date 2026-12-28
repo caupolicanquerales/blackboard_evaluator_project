@@ -5,14 +5,17 @@
   "dependsOn": [
     "T1-077",
     "T0-001",
-    "T0-003",
-    "T2-075",
-    "T2-076"
+    "T2-066",
+    "T2-072",
+    "T2-037",
+    "T2-038",
+    "T2-039",
+    "T2-040"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/history/ChatHistoryController.java",
-  "export": "ChatHistoryController",
-  "intent": "Unit IS the surface 'chat history reload HTTP inbound': @Controller, @Validated; SI-20 boundary-validation with jakarta constraints on session id, cursor and page size (bounded). Verified caller proof (HistoryJwtDecoderConfiguration, AZ-03) reaches ChatHistoryQueryService, which enforces SI-16 owner scope at the lookup; foreign session answers not-found.",
+  "path": "src/main/java/com/aichat/agent/history/TurnOutcomeHistoryConsumer.java",
+  "export": "TurnOutcomeHistoryConsumer",
+  "intent": "Unit IS the surface 'turn outcome history consumer'. AZ-04 deny-by-default (covers SI-19): drops, never appends, events without a valid admitted session or with mismatched session. PB-10 bounded-queue: Sinks onBackpressureBuffer(aichat.history.consumer-queue, false); overflow event refused to the producer. Maps events to ChatHistoryEntry and calls HistoryAppender; counts every drop or refusal on chat.history.append outcome=dropped.",
   "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
@@ -21,29 +24,71 @@
     "implements": [],
     "dependencies": [
       {
-        "type": "ChatHistoryQueryService",
-        "task_id": "T2-075"
+        "type": "HistoryAppender",
+        "task_id": "T2-072"
       },
       {
-        "type": "HistoryJwtDecoderConfiguration",
-        "task_id": "T2-076"
+        "type": "ChatHistoryEntry",
+        "task_id": "T2-066"
+      },
+      {
+        "type": "ToolCallExecuted",
+        "task_id": "T2-037"
+      },
+      {
+        "type": "TurnCompleted",
+        "task_id": "T2-038"
+      },
+      {
+        "type": "TurnCancelled",
+        "task_id": "T2-039"
+      },
+      {
+        "type": "TurnFailed",
+        "task_id": "T2-040"
       }
     ],
     "methods": [
       {
-        "signature": "Flux<ChatHistoryEntry> history(String sessionId, long afterSequence, Integer pageSize, Authentication caller)",
-        "returns": "Flux<ChatHistoryEntry>",
-        "semantics": "sessionId non-blank, afterSequence >= 0, pageSize between 1 and the configured maximum; violations answer 400"
-      }
-    ],
-    "meters": [],
-    "routes": [
+        "signature": "Mono<Boolean> onToolCallExecuted(ToolCallExecuted event)",
+        "returns": "Mono<Boolean>",
+        "semantics": "event non-null; false when dropped or refused"
+      },
       {
-        "method": "GET",
-        "path": "/chat/sessions/{sessionId}/history",
-        "duty": "serves"
+        "signature": "Mono<Boolean> onTurnCompleted(TurnCompleted event)",
+        "returns": "Mono<Boolean>",
+        "semantics": "event non-null; false when dropped or refused"
+      },
+      {
+        "signature": "Mono<Boolean> onTurnCancelled(TurnCancelled event)",
+        "returns": "Mono<Boolean>",
+        "semantics": "event non-null; partial text kept"
+      },
+      {
+        "signature": "Mono<Boolean> onTurnFailed(TurnFailed event)",
+        "returns": "Mono<Boolean>",
+        "semantics": "event non-null; false when dropped or refused"
       }
     ],
-    "config": []
+    "meters": [
+      {
+        "name": "chat.history.append",
+        "duty": "uses"
+      }
+    ],
+    "routes": [],
+    "config": [
+      {
+        "path": "aichat.history.consumer-queue",
+        "kind": "value",
+        "value": "500"
+      }
+    ],
+    "security": [
+      {
+        "ref": "AZ-04",
+        "capability": "deny-by-default"
+      }
+    ]
   }
 }

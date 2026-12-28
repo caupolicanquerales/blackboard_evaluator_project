@@ -4,32 +4,47 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T1-036"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnDeadlineTest.java",
-  "export": "TurnDeadlineTest",
-  "intent": "TurnDeadlineTest proves with virtual time that a Mono outliving the configured deadline (30 seconds) ends as limit_reached and one finishing earlier passes through.",
+  "path": "src/test/java/com/aichat/agent/turn/LoopGovernorTest.java",
+  "export": "LoopGovernorTest",
+  "intent": "LoopGovernorTest proves a stub that always requests another tool is allowed exactly 5 tool executions, the sixth is not executed and the Turn ends limit_reached; chat.turn.tool_calls counted per allowed call.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
     "implements": [],
-    "dependencies": [],
-    "methods": [
+    "dependencies": [
       {
-        "signature": "<T> Flux<T> enforce(Flux<T> turn, Supplier<T> onLimitReached)",
-        "returns": "Flux<T>",
-        "semantics": "onLimitReached non-null"
+        "type": "TurnOutcome",
+        "task_id": "T2-036"
       }
     ],
-    "meters": [],
+    "methods": [
+      {
+        "signature": "boolean tryAcquireToolCall(String toolName)",
+        "returns": "boolean",
+        "semantics": "false once max-tool-calls reached; toolName from the closed allow-list, non-null"
+      },
+      {
+        "signature": "TurnOutcome limitOutcome()",
+        "returns": "TurnOutcome"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.turn.tool_calls",
+        "duty": "owns"
+      }
+    ],
     "routes": [],
     "config": [
       {
-        "path": "chat.turn.timeout-seconds",
-        "kind": "value"
+        "path": "aichat.turn.max-tool-calls",
+        "kind": "value",
+        "value": "5"
       }
     ]
   }

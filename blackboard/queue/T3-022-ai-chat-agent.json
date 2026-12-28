@@ -6,10 +6,10 @@
     "T2-022"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/TurnErrorMapper.java",
-  "export": "TurnErrorMapper",
-  "intent": "Refactor TurnErrorMapper: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "interface",
+  "path": "src/main/java/com/aichat/agent/turn/ContentRedactor.java",
+  "export": "ContentRedactor",
+  "intent": "Refactor ContentRedactor: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent"
 }

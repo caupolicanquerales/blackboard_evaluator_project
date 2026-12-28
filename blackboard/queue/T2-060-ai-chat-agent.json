@@ -4,33 +4,45 @@
   "stage": 2,
   "dependsOn": [
     "T1-060",
-    "T0-001"
+    "T0-001",
+    "T2-059"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/SummaryRefreshGuard.java",
-  "export": "SummaryRefreshGuard",
-  "intent": "PB-15 bounded-semaphore concurrency-guard: one permit per session (Semaphore(1) per sessionId, reactive acquire, always released); awaitRefresh(sessionId) lets the Context Window read wait for the refresh in flight (SERIALIZE).",
-  "layer": "application",
+  "path": "src/main/java/com/aichat/agent/memory/SummaryWaitPolicy.java",
+  "export": "SummaryWaitPolicy",
+  "intent": "PB-16 timeout-budget (timeout-policy) and AC-10 fallback-model-route (fallback-policy): Mono.timeout(Duration) from aichat.memory.summary-wait, never above aichat.turn.timeout, over SummaryRefreshGuard.awaitIdle; .onErrorResume(declared route) answers false so the previous Rolling Summary plus last 12 messages are used. A stale summary is accepted on expiry.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.memory",
     "implements": [],
-    "dependencies": [],
+    "dependencies": [
+      {
+        "type": "SummaryRefreshGuard",
+        "task_id": "T2-059"
+      }
+    ],
     "methods": [
       {
-        "signature": "<T> Mono<T> guarded(String sessionId, Mono<T> refresh)",
-        "returns": "Mono<T>",
-        "semantics": "sessionId non-null"
-      },
-      {
-        "signature": "Mono<Void> awaitRefresh(String sessionId)",
-        "returns": "Mono<Void>",
-        "semantics": "completes immediately when none in flight"
+        "signature": "Mono<Boolean> awaitFresh(String sessionId)",
+        "returns": "Mono<Boolean>",
+        "semantics": "true when the refresh landed, false on wait expiry"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "aichat.memory.summary-wait",
+        "kind": "value",
+        "value": "30s"
+      },
+      {
+        "path": "aichat.turn.timeout",
+        "kind": "value",
+        "value": "30s"
+      }
+    ]
   }
 }

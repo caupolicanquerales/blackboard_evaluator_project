@@ -4,28 +4,40 @@
   "stage": 2,
   "dependsOn": [
     "T1-043",
-    "T0-001"
+    "T0-001",
+    "T2-035"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/ToolPort.java",
-  "export": "ToolPort",
-  "intent": "Outbound port to backend tools (order status, account details, help documents search); anticorruption boundary translating tool results to a string payload. Carries the caller's user and tenant only.",
-  "layer": "application",
+  "path": "src/main/java/com/aichat/agent/turn/StructuredOutputGuard.java",
+  "export": "StructuredOutputGuard",
+  "intent": "AC-04 structured-output-guard: BeanOutputConverter<T> validates model output and tool arguments before use (blocking call wrapped on boundedElastic); a violation yields one re-ask within the configured budget, then the declared refusal - never raw-parse.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
     "implements": [],
-    "dependencies": [],
+    "dependencies": [
+      {
+        "type": "ProgressEvent",
+        "task_id": "T2-035"
+      }
+    ],
     "methods": [
       {
-        "signature": "Mono<String> execute(String tool, String arguments, String userId, String tenantId)",
-        "returns": "Mono<String>",
-        "semantics": "all parameters non-null"
+        "signature": "Mono<ProgressEvent> validate(ProgressEvent toolRequest)",
+        "returns": "Mono<ProgressEvent>",
+        "semantics": "malformed request returns the refusal error event; never executes a tool"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "aichat.turn.reask-budget",
+        "kind": "value",
+        "value": "1"
+      }
+    ]
   }
 }

@@ -7,9 +7,9 @@
     "T0-005"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/SummaryRetryPolicyTest.java",
-  "export": "SummaryRetryPolicyTest",
-  "intent": "SummaryRetryPolicyTest asserts PB-18: with max attempts 2 a third attempt is never issued after two failures, the error propagates for the caller to keep the previous summary, each attempt counts chat.memory.summary_refresh outcome retry.",
+  "path": "src/test/java/com/aichat/agent/memory/ContextWindowContractTest.java",
+  "export": "ContextWindowContractTest",
+  "intent": "Contract test with a fake: assemble emits one Assembled value holding messages and summary for the session.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
@@ -19,24 +19,13 @@
     "dependencies": [],
     "methods": [
       {
-        "signature": "<T> Mono<T> withRetry(Mono<T> attempt)",
-        "returns": "Mono<T>",
-        "semantics": "attempt non-null"
+        "signature": "Mono<ContextWindow.Assembled> assemble(String sessionId, String tenantId)",
+        "returns": "Mono<ContextWindow.Assembled>",
+        "semantics": "null or blank argument yields an error signal"
       }
     ],
-    "meters": [
-      {
-        "name": "chat.memory.summary_refresh",
-        "duty": "uses"
-      }
-    ],
+    "meters": [],
     "routes": [],
-    "config": [
-      {
-        "path": "chat.memory.summary-max-attempts",
-        "kind": "value",
-        "value": "2"
-      }
-    ]
+    "config": []
   }
 }

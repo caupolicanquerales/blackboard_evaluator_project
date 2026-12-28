@@ -6,9 +6,9 @@
     "T2-056"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/memory/SummaryOutputValidator.java",
-  "export": "SummaryOutputValidator",
-  "intent": "Refactor SummaryOutputValidator: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "path": "src/main/java/com/aichat/agent/memory/SummarizationCredentialCustody.java",
+  "export": "SummarizationCredentialCustody",
+  "intent": "Refactor SummarizationCredentialCustody: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
   "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent"

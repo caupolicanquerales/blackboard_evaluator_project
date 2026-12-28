@@ -76,6 +76,7 @@ def test_pl_anchor_unique_product_binds_and_ambiguity_refuses_blaming_the_produc
     problems, _ = plan_wiring.resolve_sibling_anchors(Z_SLUG, ["Side", "Intake"])
     assert problems and "Nonexistent" in problems[0], problems
     assert "T2-960" in problems[0] and "T2-961" in problems[0], problems[0]
+    assert "Alpha, Beta" in problems[0], problems[0]
     assert "candidates with their contracts" not in problems[0], problems[0]
     # the refusal blames BOTH drafts, so the routed repair opens the producer's file too: a
     # pointer naming only the consumer sends the line to bytes that cannot answer it, the

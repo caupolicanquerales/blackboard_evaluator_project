@@ -5,59 +5,55 @@
   "dependsOn": [
     "T1-074",
     "T0-001",
-    "T2-067",
-    "T2-072",
-    "T2-073",
-    "T2-038"
+    "T0-005"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/history/TurnOutcomeHistoryConsumer.java",
-  "export": "TurnOutcomeHistoryConsumer",
-  "intent": "Unit IS the surface 'turn outcome history consumer': gates each outcome through TurnOutcomeAdmissionPolicy (AZ-04 deny-by-default, drop on deny), maps user message, tool call, assistant reply or partial text with token counts to ChatHistoryEntry, appends via HistoryAppender. PB-10 bounded-queue: Sinks onBackpressureBuffer(chat.history.consumer-queue-capacity, false), event 501 refused to the producer with FAIL_OVERFLOW counted. Subscribed via SmartLifecycle.",
-  "layer": "interface",
+  "path": "src/main/java/com/aichat/agent/history/HistoryJwtProofConfig.java",
+  "export": "HistoryJwtProofConfig",
+  "intent": "AZ-03 bearer-jwt-proof policy-adapter: @Configuration providing the resource-server JWT decoder bean (ReactiveJwtDecoder) on the chain, validating signature via jwk-set-uri (offline/test route), jws-algorithms RS256 and audiences, so caller proof is verified before any history read.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.history",
     "implements": [],
-    "dependencies": [
-      {
-        "type": "HistoryAppender",
-        "task_id": "T2-072"
-      },
-      {
-        "type": "TurnOutcomeAdmissionPolicy",
-        "task_id": "T2-073"
-      },
-      {
-        "type": "ChatHistoryEntry",
-        "task_id": "T2-067"
-      },
-      {
-        "type": "TurnCompleted",
-        "task_id": "T2-038"
-      }
-    ],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "Mono<Boolean> accept(TurnCompleted event)",
-        "returns": "Mono<Boolean>",
-        "semantics": "false when refused by overflow or dropped by policy; never blocks"
+        "signature": "ReactiveJwtDecoder historyJwtDecoder()",
+        "returns": "ReactiveJwtDecoder"
       }
     ],
-    "meters": [
-      {
-        "name": "chat.history.append",
-        "duty": "uses"
-      }
-    ],
+    "meters": [],
     "routes": [],
     "config": [
       {
-        "path": "chat.history.consumer-queue-capacity",
+        "path": "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
+        "kind": "value"
+      },
+      {
+        "path": "spring.security.oauth2.resourceserver.jwt.jws-algorithms",
+        "kind": "list",
+        "value": "RS256"
+      },
+      {
+        "path": "spring.security.oauth2.resourceserver.jwt.audiences",
+        "kind": "list"
+      },
+      {
+        "path": "spring.security.oauth2.resourceserver.jwt.issuer-uri",
         "kind": "value",
-        "value": "500"
+        "value": "${AICHAT_JWT_ISSUER_URI}"
       }
+    ],
+    "security": [
+      {
+        "ref": "AZ-03",
+        "capability": "bearer-jwt-proof"
+      }
+    ],
+    "installs": [
+      "bearer-jwt-proof"
     ]
   }
 }

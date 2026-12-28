@@ -4,48 +4,31 @@
   "stage": 2,
   "dependsOn": [
     "T1-059",
-    "T0-001",
-    "T0-005",
-    "T2-001"
+    "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/ServiceCredentialAuthenticationManager.java",
-  "export": "ServiceCredentialAuthenticationManager",
-  "intent": "SI-14 service-credential-proof credential-handling: ReactiveAuthenticationManager over the configured service-credential list (id, secret-hash, scope) for summarization custody; compares hashes, supports rotation by list replacement, never exposes the secret; fails fast on an empty list.",
-  "layer": "infrastructure",
+  "path": "src/main/java/com/aichat/agent/memory/SummaryRefreshGuard.java",
+  "export": "SummaryRefreshGuard",
+  "intent": "PB-15 bounded-semaphore (concurrency-guard): one Semaphore(1) per session around the refresh critical path, released on completion, error or cancel; awaitIdle lets the serialized Context Window read wait for turn N's refresh without blocking threads.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.memory",
-    "implements": [
-      "ReactiveAuthenticationManager"
-    ],
+    "implements": [],
     "dependencies": [],
     "methods": [
       {
-        "signature": "Mono<Authentication> authenticate(Authentication authentication)",
-        "returns": "Mono<Authentication>",
-        "semantics": "authentication non-null; bad credentials yield BadCredentialsException"
+        "signature": "<T> Mono<T> runExclusive(String sessionId, Mono<T> refresh)",
+        "returns": "Mono<T>"
+      },
+      {
+        "signature": "Mono<Void> awaitIdle(String sessionId)",
+        "returns": "Mono<Void>"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": [
-      {
-        "path": "chat.memory.service-credentials",
-        "kind": "list",
-        "fields": [
-          "id",
-          "secret-hash",
-          "scope"
-        ]
-      }
-    ],
-    "security": [
-      {
-        "ref": "SI-14",
-        "capability": "service-credential-proof"
-      }
-    ]
+    "config": []
   }
 }

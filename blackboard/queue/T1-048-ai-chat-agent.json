@@ -7,9 +7,9 @@
     "T0-005"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/RollingSummaryTest.java",
-  "export": "RollingSummaryTest",
-  "intent": "RollingSummaryTest proves a RollingSummary rejects a blank session id and a negative coversThroughSequence, and that withText returns a copy with the version unchanged.",
+  "path": "src/test/java/com/aichat/agent/memory/MemoryOwnershipPredicateTest.java",
+  "export": "MemoryOwnershipPredicateTest",
+  "intent": "SI-12 row: the admitted session reading its own session id is permitted; a VALID foreign session id under the admitted identity is REFUSED (cross-owner); blank or null admitted tenant or session is refused.",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
@@ -19,13 +19,19 @@
     "dependencies": [],
     "methods": [
       {
-        "signature": "RollingSummary withText(String text, long coversThroughSequence)",
-        "returns": "RollingSummary",
-        "semantics": "text non-null; coversThroughSequence >= 0"
+        "signature": "boolean permits(String admittedSessionId, String admittedTenantId, String requestedSessionId)",
+        "returns": "boolean",
+        "semantics": "null or blank argument yields false, never an exception"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [],
+    "test_rows": [
+      {
+        "ref": "SI-12",
+        "case": "cross-owner"
+      }
+    ]
   }
 }

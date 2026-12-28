@@ -4,34 +4,34 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-069"
+    "T0-005"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/history/HistoryContentRedactorTest.java",
-  "export": "HistoryContentRedactorTest",
-  "intent": "HistoryContentRedactorTest proves SI-18 log-redaction: conversation text is replaced by a fixed mask, null yields the marker, and the original content never appears in the output.",
-  "layer": "infrastructure",
+  "path": "src/test/java/com/aichat/agent/history/HistoryRedactionPortTest.java",
+  "export": "HistoryRedactionPortTest",
+  "intent": "HistoryRedactionPortTest proves through a fake that redact never returns the input content verbatim and rejects null.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.history",
-    "implements": [
-      "HistoryRedactionPort"
-    ],
-    "dependencies": [
-      {
-        "type": "HistoryRedactionPort",
-        "task_id": "T2-069"
-      }
-    ],
+    "implements": [],
+    "dependencies": [],
     "methods": [
       {
         "signature": "String redact(String content)",
-        "returns": "String"
+        "returns": "String",
+        "semantics": "content non-null; returns a masked form carrying no conversation text"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-18",
+        "capability": "log-redaction"
+      }
+    ]
   }
 }

@@ -5,14 +5,14 @@
   "dependsOn": [
     "T1-072",
     "T0-001",
-    "T2-067",
+    "T2-066",
     "T2-068",
-    "T2-069"
+    "T2-070"
   ],
   "kind": "code",
   "path": "src/main/java/com/aichat/agent/history/HistoryAppender.java",
   "export": "HistoryAppender",
-  "intent": "PB-11 idempotent-retry: appends via ChatHistoryStore keyed by sessionId + clientMessageId, retryWhen(Retry.backoff(N, Duration)) with N from chat.history.append-max-attempts, retrying only behind that dedup identity. Counts chat.history.append by kind and outcome (stored, duplicate, failed). Logs content only through HistoryRedactionPort. Without client message id, retries may duplicate (accepted exposure).",
+  "intent": "PB-11 idempotent-retry retry-policy: append via ChatHistoryStore with retryWhen(Retry.backoff(aichat.history.append-max-attempts, backoff)), retrying ONLY behind the (sessionId, clientMessageId) dedup identity; without a clientMessageId retries may duplicate (accepted). Counts chat.history.append {kind, outcome: appended|duplicate|retried|failed}; logs content only via HistoryRedactionPort.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
@@ -26,18 +26,18 @@
       },
       {
         "type": "HistoryRedactionPort",
-        "task_id": "T2-069"
+        "task_id": "T2-070"
       },
       {
         "type": "ChatHistoryEntry",
-        "task_id": "T2-067"
+        "task_id": "T2-066"
       }
     ],
     "methods": [
       {
         "signature": "Mono<Boolean> append(ChatHistoryEntry entry)",
         "returns": "Mono<Boolean>",
-        "semantics": "entry non-null; true when stored, false when a duplicate was ignored"
+        "semantics": "entry non-null; true when newly stored, false when duplicate ignored"
       }
     ],
     "meters": [
@@ -49,9 +49,15 @@
     "routes": [],
     "config": [
       {
-        "path": "chat.history.append-max-attempts",
+        "path": "aichat.history.append-max-attempts",
         "kind": "value",
         "value": "3"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-18",
+        "capability": "log-redaction"
       }
     ]
   },

@@ -6,47 +6,38 @@
     "T1-009",
     "T0-001",
     "T2-005",
-    "T2-007"
+    "T2-006"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/session/ChatSessionOwnershipDecision.java",
-  "export": "ChatSessionOwnershipDecision",
-  "intent": "Published product for Turn Orchestration: isOwner looks the session up through ChatSessionStore.findByIdAndOwner. SI-02 deny-by-default policy-port: missing input, empty lookup or store failure all yield false (caller answers 403, no turn starts). Each denial counts chat.session.denied (reason tag not_owner|missing_input|unavailable), calls AuditPort.record (SI-03 audit-event, correlationId from the Reactor Context) and logs step 'session access denied'. @Service.",
-  "layer": "application",
+  "path": "src/main/java/com/aichat/agent/session/infrastructure/ApplicationEventAuditPort.java",
+  "export": "ApplicationEventAuditPort",
+  "intent": "SI-03 audit-event: the one infrastructure adapter of AuditPort; record publishes the AuditEntry through ApplicationEventPublisher for the AuditLogListener. @Component; never a second ad-hoc logger.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session",
-    "implements": [],
+    "package": "com.aichat.agent.session.infrastructure",
+    "implements": [
+      "AuditPort"
+    ],
     "dependencies": [
       {
-        "type": "ChatSessionStore",
-        "task_id": "T2-005"
+        "type": "AuditPort",
+        "task_id": "T2-006"
       },
       {
-        "type": "AuditPort",
-        "task_id": "T2-007"
+        "type": "AuditEntry",
+        "task_id": "T2-005"
       }
     ],
     "methods": [
       {
-        "signature": "Mono<Boolean> isOwner(String sessionId, String userId, String tenantId)",
-        "returns": "Mono<Boolean>",
-        "semantics": "null or blank argument, empty lookup or error emits false, never errors"
+        "signature": "Mono<Void> record(AuditEntry entry)",
+        "returns": "Mono<Void>"
       }
     ],
-    "meters": [
-      {
-        "name": "chat.session.denied",
-        "duty": "owns"
-      }
-    ],
+    "meters": [],
     "routes": [],
     "config": []
-  },
-  "observability": {
-    "step_logs": [
-      "session access denied"
-    ]
   }
 }

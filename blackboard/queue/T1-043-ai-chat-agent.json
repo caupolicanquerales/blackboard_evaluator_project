@@ -4,28 +4,39 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T1-035"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/ToolPortContractTest.java",
-  "export": "ToolPortContractTest",
-  "intent": "ToolPortContractTest proves a stub ToolPort receives tool name, arguments, user id and tenant id and returns a Mono result.",
-  "layer": "application",
+  "path": "src/test/java/com/aichat/agent/turn/StructuredOutputGuardTest.java",
+  "export": "StructuredOutputGuardTest",
+  "intent": "StructuredOutputGuardTest proves a stub emitting a malformed tool request triggers zero tool execution, is re-asked at most the configured budget then ends in the declared refusal; a valid request passes.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
     "implements": [],
-    "dependencies": [],
+    "dependencies": [
+      {
+        "type": "ProgressEvent",
+        "task_id": "T2-035"
+      }
+    ],
     "methods": [
       {
-        "signature": "Mono<String> execute(String tool, String arguments, String userId, String tenantId)",
-        "returns": "Mono<String>",
-        "semantics": "all parameters non-null"
+        "signature": "Mono<ProgressEvent> validate(ProgressEvent toolRequest)",
+        "returns": "Mono<ProgressEvent>",
+        "semantics": "malformed request returns the refusal error event; never executes a tool"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "aichat.turn.reask-budget",
+        "kind": "value",
+        "value": "1"
+      }
+    ]
   }
 }

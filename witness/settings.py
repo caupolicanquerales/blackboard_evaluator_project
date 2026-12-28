@@ -375,6 +375,7 @@ OBSERVABILITY_SURFACES = ("correlation_key", "step_logs", "audit_trail", "metric
 # same tuple. A surface written under a near-miss name is an absent surface, and only phase 1 may
 # write it - so it is refused where the key is authored, never billed to a planner repair round.
 TEST_ROW_CASES = ("cross-owner",)   # the closed vocabulary of a typed test row's `case`
+UNOWNED_ACCESS_RULES = ("none", "public")   # `ownership_rule` values with no foreign owner
 INGRESS_DELIVERIES = ("at-least-once", "at-most-once")
 INGRESS_CORRECTION_POLICIES = ("revision", "no-op", "reject")
 # How the correlation key crosses the plan's async boundaries, as a CLOSED posture vocabulary

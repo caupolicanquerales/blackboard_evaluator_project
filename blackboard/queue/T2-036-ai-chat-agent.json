@@ -7,9 +7,9 @@
     "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/ProgressEvent.java",
-  "export": "ProgressEvent",
-  "intent": "Immutable record, the SSE-bound event of the Token Stream: kind chunk | status | error | complete plus text. Factories chunk, status, error, complete; null text rejected. Opaque to transport.",
+  "path": "src/main/java/com/aichat/agent/turn/TurnOutcome.java",
+  "export": "TurnOutcome",
+  "intent": "Closed enum of Turn outcomes: completed, cancelled, failed, limit_reached (5 tool calls or 30 seconds). Its wire names are the only values allowed as the outcome tag of chat.turn.outcome.",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
@@ -19,21 +19,13 @@
     "dependencies": [],
     "methods": [
       {
-        "signature": "static ProgressEvent chunk(String text)",
-        "returns": "ProgressEvent",
-        "semantics": "text must not be null"
+        "signature": "String wire()",
+        "returns": "String"
       },
       {
-        "signature": "static ProgressEvent status(String text)",
-        "returns": "ProgressEvent"
-      },
-      {
-        "signature": "static ProgressEvent error(String friendlyMessage)",
-        "returns": "ProgressEvent"
-      },
-      {
-        "signature": "static ProgressEvent complete(String outcome)",
-        "returns": "ProgressEvent"
+        "signature": "static TurnOutcome fromWire(String wire)",
+        "returns": "TurnOutcome",
+        "semantics": "unknown wire name throws IllegalArgumentException; null rejected"
       }
     ],
     "meters": [],

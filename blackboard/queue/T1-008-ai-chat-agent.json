@@ -4,34 +4,46 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
+    "T0-002",
+    "T1-004",
     "T1-007"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/session/ApplicationEventAuditAdapterTest.java",
-  "export": "ApplicationEventAuditAdapterTest",
-  "intent": "ApplicationEventAuditAdapterTest proves record(...) publishes one AuditRecorded event carrying actor, action, outcome, timestamp and correlationId, and the listener writes exactly one log event captured by a Logback ListAppender (SI-03 audit-event).",
+  "path": "src/test/java/com/aichat/agent/session/infrastructure/R2dbcChatSessionStoreTest.java",
+  "export": "R2dbcChatSessionStoreTest",
+  "intent": "Runs the REAL V1__create_chat_sessions.sql against embedded H2 and asserts the saved row back. SI-01 cross-owner: a valid session id owned by another user, or by another tenant, is never returned (empty); the owner gets it. Unique ids per case isolate rows.",
   "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session",
+    "package": "com.aichat.agent.session.infrastructure",
     "implements": [
-      "AuditPort"
+      "ChatSessionStore"
     ],
     "dependencies": [
       {
-        "type": "AuditPort",
+        "type": "ChatSessionStore",
         "task_id": "T2-007"
+      },
+      {
+        "type": "ChatSession",
+        "task_id": "T2-004"
       }
     ],
     "methods": [
       {
-        "signature": "Mono<Void> record(String actor, String action, String outcome, String correlationId)",
-        "returns": "Mono<Void>"
+        "signature": "Mono<ChatSession> byIdAndTenant(String sessionId, String userId, String tenantId)",
+        "returns": "Mono<ChatSession>"
       },
       {
-        "signature": "void onAudit(AuditRecorded event)",
-        "returns": ""
+        "signature": "Mono<ChatSession> save(ChatSession session)",
+        "returns": "Mono<ChatSession>"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "SI-01",
+        "case": "cross-owner"
       }
     ],
     "meters": [],

@@ -5,47 +5,38 @@
   "dependsOn": [
     "T0-001",
     "T1-005",
-    "T1-007"
+    "T1-006"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/session/ChatSessionOwnershipDecisionTest.java",
-  "export": "ChatSessionOwnershipDecisionTest",
-  "intent": "ChatSessionOwnershipDecisionTest: owner allowed (true); SI-01 cross-owner: a valid session of another user or tenant yields false, counted chat.session.denied reason not_owner and audited (SI-03); SI-02 blank input or a failing store yields false, never an error. SimpleMeterRegistry and a recording AuditPort.",
-  "layer": "application",
+  "path": "src/test/java/com/aichat/agent/session/infrastructure/ApplicationEventAuditPortTest.java",
+  "export": "ApplicationEventAuditPortTest",
+  "intent": "ApplicationEventAuditPortTest proves record publishes the AuditEntry through a captured ApplicationEventPublisher exactly once and completes the Mono empty.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session",
-    "implements": [],
+    "package": "com.aichat.agent.session.infrastructure",
+    "implements": [
+      "AuditPort"
+    ],
     "dependencies": [
       {
-        "type": "ChatSessionStore",
-        "task_id": "T2-005"
+        "type": "AuditPort",
+        "task_id": "T2-006"
       },
       {
-        "type": "AuditPort",
-        "task_id": "T2-007"
+        "type": "AuditEntry",
+        "task_id": "T2-005"
       }
     ],
     "methods": [
       {
-        "signature": "Mono<Boolean> isOwner(String sessionId, String userId, String tenantId)",
-        "returns": "Mono<Boolean>",
-        "semantics": "null or blank argument, empty lookup or error emits false, never errors"
+        "signature": "Mono<Void> record(AuditEntry entry)",
+        "returns": "Mono<Void>"
       }
     ],
-    "meters": [
-      {
-        "name": "chat.session.denied",
-        "duty": "owns"
-      }
-    ],
+    "meters": [],
     "routes": [],
     "config": []
-  },
-  "observability": {
-    "step_logs": [
-      "session access denied"
-    ]
   }
 }

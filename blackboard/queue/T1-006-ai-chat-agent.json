@@ -4,39 +4,29 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-002",
     "T1-005"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/session/R2dbcChatSessionStoreTest.java",
-  "export": "R2dbcChatSessionStoreTest",
-  "intent": "R2dbcChatSessionStoreTest runs the REAL V1__create_chat_sessions.sql from the classpath on embedded H2, then asserts the inserted row read back; SI-01 cross-owner case: a session of another user, and of another tenant, is NOT found by byIdAndTenant-style lookup. Unique identity per case.",
-  "layer": "infrastructure",
+  "path": "src/test/java/com/aichat/agent/session/application/AuditPortTest.java",
+  "export": "AuditPortTest",
+  "intent": "AuditPortTest proves through a fake implementation that record(AuditEntry) is the single audit entry point: it returns an empty Mono completing after the entry is accepted and carries the entry unchanged.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session",
-    "implements": [
-      "ChatSessionStore"
-    ],
+    "package": "com.aichat.agent.session.application",
+    "implements": [],
     "dependencies": [
       {
-        "type": "ChatSessionStore",
+        "type": "AuditEntry",
         "task_id": "T2-005"
-      },
-      {
-        "type": "ChatSession",
-        "task_id": "T2-004"
       }
     ],
     "methods": [
       {
-        "signature": "Mono<ChatSession> findByIdAndOwner(String sessionId, String userId, String tenantId)",
-        "returns": "Mono<ChatSession>"
-      },
-      {
-        "signature": "Mono<ChatSession> save(ChatSession session)",
-        "returns": "Mono<ChatSession>"
+        "signature": "Mono<Void> record(AuditEntry entry)",
+        "returns": "Mono<Void>",
+        "semantics": "entry non-null"
       }
     ],
     "meters": [],

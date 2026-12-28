@@ -4,28 +4,69 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
+    "T0-003",
     "T0-005"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/history/HistoryRedactionPortTest.java",
-  "export": "HistoryRedactionPortTest",
-  "intent": "HistoryRedactionPortTest proves through a fake that the port masks the content of a history entry and returns a log-safe form that never contains the original text.",
-  "layer": "application",
+  "path": "src/test/java/com/aichat/agent/history/R2dbcChatHistoryStoreTest.java",
+  "export": "R2dbcChatHistoryStoreTest",
+  "intent": "Integration slice runs the REAL V2 migration DDL on embedded H2 and asserts rows back: append stores one row with tokens; same (sessionId, clientMessageId) twice leaves ONE row (SI-17, PB-11); readPage for 1000 returns at most 100 (PB-09); an update attempt fails. Isolation: UNIQUE session id per case.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.history",
-    "implements": [],
-    "dependencies": [],
+    "implements": [
+      "ChatHistoryStore"
+    ],
+    "dependencies": [
+      {
+        "type": "ChatHistoryStore",
+        "task_id": "T2-068"
+      },
+      {
+        "type": "ChatHistoryEntry",
+        "task_id": "T2-066"
+      }
+    ],
     "methods": [
       {
-        "signature": "String redact(String content)",
-        "returns": "String",
-        "semantics": "null yields an empty marker; never returns the original text"
+        "signature": "Mono<Boolean> append(ChatHistoryEntry entry)",
+        "returns": "Mono<Boolean>"
+      },
+      {
+        "signature": "Flux<ChatHistoryEntry> readPage(String sessionId, long afterSequence, int pageSize)",
+        "returns": "Flux<ChatHistoryEntry>"
+      },
+      {
+        "signature": "Flux<ChatHistoryEntry> readRecent(String sessionId, int count)",
+        "returns": "Flux<ChatHistoryEntry>"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "aichat.history.page-size-default",
+        "kind": "value",
+        "value": "50"
+      },
+      {
+        "path": "aichat.history.page-size-max",
+        "kind": "value",
+        "value": "100"
+      },
+      {
+        "path": "spring.r2dbc.pool.max-size",
+        "kind": "value",
+        "value": "10"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-17",
+        "capability": "append-only-history"
+      }
+    ]
   }
 }

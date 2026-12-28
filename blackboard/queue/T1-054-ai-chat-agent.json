@@ -7,9 +7,9 @@
     "T0-005"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/SummarizationPortTest.java",
-  "export": "SummarizationPortTest",
-  "intent": "SummarizationPortTest proves via a fake that summarize receives the previous summary and the older messages and returns the new summary text in a Mono.",
+  "path": "src/test/java/com/aichat/agent/memory/SummarizationPromptContractTest.java",
+  "export": "SummarizationPromptContractTest",
+  "intent": "AC-11 schema-validation: all five members (version, role, placeholders, output-schema ref, refusal) are non-empty and render leaves no unfilled placeholder.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
@@ -19,9 +19,29 @@
     "dependencies": [],
     "methods": [
       {
-        "signature": "Mono<String> summarize(String previousSummary, List<String> olderMessages)",
-        "returns": "Mono<String>",
-        "semantics": "previousSummary may be empty, never null; olderMessages non-null"
+        "signature": "String version()",
+        "returns": "String"
+      },
+      {
+        "signature": "String role()",
+        "returns": "String"
+      },
+      {
+        "signature": "List<String> placeholders()",
+        "returns": "List<String>"
+      },
+      {
+        "signature": "String outputSchemaRef()",
+        "returns": "String"
+      },
+      {
+        "signature": "String refusal()",
+        "returns": "String"
+      },
+      {
+        "signature": "String render(String previousSummary, List<String> olderMessages)",
+        "returns": "String",
+        "semantics": "throws IllegalStateException when a placeholder stays unfilled"
       }
     ],
     "meters": [],

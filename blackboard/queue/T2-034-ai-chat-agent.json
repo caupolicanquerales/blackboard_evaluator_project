@@ -4,48 +4,47 @@
   "stage": 2,
   "dependsOn": [
     "T1-034",
-    "T0-001"
+    "T0-001",
+    "T2-035",
+    "T2-041",
+    "T2-046"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnMetricTagFilter.java",
-  "export": "TurnMetricTagFilter",
-  "intent": "SI-10 metric-tag-bound: MeterFilter bean over a CLOSED tag set (outcome, tool, kind, reason) that denies unbounded tags such as tenant id, user id or session id on chat.* meters.",
-  "layer": "interface",
+  "path": "src/test/java/com/aichat/agent/turn/TurnGoldenSet.java",
+  "export": "TurnGoldenSet",
+  "intent": "AC-07 eval-golden-set: test artifact holding the versioned golden-case constants (v1, 5 cases: plain reply, one tool call, unlisted tool refused, sixth tool call limit_reached, mid-stream failure friendly error) run against StubChatPort; no data file, no network.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
-    "implements": [
-      "MeterFilter"
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "StubChatPort",
+        "task_id": "T2-046"
+      },
+      {
+        "type": "ChatPort",
+        "task_id": "T2-041"
+      },
+      {
+        "type": "ProgressEvent",
+        "task_id": "T2-035"
+      }
     ],
-    "dependencies": [],
     "methods": [
       {
-        "signature": "Meter.Id map(Meter.Id id)",
-        "returns": "Meter.Id"
-      }
-    ],
-    "meters": [
-      {
-        "name": "chat.turn.outcome",
-        "duty": "uses"
+        "signature": "static List<GoldenCase> cases()",
+        "returns": "List<GoldenCase>"
       },
       {
-        "name": "chat.turn.tool_calls",
-        "duty": "uses"
-      },
-      {
-        "name": "chat.turn.duration",
-        "duty": "uses"
+        "signature": "static int version()",
+        "returns": "int"
       }
     ],
+    "meters": [],
     "routes": [],
-    "config": [],
-    "security": [
-      {
-        "ref": "SI-10",
-        "capability": "metric-tag-bound"
-      }
-    ]
+    "config": []
   }
 }

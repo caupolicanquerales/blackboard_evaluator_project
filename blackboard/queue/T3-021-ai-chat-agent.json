@@ -6,10 +6,10 @@
     "T2-021"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/TurnRequestValidator.java",
-  "export": "TurnRequestValidator",
-  "intent": "Refactor TurnRequestValidator: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "interface",
+  "path": "src/main/java/com/aichat/agent/turn/RedactionPort.java",
+  "export": "RedactionPort",
+  "intent": "Refactor RedactionPort: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent"
 }

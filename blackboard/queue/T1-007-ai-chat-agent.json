@@ -4,24 +4,34 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T1-004"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/session/AuditPortTest.java",
-  "export": "AuditPortTest",
-  "intent": "AuditPortTest proves the port contract through a recording fake: record(actor, action, outcome, correlationId) completes empty and the fake captures all four fields unchanged.",
-  "layer": "application",
+  "path": "src/test/java/com/aichat/agent/session/domain/ChatSessionStoreTest.java",
+  "export": "ChatSessionStoreTest",
+  "intent": "ChatSessionStoreTest proves through an in-memory fake that byIdAndTenant returns the session only for its owner user and tenant, completes empty for a foreign owner or tenant, and save returns the stored session.",
+  "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session",
+    "package": "com.aichat.agent.session.domain",
     "implements": [],
-    "dependencies": [],
+    "dependencies": [
+      {
+        "type": "ChatSession",
+        "task_id": "T2-004"
+      }
+    ],
     "methods": [
       {
-        "signature": "Mono<Void> record(String actor, String action, String outcome, String correlationId)",
-        "returns": "Mono<Void>",
-        "semantics": "correlationId may be null when no requestId is in context"
+        "signature": "Mono<ChatSession> byIdAndTenant(String sessionId, String userId, String tenantId)",
+        "returns": "Mono<ChatSession>",
+        "semantics": "all arguments non-null; empty Mono when no session matches all three"
+      },
+      {
+        "signature": "Mono<ChatSession> save(ChatSession session)",
+        "returns": "Mono<ChatSession>",
+        "semantics": "session non-null"
       }
     ],
     "meters": [],

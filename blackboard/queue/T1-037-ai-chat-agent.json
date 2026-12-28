@@ -9,7 +9,7 @@
   "kind": "test",
   "path": "src/test/java/com/aichat/agent/turn/ToolCallExecutedTest.java",
   "export": "ToolCallExecutedTest",
-  "intent": "ToolCallExecutedTest proves the record carries session id, tool name, redacted arguments and token counts, and rejects a blank session id or tool name.",
+  "intent": "ToolCallExecutedTest proves the event carries session id, tool name, redacted arguments and requestId unchanged and rejects a null session id.",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
@@ -19,9 +19,17 @@
     "dependencies": [],
     "methods": [
       {
-        "signature": "ToolCallExecuted(String sessionId, String clientMessageId, String tool, String arguments, int promptTokens, int completionTokens)",
-        "returns": "",
-        "semantics": "sessionId and tool non-blank; clientMessageId nullable"
+        "signature": "String sessionId()",
+        "returns": "String",
+        "semantics": "non-null"
+      },
+      {
+        "signature": "String toolName()",
+        "returns": "String"
+      },
+      {
+        "signature": "String requestId()",
+        "returns": "String"
       }
     ],
     "meters": [],

@@ -4,23 +4,29 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T1-035"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/ModelCompletionChunkTest.java",
-  "export": "ModelCompletionChunkTest",
-  "intent": "ModelCompletionChunkTest proves a text chunk and a tool-request chunk are distinguished and the token counts are non-negative.",
-  "layer": "domain",
+  "path": "src/test/java/com/aichat/agent/turn/ChatPortContractTest.java",
+  "export": "ChatPortContractTest",
+  "intent": "ChatPortContractTest proves, against the stub, that generate returns a Flux of chunks followed by one terminal event and that the Flux subscribes without blocking.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
     "implements": [],
-    "dependencies": [],
+    "dependencies": [
+      {
+        "type": "ProgressEvent",
+        "task_id": "T2-035"
+      }
+    ],
     "methods": [
       {
-        "signature": "boolean isToolRequest()",
-        "returns": "boolean"
+        "signature": "Flux<ProgressEvent> generate(String renderedPrompt)",
+        "returns": "Flux<ProgressEvent>",
+        "semantics": "renderedPrompt non-null; emits only on demand"
       }
     ],
     "meters": [],

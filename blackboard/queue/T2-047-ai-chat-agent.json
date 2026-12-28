@@ -7,9 +7,9 @@
     "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/ContextWindow.java",
-  "export": "ContextWindow",
-  "intent": "ContextWindow is the published product to Turn Orchestration: immutable record of the Rolling Summary text (nullable-free, empty when none), the last-12 recent messages in order and the assembled token count; tokenCount() returns the stored count.",
+  "path": "src/main/java/com/aichat/agent/memory/RollingSummary.java",
+  "export": "RollingSummary",
+  "intent": "Immutable record of the derived Rolling Summary: session id, summary text, coversThroughSequence, optimistic version. Rejects blank session id/text and negative sequence/version at construction (IllegalArgumentException); derived data, rebuildable from history.",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
@@ -19,8 +19,20 @@
     "dependencies": [],
     "methods": [
       {
-        "signature": "int tokenCount()",
-        "returns": "int"
+        "signature": "String sessionId()",
+        "returns": "String"
+      },
+      {
+        "signature": "String summaryText()",
+        "returns": "String"
+      },
+      {
+        "signature": "long coversThroughSequence()",
+        "returns": "long"
+      },
+      {
+        "signature": "long version()",
+        "returns": "long"
       }
     ],
     "meters": [],

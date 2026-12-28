@@ -4,15 +4,12 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005",
-    "T1-054",
-    "T1-055",
-    "T1-056"
+    "T0-005"
   ],
   "kind": "test",
   "path": "src/test/java/com/aichat/agent/memory/ChatClientSummarizationAdapterTest.java",
   "export": "ChatClientSummarizationAdapterTest",
-  "intent": "ChatClientSummarizationAdapterTest drives the adapter with a mocked ChatClient: prompt built only via SummarizationPromptContract, answer passes through SummaryOutputValidator, a model error propagates as error signal.",
+  "intent": "With a stubbed ChatClient: the prompt is built only via SummarizationPromptContract, the answer passes SummaryOutputGuard, and the blocking call is wrapped off the event loop; model failure propagates as an error.",
   "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
@@ -24,14 +21,18 @@
     "dependencies": [
       {
         "type": "SummarizationPort",
-        "task_id": "T2-054"
+        "task_id": "T2-053"
       },
       {
         "type": "SummarizationPromptContract",
+        "task_id": "T2-054"
+      },
+      {
+        "type": "SummaryOutputGuard",
         "task_id": "T2-055"
       },
       {
-        "type": "SummaryOutputValidator",
+        "type": "SummarizationCredentialCustody",
         "task_id": "T2-056"
       }
     ],
@@ -43,12 +44,6 @@
     ],
     "meters": [],
     "routes": [],
-    "config": [
-      {
-        "path": "spring.ai.openai.api-key",
-        "kind": "value",
-        "value": "${CHAT_MODEL_API_KEY}"
-      }
-    ]
+    "config": []
   }
 }

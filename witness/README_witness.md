@@ -128,7 +128,7 @@ Families are folders with a **root module that keeps the stable public surface**
 
 | Module | Responsibility |
 |---|---|
-| `task_creation/task_queue.py` | Top flow + stable surface: `claim_draft`, `lint_draft`, `emit_tasks`, `route_refusals`. The gate is MINIMAL — record schema, safe paths, unique ids, resolvable acyclic graph; everything else (security claims, unbound anchors, undrafted pins) is `[advice]`, never a refusal. Every refusal is ledgered with its tier (`claim_draft` is the recording wrapper of `_claim_draft`). |
+| `task_creation/task_queue.py` | Top flow + stable surface: `claim_draft`, `lint_draft`, `emit_tasks`, `route_refusals`. The gate is MINIMAL — record schema, safe paths, unique ids, resolvable acyclic graph, plus two typed batch joins (sibling anchor → export, owned authorization row → cross-owner `test_rows`); everything else (security claims, undrafted pins) is `[advice]`, never a refusal. Every refusal is ledgered with its tier (`claim_draft` is the recording wrapper of `_claim_draft`). |
 | `task_creation/plan_drafts.py` | THE TASK-CREATION CONTRACT: the FACT/LAW/VERDICT draft state machine, sidecars, plan-input snapshots and lawful-amendment healing. The drafts channel (`planner_draft_dir`): paid-for drafts live on the board (`<board>/drafts/`) by default so they survive a reboot; a redirected scratch channel keeps them. |
 | `task_creation/plan_board.py` | Queue records: index, ids, quarantine/retry, stage-0 discovery & recovery, replan/retask archival, reopen requests, symbol table, the drafting "world". |
 | `task_creation/plan_wiring.py` | Deterministic rewrites: compact-unit expansion, stage-3 triple synthesis, T1/T2 table mirroring, shorthand hydration, pin + manifest edge wiring, sibling-anchor resolution. Bookkeeping no session should pay tokens for; what cannot resolve is reported, never refused. |
@@ -250,12 +250,12 @@ context N+1's transcript. Then the engine, at $0:
 2. **sibling anchors** — parallel sessions pin siblings by `{type, context}` (the facts
    they legitimately hold); the engine binds them to concrete ids once every claim is
    final. Uniqueness is not a guess: exact, simple-name, canonical, or the context's
-   single product. An anchor no context answers is `[advice]`, never a refusal — the
-   record still ships, and the drain's typed verdicts judge the missing collaborator;
+   single product. An anchor no context answers refuses the batch, naming the provider's
+   exports, so no dangling dependency reaches the queue;
 3. **ONE batch emit** — the minimal gate sees every file at once (batch-first indexing,
-   so file order cannot manufacture unresolvable pins); schema, ids and the graph
-   refuse, security findings print as advice. One verdict per pass, so counts are
-   comparable and must strictly decrease;
+   so file order cannot manufacture unresolvable pins); schema, ids, the graph and a
+   missing typed cross-owner row refuse, other security findings print as advice. One
+   verdict per pass, so counts are comparable and must strictly decrease;
 4. **routed bounded repair** — each `ERR [id]` line goes to the ONE draft that defines
    its id; cross-file lines go to the domain bucket scoped to the files they name. Two
    rounds per bucket; a repair that changed no draft byte exhausts its bucket
@@ -280,13 +280,16 @@ to be refused at the next for a law the first door never ran:
 * **claim** (post-session, single file): the same checks plus the engine's free
   bookkeeping (renumbering, hydration, mirroring, triples), so arithmetic never costs
   a session;
-* **emit** (batch authority): the same checks over every file at once, plus the
-  security-claim check printed as advice.
+* **emit** (batch authority): the same checks over every file at once, plus the two
+  joins only the whole batch can answer — every sibling anchor resolves to an export, and
+  every owned authorization row has a typed `test_rows` cross-owner entry. The
+  security-claim check is printed as advice.
 
 Refusals are `ERR [pointer]: reason` lines; structured `Refusal`s carry the pointer
-explicitly. Everything that rests on what a unit SAYS — security duty coverage, an
-unbound anchor, a prose literal — is advice: a verdict that flips on a paraphrase is a
-guess, and meaning is judged where it is executable (the drain's compile/test gates).
+explicitly. Everything that rests on what a unit SAYS — security duty coverage, a prose
+literal — is advice: a verdict that flips on a paraphrase is a guess, and meaning is
+judged where it is executable (the drain's compile/test gates). The batch joins above
+compare typed fields only.
 
 **Every refusal is evidence.** `board_ledger` records one `plan-refusal` line per
 refusal of a domain that has a strategy on this board: the refusal text, the context,

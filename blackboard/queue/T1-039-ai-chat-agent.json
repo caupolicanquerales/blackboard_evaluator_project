@@ -4,24 +4,34 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T1-036"
   ],
   "kind": "test",
   "path": "src/test/java/com/aichat/agent/turn/TurnCancelledTest.java",
   "export": "TurnCancelledTest",
-  "intent": "TurnCancelledTest proves the record keeps the partial assistant text written before cancellation and rejects a blank session id.",
+  "intent": "TurnCancelledTest proves the event keeps the partial assistant text written before cancellation and a cancelled outcome.",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
     "implements": [],
-    "dependencies": [],
+    "dependencies": [
+      {
+        "type": "TurnOutcome",
+        "task_id": "T2-036"
+      }
+    ],
     "methods": [
       {
-        "signature": "TurnCancelled(String sessionId, String clientMessageId, String userMessage, String partialText, int promptTokens, int completionTokens)",
-        "returns": "",
-        "semantics": "sessionId non-blank; partialText may be empty"
+        "signature": "String sessionId()",
+        "returns": "String",
+        "semantics": "non-null"
+      },
+      {
+        "signature": "String partialText()",
+        "returns": "String",
+        "semantics": "empty when nothing was written"
       }
     ],
     "meters": [],

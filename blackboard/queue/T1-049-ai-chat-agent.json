@@ -7,31 +7,35 @@
     "T0-005"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/MemoryOwnerPredicateTest.java",
-  "export": "MemoryOwnerPredicateTest",
-  "intent": "MemoryOwnerPredicateTest asserts SI-12: the admitted session and tenant permitted; a VALID session id owned by another tenant or session REFUSED (cross-owner); blank inputs refused.",
-  "layer": "domain",
+  "path": "src/test/java/com/aichat/agent/memory/RollingSummaryStoreContractTest.java",
+  "export": "RollingSummaryStoreContractTest",
+  "intent": "Contract test over an in-memory fake: find returns empty when no summary exists; a conflicting expectedVersion upsert answers false and leaves the stored summary unchanged.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.memory",
     "implements": [],
-    "dependencies": [],
+    "dependencies": [
+      {
+        "type": "RollingSummary",
+        "task_id": "T2-047"
+      }
+    ],
     "methods": [
       {
-        "signature": "boolean permits(String admittedSessionId, String admittedTenantId, String sessionId, String tenantId)",
-        "returns": "boolean",
-        "semantics": "all arguments non-null; blank yields false"
+        "signature": "Mono<RollingSummary> find(String admittedSessionId, String admittedTenantId, String sessionId)",
+        "returns": "Mono<RollingSummary>",
+        "semantics": "empty Mono when absent or not permitted"
+      },
+      {
+        "signature": "Mono<Boolean> upsert(String admittedSessionId, String admittedTenantId, RollingSummary summary, long expectedVersion)",
+        "returns": "Mono<Boolean>",
+        "semantics": "false on version conflict"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": [],
-    "security": [
-      {
-        "ref": "SI-12",
-        "capability": "owner-scoped-query"
-      }
-    ]
+    "config": []
   }
 }

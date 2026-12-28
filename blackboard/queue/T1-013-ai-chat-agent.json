@@ -4,34 +4,53 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-007"
+    "T1-004",
+    "T1-007",
+    "T1-008"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/session/AuthenticationFailureAuditTest.java",
-  "export": "AuthenticationFailureAuditTest",
-  "intent": "AuthenticationFailureAuditTest: commence(...) on a mock exchange answers 401 with no body detail, and records exactly one audit entry (action authenticate, outcome unauthenticated) through a recording AuditPort with the exchange's requestId.",
-  "layer": "interface",
+  "path": "src/test/java/com/aichat/agent/session/application/ChatSessionOpenerTest.java",
+  "export": "ChatSessionOpenerTest",
+  "intent": "ChatSessionOpenerTest proves open saves one ChatSession bearing the given user and tenant with a generated id and version 0, returns it, counts chat.session.opened outcome=success, and counts outcome=error when the store fails.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session",
-    "implements": [
-      "ServerAuthenticationEntryPoint"
-    ],
+    "package": "com.aichat.agent.session.application",
+    "implements": [],
     "dependencies": [
       {
-        "type": "AuditPort",
+        "type": "ChatSessionStore",
         "task_id": "T2-007"
+      },
+      {
+        "type": "ChatSession",
+        "task_id": "T2-004"
+      },
+      {
+        "type": "R2dbcChatSessionStore",
+        "task_id": "T2-008"
       }
     ],
     "methods": [
       {
-        "signature": "Mono<Void> commence(ServerWebExchange exchange, AuthenticationException ex)",
-        "returns": "Mono<Void>"
+        "signature": "Mono<ChatSession> open(String userId, String tenantId)",
+        "returns": "Mono<ChatSession>",
+        "semantics": "userId and tenantId non-null and non-blank"
       }
     ],
-    "meters": [],
+    "meters": [
+      {
+        "name": "chat.session.opened",
+        "duty": "owns"
+      }
+    ],
     "routes": [],
     "config": []
+  },
+  "observability": {
+    "step_logs": [
+      "session opened"
+    ]
   }
 }

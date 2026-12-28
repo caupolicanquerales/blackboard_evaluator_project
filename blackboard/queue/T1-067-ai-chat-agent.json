@@ -7,9 +7,9 @@
     "T0-005"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/history/ChatHistoryEntryTest.java",
-  "export": "ChatHistoryEntryTest",
-  "intent": "ChatHistoryEntryTest proves the record carries session id, sequence, kind (user message | tool call | assistant reply), content, partial flag, prompt and completion tokens, nullable client message id and created at; an unknown kind or negative token count is rejected.",
+  "path": "src/test/java/com/aichat/agent/history/HistoryOwnershipPredicateTest.java",
+  "export": "HistoryOwnershipPredicateTest",
+  "intent": "HistoryOwnershipPredicateTest proves permits is true only when caller user and tenant both equal the owner's; a foreign tenant or foreign user with a valid id is denied (cross-owner); null arguments are rejected.",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
@@ -17,9 +17,21 @@
     "package": "com.aichat.agent.history",
     "implements": [],
     "dependencies": [],
-    "methods": [],
+    "methods": [
+      {
+        "signature": "boolean permits(String callerUserId, String callerTenantId, String ownerUserId, String ownerTenantId)",
+        "returns": "boolean",
+        "semantics": "all four arguments non-null; null throws NullPointerException"
+      }
+    ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-16",
+        "capability": "owner-scoped-query"
+      }
+    ]
   }
 }

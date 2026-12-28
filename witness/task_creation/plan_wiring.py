@@ -102,9 +102,9 @@ def resolve_sibling_anchors(slug, contexts):
                     problems.append(
                         f"ERR [{blamed}]: pins {anchor_type!r} in context {anchor_ctx!r}, "
                         "which exports no such unit. "
-                        + (f"{anchor_ctx!r} publishes this product on the context map's flow "
-                           "and its own brief lists it as required - the producing draft "
-                           "(blamed here) schedules the unit that IS it."
+                        + (f"That context's stage-2 exports are {', '.join(known)}: the consumer "
+                           "anchors one of these names verbatim, or the producing draft "
+                           "schedules the unit that exports this one."
                            if known else
                            "the context named here has no drafted product - it is not the "
                            "flow's producer, or the producing draft is absent on this board.")

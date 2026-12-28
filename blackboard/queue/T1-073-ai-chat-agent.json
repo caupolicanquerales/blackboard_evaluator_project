@@ -4,12 +4,12 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-038"
+    "T0-005"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/history/TurnOutcomeAdmissionPolicyTest.java",
-  "export": "TurnOutcomeAdmissionPolicyTest",
-  "intent": "TurnOutcomeAdmissionPolicyTest (AZ-04): an admitted outcome for an owned session is accepted; a malformed event is dropped; an event whose session is not admitted or mismatches the owner is dropped (cross-owner); drops are reject-drop with no append.",
+  "path": "src/test/java/com/aichat/agent/history/ChatHistoryReaderTest.java",
+  "export": "ChatHistoryReaderTest",
+  "intent": "ChatHistoryReaderTest proves with StepVerifier: owner's page is returned keyset-ordered; a VALID session id owned by a foreign user or tenant yields not-found and the store is never read (SI-16 cross-owner); a missing owner yields not-found.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
@@ -18,23 +18,39 @@
     "implements": [],
     "dependencies": [
       {
-        "type": "OwnershipDecision",
-        "context": "Chat Session Access"
+        "type": "ChatHistoryStore",
+        "task_id": "T2-068"
       },
       {
-        "type": "TurnCompleted",
-        "task_id": "T2-038"
+        "type": "HistoryOwnershipPredicate",
+        "task_id": "T2-067"
+      },
+      {
+        "type": "ChatHistoryEntry",
+        "task_id": "T2-066"
       }
     ],
     "methods": [
       {
-        "signature": "Mono<Boolean> admits(TurnCompleted event)",
-        "returns": "Mono<Boolean>",
-        "semantics": "null or malformed event yields false; false means drop"
+        "signature": "Flux<ChatHistoryEntry> reload(String sessionId, String callerUserId, String callerTenantId, long afterSequence, int pageSize)",
+        "returns": "Flux<ChatHistoryEntry>",
+        "semantics": "all identifiers non-null; empty page allowed"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-16",
+        "capability": "owner-scoped-query"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "SI-16",
+        "case": "cross-owner"
+      }
+    ]
   }
 }

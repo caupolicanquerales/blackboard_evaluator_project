@@ -4,40 +4,46 @@
   "stage": 2,
   "dependsOn": [
     "T1-030",
-    "T0-001",
-    "T2-042",
-    "T2-041"
+    "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/StubChatPort.java",
-  "export": "StubChatPort",
-  "intent": "AM-01 offline stand-in: @Profile(\"test\") @Primary ChatPort replaying scripted ModelCompletionChunks, an optional tool request and failure after K chunks; wins precedence over OpenAiChatAdapter so no boot reaches the live model; provider keys absent in the test document.",
-  "layer": "infrastructure",
+  "path": "src/main/java/com/aichat/agent/turn/TurnRateLimitFilter.java",
+  "export": "TurnRateLimitFilter",
+  "intent": "PB-02 rate-limit: plan-added WebFilter permit guard (token-bucket shape) per authenticated user on POST /chat/sessions/{sessionId}/messages; ceiling aichat.turn.rate-limit.per-window (30); beyond it answers 429 with Retry-After before any turn work, counted on chat.turn.outcome outcome=rate_limited. Covers WB-02.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
     "implements": [
-      "ChatPort"
+      "WebFilter"
     ],
-    "dependencies": [
-      {
-        "type": "ChatPort",
-        "task_id": "T2-042"
-      },
-      {
-        "type": "ModelCompletionChunk",
-        "task_id": "T2-041"
-      }
-    ],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "Flux<ModelCompletionChunk> generate(String prompt)",
-        "returns": "Flux<ModelCompletionChunk>"
+        "signature": "Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain)",
+        "returns": "Mono<Void>"
       }
     ],
-    "meters": [],
-    "routes": [],
-    "config": []
+    "meters": [
+      {
+        "name": "chat.turn.outcome",
+        "duty": "uses"
+      }
+    ],
+    "routes": [
+      {
+        "method": "POST",
+        "path": "/chat/sessions/{sessionId}/messages",
+        "duty": "uses"
+      }
+    ],
+    "config": [
+      {
+        "path": "aichat.turn.rate-limit.per-window",
+        "kind": "value",
+        "value": "30"
+      }
+    ]
   }
 }

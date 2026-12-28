@@ -4,24 +4,33 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T1-036"
   ],
   "kind": "test",
   "path": "src/test/java/com/aichat/agent/turn/TurnFailedTest.java",
   "export": "TurnFailedTest",
-  "intent": "TurnFailedTest proves the record keeps partial text, the outcome code (failed or limit_reached) and rejects a blank session id.",
+  "intent": "TurnFailedTest proves the event carries the friendly message and partial text, never a raw exception or stack trace.",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
     "implements": [],
-    "dependencies": [],
+    "dependencies": [
+      {
+        "type": "TurnOutcome",
+        "task_id": "T2-036"
+      }
+    ],
     "methods": [
       {
-        "signature": "TurnFailed(String sessionId, String clientMessageId, String userMessage, String partialText, String outcome, int promptTokens, int completionTokens)",
-        "returns": "",
-        "semantics": "sessionId non-blank; outcome non-blank"
+        "signature": "String sessionId()",
+        "returns": "String",
+        "semantics": "non-null"
+      },
+      {
+        "signature": "String friendlyMessage()",
+        "returns": "String"
       }
     ],
     "meters": [],

@@ -5,57 +5,51 @@
   "dependsOn": [
     "T1-014",
     "T0-001",
-    "T0-002",
     "T0-005",
-    "T2-002",
-    "T2-010",
-    "T2-011",
-    "T2-012"
+    "T2-005",
+    "T2-006"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/session/ChatSessionController.java",
-  "export": "ChatSessionController",
-  "intent": "Unit IS the surface 'chat session open HTTP inbound' (POST /chat/sessions), @Controller. AZ-01 bearer-jwt-proof enforced via the pinned JwtProofConfiguration decoder: owner and tenant come from the verified token claims alone, body ignored. Refuses with 429 when SessionOpenRateLimiter.tryAcquire is false (PB-01), else answers success with the new session id from OpenChatSession.",
-  "layer": "interface",
+  "path": "src/main/java/com/aichat/agent/session/infrastructure/JwtDecoderConfig.java",
+  "export": "JwtDecoderConfig",
+  "intent": "AZ-01 bearer-jwt-proof: @Configuration providing the resource-server JWT decoder bean (ReactiveJwtDecoder) validating signature, RS256 algorithm and audience from the tabled keys; the offline route is jwk-set-uri. Each decode failure records an authentication-failure AuditPort entry (SI-03) and the error propagates.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session",
+    "package": "com.aichat.agent.session.infrastructure",
     "implements": [],
     "dependencies": [
       {
-        "type": "SessionOpenRateLimiter",
-        "task_id": "T2-010"
-      },
-      {
-        "type": "OpenChatSession",
-        "task_id": "T2-011"
-      },
-      {
-        "type": "JwtProofConfiguration",
-        "task_id": "T2-012"
+        "type": "AuditPort",
+        "task_id": "T2-006"
       }
     ],
     "methods": [
       {
-        "signature": "Mono<ResponseEntity<ChatSessionResponse>> open(Jwt jwt)",
-        "returns": "Mono<ResponseEntity<ChatSessionResponse>>",
-        "semantics": "null jwt is refused 401"
+        "signature": "ReactiveJwtDecoder reactiveJwtDecoder(AuditPort auditPort)",
+        "returns": "ReactiveJwtDecoder"
       }
     ],
-    "meters": [
+    "meters": [],
+    "routes": [],
+    "config": [
       {
-        "name": "chat.session.opened",
-        "duty": "uses"
-      }
-    ],
-    "routes": [
+        "path": "spring.security.oauth2.resourceserver.jwt.issuer-uri",
+        "kind": "value"
+      },
       {
-        "method": "POST",
-        "path": "/chat/sessions",
-        "duty": "serves"
+        "path": "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
+        "kind": "value"
+      },
+      {
+        "path": "spring.security.oauth2.resourceserver.jwt.jws-algorithms",
+        "kind": "list"
+      },
+      {
+        "path": "spring.security.oauth2.resourceserver.jwt.audiences",
+        "kind": "list"
       }
-    ],
-    "config": []
+    ]
   }
 }

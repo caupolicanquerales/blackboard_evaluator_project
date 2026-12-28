@@ -4,40 +4,55 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-036"
+    "T0-005"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/ModelFailureFallbackTest.java",
-  "export": "ModelFailureFallbackTest",
-  "intent": "ModelFailureFallbackTest proves a stub failing after K chunks yields K chunk events, one friendly error event then a terminal completion, with no 5xx and the partial text preserved.",
-  "layer": "infrastructure",
+  "path": "src/test/java/com/aichat/agent/turn/TurnErrorHandlersTest.java",
+  "export": "TurnErrorHandlersTest",
+  "intent": "TurnErrorHandlersTest proves unauthenticated and access-denied exchanges answer a code-only body with a friendly message and the requestId, no stack trace or exception text, and the error include flags are off.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
-    "implements": [],
-    "dependencies": [
-      {
-        "type": "ProgressEvent",
-        "task_id": "T2-036"
-      },
-      {
-        "type": "TurnDeadline",
-        "task_id": "T2-016"
-      }
+    "implements": [
+      "ServerAuthenticationEntryPoint",
+      "ServerAccessDeniedHandler"
     ],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "Flux<ProgressEvent> recover(Flux<ProgressEvent> stream)",
-        "returns": "Flux<ProgressEvent>"
+        "signature": "Mono<Void> commence(ServerWebExchange exchange, AuthenticationException ex)",
+        "returns": "Mono<Void>"
+      },
+      {
+        "signature": "Mono<Void> handle(ServerWebExchange exchange, AccessDeniedException denied)",
+        "returns": "Mono<Void>"
       }
     ],
     "meters": [],
     "routes": [],
     "config": [
       {
-        "path": "chat.turn.timeout-seconds",
-        "kind": "value"
+        "path": "server.error.include-message",
+        "kind": "value",
+        "value": "never"
+      },
+      {
+        "path": "server.error.include-stacktrace",
+        "kind": "value",
+        "value": "never"
+      },
+      {
+        "path": "server.error.include-binding-errors",
+        "kind": "value",
+        "value": "never"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-08",
+        "capability": "error-code-only"
       }
     ]
   }

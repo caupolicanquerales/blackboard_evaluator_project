@@ -5,41 +5,45 @@
   "dependsOn": [
     "T1-020",
     "T0-001",
-    "T2-036"
+    "T0-005"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnStreamBuffer.java",
-  "export": "TurnStreamBuffer",
-  "intent": "PB-07 bounded-buffer (covers PI-02) and PB-08 backpressure (covers PI-03): onBackpressureBuffer(chat.turn.stream-buffer-capacity = 256) on the Token Stream, emitting only on demand, never blocking an event-loop thread; overflow ends the stream and counts chat.turn.outcome tagged outcome=buffer_overflow.",
-  "layer": "interface",
+  "path": "src/main/java/com/aichat/agent/turn/ServiceCredentialAuthenticationManager.java",
+  "export": "ServiceCredentialAuthenticationManager",
+  "intent": "SI-11 service-credential-proof (covers DC-04): ReactiveAuthenticationManager over the configured service-credential list (fields id, secret-hash, scope) for outbound backend-tool calls; only hashes held, secrets never exposed, startup fails fast on an empty list.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
-    "implements": [],
-    "dependencies": [
-      {
-        "type": "ProgressEvent",
-        "task_id": "T2-036"
-      }
+    "implements": [
+      "ReactiveAuthenticationManager"
     ],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "Flux<ProgressEvent> bound(Flux<ProgressEvent> stream)",
-        "returns": "Flux<ProgressEvent>"
+        "signature": "Mono<Authentication> authenticate(Authentication authentication)",
+        "returns": "Mono<Authentication>",
+        "semantics": "unknown id or hash mismatch completes with an authentication error"
       }
     ],
-    "meters": [
-      {
-        "name": "chat.turn.outcome",
-        "duty": "uses"
-      }
-    ],
+    "meters": [],
     "routes": [],
     "config": [
       {
-        "path": "chat.turn.stream-buffer-capacity",
-        "kind": "value"
+        "path": "aichat.turn.service-credentials",
+        "kind": "list",
+        "fields": [
+          "id",
+          "secret-hash",
+          "scope"
+        ]
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-11",
+        "capability": "service-credential-proof"
       }
     ]
   }

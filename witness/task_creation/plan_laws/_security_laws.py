@@ -220,6 +220,40 @@ def _security_reach_errors(slug, spec, claims, by_id):
                     "is a rule no request ever meets")
     return errors
 
+def _cross_owner_row_errors(staged, index):
+    """REFUSAL, table against table: every authorization row that has an owner is carried by a
+    stage-1 record's typed `ast_hints.test_rows`. No prose decides the verdict; an id spelled
+    in a tester's text only picks which draft the refusal is routed to."""
+    records = [r for r in list(index.values()) + list(staged) if isinstance(r, dict)]
+    errors = []
+    for slug in sorted({str(r.get("project", "")) for r in staged
+                        if int(r.get("stage") or 0) == settings.TDD_STAGE}):
+        spec = _security_spec(slug)
+        if spec is None:
+            continue
+        testers = [r for r in records if str(r.get("project", "")) == slug
+                   and int(r.get("stage") or 0) == settings.TESTER_STAGE]
+        carried = {(str(e.get("ref", "")).strip(), e.get("case"))
+                   for tester in testers for e in typed_fields.typed_list(tester, "test_rows")
+                   if isinstance(e, dict)}
+        for row in spec.get("authorization_matrix") or []:
+            if not isinstance(row, dict):
+                continue
+            rid = str(row.get("id", "")).strip()
+            owner_rule = str(row.get("ownership_rule") or "").strip()
+            if not rid or not owner_rule or owner_rule in settings.UNOWNED_ACCESS_RULES \
+                    or any((rid, case) in carried for case in settings.TEST_ROW_CASES):
+                continue
+            staged_ids = {str(r.get("id")) for r in staged}
+            blamed = sorted(str(t.get("id")) for t in testers
+                            if str(t.get("id")) in staged_ids and rid in _unit_text(t))
+            errors.append(
+                f"ERR [{', '.join(blamed[:3]) or slug}]: authorization row {rid} has an owner "
+                "but no test unit carries its cross-owner case - add "
+                f"`ast_hints.test_rows` [{{\"ref\": \"{rid}\", \"case\": \"cross-owner\"}}] to the "
+                "unit that enforces the row (compact form: in `code.ast_hints`)")
+    return errors
+
 def _security_claim_errors(staged, index):
     """SECURITY DUTY CLAIM COVERAGE - the step-log completeness hole,
     one artifact later. The security spec tables what must hold; if the decomposition never

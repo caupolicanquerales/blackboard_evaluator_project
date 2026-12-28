@@ -4,33 +4,24 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-004"
+    "T0-005"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/session/ChatSessionStoreTest.java",
-  "export": "ChatSessionStoreTest",
-  "intent": "ChatSessionStoreTest exercises the port contract through an in-memory fake: save then findByIdAndOwner returns the session for its owner+tenant, and completes EMPTY for a foreign user or foreign tenant (cross-owner).",
-  "layer": "application",
+  "path": "src/test/java/com/aichat/agent/session/domain/AuditEntryTest.java",
+  "export": "AuditEntryTest",
+  "intent": "AuditEntryTest proves AuditEntry.of keeps actor, action, outcome, timestamp and correlationId, accepts a null correlationId, and rejects a null actor, action, outcome or timestamp.",
+  "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session",
+    "package": "com.aichat.agent.session.domain",
     "implements": [],
-    "dependencies": [
-      {
-        "type": "ChatSession",
-        "task_id": "T2-004"
-      }
-    ],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "Mono<ChatSession> findByIdAndOwner(String sessionId, String userId, String tenantId)",
-        "returns": "Mono<ChatSession>",
-        "semantics": "empty when owner or tenant differs"
-      },
-      {
-        "signature": "Mono<ChatSession> save(ChatSession session)",
-        "returns": "Mono<ChatSession>"
+        "signature": "static AuditEntry of(String actor, String action, String outcome, Instant timestamp, String correlationId)",
+        "returns": "AuditEntry",
+        "semantics": "actor, action, outcome, timestamp non-null; correlationId may be null"
       }
     ],
     "meters": [],

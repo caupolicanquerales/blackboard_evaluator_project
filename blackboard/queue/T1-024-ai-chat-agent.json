@@ -4,38 +4,62 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T1-037",
+    "T1-038",
+    "T1-039",
+    "T1-040"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/ModelCredentialProviderTest.java",
-  "export": "ModelCredentialProviderTest",
-  "intent": "ModelCredentialProviderTest proves the credential is read from configuration, a missing key fails fast outside the test profile, and the value never appears in toString or logs.",
-  "layer": "infrastructure",
+  "path": "src/test/java/com/aichat/agent/turn/TurnEventBusTest.java",
+  "export": "TurnEventBusTest",
+  "intent": "TurnEventBusTest proves two late subscribers each receive published events, a cancelled subscriber does not terminate the sink, and an overflow is dropped and counted via chat.turn.outcome tag event_dropped.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
     "implements": [],
-    "dependencies": [],
-    "methods": [
+    "dependencies": [
       {
-        "signature": "String apiKey()",
-        "returns": "String",
-        "semantics": "never null; fails fast when unset"
+        "type": "ToolCallExecuted",
+        "task_id": "T2-037"
+      },
+      {
+        "type": "TurnCompleted",
+        "task_id": "T2-038"
+      },
+      {
+        "type": "TurnCancelled",
+        "task_id": "T2-039"
+      },
+      {
+        "type": "TurnFailed",
+        "task_id": "T2-040"
       }
     ],
-    "meters": [],
+    "methods": [
+      {
+        "signature": "void publish(Object event)",
+        "returns": "",
+        "semantics": "event non-null and one of the four published types"
+      },
+      {
+        "signature": "Flux<Object> events()",
+        "returns": "Flux<Object>"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.turn.outcome",
+        "duty": "uses"
+      }
+    ],
     "routes": [],
     "config": [
       {
-        "path": "spring.ai.openai.api-key",
-        "kind": "value"
-      }
-    ],
-    "security": [
-      {
-        "ref": "SI-11",
-        "capability": "service-credential-proof"
+        "path": "aichat.turn.stream-buffer",
+        "kind": "value",
+        "value": "256"
       }
     ]
   }

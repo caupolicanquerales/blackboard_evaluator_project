@@ -5,34 +5,46 @@
   "dependsOn": [
     "T1-008",
     "T0-001",
+    "T0-002",
+    "T2-004",
     "T2-007"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/session/ApplicationEventAuditAdapter.java",
-  "export": "ApplicationEventAuditAdapter",
-  "intent": "SI-03 audit-event: the AuditPort adapter, an ApplicationEventPublisher publishes a nested AuditRecorded event (actor, action, outcome, timestamp, correlationId) and an @EventListener writes one append-only audit line through SLF4J into the ECS file sink - never a second ad-hoc logger. @Component.",
+  "path": "src/main/java/com/aichat/agent/session/infrastructure/R2dbcChatSessionStore.java",
+  "export": "R2dbcChatSessionStore",
+  "intent": "SI-01 owner-scoped-query: byIdAndTenant on this lookup unit binds session id, user id and tenant id as DatabaseClient.bind parameters, never concatenated SQL, so a foreign owner's session is never fetched. save inserts into chat_sessions. @Repository adapter of ChatSessionStore.",
   "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session",
+    "package": "com.aichat.agent.session.infrastructure",
     "implements": [
-      "AuditPort"
+      "ChatSessionStore"
     ],
     "dependencies": [
       {
-        "type": "AuditPort",
+        "type": "ChatSessionStore",
         "task_id": "T2-007"
+      },
+      {
+        "type": "ChatSession",
+        "task_id": "T2-004"
       }
     ],
     "methods": [
       {
-        "signature": "Mono<Void> record(String actor, String action, String outcome, String correlationId)",
-        "returns": "Mono<Void>"
+        "signature": "Mono<ChatSession> byIdAndTenant(String sessionId, String userId, String tenantId)",
+        "returns": "Mono<ChatSession>"
       },
       {
-        "signature": "void onAudit(AuditRecorded event)",
-        "returns": ""
+        "signature": "Mono<ChatSession> save(ChatSession session)",
+        "returns": "Mono<ChatSession>"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "SI-01",
+        "case": "cross-owner"
       }
     ],
     "meters": [],

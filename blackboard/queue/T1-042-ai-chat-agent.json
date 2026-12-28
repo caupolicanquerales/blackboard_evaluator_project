@@ -4,33 +4,33 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-041"
+    "T0-005"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/ChatPortContractTest.java",
-  "export": "ChatPortContractTest",
-  "intent": "ChatPortContractTest proves, via a stub implementation, that generate emits chunks in order and completes, and that a subscriber cancel stops emission.",
+  "path": "src/test/java/com/aichat/agent/turn/PromptContractTest.java",
+  "export": "PromptContractTest",
+  "intent": "PromptContractTest proves all five members (version, role, placeholders, output-schema ref, refusal) are non-empty and render fills every declared placeholder, failing on a missing one.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
     "implements": [],
-    "dependencies": [
-      {
-        "type": "ModelCompletionChunk",
-        "task_id": "T2-041"
-      }
-    ],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "Flux<ModelCompletionChunk> generate(String prompt)",
-        "returns": "Flux<ModelCompletionChunk>",
-        "semantics": "prompt non-null"
+        "signature": "String render(String contextWindowText, String userMessage)",
+        "returns": "String",
+        "semantics": "both non-null; unfilled placeholder throws IllegalStateException"
+      },
+      {
+        "signature": "String refusal()",
+        "returns": "String"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [],
+    "security": []
   }
 }

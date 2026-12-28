@@ -7,10 +7,10 @@
     "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnRateLimiter.java",
-  "export": "TurnRateLimiter",
-  "intent": "PB-02 rate-limit: plan-added token-bucket permit guard per user, rate from chat.turn.rate-limit.max-per-window (30) over chat.rate-limit.window-seconds; submission beyond the ceiling is refused 429 with Retry-After and counted on chat.turn.outcome tagged outcome=rate_limited.",
-  "layer": "interface",
+  "path": "src/main/java/com/aichat/agent/turn/TurnConcurrencyGuard.java",
+  "export": "TurnConcurrencyGuard",
+  "intent": "PB-03 bounded-semaphore: Semaphore(aichat.turn.max-concurrent=20) non-blocking tryAcquire around the Turn; excess is rejected with 429 (TooManyTurnsException), never queued; permit released on complete, cancel and error.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
@@ -19,32 +19,18 @@
     "dependencies": [],
     "methods": [
       {
-        "signature": "boolean tryAcquire(String userId)",
-        "returns": "boolean",
-        "semantics": "userId non-blank"
+        "signature": "<T> Flux<T> guard(Flux<T> turn)",
+        "returns": "Flux<T>",
+        "semantics": "turn non-null; no permit => error mapped to 429, no turn work starts"
       }
     ],
-    "meters": [
-      {
-        "name": "chat.turn.outcome",
-        "duty": "uses"
-      }
-    ],
-    "routes": [
-      {
-        "method": "POST",
-        "path": "/chat/sessions/{sessionId}/messages",
-        "duty": "uses"
-      }
-    ],
+    "meters": [],
+    "routes": [],
     "config": [
       {
-        "path": "chat.turn.rate-limit.max-per-window",
-        "kind": "value"
-      },
-      {
-        "path": "chat.rate-limit.window-seconds",
-        "kind": "value"
+        "path": "aichat.turn.max-concurrent",
+        "kind": "value",
+        "value": "20"
       }
     ]
   }

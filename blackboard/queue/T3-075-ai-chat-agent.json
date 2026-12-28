@@ -6,10 +6,10 @@
     "T2-075"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/history/ChatHistoryQueryService.java",
-  "export": "ChatHistoryQueryService",
-  "intent": "Refactor ChatHistoryQueryService: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "application",
+  "path": "src/main/java/com/aichat/agent/history/HistoryPageRequest.java",
+  "export": "HistoryPageRequest",
+  "intent": "Refactor HistoryPageRequest: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent"
 }

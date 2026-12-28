@@ -4,43 +4,39 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-030",
-    "T1-015",
-    "T1-026"
+    "T0-005"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnGoldenSetTest.java",
-  "export": "TurnGoldenSetTest",
-  "intent": "TurnGoldenSetTest runs every versioned golden case offline against StubChatPort, asserts its property check passes, and that the executed case count equals the declared set size.",
-  "layer": "application",
+  "path": "src/test/java/com/aichat/agent/turn/ProgressEventTest.java",
+  "export": "ProgressEventTest",
+  "intent": "ProgressEventTest proves each factory (chunk, status, toolRequest, error, completion) yields its kind with the given text or tool name, and that a toolRequest carries tool name and arguments unchanged.",
+  "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
     "implements": [],
-    "dependencies": [
-      {
-        "type": "StubChatPort",
-        "task_id": "T2-030"
-      },
-      {
-        "type": "LoopGovernor",
-        "task_id": "T2-015"
-      },
-      {
-        "type": "ToolCallGuard",
-        "task_id": "T2-026"
-      }
-    ],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "List<String> caseIds()",
-        "returns": "List<String>"
+        "signature": "static ProgressEvent chunk(String text)",
+        "returns": "ProgressEvent"
       },
       {
-        "signature": "boolean check(String caseId)",
-        "returns": "boolean",
-        "semantics": "unknown caseId rejected"
+        "signature": "static ProgressEvent status(String text)",
+        "returns": "ProgressEvent"
+      },
+      {
+        "signature": "static ProgressEvent toolRequest(String toolName, String arguments)",
+        "returns": "ProgressEvent"
+      },
+      {
+        "signature": "static ProgressEvent error(String friendlyMessage)",
+        "returns": "ProgressEvent"
+      },
+      {
+        "signature": "static ProgressEvent completion(TurnOutcome outcome)",
+        "returns": "ProgressEvent"
       }
     ],
     "meters": [],

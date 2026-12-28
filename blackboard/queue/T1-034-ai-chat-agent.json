@@ -4,48 +4,46 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T1-035",
+    "T1-041",
+    "T1-046"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnMetricTagFilterTest.java",
-  "export": "TurnMetricTagFilterTest",
-  "intent": "TurnMetricTagFilterTest proves a meter tagged with a tenant or user id is stripped of that tag while the closed tags outcome and tool pass.",
-  "layer": "interface",
+  "path": "src/test/java/com/aichat/agent/turn/TurnGoldenSetEvalTest.java",
+  "export": "TurnGoldenSetEvalTest",
+  "intent": "TurnGoldenSetEvalTest runs every versioned golden case offline against the stub port, asserts each property check passes and the executed case count equals the set size (5).",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
-    "implements": [
-      "MeterFilter"
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "StubChatPort",
+        "task_id": "T2-046"
+      },
+      {
+        "type": "ChatPort",
+        "task_id": "T2-041"
+      },
+      {
+        "type": "ProgressEvent",
+        "task_id": "T2-035"
+      }
     ],
-    "dependencies": [],
     "methods": [
       {
-        "signature": "Meter.Id map(Meter.Id id)",
-        "returns": "Meter.Id"
-      }
-    ],
-    "meters": [
-      {
-        "name": "chat.turn.outcome",
-        "duty": "uses"
+        "signature": "static List<GoldenCase> cases()",
+        "returns": "List<GoldenCase>"
       },
       {
-        "name": "chat.turn.tool_calls",
-        "duty": "uses"
-      },
-      {
-        "name": "chat.turn.duration",
-        "duty": "uses"
+        "signature": "static int version()",
+        "returns": "int"
       }
     ],
+    "meters": [],
     "routes": [],
-    "config": [],
-    "security": [
-      {
-        "ref": "SI-10",
-        "capability": "metric-tag-bound"
-      }
-    ]
+    "config": []
   }
 }

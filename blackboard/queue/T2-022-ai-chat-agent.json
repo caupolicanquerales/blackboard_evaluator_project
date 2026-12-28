@@ -5,30 +5,30 @@
   "dependsOn": [
     "T1-022",
     "T0-001",
-    "T0-005"
+    "T2-021"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnErrorMapper.java",
-  "export": "TurnErrorMapper",
-  "intent": "SI-08 error-code-only: ServerAuthenticationEntryPoint and ServerAccessDeniedHandler answering code, friendly message and requestId correlation key; deny on session ownership is 403 Forbidden; no exception text or stack leaks.",
-  "layer": "interface",
+  "path": "src/main/java/com/aichat/agent/turn/ContentRedactor.java",
+  "export": "ContentRedactor",
+  "intent": "SI-09 log-redaction adapter (@Component) implementing RedactionPort: replaces whole content with the marker [redacted]; the only redaction bean injected into the orchestrator.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
     "implements": [
-      "ServerAuthenticationEntryPoint",
-      "ServerAccessDeniedHandler"
+      "RedactionPort"
     ],
-    "dependencies": [],
+    "dependencies": [
+      {
+        "type": "RedactionPort",
+        "task_id": "T2-021"
+      }
+    ],
     "methods": [
       {
-        "signature": "Mono<Void> commence(ServerWebExchange exchange, AuthenticationException ex)",
-        "returns": "Mono<Void>"
-      },
-      {
-        "signature": "Mono<Void> handle(ServerWebExchange exchange, AccessDeniedException denied)",
-        "returns": "Mono<Void>"
+        "signature": "String redact(String content)",
+        "returns": "String"
       }
     ],
     "meters": [],
@@ -36,8 +36,8 @@
     "config": [],
     "security": [
       {
-        "ref": "SI-08",
-        "capability": "error-code-only"
+        "ref": "SI-09",
+        "capability": "log-redaction"
       }
     ]
   }

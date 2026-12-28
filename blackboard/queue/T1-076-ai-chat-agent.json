@@ -4,32 +4,75 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
+    "T0-003",
     "T0-005"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/history/HistoryJwtDecoderConfigurationTest.java",
-  "export": "HistoryJwtDecoderConfigurationTest",
-  "intent": "HistoryJwtDecoderConfigurationTest (AZ-03): the ReactiveJwtDecoder bean is built from the jwk-set-uri offline route with RS256; a token signed by another key is refused; no network call at build.",
-  "layer": "infrastructure",
+  "path": "src/test/java/com/aichat/agent/history/ChatHistoryControllerTest.java",
+  "export": "ChatHistoryControllerTest",
+  "intent": "End-to-end request-path integration slice with WebTestClient on embedded H2 drives GET /chat/sessions/{sessionId}/history: AZ-03 owner reloads history; no bearer token denied; SI-16 cross-owner - a valid session of a foreign tenant returns not-found; SI-20 invalid cursor refused; PB-09 request for 1000 returns at most 100. Isolation: UNIQUE session id per case.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.history",
     "implements": [],
-    "dependencies": [],
+    "dependencies": [
+      {
+        "type": "ChatHistoryReader",
+        "task_id": "T2-073"
+      },
+      {
+        "type": "HistoryJwtProofConfig",
+        "task_id": "T2-074"
+      },
+      {
+        "type": "HistoryPageRequest",
+        "task_id": "T2-075"
+      },
+      {
+        "type": "ChatHistoryEntry",
+        "task_id": "T2-066"
+      }
+    ],
     "methods": [
       {
-        "signature": "ReactiveJwtDecoder reactiveJwtDecoder(String jwkSetUri)",
-        "returns": "ReactiveJwtDecoder"
+        "signature": "Flux<ChatHistoryEntry> reload(String sessionId, @Valid HistoryPageRequest page, Jwt caller)",
+        "returns": "Flux<ChatHistoryEntry>",
+        "semantics": "sessionId non-blank; caller non-null verified JWT"
       }
     ],
     "meters": [],
-    "routes": [],
-    "config": [
+    "routes": [
       {
-        "path": "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
-        "kind": "value",
-        "value": "${CHAT_JWK_SET_URI}"
+        "method": "GET",
+        "path": "/chat/sessions/{sessionId}/history",
+        "duty": "serves"
+      }
+    ],
+    "config": [],
+    "security": [
+      {
+        "ref": "AZ-03",
+        "capability": "bearer-jwt-proof"
+      },
+      {
+        "ref": "SI-16",
+        "capability": "owner-scoped-query"
+      },
+      {
+        "ref": "SI-20",
+        "capability": "boundary-validation"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "AZ-03",
+        "case": "cross-owner"
+      },
+      {
+        "ref": "SI-16",
+        "case": "cross-owner"
       }
     ]
   }

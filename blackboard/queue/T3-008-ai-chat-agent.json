@@ -6,9 +6,9 @@
     "T2-008"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/session/ApplicationEventAuditAdapter.java",
-  "export": "ApplicationEventAuditAdapter",
-  "intent": "Refactor ApplicationEventAuditAdapter: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "path": "src/main/java/com/aichat/agent/session/infrastructure/R2dbcChatSessionStore.java",
+  "export": "R2dbcChatSessionStore",
+  "intent": "Refactor R2dbcChatSessionStore: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
   "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent"

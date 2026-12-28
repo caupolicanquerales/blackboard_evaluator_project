@@ -7,21 +7,27 @@
     "T0-005"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/RedactionPortTest.java",
-  "export": "RedactionPortTest",
-  "intent": "RedactionPortTest proves via a fake that redact(text) is the only way step-log content is passed on and that null yields an empty string.",
-  "layer": "application",
+  "path": "src/test/java/com/aichat/agent/memory/FieldRedactorTest.java",
+  "export": "FieldRedactorTest",
+  "intent": "Proves summary and history text never appears in the masked output and a Logback ListAppender line built from it holds no original content; null is handled.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.memory",
-    "implements": [],
-    "dependencies": [],
+    "implements": [
+      "RedactionPort"
+    ],
+    "dependencies": [
+      {
+        "type": "RedactionPort",
+        "task_id": "T2-051"
+      }
+    ],
     "methods": [
       {
         "signature": "String redact(String content)",
-        "returns": "String",
-        "semantics": "null yields empty string"
+        "returns": "String"
       }
     ],
     "meters": [],

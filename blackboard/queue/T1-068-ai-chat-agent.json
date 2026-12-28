@@ -4,12 +4,12 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-067"
+    "T0-005"
   ],
   "kind": "test",
   "path": "src/test/java/com/aichat/agent/history/ChatHistoryStoreTest.java",
   "export": "ChatHistoryStoreTest",
-  "intent": "ChatHistoryStoreTest proves the port contract through an in-memory fake: append returns true for a new entry and false for a duplicate (session id, client message id); page reads are ordered by sequence; the port exposes no update or delete member.",
+  "intent": "ChatHistoryStoreTest proves the port contract through an in-memory fake with StepVerifier: append then readPage returns the entry in sequence order; a second append with the same sessionId and clientMessageId yields false; the port exposes no update or delete member.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
@@ -19,33 +19,34 @@
     "dependencies": [
       {
         "type": "ChatHistoryEntry",
-        "task_id": "T2-067"
+        "task_id": "T2-066"
       }
     ],
     "methods": [
       {
         "signature": "Mono<Boolean> append(ChatHistoryEntry entry)",
         "returns": "Mono<Boolean>",
-        "semantics": "entry non-null; true when stored, false when the (session id, client message id) duplicate was ignored"
+        "semantics": "entry non-null; emits true when stored, false when (sessionId, clientMessageId) already exists"
       },
       {
-        "signature": "Flux<ChatHistoryEntry> pageBySession(String sessionId, long afterSequence, int limit)",
+        "signature": "Flux<ChatHistoryEntry> readPage(String sessionId, long afterSequence, int pageSize)",
         "returns": "Flux<ChatHistoryEntry>",
-        "semantics": "ascending sequence greater than afterSequence; limit bound as a query parameter, never unbounded"
+        "semantics": "ascending by sequence, keyset on afterSequence, pageSize clamped by the implementation"
       },
       {
-        "signature": "Flux<ChatHistoryEntry> lastBySession(String sessionId, int limit)",
+        "signature": "Flux<ChatHistoryEntry> readRecent(String sessionId, int count)",
         "returns": "Flux<ChatHistoryEntry>",
-        "semantics": "newest limit entries of the session, returned in ascending sequence"
-      },
-      {
-        "signature": "Flux<ChatHistoryEntry> olderThanLast(String sessionId, int keep, int limit)",
-        "returns": "Flux<ChatHistoryEntry>",
-        "semantics": "entries older than the newest keep entries, ascending, at most limit"
+        "semantics": "the last count entries of the session in ascending sequence"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-17",
+        "capability": "append-only-history"
+      }
+    ]
   }
 }

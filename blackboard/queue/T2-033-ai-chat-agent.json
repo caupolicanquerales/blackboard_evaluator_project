@@ -5,18 +5,16 @@
   "dependsOn": [
     "T1-033",
     "T0-001",
-    "T2-032",
-    "T2-021",
-    "T2-017",
-    "T2-018",
-    "T2-019",
-    "T2-022",
-    "T2-023"
+    "T2-035",
+    "T2-025",
+    "T2-026",
+    "T2-027",
+    "T2-032"
   ],
   "kind": "code",
   "path": "src/main/java/com/aichat/agent/turn/TurnController.java",
   "export": "TurnController",
-  "intent": "Unit IS the surface 'chat turn SSE HTTP inbound': @RestController POST /chat/sessions/{sessionId}/messages, @Valid typed SendMessageRequest, answers Flux<ServerSentEvent<ProgressEvent>> (text/event-stream) from TurnOrchestrator, AC-01 incremental-progress-stream: chunks and status events then one terminal completion; client disconnect cancels generation. Pins TurnJwtDecoder (AZ-02 bearer-jwt-proof) and the guards; rate, concurrency and payload refusals are 429/413.",
+  "intent": "Unit IS the surface 'chat turn SSE HTTP inbound': @Controller POST /chat/sessions/{sessionId}/messages, @Valid SendMessageRequest, AZ-02 bearer-jwt-proof enforced by the pinned TurnJwtDecoderConfig before TurnOrchestrator runs; AC-01 incremental-progress-stream answers Flux<ServerSentEvent<ProgressEvent>> (chunks, tool status, one terminal) via TurnStreamBackpressure; client disconnect cancels generation; denied owner 403.",
   "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
@@ -26,38 +24,30 @@
     "dependencies": [
       {
         "type": "TurnOrchestrator",
+        "task_id": "T2-025"
+      },
+      {
+        "type": "SendMessageRequest",
+        "task_id": "T2-026"
+      },
+      {
+        "type": "TurnJwtDecoderConfig",
+        "task_id": "T2-027"
+      },
+      {
+        "type": "TurnStreamBackpressure",
         "task_id": "T2-032"
       },
       {
-        "type": "TurnRequestValidator",
-        "task_id": "T2-021"
-      },
-      {
-        "type": "TurnConcurrencyGuard",
-        "task_id": "T2-017"
-      },
-      {
-        "type": "TurnRateLimiter",
-        "task_id": "T2-018"
-      },
-      {
-        "type": "TurnPayloadLimit",
-        "task_id": "T2-019"
-      },
-      {
-        "type": "TurnErrorMapper",
-        "task_id": "T2-022"
-      },
-      {
-        "type": "TurnJwtDecoder",
-        "task_id": "T2-023"
+        "type": "ProgressEvent",
+        "task_id": "T2-035"
       }
     ],
     "methods": [
       {
-        "signature": "Flux<ServerSentEvent<ProgressEvent>> send(String sessionId, SendMessageRequest request, Authentication authentication)",
+        "signature": "Flux<ServerSentEvent<ProgressEvent>> send(String sessionId, SendMessageRequest request, Authentication caller)",
         "returns": "Flux<ServerSentEvent<ProgressEvent>>",
-        "semantics": "request validated; authentication non-null"
+        "semantics": "all non-null; produces text/event-stream"
       }
     ],
     "meters": [],
@@ -68,11 +58,22 @@
         "duty": "serves"
       }
     ],
-    "config": [],
+    "config": [
+      {
+        "path": "aichat.turn.idle-timeout",
+        "kind": "value"
+      }
+    ],
     "security": [
       {
-        "ref": "AC-01",
-        "capability": "incremental-progress-stream"
+        "ref": "AZ-02",
+        "capability": "bearer-jwt-proof"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "AZ-02",
+        "case": "cross-owner"
       }
     ]
   }

@@ -5,30 +5,23 @@
   "dependsOn": [
     "T1-002",
     "T0-001",
-    "T0-005",
-    "T2-001"
+    "T0-005"
   ],
   "kind": "code",
   "path": "src/main/java/com/aichat/agent/shared/RootAdmissionGate.java",
   "export": "RootAdmissionGate",
-  "intent": "ROOT admission gate: SecurityWebFilterChain, stateless, oauth2 resource-server JWT over the jwk-set-uri key; every addressed surface requires an authenticated principal, any unlisted path denied by default; unauthenticated answers 401 with code-only body, no stack or credential detail. Tenant and owner come only from the verified token, never request fields. Scope checks per surface stay with the owning contexts.",
+  "intent": "The ONE root admission gate: a WebFlux SecurityWebFilterChain bean (@Configuration @EnableWebFluxSecurity) with JWT resource-server authentication; every addressed surface requires an authenticated principal, anything else is denied by default; unauthenticated yields 401 with a code-only body. Identity and tenant arrive from the validated token, never from request fields. CSRF off for the token API.",
   "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.shared",
     "implements": [],
-    "dependencies": [
-      {
-        "type": "application.yml",
-        "task_id": "T2-001"
-      }
-    ],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http)",
-        "returns": "SecurityWebFilterChain",
-        "semantics": "http must be non-null; returns the chain denying by default"
+        "signature": "SecurityWebFilterChain springSecurityFilterChain(ServerHttpSecurity http)",
+        "returns": "SecurityWebFilterChain"
       }
     ],
     "meters": [],
@@ -51,9 +44,9 @@
     ],
     "config": [
       {
-        "path": "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
+        "path": "spring.security.oauth2.resourceserver.jwt.issuer-uri",
         "kind": "value",
-        "value": "${CHAT_JWK_SET_URI}"
+        "value": "${AICHAT_JWT_ISSUER_URI}"
       }
     ]
   },

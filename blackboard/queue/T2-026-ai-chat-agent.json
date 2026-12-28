@@ -5,34 +5,29 @@
   "dependsOn": [
     "T1-026",
     "T0-001",
-    "T2-043",
-    "T2-021"
+    "T0-005"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/ToolCallGuard.java",
-  "export": "ToolCallGuard",
-  "intent": "AC-03 tool-call-guard: enumerated tools (order status, account details, help documents search) delegate to the pinned ToolPort via ToolCallback, anything else refused. SI-05 tenant-scoped-query: execution carries the caller's tenant and owner as parameters only.",
-  "layer": "application",
+  "path": "src/main/java/com/aichat/agent/turn/SendMessageRequest.java",
+  "export": "SendMessageRequest",
+  "intent": "SI-06 boundary-validation + SI-07 typed-deserialization: record DTO with jakarta.validation constraints (@NotBlank message, @Size, optional clientMessageId pattern), the only body type of the turn endpoint (no Map/Object); Jackson default typing stays OFF; activated by @Valid on the handler parameter.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
     "implements": [],
-    "dependencies": [
-      {
-        "type": "ToolPort",
-        "task_id": "T2-043"
-      },
-      {
-        "type": "TurnRequestValidator",
-        "task_id": "T2-021"
-      }
-    ],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "Mono<String> execute(String tool, String arguments, String userId, String tenantId)",
-        "returns": "Mono<String>",
-        "semantics": "refused with an error signal when tool is not allow-listed"
+        "signature": "String message()",
+        "returns": "String",
+        "semantics": "non-blank"
+      },
+      {
+        "signature": "String clientMessageId()",
+        "returns": "String",
+        "semantics": "nullable"
       }
     ],
     "meters": [],
@@ -40,8 +35,12 @@
     "config": [],
     "security": [
       {
-        "ref": "SI-05",
-        "capability": "tenant-scoped-query"
+        "ref": "SI-06",
+        "capability": "boundary-validation"
+      },
+      {
+        "ref": "SI-07",
+        "capability": "typed-deserialization"
       }
     ]
   }

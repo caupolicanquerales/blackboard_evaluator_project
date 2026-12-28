@@ -5,12 +5,30 @@
   "dependsOn": [
     "T1-025",
     "T0-001",
-    "T2-009"
+    "T2-035",
+    "T2-036",
+    "T2-037",
+    "T2-038",
+    "T2-039",
+    "T2-040",
+    "T2-041",
+    "T2-042",
+    "T2-043",
+    "T2-044",
+    "T2-016",
+    "T2-017",
+    "T2-018",
+    "T2-019",
+    "T2-021",
+    "T2-023",
+    "T2-024",
+    "T2-011",
+    "T2-061"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnAdmissionPolicy.java",
-  "export": "TurnAdmissionPolicy",
-  "intent": "SI-04 deny-by-default policy-port: turn start requires an allow from the ChatSessionOwnershipDecision query for the caller's user and tenant; deny, empty or error all deny with 403 Forbidden and no turn starts.",
+  "path": "src/main/java/com/aichat/agent/turn/TurnOrchestrator.java",
+  "export": "TurnOrchestrator",
+  "intent": "Runs a Turn: admit (TurnAdmissionPolicy), fetch ContextWindow, render PromptContract, stream ChatPort within the deadline, run guarded tools via LoopGovernor, publish ToolCallExecuted then one of TurnCompleted, TurnCancelled (partial text kept) or TurnFailed. Owns chat.turn.outcome and chat.turn.duration; audit and steps pass RedactionPort; never blocks the event loop.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
@@ -20,24 +38,113 @@
     "dependencies": [
       {
         "type": "ChatSessionOwnershipDecision",
-        "task_id": "T2-009"
+        "task_id": "T2-011"
+      },
+      {
+        "type": "ContextWindow",
+        "task_id": "T2-061"
+      },
+      {
+        "type": "ProgressEvent",
+        "task_id": "T2-035"
+      },
+      {
+        "type": "TurnOutcome",
+        "task_id": "T2-036"
+      },
+      {
+        "type": "ToolCallExecuted",
+        "task_id": "T2-037"
+      },
+      {
+        "type": "TurnCompleted",
+        "task_id": "T2-038"
+      },
+      {
+        "type": "TurnCancelled",
+        "task_id": "T2-039"
+      },
+      {
+        "type": "TurnFailed",
+        "task_id": "T2-040"
+      },
+      {
+        "type": "ChatPort",
+        "task_id": "T2-041"
+      },
+      {
+        "type": "PromptContract",
+        "task_id": "T2-042"
+      },
+      {
+        "type": "StructuredOutputGuard",
+        "task_id": "T2-043"
+      },
+      {
+        "type": "ModelFailureFallback",
+        "task_id": "T2-044"
+      },
+      {
+        "type": "LoopGovernor",
+        "task_id": "T2-016"
+      },
+      {
+        "type": "TurnTimeoutPolicy",
+        "task_id": "T2-017"
+      },
+      {
+        "type": "TurnConcurrencyGuard",
+        "task_id": "T2-018"
+      },
+      {
+        "type": "ToolExecutionGuard",
+        "task_id": "T2-019"
+      },
+      {
+        "type": "RedactionPort",
+        "task_id": "T2-021"
+      },
+      {
+        "type": "TurnAdmissionPolicy",
+        "task_id": "T2-023"
+      },
+      {
+        "type": "TurnEventBus",
+        "task_id": "T2-024"
       }
     ],
     "methods": [
       {
-        "signature": "Mono<Boolean> admit(String sessionId, String userId, String tenantId)",
-        "returns": "Mono<Boolean>",
-        "semantics": "all parameters non-blank; false means deny"
+        "signature": "Flux<ProgressEvent> run(String sessionId, String userId, String tenantId, String clientMessageId, String message)",
+        "returns": "Flux<ProgressEvent>",
+        "semantics": "all but clientMessageId non-null; cancellation emits TurnCancelled with partial text"
       }
     ],
-    "meters": [],
-    "routes": [],
-    "config": [],
-    "security": [
+    "meters": [
       {
-        "ref": "SI-04",
-        "capability": "deny-by-default"
+        "name": "chat.turn.outcome",
+        "duty": "owns"
+      },
+      {
+        "name": "chat.turn.duration",
+        "duty": "owns"
+      },
+      {
+        "name": "chat.turn.tool_calls",
+        "duty": "uses"
       }
+    ],
+    "routes": [],
+    "config": []
+  },
+  "observability": {
+    "step_logs": [
+      "turn started",
+      "tool call executed",
+      "turn limit reached",
+      "turn cancelled",
+      "turn failed",
+      "turn completed"
     ]
   }
 }

@@ -4,46 +4,38 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T1-036"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnConcurrencyGuardTest.java",
-  "export": "TurnConcurrencyGuardTest",
-  "intent": "TurnConcurrencyGuardTest proves turn number 21 while 20 are running is refused with 429, a release frees a permit, and the refusal is counted.",
+  "path": "src/test/java/com/aichat/agent/turn/TurnTimeoutPolicyTest.java",
+  "export": "TurnTimeoutPolicyTest",
+  "intent": "TurnTimeoutPolicyTest proves the configured deadline equals 30 seconds and that expiry on a virtual-time stream yields the limit_reached outcome, keeping text already emitted.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
     "implements": [],
-    "dependencies": [],
+    "dependencies": [
+      {
+        "type": "TurnOutcome",
+        "task_id": "T2-036"
+      }
+    ],
     "methods": [
       {
-        "signature": "boolean tryAcquire()",
-        "returns": "boolean"
-      },
-      {
-        "signature": "void release()",
-        "returns": ""
+        "signature": "<T> Flux<T> withinDeadline(Flux<T> stream)",
+        "returns": "Flux<T>",
+        "semantics": "stream non-null; on expiry completes with a timeout signal mapped to limit_reached"
       }
     ],
-    "meters": [
-      {
-        "name": "chat.turn.outcome",
-        "duty": "uses"
-      }
-    ],
-    "routes": [
-      {
-        "method": "POST",
-        "path": "/chat/sessions/{sessionId}/messages",
-        "duty": "uses"
-      }
-    ],
+    "meters": [],
+    "routes": [],
     "config": [
       {
-        "path": "chat.turn.max-concurrent",
-        "kind": "value"
+        "path": "aichat.turn.timeout",
+        "kind": "value",
+        "value": "30s"
       }
     ]
   }

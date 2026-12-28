@@ -4,32 +4,80 @@
   "stage": 2,
   "dependsOn": [
     "T1-076",
-    "T0-001"
+    "T0-001",
+    "T0-003",
+    "T0-005",
+    "T2-066",
+    "T2-073",
+    "T2-074",
+    "T2-075"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/history/HistoryJwtDecoderConfiguration.java",
-  "export": "HistoryJwtDecoderConfiguration",
-  "intent": "AZ-03 bearer-jwt-proof: @Configuration providing the resource-server JWT decoder bean (ReactiveJwtDecoder) from spring.security.oauth2.resourceserver.jwt.jwk-set-uri with RS256, so caller proof is verified before any history read.",
-  "layer": "infrastructure",
+  "path": "src/main/java/com/aichat/agent/history/ChatHistoryController.java",
+  "export": "ChatHistoryController",
+  "intent": "Unit IS the surface 'chat history reload HTTP inbound': @Controller @Validated GET handler with @Valid HistoryPageRequest; takes caller user and tenant from the verified bearer JWT (HistoryJwtProofConfig, AZ-03) and delegates to ChatHistoryReader (SI-16), so another owner's session answers not-found. No logic beyond mapping.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.history",
     "implements": [],
-    "dependencies": [],
+    "dependencies": [
+      {
+        "type": "ChatHistoryReader",
+        "task_id": "T2-073"
+      },
+      {
+        "type": "HistoryJwtProofConfig",
+        "task_id": "T2-074"
+      },
+      {
+        "type": "HistoryPageRequest",
+        "task_id": "T2-075"
+      },
+      {
+        "type": "ChatHistoryEntry",
+        "task_id": "T2-066"
+      }
+    ],
     "methods": [
       {
-        "signature": "ReactiveJwtDecoder reactiveJwtDecoder(String jwkSetUri)",
-        "returns": "ReactiveJwtDecoder"
+        "signature": "Flux<ChatHistoryEntry> reload(String sessionId, @Valid HistoryPageRequest page, Jwt caller)",
+        "returns": "Flux<ChatHistoryEntry>",
+        "semantics": "sessionId non-blank; caller non-null verified JWT"
       }
     ],
     "meters": [],
-    "routes": [],
-    "config": [
+    "routes": [
       {
-        "path": "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
-        "kind": "value",
-        "value": "${CHAT_JWK_SET_URI}"
+        "method": "GET",
+        "path": "/chat/sessions/{sessionId}/history",
+        "duty": "serves"
+      }
+    ],
+    "config": [],
+    "security": [
+      {
+        "ref": "AZ-03",
+        "capability": "bearer-jwt-proof"
+      },
+      {
+        "ref": "SI-16",
+        "capability": "owner-scoped-query"
+      },
+      {
+        "ref": "SI-20",
+        "capability": "boundary-validation"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "AZ-03",
+        "case": "cross-owner"
+      },
+      {
+        "ref": "SI-16",
+        "case": "cross-owner"
       }
     ]
   }

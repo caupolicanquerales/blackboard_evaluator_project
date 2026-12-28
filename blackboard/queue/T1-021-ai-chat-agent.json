@@ -7,10 +7,10 @@
     "T0-005"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnRequestValidatorTest.java",
-  "export": "TurnRequestValidatorTest",
-  "intent": "TurnRequestValidatorTest proves SI-06 and SI-07: a blank message is rejected, a tool name outside the allow-list is rejected, a typed request deserializes, and Map or Object bodies are not accepted.",
-  "layer": "interface",
+  "path": "src/test/java/com/aichat/agent/turn/RedactionPortTest.java",
+  "export": "RedactionPortTest",
+  "intent": "RedactionPortTest proves, via a fake implementation, that conversation text and tool arguments are replaced by a fixed marker before any audit or step-log write.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
@@ -19,9 +19,9 @@
     "dependencies": [],
     "methods": [
       {
-        "signature": "boolean isAllowedTool(String tool)",
-        "returns": "boolean",
-        "semantics": "null is not allowed"
+        "signature": "String redact(String content)",
+        "returns": "String",
+        "semantics": "null yields the marker; never returns the input"
       }
     ],
     "meters": [],
@@ -29,12 +29,8 @@
     "config": [],
     "security": [
       {
-        "ref": "SI-06",
-        "capability": "boundary-validation"
-      },
-      {
-        "ref": "SI-07",
-        "capability": "typed-deserialization"
+        "ref": "SI-09",
+        "capability": "log-redaction"
       }
     ]
   }

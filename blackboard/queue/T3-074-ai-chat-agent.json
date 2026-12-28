@@ -6,10 +6,10 @@
     "T2-074"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/history/TurnOutcomeHistoryConsumer.java",
-  "export": "TurnOutcomeHistoryConsumer",
-  "intent": "Refactor TurnOutcomeHistoryConsumer: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "interface",
+  "path": "src/main/java/com/aichat/agent/history/HistoryJwtProofConfig.java",
+  "export": "HistoryJwtProofConfig",
+  "intent": "Refactor HistoryJwtProofConfig: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent"
 }

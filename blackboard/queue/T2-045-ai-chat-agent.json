@@ -5,35 +5,61 @@
   "dependsOn": [
     "T1-045",
     "T0-001",
+    "T0-005",
+    "T2-041",
+    "T2-042",
+    "T2-043",
     "T2-044"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/ContentRedactor.java",
-  "export": "ContentRedactor",
-  "intent": "SI-09 log-redaction adapter of RedactionPort (@Component): replaces the whole content with a fixed placeholder carrying only its length; applied before the audit and step-log write, never a logger mask.",
+  "path": "src/main/java/com/aichat/agent/turn/SpringAiChatPort.java",
+  "export": "SpringAiChatPort",
+  "intent": "AM-01 adapter over ChatClient implementing ChatPort, production-only (active when aichat.model.offline is false); prompts only via PromptContract, output via StructuredOutputGuard, failures via ModelFailureFallback; stream consumed on boundedElastic, never blocking the event loop.",
   "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
     "implements": [
-      "RedactionPort"
+      "ChatPort"
     ],
     "dependencies": [
       {
-        "type": "RedactionPort",
+        "type": "ChatPort",
+        "task_id": "T2-041"
+      },
+      {
+        "type": "PromptContract",
+        "task_id": "T2-042"
+      },
+      {
+        "type": "StructuredOutputGuard",
+        "task_id": "T2-043"
+      },
+      {
+        "type": "ModelFailureFallback",
         "task_id": "T2-044"
       }
     ],
     "methods": [
       {
-        "signature": "String redact(String text)",
-        "returns": "String",
-        "semantics": "null yields empty string"
+        "signature": "Flux<ProgressEvent> generate(String renderedPrompt)",
+        "returns": "Flux<ProgressEvent>"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "aichat.model.offline",
+        "kind": "value",
+        "value": "false"
+      },
+      {
+        "path": "spring.ai.openai.api-key",
+        "kind": "value",
+        "value": "${AICHAT_MODEL_API_KEY}"
+      }
+    ]
   }
 }

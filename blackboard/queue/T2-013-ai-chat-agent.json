@@ -5,34 +5,53 @@
   "dependsOn": [
     "T1-013",
     "T0-001",
-    "T2-007"
+    "T2-004",
+    "T2-007",
+    "T2-008"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/session/AuthenticationFailureAudit.java",
-  "export": "AuthenticationFailureAudit",
-  "intent": "SI-03 audit-event for authentication failure: ServerAuthenticationEntryPoint that records one AuditPort entry (actor anonymous, action authenticate, outcome unauthenticated, requestId as correlationId) and answers 401. @Component for the root gate chain to use as its entry point.",
-  "layer": "interface",
+  "path": "src/main/java/com/aichat/agent/session/application/ChatSessionOpener.java",
+  "export": "ChatSessionOpener",
+  "intent": "Use case: open(userId, tenantId) creates a ChatSession owned by that user and tenant via ChatSessionStore.save, counts chat.session.opened (tag outcome success|error) and claims step 'session opened'. Owner values come only from the caller's verified identity.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session",
-    "implements": [
-      "ServerAuthenticationEntryPoint"
-    ],
+    "package": "com.aichat.agent.session.application",
+    "implements": [],
     "dependencies": [
       {
-        "type": "AuditPort",
+        "type": "ChatSessionStore",
         "task_id": "T2-007"
+      },
+      {
+        "type": "ChatSession",
+        "task_id": "T2-004"
+      },
+      {
+        "type": "R2dbcChatSessionStore",
+        "task_id": "T2-008"
       }
     ],
     "methods": [
       {
-        "signature": "Mono<Void> commence(ServerWebExchange exchange, AuthenticationException ex)",
-        "returns": "Mono<Void>"
+        "signature": "Mono<ChatSession> open(String userId, String tenantId)",
+        "returns": "Mono<ChatSession>",
+        "semantics": "userId and tenantId non-null and non-blank"
       }
     ],
-    "meters": [],
+    "meters": [
+      {
+        "name": "chat.session.opened",
+        "duty": "owns"
+      }
+    ],
     "routes": [],
     "config": []
+  },
+  "observability": {
+    "step_logs": [
+      "session opened"
+    ]
   }
 }

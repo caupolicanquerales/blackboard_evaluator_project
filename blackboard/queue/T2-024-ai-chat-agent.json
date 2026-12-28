@@ -5,38 +5,62 @@
   "dependsOn": [
     "T1-024",
     "T0-001",
-    "T0-005"
+    "T2-037",
+    "T2-038",
+    "T2-039",
+    "T2-040"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/ModelCredentialProvider.java",
-  "export": "ModelCredentialProvider",
-  "intent": "SI-11 service-credential-proof (covers DC-04): custody of the outbound model credential from spring.ai.openai.api-key; fail-fast when absent outside the test profile, never logged or exposed, rotated by re-reading configuration.",
-  "layer": "infrastructure",
+  "path": "src/main/java/com/aichat/agent/turn/TurnEventBus.java",
+  "export": "TurnEventBus",
+  "intent": "Publishes ToolCallExecuted, TurnCompleted, TurnCancelled, TurnFailed over Sinks.many().multicast().onBackpressureBuffer(aichat.turn.stream-buffer, false) to in-process downstream subscribers (history and summary consumers of sibling contexts), at-least-once; emitNext busyLooping, overflow DROPPED and counted on chat.turn.outcome outcome=event_dropped.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
     "implements": [],
-    "dependencies": [],
-    "methods": [
+    "dependencies": [
       {
-        "signature": "String apiKey()",
-        "returns": "String",
-        "semantics": "never null; fails fast when unset"
+        "type": "ToolCallExecuted",
+        "task_id": "T2-037"
+      },
+      {
+        "type": "TurnCompleted",
+        "task_id": "T2-038"
+      },
+      {
+        "type": "TurnCancelled",
+        "task_id": "T2-039"
+      },
+      {
+        "type": "TurnFailed",
+        "task_id": "T2-040"
       }
     ],
-    "meters": [],
+    "methods": [
+      {
+        "signature": "void publish(Object event)",
+        "returns": "",
+        "semantics": "event non-null and one of the four published types"
+      },
+      {
+        "signature": "Flux<Object> events()",
+        "returns": "Flux<Object>"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.turn.outcome",
+        "duty": "uses"
+      }
+    ],
     "routes": [],
     "config": [
       {
-        "path": "spring.ai.openai.api-key",
-        "kind": "value"
-      }
-    ],
-    "security": [
-      {
-        "ref": "SI-11",
-        "capability": "service-credential-proof"
+        "path": "aichat.turn.stream-buffer",
+        "kind": "value",
+        "value": "256"
       }
     ]
   }

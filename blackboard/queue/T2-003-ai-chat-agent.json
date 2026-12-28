@@ -8,9 +8,9 @@
     "T0-005"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/shared/RequestCorrelationFilter.java",
-  "export": "RequestCorrelationFilter",
-  "intent": "WebFilter adopting or generating requestId, written with contextWrite and echoed on the response; installs micrometer context-propagation by calling Hooks.enableAutomaticContextPropagation() once at construction so requestId reaches ECS log lines across event-loop hops. Self-registers as a @Component; the key requestId is the audit correlationId.",
+  "path": "src/main/java/com/aichat/agent/shared/CorrelationWebFilter.java",
+  "export": "CorrelationWebFilter",
+  "intent": "WebFilter (@Component) adopting the inbound X-Request-Id or generating one, writing requestId via contextWrite and echoing it on the response. Installs context-propagation: enables Hooks.enableAutomaticContextPropagation() once and registers the requestId accessor so log lines carry it across event-loop hops.",
   "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
@@ -29,9 +29,6 @@
     ],
     "meters": [],
     "routes": [],
-    "config": [],
-    "installs": [
-      "context-propagation"
-    ]
+    "config": []
   }
 }

@@ -7,21 +7,21 @@
     "T0-005"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/session/ChatSessionTest.java",
+  "path": "src/test/java/com/aichat/agent/session/domain/ChatSessionTest.java",
   "export": "ChatSessionTest",
-  "intent": "ChatSessionTest proves permits(userId, tenantId) is true only when BOTH match the immutable owner, false for a foreign user, a foreign tenant, or null/blank input (deny by default), and that construction rejects blank id, user or tenant.",
+  "intent": "ChatSessionTest proves ChatSession.open builds a session with version 0 carrying the given owner user and tenant, and rejects a null or blank id, user or tenant with IllegalArgumentException.",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session",
+    "package": "com.aichat.agent.session.domain",
     "implements": [],
     "dependencies": [],
     "methods": [
       {
-        "signature": "boolean permits(String userId, String tenantId)",
-        "returns": "boolean",
-        "semantics": "null or blank argument yields false"
+        "signature": "static ChatSession open(String id, String userId, String tenantId, Instant createdAt)",
+        "returns": "ChatSession",
+        "semantics": "every argument non-null; id, userId and tenantId non-blank, else IllegalArgumentException"
       }
     ],
     "meters": [],

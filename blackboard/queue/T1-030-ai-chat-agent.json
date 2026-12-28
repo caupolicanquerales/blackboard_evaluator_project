@@ -4,38 +4,46 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-042"
+    "T0-005"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/StubChatPortTest.java",
-  "export": "StubChatPortTest",
-  "intent": "StubChatPortTest proves under the test profile the context resolves ChatPort to StubChatPort over the production adapter, and the scripted chunks, tool request and failure-after-K replay deterministically offline.",
-  "layer": "infrastructure",
+  "path": "src/test/java/com/aichat/agent/turn/TurnRateLimitFilterTest.java",
+  "export": "TurnRateLimitFilterTest",
+  "intent": "TurnRateLimitFilterTest proves submission number 31 by one user in one window returns 429 with Retry-After, submissions 1-30 pass, and another user's window is independent.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
     "implements": [
-      "ChatPort"
+      "WebFilter"
     ],
-    "dependencies": [
-      {
-        "type": "ChatPort",
-        "task_id": "T2-042"
-      },
-      {
-        "type": "ModelCompletionChunk",
-        "task_id": "T2-041"
-      }
-    ],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "Flux<ModelCompletionChunk> generate(String prompt)",
-        "returns": "Flux<ModelCompletionChunk>"
+        "signature": "Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain)",
+        "returns": "Mono<Void>"
       }
     ],
-    "meters": [],
-    "routes": [],
-    "config": []
+    "meters": [
+      {
+        "name": "chat.turn.outcome",
+        "duty": "uses"
+      }
+    ],
+    "routes": [
+      {
+        "method": "POST",
+        "path": "/chat/sessions/{sessionId}/messages",
+        "duty": "uses"
+      }
+    ],
+    "config": [
+      {
+        "path": "aichat.turn.rate-limit.per-window",
+        "kind": "value",
+        "value": "30"
+      }
+    ]
   }
 }

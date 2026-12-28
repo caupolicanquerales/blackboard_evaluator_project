@@ -4,24 +4,13 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-036",
-    "T1-042",
-    "T1-046",
-    "T1-015",
-    "T1-016",
-    "T1-025",
-    "T1-026",
-    "T1-027",
-    "T1-028",
-    "T1-031",
-    "T1-044",
-    "T1-047"
+    "T1-035"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnOrchestratorTest.java",
-  "export": "TurnOrchestratorTest",
-  "intent": "TurnOrchestratorTest proves with the stub ChatPort: chunks stream in order with one status per tool call then one terminal completion; a sixth tool call ends limit_reached; cancel keeps partial text and publishes TurnCancelled; failure yields TurnFailed; a denied ownership starts no turn; counts the three meters.",
-  "layer": "application",
+  "path": "src/test/java/com/aichat/agent/turn/TurnStreamBackpressureTest.java",
+  "export": "TurnStreamBackpressureTest",
+  "intent": "TurnStreamBackpressureTest proves with a slow StepVerifier subscriber that emitted chunks never exceed requested, pending depth never exceeds 256, and overflow ends the stream and counts chat.turn.outcome outcome=overflow.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
@@ -30,89 +19,29 @@
     "dependencies": [
       {
         "type": "ProgressEvent",
-        "task_id": "T2-036"
-      },
-      {
-        "type": "ChatPort",
-        "task_id": "T2-042"
-      },
-      {
-        "type": "PromptContract",
-        "task_id": "T2-046"
-      },
-      {
-        "type": "LoopGovernor",
-        "task_id": "T2-015"
-      },
-      {
-        "type": "TurnDeadline",
-        "task_id": "T2-016"
-      },
-      {
-        "type": "TurnAdmissionPolicy",
-        "task_id": "T2-025"
-      },
-      {
-        "type": "ToolCallGuard",
-        "task_id": "T2-026"
-      },
-      {
-        "type": "ModelOutputGuard",
-        "task_id": "T2-027"
-      },
-      {
-        "type": "ModelFailureFallback",
-        "task_id": "T2-028"
-      },
-      {
-        "type": "TurnEventBus",
-        "task_id": "T2-031"
-      },
-      {
-        "type": "RedactionPort",
-        "task_id": "T2-044"
-      },
-      {
-        "type": "TurnStreamBuffer",
-        "task_id": "T2-020"
-      },
-      {
-        "type": "ContextWindow",
-        "task_id": "T2-047"
+        "task_id": "T2-035"
       }
     ],
     "methods": [
       {
-        "signature": "Flux<ProgressEvent> run(String sessionId, String userId, String tenantId, String message, String clientMessageId)",
+        "signature": "Flux<ProgressEvent> bound(Flux<ProgressEvent> stream)",
         "returns": "Flux<ProgressEvent>",
-        "semantics": "message non-blank; clientMessageId nullable"
+        "semantics": "stream non-null"
       }
     ],
     "meters": [
       {
         "name": "chat.turn.outcome",
-        "duty": "owns"
-      },
-      {
-        "name": "chat.turn.tool_calls",
-        "duty": "owns"
-      },
-      {
-        "name": "chat.turn.duration",
-        "duty": "owns"
+        "duty": "uses"
       }
     ],
     "routes": [],
-    "config": []
-  },
-  "observability": {
-    "step_logs": [
-      "turn started",
-      "tool call executed",
-      "turn limit reached",
-      "turn cancelled",
-      "turn failed",
-      "turn completed"
+    "config": [
+      {
+        "path": "aichat.turn.stream-buffer",
+        "kind": "value",
+        "value": "256"
+      }
     ]
   }
 }

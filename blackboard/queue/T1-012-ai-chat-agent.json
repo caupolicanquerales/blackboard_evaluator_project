@@ -7,41 +7,30 @@
     "T0-005"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/session/JwtProofConfigurationTest.java",
-  "export": "JwtProofConfigurationTest",
-  "intent": "JwtProofConfigurationTest (AZ-01 bearer-jwt-proof): the ReactiveJwtDecoder built over a local test JWK set accepts a token signed RS256 with the expected audience and rejects a tampered signature, a wrong audience and an expired token; no network.",
-  "layer": "infrastructure",
+  "path": "src/test/java/com/aichat/agent/session/interfaces/SessionOpenRateLimiterTest.java",
+  "export": "SessionOpenRateLimiterTest",
+  "intent": "PB-01 status-code measurement: with the per-window key set to 10 and a fixed Clock, opens 1-10 by one user are permitted and open number 11 in the same window is refused; another user is unaffected; a new window permits again.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session",
+    "package": "com.aichat.agent.session.interfaces",
     "implements": [],
     "dependencies": [],
     "methods": [
       {
-        "signature": "ReactiveJwtDecoder reactiveJwtDecoder()",
-        "returns": "ReactiveJwtDecoder"
+        "signature": "boolean tryAcquire(String userId)",
+        "returns": "boolean",
+        "semantics": "userId non-null; false when the window ceiling is spent"
       }
     ],
     "meters": [],
     "routes": [],
     "config": [
       {
-        "path": "spring.security.oauth2.resourceserver.jwt.issuer-uri",
-        "kind": "value"
-      },
-      {
-        "path": "spring.security.oauth2.resourceserver.jwt.jws-algorithms",
-        "kind": "list"
-      },
-      {
-        "path": "spring.security.oauth2.resourceserver.jwt.audiences",
-        "kind": "list"
-      },
-      {
-        "path": "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
+        "path": "aichat.session.rate-limit.per-window",
         "kind": "value",
-        "value": "${CHAT_JWK_SET_URI}"
+        "value": "10"
       }
     ]
   }

@@ -4,24 +4,35 @@
   "stage": 2,
   "dependsOn": [
     "T1-007",
-    "T0-001"
+    "T0-001",
+    "T2-004"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/session/AuditPort.java",
-  "export": "AuditPort",
-  "intent": "Application port of the append-only audit trail (SI-03 audit-event): record(actor, action, outcome, correlationId); the adapter stamps the timestamp. correlationId is the requestId read from the Reactor Context.",
-  "layer": "application",
+  "path": "src/main/java/com/aichat/agent/session/domain/ChatSessionStore.java",
+  "export": "ChatSessionStore",
+  "intent": "Domain port of Chat Session persistence. Every lookup is owner- and tenant-scoped (byIdAndTenant takes both as parameters); no unscoped find-by-id exists. Imports only reactor and java types.",
+  "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session",
+    "package": "com.aichat.agent.session.domain",
     "implements": [],
-    "dependencies": [],
+    "dependencies": [
+      {
+        "type": "ChatSession",
+        "task_id": "T2-004"
+      }
+    ],
     "methods": [
       {
-        "signature": "Mono<Void> record(String actor, String action, String outcome, String correlationId)",
-        "returns": "Mono<Void>",
-        "semantics": "correlationId may be null when no requestId is in context"
+        "signature": "Mono<ChatSession> byIdAndTenant(String sessionId, String userId, String tenantId)",
+        "returns": "Mono<ChatSession>",
+        "semantics": "all arguments non-null; empty Mono when no session matches all three"
+      },
+      {
+        "signature": "Mono<ChatSession> save(ChatSession session)",
+        "returns": "Mono<ChatSession>",
+        "semantics": "session non-null"
       }
     ],
     "meters": [],

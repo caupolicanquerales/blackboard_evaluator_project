@@ -5,33 +5,33 @@
   "dependsOn": [
     "T1-042",
     "T0-001",
-    "T2-041"
+    "T0-005"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/ChatPort.java",
-  "export": "ChatPort",
-  "intent": "AM-01 offline-model-port: outbound generation port (anticorruption boundary to the external model); returns a non-blocking Flux of ModelCompletionChunk, cancellable. The production adapter and the offline stub both implement it.",
+  "path": "src/main/java/com/aichat/agent/turn/PromptContract.java",
+  "export": "PromptContract",
+  "intent": "AC-02 prompt-contract: Java PromptContract type holding the FIVE members (version, role, placeholders, output-schema ref, refusal); ChatClient.prompt() is reached ONLY through it; no template file. render fills placeholders from the Context Window and user message.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
     "implements": [],
-    "dependencies": [
-      {
-        "type": "ModelCompletionChunk",
-        "task_id": "T2-041"
-      }
-    ],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "Flux<ModelCompletionChunk> generate(String prompt)",
-        "returns": "Flux<ModelCompletionChunk>",
-        "semantics": "prompt non-null"
+        "signature": "String render(String contextWindowText, String userMessage)",
+        "returns": "String",
+        "semantics": "both non-null; unfilled placeholder throws IllegalStateException"
+      },
+      {
+        "signature": "String refusal()",
+        "returns": "String"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [],
+    "security": []
   }
 }

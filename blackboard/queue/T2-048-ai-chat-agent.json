@@ -7,9 +7,9 @@
     "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/RollingSummary.java",
-  "export": "RollingSummary",
-  "intent": "RollingSummary is the derived per-session record: sessionId, summary text, coversThroughSequence (>= 0) and optimistic version; rebuildable from history. Rejects blank sessionId and negative sequence with IllegalArgumentException.",
+  "path": "src/main/java/com/aichat/agent/memory/MemoryOwnershipPredicate.java",
+  "export": "MemoryOwnershipPredicate",
+  "intent": "SI-12 owner-scoped-query (ownership-predicate): permits(...) on the unit that performs the LOOKUP's guard - true only when the requested session id equals the admitted session id and the admitted tenant is non-blank; any null/blank/foreign value returns false so context reads filter by admitted session owner.",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
@@ -19,13 +19,19 @@
     "dependencies": [],
     "methods": [
       {
-        "signature": "RollingSummary withText(String text, long coversThroughSequence)",
-        "returns": "RollingSummary",
-        "semantics": "text non-null; coversThroughSequence >= 0"
+        "signature": "boolean permits(String admittedSessionId, String admittedTenantId, String requestedSessionId)",
+        "returns": "boolean",
+        "semantics": "null or blank argument yields false, never an exception"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [],
+    "test_rows": [
+      {
+        "ref": "SI-12",
+        "case": "cross-owner"
+      }
+    ]
   }
 }

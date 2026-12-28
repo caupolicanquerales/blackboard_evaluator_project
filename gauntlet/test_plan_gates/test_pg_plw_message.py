@@ -151,6 +151,29 @@ def test_plw_wave_messages_carry_runnable_commands(engine_world):
               f"drafts={len(be_a.messages)}+{len(be_b.messages)} "
               f"first_lints={[l for _, m in all_msgs[:2] for l in m.splitlines() if '--lint' in l][:2]}")
 
+        # ---- RUN D: a sibling anchor nothing answers refuses the batch.
+        class Dangling(PlwBackend):
+            def run_planner(self, args, slug, context, message):
+                path = task_queue.draft_path(slug, context)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                tid = task_queue.next_task_id(2)
+                unit = _unit(tid, f"Unit{tid[3:]}", ["T0-007"])
+                unit["ast_hints"]["dependencies"] = [{"type": "Missing", "context": "Nowhere"}]
+                path.write_text(json.dumps([unit]), encoding="utf-8")
+                return True, ""
+
+        task_queue.clear_drafts("ai-chat-agent")
+        queued_before = set(task_queue.load_index())
+        be_d = Dangling("clean")
+        verdict_d = plan_wave._plan_domain_tasks(Namespace(replan=False, parallel=1), be_d,
+                                                 "ai-chat-agent")
+        task_queue.clear_drafts("ai-chat-agent")
+        check("PLW5 an unanswered sibling anchor refuses the batch: nothing is queued and "
+              "the repair session is handed the line",
+              not verdict_d[0] and set(task_queue.load_index()) == queued_before
+              and any(seam == "repair" and "which exports no such unit" in msg
+                      for seam, msg in be_d.messages), str(verdict_d)[:600])
+
         # ---- the watcher briefs obey the SAME single-home law (they print the queue verb).
         #      Rendered in a repo-MIRROR scratch root: build_brief resolves COMPLETE_DIR
         #      against settings.ROOT, so the whole working set moves under one ancestor.

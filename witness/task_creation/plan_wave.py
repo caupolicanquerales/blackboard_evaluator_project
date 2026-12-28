@@ -251,14 +251,12 @@ def _plan_domain_tasks(args, backend, slug):
                 return False, why
     # Refusals are ROUTED: an `ERR [id]` pointer names one context file, so each bucket
     # gets its own lines, files and rounds; only cross-context lines ("domain") repair
-    # the whole batch. Sibling anchors are bound first; one no context answers is advice.
+    # the whole batch. Sibling anchors are bound first; one no context answers refuses.
     def _batch():
         unbound, bound = resolve_sibling_anchors(slug, drafted)
         for note in bound:
             print(f"[wire  ] {slug}: {note} (engine binding - sibling anchor)")
-        for line in unbound:
-            print(f"[advice] {line}")
-        return task_queue.emit_draft_batch(slug, drafted)
+        return task_queue.emit_draft_batch(slug, drafted, unbound)
 
     # A strategy that is already unlawful would have its whole batch emitted against it and
     # then fail the post-emit shape gate, leaving tasks on a board nobody can finish. Judged

@@ -4,28 +4,40 @@
   "stage": 2,
   "dependsOn": [
     "T1-044",
-    "T0-001"
+    "T0-001",
+    "T2-035"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/RedactionPort.java",
-  "export": "RedactionPort",
-  "intent": "SI-09 log-redaction port, applied BEFORE any audit or step-log write: redacts conversation content and tool arguments from text destined for logs.",
-  "layer": "application",
+  "path": "src/main/java/com/aichat/agent/turn/ModelFailureFallback.java",
+  "export": "ModelFailureFallback",
+  "intent": "AC-06 fallback-model-route: Mono.timeout(Duration).onErrorResume(declared route) - no circuit breaker; translates any model failure or timeout into one friendly error ProgressEvent then completion, preserving chunks already emitted. Route key spelled via config.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
     "implements": [],
-    "dependencies": [],
+    "dependencies": [
+      {
+        "type": "ProgressEvent",
+        "task_id": "T2-035"
+      }
+    ],
     "methods": [
       {
-        "signature": "String redact(String text)",
-        "returns": "String",
-        "semantics": "null yields empty string"
+        "signature": "Flux<ProgressEvent> protect(Flux<ProgressEvent> modelStream)",
+        "returns": "Flux<ProgressEvent>",
+        "semantics": "modelStream non-null; error becomes friendly error event, never propagated"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "aichat.turn.fallback-message",
+        "kind": "value",
+        "value": "Sorry, the assistant is unavailable right now. Please try again."
+      }
+    ]
   }
 }

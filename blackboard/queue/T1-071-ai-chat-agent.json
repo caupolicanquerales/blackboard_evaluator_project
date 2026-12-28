@@ -4,57 +4,39 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-003",
-    "T1-067",
-    "T1-068"
+    "T0-005"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/history/R2dbcChatHistoryStoreTest.java",
-  "export": "R2dbcChatHistoryStoreTest",
-  "intent": "Store slice runs the REAL V2 migration on embedded H2 and asserts rows back: append stores, a duplicate (session id, client message id) leaves one row, a corrective frame APPENDS a new entry while an update attempt fails, pages are keyset-ordered. Unique session id per case isolates it.",
+  "path": "src/test/java/com/aichat/agent/history/MaskingHistoryRedactionTest.java",
+  "export": "MaskingHistoryRedactionTest",
+  "intent": "MaskingHistoryRedactionTest proves redact output contains none of the input text, keeps only a length marker, and a blank input yields the marker for zero.",
   "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.history",
     "implements": [
-      "ChatHistoryStore"
+      "HistoryRedactionPort"
     ],
     "dependencies": [
       {
-        "type": "ChatHistoryStore",
-        "task_id": "T2-068"
-      },
-      {
-        "type": "ChatHistoryEntry",
-        "task_id": "T2-067"
+        "type": "HistoryRedactionPort",
+        "task_id": "T2-070"
       }
     ],
     "methods": [
       {
-        "signature": "Mono<Boolean> append(ChatHistoryEntry entry)",
-        "returns": "Mono<Boolean>"
-      },
-      {
-        "signature": "Flux<ChatHistoryEntry> pageBySession(String sessionId, long afterSequence, int limit)",
-        "returns": "Flux<ChatHistoryEntry>"
-      },
-      {
-        "signature": "Flux<ChatHistoryEntry> lastBySession(String sessionId, int limit)",
-        "returns": "Flux<ChatHistoryEntry>"
-      },
-      {
-        "signature": "Flux<ChatHistoryEntry> olderThanLast(String sessionId, int keep, int limit)",
-        "returns": "Flux<ChatHistoryEntry>"
+        "signature": "String redact(String content)",
+        "returns": "String"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": [
+    "config": [],
+    "security": [
       {
-        "path": "spring.r2dbc.pool.max-size",
-        "kind": "value",
-        "value": "10"
+        "ref": "SI-18",
+        "capability": "log-redaction"
       }
     ]
   }

@@ -21,7 +21,7 @@ from plan_drafts import planner_draft_dir
 from plan_drafts import LAW_VERSION, draft_dir, MAX_REDRAFTS, PLAN_SNAPSHOT_VERSION, _INPUT_VALIDATORS, _input_hashes, _plan_input_paths, _shape, _snapshot_input_files, apply_coordinate_gaps, clear_drafts, draft_is_fresh, draft_meta_path, draft_path, draft_reason, draft_state, record_redraft_attempt, refusal_reasons, restamp_inputs, snapshot_plan_inputs, stamp_draft_meta, verify_plan_inputs
 from plan_board import BUILD_MANIFEST_EXPORT, DB_TASKS_SUFFIX, SCAFFOLD_EXPORT, ScaffoldUnresolved, _quarantined_scaffold_reasons, complete_task_ids, database_task_ids, draft_symbol_table, draft_world, load_index, load_valid_tasks, next_task_id, read_queue, apply_reopen_requests, reopen_completed, request_reopen, replan_domain, retask_domain, retry_error_tasks, scaffold_task_id, send_to_error, stage_task_summary
 from plan_wiring import SHORTHAND_KEYS, _wire_manifest_edges, complete_board_draft, expand_unit_draft, hydrate_batch, mirror_pair_tables, synthesize_triples, wire_pin_edges
-from plan_laws import _security_claim_errors
+from plan_laws import _cross_owner_row_errors, _security_claim_errors
 
 
 def _hydrate(batch, slug, world):
@@ -51,8 +51,9 @@ def emit_tasks(paths, refusals=()):
     """Validate a batch of task files against the schema, then write them to the queue.
 
     A path may hold one task object or an array of them, and several paths may be passed at
-    once: one file per bounded context, validated as ONE batch. Only schema, unique ids
-    and the dependency graph refuse; security findings are printed as advice.
+    once: one file per bounded context, validated as ONE batch. Schema, unique ids, the
+    dependency graph and an owned authorization row without a typed cross-owner test row
+    refuse; the other security findings are printed as advice.
 
     `refusals` are errors the caller already found: they join this verdict, so nothing is
     written.
@@ -151,6 +152,8 @@ def emit_tasks(paths, refusals=()):
                 staged.append(task)
         pin_edge_notes = wire_pin_edges(staged, index)
         manifest_notes = _wire_manifest_edges(staged, index)
+        if len(errors) == len(refusals):   # a half-staged batch would report phantom rows
+            errors += _cross_owner_row_errors(staged, index)
         if errors:
             formatted = [_format_error(e) for e in errors]
             for _slug in sorted({str(t.get("project", "")) for t in staged if t.get("project")}

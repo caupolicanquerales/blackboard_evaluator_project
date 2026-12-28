@@ -4,44 +4,37 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T1-005",
+    "T1-009"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/session/SessionOpenRateLimiterTest.java",
-  "export": "SessionOpenRateLimiterTest",
-  "intent": "SessionOpenRateLimiterTest (PB-01 rate-limit) with a fake nano clock and max 10 per window: opens 1-10 of one user permitted, open number 11 refused and counted chat.session.denied reason rate_limit; another user unaffected; after the window elapses the user is permitted again.",
-  "layer": "application",
+  "path": "src/test/java/com/aichat/agent/session/infrastructure/AuditLogListenerTest.java",
+  "export": "AuditLogListenerTest",
+  "intent": "AuditLogListenerTest attaches a Logback ListAppender and proves onAudit logs one record carrying actor, action, outcome, timestamp and correlationId as structured fields, and a null correlationId does not fail.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session",
+    "package": "com.aichat.agent.session.infrastructure",
     "implements": [],
-    "dependencies": [],
-    "methods": [
+    "dependencies": [
       {
-        "signature": "boolean tryAcquire(String userId)",
-        "returns": "boolean",
-        "semantics": "null or blank userId is refused"
-      }
-    ],
-    "meters": [
-      {
-        "name": "chat.session.denied",
-        "duty": "uses"
-      }
-    ],
-    "routes": [],
-    "config": [
-      {
-        "path": "chat.session.rate-limit.max-per-window",
-        "kind": "value",
-        "value": "10"
+        "type": "ApplicationEventAuditPort",
+        "task_id": "T2-009"
       },
       {
-        "path": "chat.rate-limit.window-seconds",
-        "kind": "value",
-        "value": "60"
+        "type": "AuditEntry",
+        "task_id": "T2-005"
       }
-    ]
+    ],
+    "methods": [
+      {
+        "signature": "void onAudit(AuditEntry entry)",
+        "returns": ""
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
   }
 }

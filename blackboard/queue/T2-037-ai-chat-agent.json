@@ -9,7 +9,7 @@
   "kind": "code",
   "path": "src/main/java/com/aichat/agent/turn/ToolCallExecuted.java",
   "export": "ToolCallExecuted",
-  "intent": "Published event ToolCallExecuted for Chat History Log: record of sessionId, clientMessageId (nullable), tool, redacted arguments, token counts. Blank sessionId or tool rejected. Consumers append idempotently (at-least-once).",
+  "intent": "Published event ToolCallExecuted: sessionId, tool name, redacted arguments, requestId. Delivered in-process at-least-once to Chat History Log (idempotent consumer); no sibling imports, a pure record.",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
@@ -19,9 +19,17 @@
     "dependencies": [],
     "methods": [
       {
-        "signature": "ToolCallExecuted(String sessionId, String clientMessageId, String tool, String arguments, int promptTokens, int completionTokens)",
-        "returns": "",
-        "semantics": "sessionId and tool non-blank; clientMessageId nullable"
+        "signature": "String sessionId()",
+        "returns": "String",
+        "semantics": "non-null"
+      },
+      {
+        "signature": "String toolName()",
+        "returns": "String"
+      },
+      {
+        "signature": "String requestId()",
+        "returns": "String"
       }
     ],
     "meters": [],

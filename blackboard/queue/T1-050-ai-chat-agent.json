@@ -4,38 +4,59 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-048"
+    "T0-004",
+    "T0-005"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/RollingSummaryStoreTest.java",
-  "export": "RollingSummaryStoreTest",
-  "intent": "RollingSummaryStoreTest proves the port contract with an in-memory fake: find on an unknown session completes empty, upsert with a stale expected version returns false, a second session sees none of the first's summary.",
-  "layer": "application",
+  "path": "src/test/java/com/aichat/agent/memory/R2dbcRollingSummaryStoreTest.java",
+  "export": "R2dbcRollingSummaryStoreTest",
+  "intent": "Integration slice runs the REAL V3 migration on embedded H2: upsert then find returns the row; a stale expectedVersion is refused; a second session sees none of the first's summary (AC-09, cross-owner SI-12 foreign session refused). Unique session ids per case.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.memory",
-    "implements": [],
+    "implements": [
+      "RollingSummaryStore"
+    ],
     "dependencies": [
       {
-        "type": "RollingSummary",
+        "type": "RollingSummaryStore",
+        "task_id": "T2-049"
+      },
+      {
+        "type": "MemoryOwnershipPredicate",
         "task_id": "T2-048"
+      },
+      {
+        "type": "RollingSummary",
+        "task_id": "T2-047"
       }
     ],
     "methods": [
       {
-        "signature": "Mono<RollingSummary> find(String sessionId, String tenantId)",
-        "returns": "Mono<RollingSummary>",
-        "semantics": "arguments non-null; empty Mono when none"
+        "signature": "Mono<RollingSummary> find(String admittedSessionId, String admittedTenantId, String sessionId)",
+        "returns": "Mono<RollingSummary>"
       },
       {
-        "signature": "Mono<Boolean> upsert(RollingSummary summary, long expectedVersion)",
-        "returns": "Mono<Boolean>",
-        "semantics": "false when expectedVersion mismatches"
+        "signature": "Mono<Boolean> upsert(String admittedSessionId, String admittedTenantId, RollingSummary summary, long expectedVersion)",
+        "returns": "Mono<Boolean>"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "aichat.memory.recent-messages",
+        "kind": "value",
+        "value": "12"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "SI-12",
+        "case": "cross-owner"
+      }
+    ]
   }
 }

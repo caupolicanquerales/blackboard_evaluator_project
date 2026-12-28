@@ -6,10 +6,10 @@
     "T2-070"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/history/HistoryContentRedactor.java",
-  "export": "HistoryContentRedactor",
-  "intent": "Refactor HistoryContentRedactor: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "infrastructure",
+  "path": "src/main/java/com/aichat/agent/history/HistoryRedactionPort.java",
+  "export": "HistoryRedactionPort",
+  "intent": "Refactor HistoryRedactionPort: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent"
 }

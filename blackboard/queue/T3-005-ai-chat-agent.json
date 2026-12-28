@@ -6,10 +6,10 @@
     "T2-005"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/session/ChatSessionStore.java",
-  "export": "ChatSessionStore",
-  "intent": "Refactor ChatSessionStore: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "application",
+  "path": "src/main/java/com/aichat/agent/session/domain/AuditEntry.java",
+  "export": "AuditEntry",
+  "intent": "Refactor AuditEntry: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent"
 }

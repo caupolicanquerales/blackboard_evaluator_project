@@ -7,30 +7,41 @@
     "T0-005"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/SummaryRefreshGuardTest.java",
-  "export": "SummaryRefreshGuardTest",
-  "intent": "SummaryRefreshGuardTest asserts PB-15: two simultaneous refreshes for one session run one at a time (StepVerifier ordering), different sessions run in parallel, awaitRefresh completes when none is in flight and only after the running one ends.",
-  "layer": "application",
+  "path": "src/test/java/com/aichat/agent/memory/SummaryWaitPolicyTest.java",
+  "export": "SummaryWaitPolicyTest",
+  "intent": "PB-16/AC-10 with virtual time: refresh landing inside aichat.memory.summary-wait yields true; a refresh that never completes yields false (stale route) once the wait elapses; the wait key is not above aichat.turn.timeout.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.memory",
     "implements": [],
-    "dependencies": [],
+    "dependencies": [
+      {
+        "type": "SummaryRefreshGuard",
+        "task_id": "T2-059"
+      }
+    ],
     "methods": [
       {
-        "signature": "<T> Mono<T> guarded(String sessionId, Mono<T> refresh)",
-        "returns": "Mono<T>",
-        "semantics": "sessionId non-null"
-      },
-      {
-        "signature": "Mono<Void> awaitRefresh(String sessionId)",
-        "returns": "Mono<Void>",
-        "semantics": "completes immediately when none in flight"
+        "signature": "Mono<Boolean> awaitFresh(String sessionId)",
+        "returns": "Mono<Boolean>",
+        "semantics": "true when the refresh landed, false on wait expiry"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "aichat.memory.summary-wait",
+        "kind": "value",
+        "value": "30s"
+      },
+      {
+        "path": "aichat.turn.timeout",
+        "kind": "value",
+        "value": "30s"
+      }
+    ]
   }
 }

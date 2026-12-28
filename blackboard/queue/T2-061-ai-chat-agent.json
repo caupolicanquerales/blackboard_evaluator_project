@@ -4,13 +4,12 @@
   "stage": 2,
   "dependsOn": [
     "T1-061",
-    "T0-001",
-    "T2-001"
+    "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/SummaryRetryPolicy.java",
-  "export": "SummaryRetryPolicy",
-  "intent": "PB-18 bounded-attempts retry-policy: Reactor retryWhen(Retry.backoff(N, Duration)) with N from chat.memory.summary-max-attempts; retries only the idempotent refresh (same session and sequence), counts each attempt on chat.memory.summary_refresh, exhaustion propagates the error.",
+  "path": "src/main/java/com/aichat/agent/memory/ContextWindow.java",
+  "export": "ContextWindow",
+  "intent": "Published synchronous query port ContextWindow for Turn Orchestration: the last 12 messages plus the Rolling Summary within 16,000 tokens, carried in nested record Assembled (messages, summary text, token count).",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
@@ -20,24 +19,13 @@
     "dependencies": [],
     "methods": [
       {
-        "signature": "<T> Mono<T> withRetry(Mono<T> attempt)",
-        "returns": "Mono<T>",
-        "semantics": "attempt non-null"
+        "signature": "Mono<ContextWindow.Assembled> assemble(String sessionId, String tenantId)",
+        "returns": "Mono<ContextWindow.Assembled>",
+        "semantics": "null or blank argument yields an error signal"
       }
     ],
-    "meters": [
-      {
-        "name": "chat.memory.summary_refresh",
-        "duty": "uses"
-      }
-    ],
+    "meters": [],
     "routes": [],
-    "config": [
-      {
-        "path": "chat.memory.summary-max-attempts",
-        "kind": "value",
-        "value": "2"
-      }
-    ]
+    "config": []
   }
 }

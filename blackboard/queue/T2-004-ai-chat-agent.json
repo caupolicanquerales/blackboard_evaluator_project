@@ -7,21 +7,21 @@
     "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/session/ChatSession.java",
+  "path": "src/main/java/com/aichat/agent/session/domain/ChatSession.java",
   "export": "ChatSession",
-  "intent": "Chat Session aggregate record (id, userId, tenantId, createdAt, version); owner user and tenant are immutable after creation. SI-01 owner-scoped-query ownership-predicate: permits(userId, tenantId) is true only on an exact owner+tenant match, false on null/blank.",
+  "intent": "Immutable record of a Chat Session: id, userId, tenantId, createdAt, version. Owner user and tenant are immutable after creation; open() starts at version 0 and rejects null or blank identifiers.",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session",
+    "package": "com.aichat.agent.session.domain",
     "implements": [],
     "dependencies": [],
     "methods": [
       {
-        "signature": "boolean permits(String userId, String tenantId)",
-        "returns": "boolean",
-        "semantics": "null or blank argument yields false"
+        "signature": "static ChatSession open(String id, String userId, String tenantId, Instant createdAt)",
+        "returns": "ChatSession",
+        "semantics": "every argument non-null; id, userId and tenantId non-blank, else IllegalArgumentException"
       }
     ],
     "meters": [],

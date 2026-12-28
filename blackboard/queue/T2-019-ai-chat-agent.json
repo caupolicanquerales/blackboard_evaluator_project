@@ -4,42 +4,55 @@
   "stage": 2,
   "dependsOn": [
     "T1-019",
-    "T0-001"
+    "T0-001",
+    "T2-020"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnPayloadLimit.java",
-  "export": "TurnPayloadLimit",
-  "intent": "PB-06 payload-limit: guard on the turn surface comparing the body size with chat.turn.max-message-bytes (8192); larger answers 413 with a code-only body and counts chat.turn.outcome tagged outcome=rejected.",
-  "layer": "interface",
+  "path": "src/main/java/com/aichat/agent/turn/ToolExecutionGuard.java",
+  "export": "ToolExecutionGuard",
+  "intent": "AC-03 tool-call-guard + SI-05 tenant-scoped-query: ToolCallbacks DELEGATE to the backend tool use cases (order status, account details, help documents search) over WebClient; allow-list aichat.turn.tool-allow-list enumerated or refused; tenant and owner bound as request PARAMETERS, never ambient; foreign tenant refused.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
     "implements": [],
-    "dependencies": [],
+    "dependencies": [
+      {
+        "type": "ServiceCredentialAuthenticationManager",
+        "task_id": "T2-020"
+      }
+    ],
     "methods": [
       {
-        "signature": "boolean withinLimit(long contentLength)",
-        "returns": "boolean"
+        "signature": "Mono<String> execute(ProgressEvent toolRequest, String userId, String tenantId)",
+        "returns": "Mono<String>",
+        "semantics": "userId and tenantId non-null; unlisted tool or foreign tenant completes with a refusal and no backend call"
       }
     ],
-    "meters": [
-      {
-        "name": "chat.turn.outcome",
-        "duty": "uses"
-      }
-    ],
-    "routes": [
-      {
-        "method": "POST",
-        "path": "/chat/sessions/{sessionId}/messages",
-        "duty": "uses"
-      }
-    ],
+    "meters": [],
+    "routes": [],
     "config": [
       {
-        "path": "chat.turn.max-message-bytes",
+        "path": "aichat.turn.tool-allow-list",
+        "kind": "list",
+        "value": "order_status,account_details,help_documents_search"
+      },
+      {
+        "path": "aichat.turn.tools.base-url",
         "kind": "value"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-05",
+        "capability": "tenant-scoped-query"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "SI-05",
+        "case": "cross-owner"
       }
     ]
   }

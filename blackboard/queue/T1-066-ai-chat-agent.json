@@ -4,62 +4,27 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-062",
-    "T1-065",
-    "T1-038",
-    "T1-039"
+    "T0-005"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/SummaryRefreshConsumerTest.java",
-  "export": "SummaryRefreshConsumerTest",
-  "intent": "SummaryRefreshConsumerTest (request-path slice of the internal-call surface, end-to-end with stubbed ports, UNIQUE session id per case) asserts AZ-05 an admitted TurnCompleted refreshes the summary; malformed and cross-session events dropped; PB-14 pending depth never exceeds 200 and event 201 increments chat.memory.summary_refresh outcome dropped.",
-  "layer": "interface",
+  "path": "src/test/java/com/aichat/agent/history/ChatHistoryEntryTest.java",
+  "export": "ChatHistoryEntryTest",
+  "intent": "ChatHistoryEntryTest proves the record carries kind, content, partial flag, prompt and completion tokens and a nullable clientMessageId, and that isPartial reflects the flag for a cancelled assistant reply.",
+  "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.memory",
+    "package": "com.aichat.agent.history",
     "implements": [],
-    "dependencies": [
-      {
-        "type": "TurnCompleted",
-        "task_id": "T2-038"
-      },
-      {
-        "type": "TurnCancelled",
-        "task_id": "T2-039"
-      },
-      {
-        "type": "SummaryRefreshService",
-        "task_id": "T2-062"
-      },
-      {
-        "type": "OutcomeAdmissionPolicy",
-        "task_id": "T2-065"
-      }
-    ],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "void onTurnCompleted(TurnCompleted event)",
-        "returns": ""
-      },
-      {
-        "signature": "void onTurnCancelled(TurnCancelled event)",
-        "returns": ""
+        "signature": "boolean isPartial()",
+        "returns": "boolean"
       }
     ],
-    "meters": [
-      {
-        "name": "chat.memory.summary_refresh",
-        "duty": "uses"
-      }
-    ],
+    "meters": [],
     "routes": [],
-    "config": [
-      {
-        "path": "chat.memory.summary-queue-capacity",
-        "kind": "value",
-        "value": "200"
-      }
-    ]
+    "config": []
   }
 }

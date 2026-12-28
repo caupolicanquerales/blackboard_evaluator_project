@@ -4,14 +4,12 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-067",
-    "T1-068",
-    "T1-069"
+    "T0-005"
   ],
   "kind": "test",
   "path": "src/test/java/com/aichat/agent/history/HistoryAppenderTest.java",
   "export": "HistoryAppenderTest",
-  "intent": "HistoryAppenderTest proves PB-11 idempotent-retry: the same entry delivered twice leaves one stored entry, the duplicate is counted outcome=duplicate; a transient store failure is retried up to chat.history.append-max-attempts then counted failed; step logs assert redacted content.",
+  "intent": "HistoryAppenderTest proves with StepVerifier and a SimpleMeterRegistry: same event delivered twice leaves one stored entry and counts chat.history.append outcome=duplicate; a transient store error is retried up to aichat.history.append-max-attempts then surfaced; entry without clientMessageId is not deduplicated; partial text is saved.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
@@ -25,18 +23,18 @@
       },
       {
         "type": "HistoryRedactionPort",
-        "task_id": "T2-069"
+        "task_id": "T2-070"
       },
       {
         "type": "ChatHistoryEntry",
-        "task_id": "T2-067"
+        "task_id": "T2-066"
       }
     ],
     "methods": [
       {
         "signature": "Mono<Boolean> append(ChatHistoryEntry entry)",
         "returns": "Mono<Boolean>",
-        "semantics": "entry non-null; true when stored, false when a duplicate was ignored"
+        "semantics": "entry non-null; true when newly stored, false when duplicate ignored"
       }
     ],
     "meters": [
@@ -48,9 +46,15 @@
     "routes": [],
     "config": [
       {
-        "path": "chat.history.append-max-attempts",
+        "path": "aichat.history.append-max-attempts",
         "kind": "value",
         "value": "3"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-18",
+        "capability": "log-redaction"
       }
     ]
   },

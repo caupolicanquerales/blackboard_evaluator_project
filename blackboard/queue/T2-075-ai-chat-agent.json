@@ -5,53 +5,33 @@
   "dependsOn": [
     "T1-075",
     "T0-001",
-    "T2-067",
-    "T2-068",
-    "T2-069"
+    "T0-005"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/history/ChatHistoryQueryService.java",
-  "export": "ChatHistoryQueryService",
-  "intent": "SI-16 owner-scoped-query at the lookup: permits(sessionId, owner, tenant) via the session ownership decision BEFORE any read, tenant bound as parameter; a foreign session yields not-found. PB-09 page-size-limit: clamps size to chat.history.page-size-max (default chat.history.page-size-default), keyset by sequence. Content passes unchanged to caller; logs only redacted.",
-  "layer": "application",
+  "path": "src/main/java/com/aichat/agent/history/HistoryPageRequest.java",
+  "export": "HistoryPageRequest",
+  "intent": "SI-20 boundary-validation validator: record DTO with jakarta.validation constraints - @NotBlank @Size-bounded sessionId, @PositiveOrZero afterSequence cursor, @Positive pageSize; activated by @Valid on the controller handler parameter.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.history",
     "implements": [],
-    "dependencies": [
-      {
-        "type": "ChatHistoryStore",
-        "task_id": "T2-068"
-      },
-      {
-        "type": "HistoryRedactionPort",
-        "task_id": "T2-069"
-      },
-      {
-        "type": "OwnershipDecision",
-        "context": "Chat Session Access"
-      }
-    ],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "Flux<ChatHistoryEntry> reload(String sessionId, String ownerId, String tenantId, long afterSequence, int pageSize)",
-        "returns": "Flux<ChatHistoryEntry>",
-        "semantics": "denied ownership terminates with a not-found error; pageSize clamped to the configured maximum"
+        "signature": "static HistoryPageRequest of(String sessionId, Long afterSequence, Integer pageSize)",
+        "returns": "HistoryPageRequest",
+        "semantics": "afterSequence null means start; pageSize null means the default"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": [
+    "config": [],
+    "security": [
       {
-        "path": "chat.history.page-size-default",
-        "kind": "value",
-        "value": "50"
-      },
-      {
-        "path": "chat.history.page-size-max",
-        "kind": "value",
-        "value": "100"
+        "ref": "SI-20",
+        "capability": "boundary-validation"
       }
     ]
   }

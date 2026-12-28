@@ -7,25 +7,36 @@
     "T0-005"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/SummarizationPromptContractTest.java",
-  "export": "SummarizationPromptContractTest",
-  "intent": "SummarizationPromptContractTest asserts AC-11: all five members (version, role, placeholders, output-schema ref, refusal) are non-empty and render() fills every placeholder; a missing value fails.",
-  "layer": "application",
+  "path": "src/test/java/com/aichat/agent/memory/SummaryOutputGuardTest.java",
+  "export": "SummaryOutputGuardTest",
+  "intent": "AC-12: a valid summary passes; an invalid or oversize answer triggers exactly one re-ask, then the declared refusal (error signal) so the stored summary stays unchanged.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.memory",
     "implements": [],
-    "dependencies": [],
+    "dependencies": [
+      {
+        "type": "SummarizationPromptContract",
+        "task_id": "T2-054"
+      }
+    ],
     "methods": [
       {
-        "signature": "String render(String previousSummary, List<String> olderMessages)",
-        "returns": "String",
-        "semantics": "arguments non-null; throws IllegalStateException on an unfilled placeholder"
+        "signature": "Mono<String> validate(String candidateSummary, Mono<String> reAsk)",
+        "returns": "Mono<String>",
+        "semantics": "error signal after the single re-ask fails validation"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "aichat.memory.max-context-tokens",
+        "kind": "value",
+        "value": "16000"
+      }
+    ]
   }
 }

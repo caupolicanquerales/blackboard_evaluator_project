@@ -4,44 +4,39 @@
   "stage": 2,
   "dependsOn": [
     "T1-035",
-    "T0-001",
-    "T2-030",
-    "T2-015",
-    "T2-026"
+    "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnGoldenSet.java",
-  "export": "TurnGoldenSet",
-  "intent": "AC-07 eval-golden-set: versioned golden-set constants (plain text reply, one tool call, unlisted tool refused, sixth tool call limit_reached, failure after K chunks) with a property check each, run against the stub port only; size constant equals the case count.",
-  "layer": "application",
+  "path": "src/main/java/com/aichat/agent/turn/ProgressEvent.java",
+  "export": "ProgressEvent",
+  "intent": "Immutable record of one Token Stream element: kind chunk | status | toolRequest | error | completion, text, tool name and arguments. Pure domain type, no framework import; chunk and toolRequest are what the model port translates provider output into.",
+  "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
     "implements": [],
-    "dependencies": [
-      {
-        "type": "StubChatPort",
-        "task_id": "T2-030"
-      },
-      {
-        "type": "LoopGovernor",
-        "task_id": "T2-015"
-      },
-      {
-        "type": "ToolCallGuard",
-        "task_id": "T2-026"
-      }
-    ],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "List<String> caseIds()",
-        "returns": "List<String>"
+        "signature": "static ProgressEvent chunk(String text)",
+        "returns": "ProgressEvent"
       },
       {
-        "signature": "boolean check(String caseId)",
-        "returns": "boolean",
-        "semantics": "unknown caseId rejected"
+        "signature": "static ProgressEvent status(String text)",
+        "returns": "ProgressEvent"
+      },
+      {
+        "signature": "static ProgressEvent toolRequest(String toolName, String arguments)",
+        "returns": "ProgressEvent"
+      },
+      {
+        "signature": "static ProgressEvent error(String friendlyMessage)",
+        "returns": "ProgressEvent"
+      },
+      {
+        "signature": "static ProgressEvent completion(TurnOutcome outcome)",
+        "returns": "ProgressEvent"
       }
     ],
     "meters": [],

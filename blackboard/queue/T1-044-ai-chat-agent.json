@@ -4,28 +4,39 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T1-035"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/RedactionPortContractTest.java",
-  "export": "RedactionPortContractTest",
-  "intent": "RedactionPortContractTest proves a stub RedactionPort returns text without the content passed in.",
-  "layer": "application",
+  "path": "src/test/java/com/aichat/agent/turn/ModelFailureFallbackTest.java",
+  "export": "ModelFailureFallbackTest",
+  "intent": "ModelFailureFallbackTest proves a stub failing after K chunks yields K chunk events, one friendly error event and a terminal completion, with no error signal escaping and no 5xx.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
     "implements": [],
-    "dependencies": [],
+    "dependencies": [
+      {
+        "type": "ProgressEvent",
+        "task_id": "T2-035"
+      }
+    ],
     "methods": [
       {
-        "signature": "String redact(String text)",
-        "returns": "String",
-        "semantics": "null yields empty string"
+        "signature": "Flux<ProgressEvent> protect(Flux<ProgressEvent> modelStream)",
+        "returns": "Flux<ProgressEvent>",
+        "semantics": "modelStream non-null; error becomes friendly error event, never propagated"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "aichat.turn.fallback-message",
+        "kind": "value",
+        "value": "Sorry, the assistant is unavailable right now. Please try again."
+      }
+    ]
   }
 }

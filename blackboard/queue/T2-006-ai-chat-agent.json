@@ -5,40 +5,29 @@
   "dependsOn": [
     "T1-006",
     "T0-001",
-    "T0-002",
-    "T2-005",
-    "T2-004"
+    "T2-005"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/session/R2dbcChatSessionStore.java",
-  "export": "R2dbcChatSessionStore",
-  "intent": "R2DBC adapter of ChatSessionStore over chat_sessions via DatabaseClient. SI-01 owner-scoped-query policy-adapter: the lookup filters id AND user_id AND tenant_id with every value bound as a parameter (DatabaseClient.bind), never concatenated SQL; a foreign owner yields empty. Registered as @Repository.",
-  "layer": "infrastructure",
+  "path": "src/main/java/com/aichat/agent/session/application/AuditPort.java",
+  "export": "AuditPort",
+  "intent": "Application port of the append-only audit trail (SI-03 audit-event): record(AuditEntry) returns Mono<Void>. Imports only reactor and java types; the one infrastructure adapter implements it.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session",
-    "implements": [
-      "ChatSessionStore"
-    ],
+    "package": "com.aichat.agent.session.application",
+    "implements": [],
     "dependencies": [
       {
-        "type": "ChatSessionStore",
+        "type": "AuditEntry",
         "task_id": "T2-005"
-      },
-      {
-        "type": "ChatSession",
-        "task_id": "T2-004"
       }
     ],
     "methods": [
       {
-        "signature": "Mono<ChatSession> findByIdAndOwner(String sessionId, String userId, String tenantId)",
-        "returns": "Mono<ChatSession>"
-      },
-      {
-        "signature": "Mono<ChatSession> save(ChatSession session)",
-        "returns": "Mono<ChatSession>"
+        "signature": "Mono<Void> record(AuditEntry entry)",
+        "returns": "Mono<Void>",
+        "semantics": "entry non-null"
       }
     ],
     "meters": [],

@@ -4,43 +4,50 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-005",
-    "T1-007"
+    "T1-006",
+    "T1-007",
+    "T1-008"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/session/OpenChatSessionTest.java",
-  "export": "OpenChatSessionTest",
-  "intent": "OpenChatSessionTest: open(userId, tenantId) saves a session owned by exactly those values with a generated id and version 0, counts chat.session.opened outcome opened, audits the open; a failing store counts outcome failed and propagates the error. Blank owner rejected.",
+  "path": "src/test/java/com/aichat/agent/session/application/ChatSessionOwnershipDecisionTest.java",
+  "export": "ChatSessionOwnershipDecisionTest",
+  "intent": "SI-01 cross-owner: a valid session id owned by another user or tenant yields false, one denial audit entry and chat.session.denied (reason tag) counted via SimpleMeterRegistry; owner yields true. SI-02: store error, empty or null inputs yield false. Audit and store are mocks.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session",
+    "package": "com.aichat.agent.session.application",
     "implements": [],
     "dependencies": [
       {
-        "type": "ChatSessionStore",
-        "task_id": "T2-005"
+        "type": "AuditPort",
+        "task_id": "T2-006"
       },
       {
-        "type": "AuditPort",
+        "type": "ChatSessionStore",
         "task_id": "T2-007"
       },
       {
-        "type": "ChatSession",
-        "task_id": "T2-004"
+        "type": "R2dbcChatSessionStore",
+        "task_id": "T2-008"
       }
     ],
     "methods": [
       {
-        "signature": "Mono<ChatSession> open(String userId, String tenantId)",
-        "returns": "Mono<ChatSession>",
-        "semantics": "null or blank argument errors with IllegalArgumentException"
+        "signature": "Mono<Boolean> decide(String sessionId, String userId, String tenantId)",
+        "returns": "Mono<Boolean>",
+        "semantics": "null or blank argument yields false, never an error; any store failure yields false"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "SI-01",
+        "case": "cross-owner"
       }
     ],
     "meters": [
       {
-        "name": "chat.session.opened",
+        "name": "chat.session.denied",
         "duty": "owns"
       }
     ],
@@ -49,7 +56,7 @@
   },
   "observability": {
     "step_logs": [
-      "session opened"
+      "session access denied"
     ]
   }
 }

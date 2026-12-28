@@ -4,46 +4,41 @@
   "stage": 2,
   "dependsOn": [
     "T1-029",
-    "T0-001",
-    "T0-005",
-    "T2-042",
-    "T2-046",
-    "T2-024"
+    "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/OpenAiChatAdapter.java",
-  "export": "OpenAiChatAdapter",
-  "intent": "AM-01 offline-model-port production adapter of ChatPort over ChatClient (OpenAI-compatible), streaming without blocking event-loop threads, prompt via PromptContract, credential via ModelCredentialProvider; inactive in the test profile where the @Primary stub wins.",
+  "path": "src/main/java/com/aichat/agent/turn/TurnMetricTagFilter.java",
+  "export": "TurnMetricTagFilter",
+  "intent": "SI-10 metric-tag-bound: MeterFilter registered on the MeterRegistry bean keeping only closed tag sets (outcome, tool, kind) on chat.* meters and denying any tenant/user/session tag; management.metrics.tags carries common tags only.",
   "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
     "implements": [
-      "ChatPort"
+      "MeterFilter"
     ],
-    "dependencies": [
-      {
-        "type": "ChatPort",
-        "task_id": "T2-042"
-      },
-      {
-        "type": "PromptContract",
-        "task_id": "T2-046"
-      },
-      {
-        "type": "ModelCredentialProvider",
-        "task_id": "T2-024"
-      }
-    ],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "Flux<ModelCompletionChunk> generate(String prompt)",
-        "returns": "Flux<ModelCompletionChunk>"
+        "signature": "Meter.Id map(Meter.Id id)",
+        "returns": "Meter.Id",
+        "semantics": "id non-null; unbounded tags dropped"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "management.metrics.tags",
+        "kind": "map"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-10",
+        "capability": "metric-tag-bound"
+      }
+    ]
   }
 }

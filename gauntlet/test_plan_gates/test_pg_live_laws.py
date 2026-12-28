@@ -143,6 +143,36 @@ def test_security_advice_speaks_and_never_refuses(engine_world, monkeypatch):
                        "[advice] duty X unclaimed" in out and "spec unreadable" in out, out)
 
 
+def test_owned_authorization_row_needs_a_typed_cross_owner_row(engine_world, tmp_path,
+                                                              monkeypatch):
+    import plan_laws._security_laws as laws
+
+    _board(tmp_path, monkeypatch)
+    rows = [{"id": "AZ-01", "ownership_rule": "owner"},
+            {"id": "AZ-02", "ownership_rule": "public"}]
+    monkeypatch.setattr(laws, "_security_spec",
+                        lambda slug: {"authorization_matrix": rows, "duties": []})
+
+    def emit(test_rows):
+        tester = dict(_unit("T1-001", "GuardTest"), stage=1,
+                      targetAgent=settings.STAGE_AGENTS[1], kind=settings.STAGE_KINDS[1][0],
+                      path="src/test/java/m/GuardTest.java")
+        tester["ast_hints"]["test_rows"] = test_rows
+        draft = tmp_path / "batch.json"
+        draft.write_text(json.dumps([tester, _unit("T2-001", "Guard", ["T1-001"])]),
+                         encoding="utf-8")
+        return task_queue.emit_tasks([str(draft)])
+
+    refused = emit([]) or ""
+    nothing_queued = not list(settings.QUEUE_DIR.glob("*.json"))
+    accepted = emit([{"ref": "AZ-01", "case": "cross-owner"}])
+    engine_world.check(
+        "LL7 an owned authorization row without a typed cross-owner test row refuses the "
+        "whole batch; an unowned row asks nothing",
+        "AZ-01" in refused and "AZ-02" not in refused and nothing_queued and accepted is None,
+        str((refused, accepted))[:600])
+
+
 def test_replan_and_retask_archive_scopes(engine_world, tmp_path, monkeypatch):
     _board(tmp_path, monkeypatch)
     strategy = settings.COMPLETE_DIR / "execution-strategy-laws.json"

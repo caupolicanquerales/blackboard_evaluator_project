@@ -6,9 +6,9 @@
     "T2-046"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/PromptContract.java",
-  "export": "PromptContract",
-  "intent": "Refactor PromptContract: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "path": "src/test/java/com/aichat/agent/turn/StubChatPort.java",
+  "export": "StubChatPort",
+  "intent": "Refactor StubChatPort: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent"

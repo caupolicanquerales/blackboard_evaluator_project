@@ -4,34 +4,29 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-043",
-    "T1-021"
+    "T0-005"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/ToolCallGuardTest.java",
-  "export": "ToolCallGuardTest",
-  "intent": "ToolCallGuardTest proves AC-03 and SI-05: an unlisted tool is refused with zero ToolPort executions, a listed tool runs with only the caller's user and tenant, and a foreign-tenant resource request is refused (cross-owner).",
-  "layer": "application",
+  "path": "src/test/java/com/aichat/agent/turn/SendMessageRequestTest.java",
+  "export": "SendMessageRequestTest",
+  "intent": "SendMessageRequestTest proves a blank message, a message over 8192 bytes and a malformed clientMessageId violate constraints, a valid body passes, and the body binds to the typed record (no Map).",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
     "implements": [],
-    "dependencies": [
-      {
-        "type": "ToolPort",
-        "task_id": "T2-043"
-      },
-      {
-        "type": "TurnRequestValidator",
-        "task_id": "T2-021"
-      }
-    ],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "Mono<String> execute(String tool, String arguments, String userId, String tenantId)",
-        "returns": "Mono<String>",
-        "semantics": "refused with an error signal when tool is not allow-listed"
+        "signature": "String message()",
+        "returns": "String",
+        "semantics": "non-blank"
+      },
+      {
+        "signature": "String clientMessageId()",
+        "returns": "String",
+        "semantics": "nullable"
       }
     ],
     "meters": [],
@@ -39,8 +34,12 @@
     "config": [],
     "security": [
       {
-        "ref": "SI-05",
-        "capability": "tenant-scoped-query"
+        "ref": "SI-06",
+        "capability": "boundary-validation"
+      },
+      {
+        "ref": "SI-07",
+        "capability": "typed-deserialization"
       }
     ]
   }

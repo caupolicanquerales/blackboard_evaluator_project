@@ -4,12 +4,12 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-054"
+    "T0-005"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/StubSummarizationPortTest.java",
-  "export": "StubSummarizationPortTest",
-  "intent": "StubSummarizationPortTest asserts AM-01 under the test profile: the application context resolves SummarizationPort to the stub (not the production adapter), the stub answers deterministically offline, and no provider key is needed.",
+  "path": "src/test/java/com/aichat/agent/memory/OfflineSummarizationStubTest.java",
+  "export": "OfflineSummarizationStubTest",
+  "intent": "AM-01 integration slice under the test profile: the context resolves SummarizationPort to OfflineSummarizationStub (not the production adapter), no live provider key is needed, and summarize returns a deterministic text.",
   "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
@@ -21,7 +21,7 @@
     "dependencies": [
       {
         "type": "SummarizationPort",
-        "task_id": "T2-054"
+        "task_id": "T2-053"
       }
     ],
     "methods": [
@@ -32,6 +32,12 @@
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "aichat.model.offline",
+        "kind": "value",
+        "value": "false"
+      }
+    ]
   }
 }

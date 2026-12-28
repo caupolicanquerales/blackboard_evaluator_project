@@ -4,41 +4,28 @@
   "stage": 2,
   "dependsOn": [
     "T1-053",
-    "T0-001",
-    "T2-052"
+    "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/ContentRedactionAdapter.java",
-  "export": "ContentRedactionAdapter",
-  "intent": "SI-13 log-redaction redaction: RedactionPort adapter replacing summary and history content with a fixed masked marker (length only) before the audit/step-log write - never a logger call. Registered as a Spring @Component.",
-  "layer": "infrastructure",
+  "path": "src/main/java/com/aichat/agent/memory/SummarizationPort.java",
+  "export": "SummarizationPort",
+  "intent": "Outbound application port for AR-02 summarization (anticorruption boundary to the external AI model service); the model answer ModelSummaryResult is translated to a plain summary text.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.memory",
-    "implements": [
-      "RedactionPort"
-    ],
-    "dependencies": [
-      {
-        "type": "RedactionPort",
-        "task_id": "T2-052"
-      }
-    ],
+    "implements": [],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "String redact(String content)",
-        "returns": "String"
+        "signature": "Mono<String> summarize(String previousSummary, List<String> olderMessages)",
+        "returns": "Mono<String>",
+        "semantics": "previousSummary may be null; olderMessages never null"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": [],
-    "security": [
-      {
-        "ref": "SI-13",
-        "capability": "log-redaction"
-      }
-    ]
+    "config": []
   }
 }

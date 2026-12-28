@@ -4,32 +4,48 @@
   "stage": 2,
   "dependsOn": [
     "T1-016",
-    "T0-001"
+    "T0-001",
+    "T2-036"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/TurnDeadline.java",
-  "export": "TurnDeadline",
-  "intent": "PB-05 timeout-budget: Mono.timeout(Duration) bound to chat.turn.timeout-seconds (30); expiry yields the limit_reached outcome so the user is told cleanly; the duration is never hardcoded.",
+  "path": "src/main/java/com/aichat/agent/turn/LoopGovernor.java",
+  "export": "LoopGovernor",
+  "intent": "PB-04 bounded-attempts / AC-05 / AM-02 loop-budget-cap: per-Turn LoopGovernor counts Tool Calls against aichat.turn.max-tool-calls (5); the sixth request is refused and the cycle breaks with outcome limit_reached (user-facing limit message). Counts chat.turn.tool_calls per allowed call. Covers PI-05.",
   "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
     "implements": [],
-    "dependencies": [],
-    "methods": [
+    "dependencies": [
       {
-        "signature": "<T> Flux<T> enforce(Flux<T> turn, Supplier<T> onLimitReached)",
-        "returns": "Flux<T>",
-        "semantics": "onLimitReached non-null"
+        "type": "TurnOutcome",
+        "task_id": "T2-036"
       }
     ],
-    "meters": [],
+    "methods": [
+      {
+        "signature": "boolean tryAcquireToolCall(String toolName)",
+        "returns": "boolean",
+        "semantics": "false once max-tool-calls reached; toolName from the closed allow-list, non-null"
+      },
+      {
+        "signature": "TurnOutcome limitOutcome()",
+        "returns": "TurnOutcome"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.turn.tool_calls",
+        "duty": "owns"
+      }
+    ],
     "routes": [],
     "config": [
       {
-        "path": "chat.turn.timeout-seconds",
-        "kind": "value"
+        "path": "aichat.turn.max-tool-calls",
+        "kind": "value",
+        "value": "5"
       }
     ]
   }

@@ -4,23 +4,30 @@
   "stage": 2,
   "dependsOn": [
     "T1-041",
-    "T0-001"
+    "T0-001",
+    "T2-035"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/turn/ModelCompletionChunk.java",
-  "export": "ModelCompletionChunk",
-  "intent": "Typed ModelCompletionChunk from the external model: record of text, toolName (nullable), toolArguments (nullable), promptTokens, completionTokens; isToolRequest true when toolName present. Negative token counts rejected.",
-  "layer": "domain",
+  "path": "src/main/java/com/aichat/agent/turn/ChatPort.java",
+  "export": "ChatPort",
+  "intent": "AM-01 offline-model-port: the outbound generation port (anticorruption layer) translating model chunks and tool requests into ProgressEvents; Reactor-only imports. Adapter and offline stub implement it; nothing else reaches the model.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
     "implements": [],
-    "dependencies": [],
+    "dependencies": [
+      {
+        "type": "ProgressEvent",
+        "task_id": "T2-035"
+      }
+    ],
     "methods": [
       {
-        "signature": "boolean isToolRequest()",
-        "returns": "boolean"
+        "signature": "Flux<ProgressEvent> generate(String renderedPrompt)",
+        "returns": "Flux<ProgressEvent>",
+        "semantics": "renderedPrompt non-null; emits only on demand"
       }
     ],
     "meters": [],

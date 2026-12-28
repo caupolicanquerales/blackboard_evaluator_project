@@ -8,41 +8,30 @@
     "T0-005"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/session/JwtProofConfiguration.java",
-  "export": "JwtProofConfiguration",
-  "intent": "AZ-01 bearer-jwt-proof policy-adapter: @Configuration providing the resource-server JWT decoder bean (ReactiveJwtDecoder) built from spring.security.oauth2.resourceserver.jwt.jwk-set-uri (offline route) with jws-algorithms RS256, an audience validator from .audiences and issuer validation from .issuer-uri. Owner and tenant derive from the verified token alone.",
-  "layer": "infrastructure",
+  "path": "src/main/java/com/aichat/agent/session/interfaces/SessionOpenRateLimiter.java",
+  "export": "SessionOpenRateLimiter",
+  "intent": "PB-01 rate-limit (covers WB-01): token-bucket-shaped permit guard, per user, tryAcquire refuses once the per-window ceiling read from aichat.session.rate-limit.per-window is spent, so the controller answers 429 on open number 11. Bounded per-user state; Clock injected.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session",
+    "package": "com.aichat.agent.session.interfaces",
     "implements": [],
     "dependencies": [],
     "methods": [
       {
-        "signature": "ReactiveJwtDecoder reactiveJwtDecoder()",
-        "returns": "ReactiveJwtDecoder"
+        "signature": "boolean tryAcquire(String userId)",
+        "returns": "boolean",
+        "semantics": "userId non-null; false when the window ceiling is spent"
       }
     ],
     "meters": [],
     "routes": [],
     "config": [
       {
-        "path": "spring.security.oauth2.resourceserver.jwt.issuer-uri",
-        "kind": "value"
-      },
-      {
-        "path": "spring.security.oauth2.resourceserver.jwt.jws-algorithms",
-        "kind": "list"
-      },
-      {
-        "path": "spring.security.oauth2.resourceserver.jwt.audiences",
-        "kind": "list"
-      },
-      {
-        "path": "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
+        "path": "aichat.session.rate-limit.per-window",
         "kind": "value",
-        "value": "${CHAT_JWK_SET_URI}"
+        "value": "10"
       }
     ]
   }

@@ -4,28 +4,40 @@
   "stage": 2,
   "dependsOn": [
     "T1-055",
-    "T0-001"
+    "T0-001",
+    "T2-054"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/SummarizationPromptContract.java",
-  "export": "SummarizationPromptContract",
-  "intent": "AC-11 prompt-contract: Java PromptContract type holding the FIVE members version, role, placeholders, output-schema ref, refusal for the summarization prompt; render fills every placeholder; ChatClient.prompt() is used ONLY through it.",
-  "layer": "application",
+  "path": "src/main/java/com/aichat/agent/memory/SummaryOutputGuard.java",
+  "export": "SummaryOutputGuard",
+  "intent": "AC-12 structured-output-guard (output-validator): BeanOutputConverter validation of the AR-02 summary, length-bounded by the token ceiling aichat.memory.max-context-tokens; violation -> one re-ask then the declared refusal from SummarizationPromptContract, never raw-parse.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.memory",
     "implements": [],
-    "dependencies": [],
+    "dependencies": [
+      {
+        "type": "SummarizationPromptContract",
+        "task_id": "T2-054"
+      }
+    ],
     "methods": [
       {
-        "signature": "String render(String previousSummary, List<String> olderMessages)",
-        "returns": "String",
-        "semantics": "arguments non-null; throws IllegalStateException on an unfilled placeholder"
+        "signature": "Mono<String> validate(String candidateSummary, Mono<String> reAsk)",
+        "returns": "Mono<String>",
+        "semantics": "error signal after the single re-ask fails validation"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "aichat.memory.max-context-tokens",
+        "kind": "value",
+        "value": "16000"
+      }
+    ]
   }
 }

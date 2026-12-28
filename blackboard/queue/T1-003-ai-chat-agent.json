@@ -7,9 +7,9 @@
     "T0-005"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/shared/RequestCorrelationFilterTest.java",
-  "export": "RequestCorrelationFilterTest",
-  "intent": "Filter adopts a well-formed inbound requestId header, generates one when absent, writes it to the Reactor Context readable downstream, and echoes it on the response; a malformed oversize header is replaced, never trusted.",
+  "path": "src/test/java/com/aichat/agent/shared/CorrelationWebFilterTest.java",
+  "export": "CorrelationWebFilterTest",
+  "intent": "CorrelationWebFilterTest proves an inbound X-Request-Id is adopted and a missing one is generated; the requestId is readable from the Reactor Context downstream and reaches the log MDC after a scheduler hop; the response echoes it.",
   "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
@@ -28,9 +28,6 @@
     ],
     "meters": [],
     "routes": [],
-    "config": [],
-    "installs": [
-      "context-propagation"
-    ]
+    "config": []
   }
 }

@@ -4,41 +4,45 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-036"
+    "T0-005"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnStreamBufferTest.java",
-  "export": "TurnStreamBufferTest",
-  "intent": "TurnStreamBufferTest proves with a StepVerifier slow subscriber that pending depth never exceeds 256, chunks emitted never exceed chunks requested, and overflow ends the stream and is counted.",
-  "layer": "interface",
+  "path": "src/test/java/com/aichat/agent/turn/ServiceCredentialAuthenticationManagerTest.java",
+  "export": "ServiceCredentialAuthenticationManagerTest",
+  "intent": "ServiceCredentialAuthenticationManagerTest proves a configured service id with a matching secret hash authenticates with its scope, an unknown id or wrong secret is refused, and the secret never appears in the result or messages.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
-    "implements": [],
-    "dependencies": [
-      {
-        "type": "ProgressEvent",
-        "task_id": "T2-036"
-      }
+    "implements": [
+      "ReactiveAuthenticationManager"
     ],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "Flux<ProgressEvent> bound(Flux<ProgressEvent> stream)",
-        "returns": "Flux<ProgressEvent>"
+        "signature": "Mono<Authentication> authenticate(Authentication authentication)",
+        "returns": "Mono<Authentication>",
+        "semantics": "unknown id or hash mismatch completes with an authentication error"
       }
     ],
-    "meters": [
-      {
-        "name": "chat.turn.outcome",
-        "duty": "uses"
-      }
-    ],
+    "meters": [],
     "routes": [],
     "config": [
       {
-        "path": "chat.turn.stream-buffer-capacity",
-        "kind": "value"
+        "path": "aichat.turn.service-credentials",
+        "kind": "list",
+        "fields": [
+          "id",
+          "secret-hash",
+          "scope"
+        ]
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-11",
+        "capability": "service-credential-proof"
       }
     ]
   }

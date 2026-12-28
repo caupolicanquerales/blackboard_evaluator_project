@@ -5,12 +5,12 @@
   "dependsOn": [
     "T1-058",
     "T0-001",
-    "T2-054"
+    "T2-053"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/StubSummarizationPort.java",
-  "export": "StubSummarizationPort",
-  "intent": "AM-01 offline-model-port offline-stub: @Profile(\"test\") @Primary SummarizationPort answering a deterministic summary with no network; wins precedence over ChatClientSummarizationAdapter, so no boot reaches a live model.",
+  "path": "src/main/java/com/aichat/agent/memory/OfflineSummarizationStub.java",
+  "export": "OfflineSummarizationStub",
+  "intent": "AM-01 offline-model-port (model-port-adapter + offline-stub): SummarizationPort stand-in bound @Primary under the test profile so it wins precedence over the production adapter for AR-02; deterministic summary, no network, no provider keys.",
   "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
@@ -22,7 +22,7 @@
     "dependencies": [
       {
         "type": "SummarizationPort",
-        "task_id": "T2-054"
+        "task_id": "T2-053"
       }
     ],
     "methods": [
@@ -33,6 +33,12 @@
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "aichat.model.offline",
+        "kind": "value",
+        "value": "false"
+      }
+    ]
   }
 }

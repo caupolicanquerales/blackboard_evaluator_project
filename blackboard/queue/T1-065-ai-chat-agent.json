@@ -4,33 +4,61 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T1-038",
+    "T1-039"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/OutcomeAdmissionPolicyTest.java",
-  "export": "OutcomeAdmissionPolicyTest",
-  "intent": "OutcomeAdmissionPolicyTest asserts AZ-05: an admitted outcome event passes; a malformed event (blank ids) is dropped; a VALID event for a session that is not admitted is dropped (cross-owner/cross-session).",
-  "layer": "application",
+  "path": "src/test/java/com/aichat/agent/memory/TurnOutcomeSummaryConsumerTest.java",
+  "export": "TurnOutcomeSummaryConsumerTest",
+  "intent": "End-to-end integration slice on the surface 'turn outcome summary consumer' with unique session ids per case: an admitted TurnCompleted/TurnCancelled refreshes the summary; malformed and cross-session events are dropped (AZ-05); event 201 over pending depth 200 increments the drop counter (PB-14).",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.memory",
     "implements": [],
-    "dependencies": [],
-    "methods": [
+    "dependencies": [
       {
-        "signature": "boolean admits(String sessionId, String tenantId)",
-        "returns": "boolean",
-        "semantics": "null or blank arguments yield false"
+        "type": "TurnCompleted",
+        "task_id": "T2-038"
+      },
+      {
+        "type": "TurnCancelled",
+        "task_id": "T2-039"
+      },
+      {
+        "type": "RollingSummaryRefresher",
+        "task_id": "T2-063"
+      },
+      {
+        "type": "OutcomeAdmissionPolicy",
+        "task_id": "T2-064"
       }
     ],
-    "meters": [],
-    "routes": [],
-    "config": [],
-    "security": [
+    "methods": [
       {
-        "ref": "AZ-05",
-        "capability": "deny-by-default"
+        "signature": "Mono<Void> onTurnCompleted(TurnCompleted event)",
+        "returns": "Mono<Void>",
+        "semantics": "null event is dropped"
+      },
+      {
+        "signature": "Mono<Void> onTurnCancelled(TurnCancelled event)",
+        "returns": "Mono<Void>",
+        "semantics": "null event is dropped"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.memory.summary_refresh",
+        "duty": "uses"
+      }
+    ],
+    "routes": [],
+    "config": [
+      {
+        "path": "aichat.memory.summary-queue",
+        "kind": "value",
+        "value": "200"
       }
     ]
   }

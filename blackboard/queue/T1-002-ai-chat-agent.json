@@ -9,24 +9,18 @@
   "kind": "test",
   "path": "src/test/java/com/aichat/agent/shared/RootAdmissionGateTest.java",
   "export": "RootAdmissionGateTest",
-  "intent": "WebTestClient request-path probe against the composition root, unique identity per case: every addressed chat surface called with no bearer token is refused 401 with a code-only body (AZ-01..AZ-03 unauthenticated rows); a route outside the table is denied by default; a validly signed token reaches the handler chain (not refused by the gate).",
+  "intent": "RootAdmissionGateTest drives WebTestClient against the chain: a request with no credential to every addressed surface is refused 401; a request with a valid test JWT is admitted past the gate; an unmapped path is denied by default.",
   "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.shared",
     "implements": [],
-    "dependencies": [
-      {
-        "type": "application.yml",
-        "task_id": "T2-001"
-      }
-    ],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http)",
-        "returns": "SecurityWebFilterChain",
-        "semantics": "http must be non-null; returns the chain denying by default"
+        "signature": "SecurityWebFilterChain springSecurityFilterChain(ServerHttpSecurity http)",
+        "returns": "SecurityWebFilterChain"
       }
     ],
     "meters": [],
@@ -49,9 +43,9 @@
     ],
     "config": [
       {
-        "path": "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
+        "path": "spring.security.oauth2.resourceserver.jwt.issuer-uri",
         "kind": "value",
-        "value": "${CHAT_JWK_SET_URI}"
+        "value": "${AICHAT_JWT_ISSUER_URI}"
       }
     ]
   }

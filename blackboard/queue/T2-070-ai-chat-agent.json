@@ -4,35 +4,34 @@
   "stage": 2,
   "dependsOn": [
     "T1-070",
-    "T0-001",
-    "T2-069"
+    "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/history/HistoryContentRedactor.java",
-  "export": "HistoryContentRedactor",
-  "intent": "Adapter of HistoryRedactionPort discharging SI-18 log-redaction: replaces history content with a length-free mask so no conversation text reaches log lines or exports. Registered as a @Component.",
-  "layer": "infrastructure",
+  "path": "src/main/java/com/aichat/agent/history/HistoryRedactionPort.java",
+  "export": "HistoryRedactionPort",
+  "intent": "SI-18 log-redaction redaction port (RedactionPort role): masks history content before any audit or step-log write.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.history",
-    "implements": [
-      "HistoryRedactionPort"
-    ],
-    "dependencies": [
-      {
-        "type": "HistoryRedactionPort",
-        "task_id": "T2-069"
-      }
-    ],
+    "implements": [],
+    "dependencies": [],
     "methods": [
       {
         "signature": "String redact(String content)",
-        "returns": "String"
+        "returns": "String",
+        "semantics": "content non-null; returns a masked form carrying no conversation text"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-18",
+        "capability": "log-redaction"
+      }
+    ]
   }
 }

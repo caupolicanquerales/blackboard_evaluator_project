@@ -4,24 +4,31 @@
   "stage": 2,
   "dependsOn": [
     "T1-052",
-    "T0-001"
+    "T0-001",
+    "T2-051"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/memory/RedactionPort.java",
-  "export": "RedactionPort",
-  "intent": "RedactionPort is the application port applied BEFORE any step-log or audit write of summary or history content; returns the masked text.",
-  "layer": "application",
+  "path": "src/main/java/com/aichat/agent/memory/FieldRedactor.java",
+  "export": "FieldRedactor",
+  "intent": "SI-13 log-redaction (redaction): RedactionPort adapter, no framework mask for fields - replaces summary and history content with a fixed mask before the audit/step-log write, never a logger call. Covers DC-03.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.memory",
-    "implements": [],
-    "dependencies": [],
+    "implements": [
+      "RedactionPort"
+    ],
+    "dependencies": [
+      {
+        "type": "RedactionPort",
+        "task_id": "T2-051"
+      }
+    ],
     "methods": [
       {
         "signature": "String redact(String content)",
-        "returns": "String",
-        "semantics": "null yields empty string"
+        "returns": "String"
       }
     ],
     "meters": [],

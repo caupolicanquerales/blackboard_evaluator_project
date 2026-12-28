@@ -4,24 +4,35 @@
   "stage": 2,
   "dependsOn": [
     "T1-039",
-    "T0-001"
+    "T0-001",
+    "T2-036"
   ],
   "kind": "code",
   "path": "src/main/java/com/aichat/agent/turn/TurnCancelled.java",
   "export": "TurnCancelled",
-  "intent": "Published event TurnCancelled for Chat History Log (partial text saved) and Conversation Memory (summary refresh trigger): record of sessionId, clientMessageId (nullable), userMessage, partialText, token counts. Blank sessionId rejected.",
+  "intent": "Published event TurnCancelled: sessionId, clientMessageId (nullable), user message, PARTIAL assistant text kept as written, token counts, requestId. Consumed in-process, at-least-once, by Chat History Log (partial saved) and Conversation Memory.",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
     "implements": [],
-    "dependencies": [],
+    "dependencies": [
+      {
+        "type": "TurnOutcome",
+        "task_id": "T2-036"
+      }
+    ],
     "methods": [
       {
-        "signature": "TurnCancelled(String sessionId, String clientMessageId, String userMessage, String partialText, int promptTokens, int completionTokens)",
-        "returns": "",
-        "semantics": "sessionId non-blank; partialText may be empty"
+        "signature": "String sessionId()",
+        "returns": "String",
+        "semantics": "non-null"
+      },
+      {
+        "signature": "String partialText()",
+        "returns": "String",
+        "semantics": "empty when nothing was written"
       }
     ],
     "meters": [],

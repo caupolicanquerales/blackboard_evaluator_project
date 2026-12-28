@@ -4,30 +4,30 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005"
+    "T1-021"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/TurnErrorMapperTest.java",
-  "export": "TurnErrorMapperTest",
-  "intent": "TurnErrorMapperTest proves unauthenticated and denied requests answer a code, human-safe message and correlation key with no stack trace or internals.",
-  "layer": "interface",
+  "path": "src/test/java/com/aichat/agent/turn/ContentRedactorTest.java",
+  "export": "ContentRedactorTest",
+  "intent": "ContentRedactorTest proves message text and tool arguments never survive in the output and null input yields the marker.",
+  "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
     "implements": [
-      "ServerAuthenticationEntryPoint",
-      "ServerAccessDeniedHandler"
+      "RedactionPort"
     ],
-    "dependencies": [],
+    "dependencies": [
+      {
+        "type": "RedactionPort",
+        "task_id": "T2-021"
+      }
+    ],
     "methods": [
       {
-        "signature": "Mono<Void> commence(ServerWebExchange exchange, AuthenticationException ex)",
-        "returns": "Mono<Void>"
-      },
-      {
-        "signature": "Mono<Void> handle(ServerWebExchange exchange, AccessDeniedException denied)",
-        "returns": "Mono<Void>"
+        "signature": "String redact(String content)",
+        "returns": "String"
       }
     ],
     "meters": [],
@@ -35,8 +35,8 @@
     "config": [],
     "security": [
       {
-        "ref": "SI-08",
-        "capability": "error-code-only"
+        "ref": "SI-09",
+        "capability": "log-redaction"
       }
     ]
   }

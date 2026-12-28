@@ -4,40 +4,28 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-052"
+    "T0-005"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/ContentRedactionAdapterTest.java",
-  "export": "ContentRedactionAdapterTest",
-  "intent": "ContentRedactionAdapterTest asserts SI-13: a captured ListAppender log line never contains the summary or history text, only the masked marker; null and empty input handled.",
-  "layer": "infrastructure",
+  "path": "src/test/java/com/aichat/agent/memory/SummarizationPortContractTest.java",
+  "export": "SummarizationPortContractTest",
+  "intent": "Contract test with a fake: summarize emits one summary text for the previous summary plus older messages, and an error signal propagates.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.memory",
-    "implements": [
-      "RedactionPort"
-    ],
-    "dependencies": [
-      {
-        "type": "RedactionPort",
-        "task_id": "T2-052"
-      }
-    ],
+    "implements": [],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "String redact(String content)",
-        "returns": "String"
+        "signature": "Mono<String> summarize(String previousSummary, List<String> olderMessages)",
+        "returns": "Mono<String>",
+        "semantics": "previousSummary may be null; olderMessages never null"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": [],
-    "security": [
-      {
-        "ref": "SI-13",
-        "capability": "log-redaction"
-      }
-    ]
+    "config": []
   }
 }

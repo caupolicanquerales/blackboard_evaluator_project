@@ -7,9 +7,9 @@
     "T0-005"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/memory/SummaryOutputValidatorTest.java",
-  "export": "SummaryOutputValidatorTest",
-  "intent": "SummaryOutputValidatorTest asserts AC-12: a valid summary passes; invalid or oversize output triggers exactly one re-ask then the declared refusal (error), leaving the stored summary untouched.",
+  "path": "src/test/java/com/aichat/agent/memory/SummarizationCredentialCustodyTest.java",
+  "export": "SummarizationCredentialCustodyTest",
+  "intent": "SI-14: credential is read from the custody key, a blank credential fails fast, and toString/logging never exposes the secret.",
   "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
@@ -19,13 +19,19 @@
     "dependencies": [],
     "methods": [
       {
-        "signature": "Mono<String> validate(String raw, Supplier<Mono<String>> reAsk)",
+        "signature": "Mono<String> credential()",
         "returns": "Mono<String>",
-        "semantics": "raw may be null (invalid); reAsk non-null"
+        "semantics": "error signal when the credential is blank"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "spring.ai.openai.api-key",
+        "kind": "value",
+        "value": "${AICHAT_MODEL_API_KEY}"
+      }
+    ]
   }
 }

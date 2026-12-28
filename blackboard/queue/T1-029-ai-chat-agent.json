@@ -4,43 +4,41 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T0-005",
-    "T1-042"
+    "T0-005"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/OpenAiChatAdapterTest.java",
-  "export": "OpenAiChatAdapterTest",
-  "intent": "OpenAiChatAdapterTest proves with a mocked ChatClient that chunks map to ModelCompletionChunk, prompts pass only through PromptContract, and a provider failure surfaces as an error signal.",
+  "path": "src/test/java/com/aichat/agent/turn/TurnMetricTagFilterTest.java",
+  "export": "TurnMetricTagFilterTest",
+  "intent": "TurnMetricTagFilterTest proves a chat.turn.* meter carrying a tenant, user or session id tag has the tag removed while outcome and tool tags from the closed sets survive.",
   "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
     "implements": [
-      "ChatPort"
+      "MeterFilter"
     ],
-    "dependencies": [
-      {
-        "type": "ChatPort",
-        "task_id": "T2-042"
-      },
-      {
-        "type": "PromptContract",
-        "task_id": "T2-046"
-      },
-      {
-        "type": "ModelCredentialProvider",
-        "task_id": "T2-024"
-      }
-    ],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "Flux<ModelCompletionChunk> generate(String prompt)",
-        "returns": "Flux<ModelCompletionChunk>"
+        "signature": "Meter.Id map(Meter.Id id)",
+        "returns": "Meter.Id",
+        "semantics": "id non-null; unbounded tags dropped"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "management.metrics.tags",
+        "kind": "map"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-10",
+        "capability": "metric-tag-bound"
+      }
+    ]
   }
 }

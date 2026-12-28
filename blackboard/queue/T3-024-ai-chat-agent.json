@@ -6,10 +6,10 @@
     "T2-024"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/ModelCredentialProvider.java",
-  "export": "ModelCredentialProvider",
-  "intent": "Refactor ModelCredentialProvider: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "infrastructure",
+  "path": "src/main/java/com/aichat/agent/turn/TurnEventBus.java",
+  "export": "TurnEventBus",
+  "intent": "Refactor TurnEventBus: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
   "feature": null,
   "project": "ai-chat-agent"
 }

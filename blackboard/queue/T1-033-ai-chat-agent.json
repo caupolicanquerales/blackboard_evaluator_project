@@ -4,12 +4,16 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
+    "T1-035",
+    "T1-025",
+    "T1-026",
+    "T1-027",
     "T1-032"
   ],
   "kind": "test",
   "path": "src/test/java/com/aichat/agent/turn/TurnControllerTest.java",
   "export": "TurnControllerTest",
-  "intent": "End-to-end request-path integration slice on the chat turn SSE HTTP inbound via WebTestClient on the embedded test profile, unique session and clientMessageId per case: owner streams chunks then completion (AZ-02 permitted); unauthenticated denied; other tenant's session denied 403 (cross-owner) and no turn starts; 8193-byte body 413; submission 31 429.",
+  "intent": "End-to-end request-path integration slice via WebTestClient on the stub port, UNIQUE sessionId and clientMessageId per case: owner streams N chunk events, a status event on a tool call, one completion; no bearer token denied 401; AZ-02 cross-owner: a valid token for another tenant's session refused 403 and no turn starts.",
   "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent",
@@ -19,38 +23,30 @@
     "dependencies": [
       {
         "type": "TurnOrchestrator",
+        "task_id": "T2-025"
+      },
+      {
+        "type": "SendMessageRequest",
+        "task_id": "T2-026"
+      },
+      {
+        "type": "TurnJwtDecoderConfig",
+        "task_id": "T2-027"
+      },
+      {
+        "type": "TurnStreamBackpressure",
         "task_id": "T2-032"
       },
       {
-        "type": "TurnRequestValidator",
-        "task_id": "T2-021"
-      },
-      {
-        "type": "TurnConcurrencyGuard",
-        "task_id": "T2-017"
-      },
-      {
-        "type": "TurnRateLimiter",
-        "task_id": "T2-018"
-      },
-      {
-        "type": "TurnPayloadLimit",
-        "task_id": "T2-019"
-      },
-      {
-        "type": "TurnErrorMapper",
-        "task_id": "T2-022"
-      },
-      {
-        "type": "TurnJwtDecoder",
-        "task_id": "T2-023"
+        "type": "ProgressEvent",
+        "task_id": "T2-035"
       }
     ],
     "methods": [
       {
-        "signature": "Flux<ServerSentEvent<ProgressEvent>> send(String sessionId, SendMessageRequest request, Authentication authentication)",
+        "signature": "Flux<ServerSentEvent<ProgressEvent>> send(String sessionId, SendMessageRequest request, Authentication caller)",
         "returns": "Flux<ServerSentEvent<ProgressEvent>>",
-        "semantics": "request validated; authentication non-null"
+        "semantics": "all non-null; produces text/event-stream"
       }
     ],
     "meters": [],
@@ -61,11 +57,22 @@
         "duty": "serves"
       }
     ],
-    "config": [],
+    "config": [
+      {
+        "path": "aichat.turn.idle-timeout",
+        "kind": "value"
+      }
+    ],
     "security": [
       {
-        "ref": "AC-01",
-        "capability": "incremental-progress-stream"
+        "ref": "AZ-02",
+        "capability": "bearer-jwt-proof"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "AZ-02",
+        "case": "cross-owner"
       }
     ]
   }

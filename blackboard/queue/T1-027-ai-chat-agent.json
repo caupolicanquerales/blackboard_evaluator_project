@@ -4,33 +4,52 @@
   "stage": 1,
   "dependsOn": [
     "T0-001",
-    "T1-041"
+    "T0-005"
   ],
   "kind": "test",
-  "path": "src/test/java/com/aichat/agent/turn/ModelOutputGuardTest.java",
-  "export": "ModelOutputGuardTest",
-  "intent": "ModelOutputGuardTest proves a malformed tool request triggers no tool execution, yields at most one re-ask then the declared refusal, and a well-formed request passes typed.",
+  "path": "src/test/java/com/aichat/agent/turn/TurnJwtDecoderConfigTest.java",
+  "export": "TurnJwtDecoderConfigTest",
+  "intent": "TurnJwtDecoderConfigTest proves the decoder bean validates a token signed with the offline jwk-set key, rejects an expired, wrong-audience or unsigned token, with no network.",
   "layer": "infrastructure",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
     "package": "com.aichat.agent.turn",
     "implements": [],
-    "dependencies": [
-      {
-        "type": "ModelCompletionChunk",
-        "task_id": "T2-041"
-      }
-    ],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "Mono<ModelCompletionChunk> validate(ModelCompletionChunk chunk)",
-        "returns": "Mono<ModelCompletionChunk>",
-        "semantics": "malformed tool request yields an error signal"
+        "signature": "ReactiveJwtDecoder reactiveJwtDecoder()",
+        "returns": "ReactiveJwtDecoder"
       }
     ],
     "meters": [],
     "routes": [],
-    "config": []
+    "config": [
+      {
+        "path": "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
+        "kind": "value"
+      },
+      {
+        "path": "spring.security.oauth2.resourceserver.jwt.jws-algorithms",
+        "kind": "value",
+        "value": "RS256"
+      },
+      {
+        "path": "spring.security.oauth2.resourceserver.jwt.audiences",
+        "kind": "list"
+      },
+      {
+        "path": "spring.security.oauth2.resourceserver.jwt.issuer-uri",
+        "kind": "value",
+        "value": "${AICHAT_JWT_ISSUER_URI}"
+      }
+    ],
+    "security": [
+      {
+        "ref": "AZ-02",
+        "capability": "bearer-jwt-proof"
+      }
+    ]
   }
 }

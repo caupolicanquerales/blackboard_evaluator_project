@@ -4,34 +4,24 @@
   "stage": 2,
   "dependsOn": [
     "T1-005",
-    "T0-001",
-    "T2-004"
+    "T0-001"
   ],
   "kind": "code",
-  "path": "src/main/java/com/aichat/agent/session/ChatSessionStore.java",
-  "export": "ChatSessionStore",
-  "intent": "Application port for Chat Session persistence. findByIdAndOwner binds session id, user and tenant together: a foreign owner's session is never returned (empty Mono). Reactor types only.",
-  "layer": "application",
+  "path": "src/main/java/com/aichat/agent/session/domain/AuditEntry.java",
+  "export": "AuditEntry",
+  "intent": "Immutable audit record shape: actor, action, outcome, timestamp, correlationId. correlationId is nullable when no requestId is in the Reactor Context; every other field is required.",
+  "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent",
   "ast_hints": {
-    "package": "com.aichat.agent.session",
+    "package": "com.aichat.agent.session.domain",
     "implements": [],
-    "dependencies": [
-      {
-        "type": "ChatSession",
-        "task_id": "T2-004"
-      }
-    ],
+    "dependencies": [],
     "methods": [
       {
-        "signature": "Mono<ChatSession> findByIdAndOwner(String sessionId, String userId, String tenantId)",
-        "returns": "Mono<ChatSession>",
-        "semantics": "empty when owner or tenant differs"
-      },
-      {
-        "signature": "Mono<ChatSession> save(ChatSession session)",
-        "returns": "Mono<ChatSession>"
+        "signature": "static AuditEntry of(String actor, String action, String outcome, Instant timestamp, String correlationId)",
+        "returns": "AuditEntry",
+        "semantics": "actor, action, outcome, timestamp non-null; correlationId may be null"
       }
     ],
     "meters": [],

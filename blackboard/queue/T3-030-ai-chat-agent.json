@@ -6,10 +6,10 @@
     "T2-030"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/StubChatPort.java",
-  "export": "StubChatPort",
-  "intent": "Refactor StubChatPort: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
-  "layer": "infrastructure",
+  "path": "src/main/java/com/aichat/agent/turn/TurnRateLimitFilter.java",
+  "export": "TurnRateLimitFilter",
+  "intent": "Refactor TurnRateLimitFilter: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "interface",
   "feature": null,
   "project": "ai-chat-agent"
 }

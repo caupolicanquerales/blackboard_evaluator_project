@@ -6,9 +6,9 @@
     "T2-036"
   ],
   "kind": "refactor",
-  "path": "src/main/java/com/aichat/agent/turn/ProgressEvent.java",
-  "export": "ProgressEvent",
-  "intent": "Refactor ProgressEvent: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "path": "src/main/java/com/aichat/agent/turn/TurnOutcome.java",
+  "export": "TurnOutcome",
+  "intent": "Refactor TurnOutcome: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
   "layer": "domain",
   "feature": null,
   "project": "ai-chat-agent"

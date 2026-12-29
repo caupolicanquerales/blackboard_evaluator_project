@@ -1,0 +1,30 @@
+{
+  "id": "T2-036",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-036",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/turn_orchestration/prompt_contract.py",
+  "export": "PromptContract",
+  "intent": "Unit IS the versioned PromptContract for generation role AR-01 (AC-01 capability prompt-contract, application and infrastructure). It holds exactly five required members, each present once. render produces the prompt; the adapter consumes it only through the model port, never an ad-hoc string or framework template.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.turn_orchestration",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "def render(self, placeholders: Mapping[str, str]) -> str",
+        "returns": "str"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

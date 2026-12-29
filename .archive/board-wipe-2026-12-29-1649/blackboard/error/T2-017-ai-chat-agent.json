@@ -1,0 +1,43 @@
+{
+  "id": "T2-017",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-017",
+    "T0-001",
+    "T2-003"
+  ],
+  "kind": "code",
+  "path": "app/chat_session_access/rate_limit_guard.py",
+  "export": "RateLimitGuard",
+  "intent": "RateLimitGuard.admit (PB-09 rate-limit, mechanism rate-limit-policy; covers PI-09, WB-01): bounded in-process token guard keyed by member identity, capacity from chat.rate_per_member, held on app.state and applied at the open surface's dependency boundary. Excess raises the rejection before any session or Turn starts. No FastAPI core mechanism; no new library.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_session_access",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "PrincipalContext",
+        "task_id": "T2-003"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def admit(principal: PrincipalContext) -> None",
+        "returns": "None",
+        "semantics": "raises the rate rejection when the member bound is exhausted; returns None when admitted"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.rate_per_member",
+        "kind": "value"
+      }
+    ]
+  },
+  "error": "dependsOn T2-003 not resolvable in queue or complete"
+}

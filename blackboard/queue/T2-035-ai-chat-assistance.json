@@ -1,0 +1,47 @@
+{
+  "id": "T2-035",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-035",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/domain/tool_call_request.py",
+  "export": "ToolCallRequest",
+  "intent": "ToolCallRequest is the validated value for one Tool Call of a turn. It is built only by ToolCallValidator, never from a raw model reply. The five-per-message limit is enforced by LoopGovernor, not here. Frozen Pydantic record.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.domain",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "record": [
+      {
+        "name": "session_id",
+        "type": "UUID"
+      },
+      {
+        "name": "turn_id",
+        "type": "UUID"
+      },
+      {
+        "name": "tool_name",
+        "type": "str",
+        "semantics": "must be a non-empty tool name; allow-list checked by ToolCallGuard"
+      },
+      {
+        "name": "arguments",
+        "type": "Mapping[str, object]",
+        "semantics": "validated arguments; never trusted raw"
+      },
+      {
+        "name": "sequence",
+        "type": "int",
+        "semantics": "1-based ordinal of the tool call within the turn; must be at least 1"
+      }
+    ]
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "id": "T2-025",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-025",
+    "T0-001",
+    "T2-001"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/application/turn_timeout_budget.py",
+  "export": "TurnTimeoutBudget",
+  "intent": "PB-03 timeout-budget with PI-03 and WB-04: asyncio.timeout wraps each turn await, bounded by turn_timeout_seconds from Settings (30 seconds). Expiry cancels generation and returns False so the caller settles the turn through FallbackPolicy. A user stop uses the same cancellation path through TurnOrchestrator.cancel_turn.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.application",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "Settings",
+        "task_id": "T2-001"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def __init__(self, settings: Settings) -> None",
+        "returns": "None"
+      },
+      {
+        "signature": "async def run_bounded(self, work: Coroutine[Any, Any, None]) -> bool",
+        "returns": "bool",
+        "semantics": "returns True when work completes within the turn bound; on expiry work is cancelled and False is returned"
+      }
+    ],
+    "config": [
+      {
+        "path": "turn_timeout_seconds",
+        "kind": "value",
+        "value": 30
+      }
+    ]
+  }
+}

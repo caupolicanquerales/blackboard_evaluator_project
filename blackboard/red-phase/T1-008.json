@@ -1,0 +1,52 @@
+{
+  "verdict_version": 2,
+  "status": "compile_error",
+  "exit_code": 2,
+  "missing_symbols": [
+    "No module named 'app'"
+  ],
+  "missing_packages": [
+    "app"
+  ],
+  "failures": [],
+  "counts": {},
+  "classes": {
+    "tests/chat/domain/test_chat_turn.py": "failed"
+  },
+  "blamed_files": [],
+  "unit_match": {
+    "selector": "tests/chat/domain/test_chat_turn.py",
+    "class_key": "tests/chat/domain/test_chat_turn.py",
+    "candidates": 1
+  },
+  "excerpt": [
+    "============================= test session starts ==============================",
+    "platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0",
+    "rootdir: /home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/ai-chat-assistance",
+    "plugins: anyio-4.16.0, asyncio-1.5.0, langsmith-0.18.4",
+    "asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function",
+    "collected 0 items / 1 error",
+    "==================================== ERRORS ====================================",
+    "_____________ ERROR collecting tests/chat/domain/test_chat_turn.py _____________",
+    "ImportError while importing test module '/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/ai-chat-assistance/tests/chat/domain/test_chat_turn.py'.",
+    "Hint: make sure your test modules/packages have valid Python names.",
+    "Traceback:",
+    "/usr/lib/python3.14/importlib/__init__.py:88: in import_module",
+    "    return _bootstrap._gcd_import(name[level:], package, level)",
+    "           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+    "tests/chat/domain/test_chat_turn.py:5: in <module>",
+    "    from app.chat.domain import ChatTurn",
+    "E   ModuleNotFoundError: No module named 'app'",
+    "=========================== short test summary info ============================",
+    "ERROR tests/chat/domain/test_chat_turn.py",
+    "!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!",
+    "=============================== 1 error in 0.14s ===============================",
+    "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/ai-chat-assistance/.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.",
+    "The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.",
+    "  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))"
+  ],
+  "command": "python3 -m pytest tests/chat/domain/test_chat_turn.py",
+  "task_id": "T1-008",
+  "executed": true,
+  "recorded_at": "2026-12-29T20:07:37.556619+00:00"
+}

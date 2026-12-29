@@ -1,0 +1,54 @@
+{
+  "id": "T2-037",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-037",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/application/prompt_contract.py",
+  "export": "PromptContract",
+  "intent": "AC-02 prompt-contract: PromptContract is the single versioned source type for the generation prompt. It holds its five members: role, input placeholders, output-schema reference, refusal and exact rendering surface. The model port consumes it; no ad-hoc prompt strings or framework templates are allowed.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.application",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "record": [
+      {
+        "name": "version",
+        "type": "str",
+        "semantics": "versioned source identifier"
+      },
+      {
+        "name": "role",
+        "type": "str",
+        "semantics": "non-empty role statement"
+      },
+      {
+        "name": "input_placeholders",
+        "type": "list[str]",
+        "semantics": "named placeholders the rendering surface fills"
+      },
+      {
+        "name": "output_schema_ref",
+        "type": "str",
+        "semantics": "names the Pydantic reply envelope the reply is validated against"
+      },
+      {
+        "name": "refusal",
+        "type": "str",
+        "semantics": "text returned instead of a model reply when refused"
+      },
+      {
+        "name": "rendering_surface",
+        "type": "str",
+        "semantics": "exact template the adapter renders"
+      }
+    ]
+  }
+}

@@ -9,6 +9,7 @@ language-neutral - the tables name the engine's own tools, not toolchains.
 """
 import json
 import re
+import shlex
 
 import settings
 
@@ -41,6 +42,44 @@ _CAPS = {
 _FORBIDDEN_SYNTAX = re.compile(r"\$\(|`|<\(|\s>>?\s*[~/.\w]")
 _REDIRECT = re.compile(r"\d?>{1,2}\s*([^\s;|&]+)")
 _MKDIR = re.compile(r"mkdir\s+(?:-p\s+)?(\S.*)$")
+
+# A segment that EXECUTES nothing the law governs must never be the reason a session dies, for
+# the reason the module already spelt out for `cd`: refusing something that does nothing forbidden
+# kills a session, and one kill cascades every dependsOn descendant of the unit into error/. Two
+# such shapes recur when an agent drives the sanctioned carrier through a long path:
+#   * a bare assignment `NAME=value` (the value is data, not a command; `$(` was already refused by
+#     _FORBIDDEN_SYNTAX, and an assignment followed by a command is not a bare assignment);
+#   * a file-mutating verb (tee/rm/touch) whose EVERY path argument sits inside the scope the agent
+#     may already write - the same single write law that blanks a permitted `>` target or mkdir.
+#     Such a segment's only capability is one the write-tool law already grants, so refusing it is
+#     the documented `cd` mistake: it kills a session for nothing and cascades its whole subtree.
+#     A delete/write reaching any OTHER path (production, a peer) is not capability-free and stands
+#     refused - the teeth are exactly the write-scope predicate, never a name list.
+_ASSIGN = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=(?:'[^']*'|\"[^\"]*\"|[^\s;&|]*)$")
+_FILE_WRITERS = ("tee", "rm", "touch")
+
+
+def _writer_segment_targets(segment):
+    """Path arguments of a leading file-mutating verb, or None when the segment is not one."""
+    try:
+        toks = shlex.split(segment)
+    except ValueError:
+        return None
+    if not toks:
+        return None
+    head = toks[0].replace("\\", "/").rsplit("/", 1)[-1].lower()
+    if head not in _FILE_WRITERS:
+        return None
+    return [t for t in toks[1:] if not t.startswith("-")]
+
+
+def _segment_is_capability_free(agent, segment):
+    if _ASSIGN.match(segment):
+        return True
+    targets = _writer_segment_targets(segment)
+    if targets and all(_write_allowed(agent, target) for target in targets):
+        return True
+    return False
 
 
 def _segments(command):
@@ -143,6 +182,8 @@ class SessionPolicy:
         if _FORBIDDEN_SYNTAX.search(command):
             return f"shell redirection/substitution is not allowed: {command[:120]}"
         for segment in _segments(command):
+            if _segment_is_capability_free(self.agent, segment):
+                continue
             if not any(re.fullmatch(rx, segment) for rx in allow):
                 return f"command outside the {self.agent} allowlist: {segment[:120]}"
         for pattern, per_unit in _CAPS.get(self.agent, ()):

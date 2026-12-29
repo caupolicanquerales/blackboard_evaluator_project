@@ -1,0 +1,11 @@
+{
+  "bounces": 2,
+  "consumed": 3,
+  "contract": "cc7f304bf4499168",
+  "fed": "code-weaver failed: traceback (most recent call last): file \"<frozen runpy>\", line #, in _run_module_as_main file \"<frozen runpy>\", line #, in _run_code file \"/home/caupolican/desktop/blackboard/blackboard_evaluator_project/ast_weaver_tools/ast_weaver_python/src/ast_weaver_python/cli.py\", line #, in <module> raise systemexit(main()) ~~~~^^ file \"/home/caupolican/desktop/blackboar",
+  "grants": 1,
+  "id": "T2-012",
+  "reason": "weave-reject: code-weaver GATE_FAILED: /tmp/ast-weaver-python-uyz1l7dr/audit_port.py:4:89: E501 Line too long (89 > 88)",
+  "signature": "weave-reject: code-weaver gate_failed: /tmp/ast-weaver-python-uyz#l#dr/audit_port.py:#:#: e# line too long (# > #)",
+  "updated": 1798571334
+}

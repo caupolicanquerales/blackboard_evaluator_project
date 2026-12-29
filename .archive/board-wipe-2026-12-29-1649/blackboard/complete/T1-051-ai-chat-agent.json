@@ -1,0 +1,57 @@
+{
+  "id": "T1-051",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-003",
+    "T1-001"
+  ],
+  "kind": "test",
+  "path": "tests/chat_history/infrastructure/test_payload_cipher.py",
+  "export": "test_payload_cipher",
+  "intent": "test_payload_cipher: seal output never contains the plaintext bytes; sealing the same plaintext twice yields different values (fresh nonce per seal); unseal reverses seal; a tampered sealed value raises ValueError. Paired test for envelope-encryption over DC-02 and DC-03.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_history.infrastructure",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "load_settings",
+        "task_id": "T2-001"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def seal(plaintext: bytes) -> str",
+        "returns": "str",
+        "semantics": "output never contains the plaintext bytes"
+      },
+      {
+        "signature": "def unseal(sealed: str) -> bytes",
+        "returns": "bytes",
+        "semantics": "raises ValueError when authentication fails"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "security.data_encryption_key_ref",
+        "kind": "value"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-14",
+        "capability": "key-separation"
+      },
+      {
+        "ref": "SI-15",
+        "capability": "envelope-encryption"
+      }
+    ]
+  }
+}

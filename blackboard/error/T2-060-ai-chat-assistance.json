@@ -1,0 +1,86 @@
+{
+  "id": "T2-060",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-060",
+    "T0-001",
+    "T0-003",
+    "T0-004",
+    "T0-006",
+    "T2-048",
+    "T2-051",
+    "T2-052",
+    "T2-053",
+    "T2-054",
+    "T2-055",
+    "T2-031"
+  ],
+  "kind": "code",
+  "path": "app/memory/running_summary_refresher.py",
+  "export": "RunningSummaryRefresher",
+  "intent": "AC-09 memory-boundary, rolling-summary: on_turn_completed reads session, tenant, owner and turn_id from TurnCompleted (turn_id is the log correlation key). It refreshes only when a message left the window, using OwnedHistoryLookup, SummaryPromptContract and SummaryChatPort, saving through RunningSummaryStore with optimistic version. Logs pass through RedactionPort (DC-03). The refresh is awaited on this path and gates the same session's next turn. Counts chat.summary.refreshed; step 'summary refreshed'.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.memory",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "TurnCompleted",
+        "task_id": "T2-031"
+      },
+      {
+        "type": "RedactionPort",
+        "task_id": "T2-048"
+      },
+      {
+        "type": "RunningSummaryState",
+        "task_id": "T2-051"
+      },
+      {
+        "type": "OwnedHistoryLookup",
+        "task_id": "T2-052"
+      },
+      {
+        "type": "RunningSummaryStore",
+        "task_id": "T2-053"
+      },
+      {
+        "type": "SummaryPromptContract",
+        "task_id": "T2-054"
+      },
+      {
+        "type": "SummaryChatPort",
+        "task_id": "T2-055"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def on_turn_completed(event: TurnCompleted) -> None",
+        "returns": "None"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.summary.refreshed",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": [
+      {
+        "path": "context_recent_messages",
+        "kind": "value",
+        "value": 12
+      }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "summary refreshed"
+    ]
+  },
+  "error": "dependsOn T2-052 not resolvable in queue or complete"
+}

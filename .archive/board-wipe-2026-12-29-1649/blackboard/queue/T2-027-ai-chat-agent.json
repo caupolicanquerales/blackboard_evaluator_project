@@ -1,0 +1,42 @@
+{
+  "id": "T2-027",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-027",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/turn_orchestration/redaction_port.py",
+  "export": "RedactionPort",
+  "intent": "Unit IS the RedactionPort, an application port with an infrastructure adapter (SI-05 capability log-redaction, mechanism RedactionPort, redaction). redact removes credential values from the configured field names before any log, audit or export write. DC-04: credential values never appear in logs, errors, exports or fixtures. Field names are configured categories only.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.turn_orchestration",
+    "implements": [
+      "Protocol"
+    ],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "def redact(fields: Mapping[str, object]) -> dict[str, object]",
+        "returns": "dict[str, object]"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-05",
+        "capability": "log-redaction"
+      },
+      {
+        "ref": "DC-04",
+        "capability": "log-redaction"
+      }
+    ]
+  }
+}

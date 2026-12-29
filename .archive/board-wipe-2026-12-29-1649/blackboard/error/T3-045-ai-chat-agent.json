@@ -1,0 +1,16 @@
+{
+  "id": "T3-045",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+    "T2-045"
+  ],
+  "kind": "refactor",
+  "path": "app/conversation_memory/summary_refresh.py",
+  "export": "SummaryRefresh",
+  "intent": "Refactor SummaryRefresh: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "error": "dependsOn T2-045 not resolvable in queue or complete"
+}

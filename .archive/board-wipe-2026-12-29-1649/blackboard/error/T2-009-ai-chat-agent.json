@@ -1,0 +1,86 @@
+{
+  "id": "T2-009",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-009",
+    "T0-001",
+    "T2-003",
+    "T2-008",
+    "T2-012"
+  ],
+  "kind": "code",
+  "path": "app/chat_session_access/member_role_policy.py",
+  "export": "require_member_role",
+  "intent": "AZ-01 role-check (policy-port, mechanism permits_role): FastAPI authorization dependency, attached to the tabled route. Resolves BearerTokenVerifier and AuditPort from request.app.state, admits only when roles contain member, denies when identity lookup fails (SI-03 deny-by-default). Covers AZ-02 and AZ-03. Appends audit access decided (allow or 403) and counts chat_access_decisions_total.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_session_access",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "BearerTokenVerifier",
+        "task_id": "T2-008"
+      },
+      {
+        "type": "PrincipalContext",
+        "task_id": "T2-003"
+      },
+      {
+        "type": "AuditPort",
+        "task_id": "T2-012"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def require_member_role(request: Request) -> PrincipalContext",
+        "returns": "PrincipalContext",
+        "semantics": "raises the unauthenticated or forbidden refusal unless the verified principal holds role member"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat_access_decisions_total",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "AZ-01",
+        "capability": "role-check"
+      },
+      {
+        "ref": "SI-03",
+        "capability": "deny-by-default"
+      },
+      {
+        "ref": "AZ-02",
+        "capability": "deny-by-default"
+      },
+      {
+        "ref": "AZ-02",
+        "capability": "role-check"
+      },
+      {
+        "ref": "AZ-03",
+        "capability": "role-check"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "AZ-03",
+        "case": "cross-owner"
+      }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "access decided"
+    ]
+  },
+  "error": "dependsOn T2-003 not resolvable in queue or complete"
+}

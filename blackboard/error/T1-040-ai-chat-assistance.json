@@ -1,0 +1,59 @@
+{
+  "id": "T1-040",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-034",
+    "T1-035",
+    "T1-039"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/infrastructure/test_tool_call_guard.py",
+  "export": "test_tool_call_guard",
+  "intent": "test_tool_call_guard asserts a tool request for a session the caller does not own is refused and the backend stub is called zero times (AC-04 stub-call-count). An allow-listed owned call executes once, counts chat.tool_call.executed and returns ToolCallExecuted. An unlisted tool is refused with the same zero backend calls.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.infrastructure",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ToolCallExecuted",
+        "task_id": "T2-034"
+      },
+      {
+        "type": "ToolCallRequest",
+        "task_id": "T2-035"
+      },
+      {
+        "type": "TurnOwnershipGate",
+        "task_id": "T2-039"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def __init__(self, allowed_tools: frozenset[str], ownership: TurnOwnershipGate, backend: Callable[[ToolCallRequest], Awaitable[str]]) -> None",
+        "returns": "None"
+      },
+      {
+        "signature": "async def execute(self, principal: Principal, request: ToolCallRequest) -> ToolCallExecuted",
+        "returns": "ToolCallExecuted",
+        "semantics": "raises ToolCallRefused for a tool outside allowed_tools or a session the principal does not own; backend is never awaited on refusal"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.tool_call.executed",
+        "duty": "owns"
+      }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "tool call executed"
+    ]
+  },
+  "error": "dependsOn T1-039 not resolvable in queue or complete"
+}

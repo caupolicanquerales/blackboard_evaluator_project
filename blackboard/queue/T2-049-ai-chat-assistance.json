@@ -1,0 +1,55 @@
+{
+  "id": "T2-049",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-049",
+    "T0-001",
+    "T2-048"
+  ],
+  "kind": "code",
+  "path": "app/memory/summary_redactor.py",
+  "export": "SummaryRedactor",
+  "intent": "DC-03 log-redaction, restricted class: the infrastructure adapter of RedactionPort. redact returns a copy in which every key named in redaction_field_names (configured names only, no hard-coded list) is replaced with a fixed mask; the input mapping is not mutated.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.memory",
+    "implements": [
+      "RedactionPort"
+    ],
+    "dependencies": [
+      {
+        "type": "RedactionPort",
+        "task_id": "T2-048"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def redact(fields: Mapping[str, object]) -> dict[str, object]",
+        "returns": "dict[str, object]"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "redaction_field_names",
+        "kind": "list"
+      }
+    ],
+    "security": [
+      {
+        "ref": "DC-03",
+        "capability": "log-redaction"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "DC-03",
+        "case": "asserts"
+      }
+    ]
+  }
+}

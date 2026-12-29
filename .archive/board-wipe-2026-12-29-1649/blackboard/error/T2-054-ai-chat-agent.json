@@ -1,0 +1,82 @@
+{
+  "id": "T2-054",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-054",
+    "T0-001",
+    "T0-002",
+    "T2-048",
+    "T2-049",
+    "T2-050",
+    "T2-051"
+  ],
+  "kind": "code",
+  "path": "app/chat_history/infrastructure/sql_chat_history_store.py",
+  "export": "SqlAlchemyChatHistoryStore",
+  "intent": "SqlAlchemyChatHistoryStore implements ChatHistoryStore on the owning driver. AZ-04 owner-scoped-query (by_id_and_owner): one transaction selects chat_sessions by id AND owner_user_id AND tenant_id FOR UPDATE; no match returns None before any insert; next sequence is max plus one under that lock. SI-04 append-only-history: INSERT only, no UPDATE or DELETE. Payload sealed by HistoryPayloadCipher. PB-06 page-size-limit (covers PI-07, WB-03): keyset query binds min(limit, persistence.history_page_size). AC-09 retrieval-scope-guard: owner filter runs before hydration.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_history.infrastructure",
+    "implements": [
+      "ChatHistoryStore"
+    ],
+    "dependencies": [
+      {
+        "type": "ChatHistoryEntry",
+        "task_id": "T2-048"
+      },
+      {
+        "type": "ChatHistoryStore",
+        "task_id": "T2-049"
+      },
+      {
+        "type": "create_history_sessionmaker",
+        "task_id": "T2-050"
+      },
+      {
+        "type": "HistoryPayloadCipher",
+        "task_id": "T2-051"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def append_owned(session_id: UUID, owner_user_id: str, tenant_id: str, turn_id: UUID, kind: ChatHistoryKind, payload: Mapping[str, Any], token_count: int) -> ChatHistoryEntry | None",
+        "returns": "ChatHistoryEntry | None",
+        "semantics": "token_count >= 0; returns None when the session is not owned by owner_user_id in tenant_id and nothing is written"
+      },
+      {
+        "signature": "async def list_owned_page(session_id: UUID, owner_user_id: str, tenant_id: str, after_sequence: int, limit: int) -> list[ChatHistoryEntry] | None",
+        "returns": "list[ChatHistoryEntry] | None",
+        "semantics": "after_sequence >= 0; limit >= 1 and bounded to persistence.history_page_size; returns None when the session is not owned"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "persistence.history_page_size",
+        "kind": "value"
+      }
+    ],
+    "security": [
+      {
+        "ref": "AZ-04",
+        "capability": "owner-scoped-query"
+      },
+      {
+        "ref": "SI-04",
+        "capability": "append-only-history"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "AZ-04",
+        "case": "cross-owner"
+      }
+    ]
+  },
+  "error": "dependsOn T2-048 not resolvable in queue or complete"
+}

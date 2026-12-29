@@ -1,0 +1,9 @@
+{
+  "task_id": "T1-032",
+  "kind": "tool_missing",
+  "status": "unsupported",
+  "reason": "python builder produced no command: target_method unknown",
+  "inputs_sha": "1aedf6a0ab07a0284d5666398f250bc7af4a7783f82841b003a689638dfb306d",
+  "tool_sha": "6dc5957acda4a641",
+  "at": 1798575020
+}

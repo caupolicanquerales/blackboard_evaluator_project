@@ -1,0 +1,26 @@
+{
+  "id": "T2-048",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-048",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/chat_history/domain/chat_history_entry.py",
+  "export": "ChatHistoryEntry",
+  "intent": "ChatHistoryEntry: frozen dataclass published to Conversation Memory. Module also exports the ChatHistoryKind Literal alias (user_message, tool_call, assistant_reply, partial_reply). __post_init__ validates sequence >= 1 and token_count >= 0, raising ValueError. No update or delete path; rows are immutable.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_history.domain",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "meters": [],
+    "routes": [],
+    "config": []
+  },
+  "error": "dependsOn T1-048 not resolvable in queue or complete"
+}

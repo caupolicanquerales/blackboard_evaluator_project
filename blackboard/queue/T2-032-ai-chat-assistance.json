@@ -1,0 +1,42 @@
+{
+  "id": "T2-032",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-032",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/domain/turn_failed.py",
+  "export": "TurnFailed",
+  "intent": "TurnFailed is the immutable asynchronous event published when a turn fails through model failure, timeout, invalid output or refusal. Chat Conversation consumes it to append the failed turn. It carries only a safe classification code and the counts reported so far.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.domain",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "record": [
+      {
+        "name": "session_id",
+        "type": "UUID"
+      },
+      {
+        "name": "turn_id",
+        "type": "UUID"
+      },
+      {
+        "name": "reason_code",
+        "type": "str",
+        "semantics": "safe classification code only; never a stack, SQL text, claim or provider detail"
+      },
+      {
+        "name": "token_count",
+        "type": "int",
+        "semantics": "non-negative; counts reported up to the failure"
+      }
+    ]
+  }
+}

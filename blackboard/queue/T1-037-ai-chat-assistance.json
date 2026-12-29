@@ -1,0 +1,54 @@
+{
+  "id": "T1-037",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-007"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/application/test_prompt_contract.py",
+  "export": "test_prompt_contract",
+  "intent": "test_prompt_contract asserts the five members (role, input placeholders, output-schema reference, refusal, rendering surface) are present, that output_schema_ref names the stub reply envelope and validates the stub's reply against it, and that a missing member fails construction.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.application",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "record": [
+      {
+        "name": "version",
+        "type": "str",
+        "semantics": "versioned source identifier"
+      },
+      {
+        "name": "role",
+        "type": "str",
+        "semantics": "non-empty role statement"
+      },
+      {
+        "name": "input_placeholders",
+        "type": "list[str]",
+        "semantics": "named placeholders the rendering surface fills"
+      },
+      {
+        "name": "output_schema_ref",
+        "type": "str",
+        "semantics": "names the Pydantic reply envelope the reply is validated against"
+      },
+      {
+        "name": "refusal",
+        "type": "str",
+        "semantics": "text returned instead of a model reply when refused"
+      },
+      {
+        "name": "rendering_surface",
+        "type": "str",
+        "semantics": "exact template the adapter renders"
+      }
+    ]
+  }
+}

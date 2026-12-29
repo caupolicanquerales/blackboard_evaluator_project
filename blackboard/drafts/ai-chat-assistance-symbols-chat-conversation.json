@@ -1,0 +1,232 @@
+{
+ "slug": "ai-chat-assistance",
+ "drafted_contexts": [
+  "Root & Infrastructure"
+ ],
+ "next_free": {
+  "T1": "T1-006",
+  "T2": "T2-006",
+  "T3": "T3-006"
+ },
+ "scaffold": [],
+ "build_manifest": [],
+ "units": [
+  {
+   "id": "T1-001",
+   "stage": 1,
+   "context": "Root & Infrastructure",
+   "export": "test_settings",
+   "path": "tests/test_settings.py",
+   "table_of": "T2-001"
+  },
+  {
+   "id": "T2-001",
+   "stage": 2,
+   "context": "Root & Infrastructure",
+   "export": "Settings",
+   "path": "app/settings.py",
+   "layer": "root",
+   "package": "app",
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "config": [
+    "app_profile",
+    "turn_timeout_seconds",
+    "max_tool_calls_per_message",
+    "stream_chunk_buffer_limit",
+    "history_page_size_max",
+    "context_recent_messages",
+    "context_window_max_tokens",
+    "session_retention_days",
+    "log_file_path",
+    "log_file_format",
+    "log_file_max_bytes",
+    "log_file_backup_count",
+    "migrations_version_locations",
+    "database_url",
+    "auth_jwt_issuer",
+    "auth_jwt_audience",
+    "auth_jwt_public_key"
+   ],
+   "steps": []
+  },
+  {
+   "id": "T3-001",
+   "stage": 3,
+   "context": "Root & Infrastructure",
+   "export": "Settings",
+   "path": "app/settings.py",
+   "layer": "root",
+   "package": null,
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "steps": []
+  },
+  {
+   "id": "T1-002",
+   "stage": 1,
+   "context": "Root & Infrastructure",
+   "export": "test_request_id_middleware",
+   "path": "tests/platform/test_request_id.py",
+   "table_of": "T2-002"
+  },
+  {
+   "id": "T2-002",
+   "stage": 2,
+   "context": "Root & Infrastructure",
+   "export": "RequestIdMiddleware",
+   "path": "app/platform/request_id.py",
+   "layer": "interface",
+   "package": "app.platform",
+   "methods": [
+    "def __init__(self, app: ASGIApp) -> None",
+    "async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None"
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "steps": []
+  },
+  {
+   "id": "T3-002",
+   "stage": 3,
+   "context": "Root & Infrastructure",
+   "export": "RequestIdMiddleware",
+   "path": "app/platform/request_id.py",
+   "layer": "interface",
+   "package": null,
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "steps": []
+  },
+  {
+   "id": "T1-003",
+   "stage": 1,
+   "context": "Root & Infrastructure",
+   "export": "test_logging_setup",
+   "path": "tests/platform/test_logging_setup.py",
+   "table_of": "T2-003"
+  },
+  {
+   "id": "T2-003",
+   "stage": 2,
+   "context": "Root & Infrastructure",
+   "export": "configure_logging",
+   "path": "app/platform/logging_setup.py",
+   "layer": "infrastructure",
+   "package": "app.platform",
+   "methods": [
+    "def configure_logging(settings: Settings) -> None"
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    "log_file_path",
+    "log_file_format",
+    "log_file_max_bytes",
+    "log_file_backup_count"
+   ],
+   "steps": []
+  },
+  {
+   "id": "T3-003",
+   "stage": 3,
+   "context": "Root & Infrastructure",
+   "export": "configure_logging",
+   "path": "app/platform/logging_setup.py",
+   "layer": "infrastructure",
+   "package": null,
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "steps": []
+  },
+  {
+   "id": "T1-004",
+   "stage": 1,
+   "context": "Root & Infrastructure",
+   "export": "test_principal_gate",
+   "path": "tests/platform/test_principal_gate.py",
+   "table_of": "T2-004"
+  },
+  {
+   "id": "T2-004",
+   "stage": 2,
+   "context": "Root & Infrastructure",
+   "export": "require_principal",
+   "path": "app/platform/principal_gate.py",
+   "layer": "interface",
+   "package": "app.platform",
+   "methods": [
+    "async def require_principal(request: Request, authorization: Annotated[str | None, Header()] = None) -> Principal"
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    "auth_jwt_public_key",
+    "auth_jwt_issuer",
+    "auth_jwt_audience"
+   ],
+   "steps": []
+  },
+  {
+   "id": "T3-004",
+   "stage": 3,
+   "context": "Root & Infrastructure",
+   "export": "require_principal",
+   "path": "app/platform/principal_gate.py",
+   "layer": "interface",
+   "package": null,
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "steps": []
+  },
+  {
+   "id": "T1-005",
+   "stage": 1,
+   "context": "Root & Infrastructure",
+   "export": "test_app_boot",
+   "path": "tests/test_app_boot.py",
+   "table_of": "T2-005"
+  },
+  {
+   "id": "T2-005",
+   "stage": 2,
+   "context": "Root & Infrastructure",
+   "export": "app",
+   "path": "app/main.py",
+   "layer": "root",
+   "package": "app",
+   "methods": [
+    "def create_app(settings: Settings | None = None) -> FastAPI"
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "steps": [],
+   "root_gate": true
+  },
+  {
+   "id": "T3-005",
+   "stage": 3,
+   "context": "Root & Infrastructure",
+   "export": "app",
+   "path": "app/main.py",
+   "layer": "root",
+   "package": null,
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "steps": []
+  }
+ ]
+}

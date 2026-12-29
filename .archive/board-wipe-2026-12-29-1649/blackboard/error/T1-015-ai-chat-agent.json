@@ -1,0 +1,75 @@
+{
+  "id": "T1-015",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-002",
+    "T1-003",
+    "T1-004",
+    "T1-005",
+    "T1-012",
+    "T1-014"
+  ],
+  "kind": "test",
+  "path": "tests/chat_session_access/test_chat_session_access_gate.py",
+  "export": "test_chat_session_access_gate",
+  "intent": "Real migrated substrate: the owner decides allow; a same-tenant other member and a missing session both decide forbidden with identical outcome (AZ-02 cross-owner); each decision appends one audit access decided event and counts chat_access_decisions_total.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_session_access",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "SqlChatSessionRepository",
+        "task_id": "T2-014"
+      },
+      {
+        "type": "SessionAccessDecision",
+        "task_id": "T2-005"
+      },
+      {
+        "type": "ChatSessionId",
+        "task_id": "T2-004"
+      },
+      {
+        "type": "PrincipalContext",
+        "task_id": "T2-003"
+      },
+      {
+        "type": "AuditPort",
+        "task_id": "T2-012"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def decide(session_id: ChatSessionId, principal: PrincipalContext) -> SessionAccessDecision",
+        "returns": "SessionAccessDecision",
+        "semantics": "forbidden for missing and foreign sessions alike"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat_access_decisions_total",
+        "duty": "uses"
+      }
+    ],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "AZ-02",
+        "capability": "owner-scoped-query"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "AZ-02",
+        "case": "cross-owner"
+      }
+    ]
+  },
+  "error": "dependsOn T1-003 not resolvable in queue or complete"
+}

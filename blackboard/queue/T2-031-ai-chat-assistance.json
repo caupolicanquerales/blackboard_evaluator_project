@@ -1,0 +1,42 @@
+{
+  "id": "T2-031",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-031",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/domain/turn_completed.py",
+  "export": "TurnCompleted",
+  "intent": "TurnCompleted is the immutable asynchronous event Agent Orchestration publishes when a turn completes. Chat Conversation consumes it to append the reply and its token count to the history; Context Memory consumes it to refresh the running summary. Frozen Pydantic record; token_count is never negative.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.domain",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "record": [
+      {
+        "name": "session_id",
+        "type": "UUID"
+      },
+      {
+        "name": "turn_id",
+        "type": "UUID"
+      },
+      {
+        "name": "reply",
+        "type": "str",
+        "semantics": "full assistant text of the completed turn"
+      },
+      {
+        "name": "token_count",
+        "type": "int",
+        "semantics": "non-negative; counts reported by the model call"
+      }
+    ]
+  }
+}

@@ -94,14 +94,36 @@ def tool_sha(kind):
     candidates = [base] if base.is_file() else (
         [base / folder / name for folder in ("", *stacks.BUILD_OUTPUT_DIRS)] if name else [])
     digest = next((d for d in map(sha_file, candidates) if d), None)
-    return digest[:16] if digest else "no-artifact"
+    identities = [digest or "no-artifact"]
+    if kind == "ast":
+        python_root = _env("AST_PYTHON_TOOL_ROOT")
+        if python_root:
+            python_base = Path(python_root)
+            python_base = python_base if python_base.is_absolute() else settings.ROOT / python_base
+            python_files = sorted(
+                path for path in python_base.rglob("*")
+                if path.is_file() and path.suffix in (".py", ".toml")
+                and not any(part in {".venv", "__pycache__", ".git"} for part in path.parts)
+            )
+            identities.extend(sha_file(path) or "<absent>" for path in python_files)
+    return sha_bytes(*identities)[:16] if len(identities) > 1 else identities[0][:16]
 
 
 def weaver_identity():
     """Identity of the whole weaver: its executable AND the dispatcher that drives it. A fix in
     either makes an earlier refusal of the same payload worth re-judging."""
     scripts = sorted(settings.CODE_WEAVER_DISPATCHER.parent.rglob("*.py"))
-    return sha_bytes(tool_sha("weaver"), *(sha_file(p) for p in scripts))[:16]
+    python_root = _env("WEAVER_PYTHON_TOOL_ROOT")
+    tool_files = []
+    if python_root:
+        base = Path(python_root)
+        base = base if base.is_absolute() else settings.ROOT / base
+        tool_files = sorted(
+            path for path in base.rglob("*")
+            if path.is_file() and path.suffix in (".py", ".toml")
+            and not any(part in {".venv", "__pycache__", ".git"} for part in path.parts)
+        )
+    return sha_bytes(tool_sha("weaver"), *(sha_file(p) for p in (*scripts, *tool_files)))[:16]
 
 
 def rejection_is_stale(result):
@@ -170,8 +192,15 @@ def payload_schema_problem(task_id):
     data = _read_json(payload_path(task_id))
     if data is None:
         return "payload is not a JSON object"
-    missing = [key for key in ("targetFile", "export", "method", "body") if not isinstance(data.get(key), str)]
-    return f"payload lacks string field(s): {', '.join(missing)}" if missing else None
+    missing = [key for key in ("targetFile", "export") if not isinstance(data.get(key), str)]
+    if missing:
+        return f"payload lacks string field(s): {', '.join(missing)}"
+    channels = ("members", "declarations", "operations", "imports", "decorators", "bases")
+    if any(isinstance(data.get(key), list) and data[key] for key in channels):
+        return None
+    if any(isinstance(data.get(key), str) and data[key].strip() for key in ("method", "body")):
+        return None
+    return "payload has no content channel"
 
 
 def weave_result(task_id):

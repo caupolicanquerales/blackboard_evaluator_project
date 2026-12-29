@@ -1,0 +1,50 @@
+{
+  "id": "T2-011",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-011",
+    "T0-001",
+    "T2-010"
+  ],
+  "kind": "code",
+  "path": "app/chat_session_access/field_redactor.py",
+  "export": "FieldRedactor",
+  "intent": "FieldRedactor implements RedactionPort (DC-01 log-redaction, table row RedactionPort): masks only the configured field names and categories, owner identity and tenant included, before any log, audit or export write. Never mutates the input.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_session_access",
+    "implements": [
+      "RedactionPort"
+    ],
+    "dependencies": [
+      {
+        "type": "RedactionPort",
+        "task_id": "T2-010"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def redact(fields: Mapping[str, object]) -> dict[str, object]",
+        "returns": "dict[str, object]"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "observability.redaction.fields",
+        "kind": "list"
+      }
+    ],
+    "security": [
+      {
+        "ref": "DC-01",
+        "capability": "log-redaction"
+      }
+    ]
+  },
+  "error": "dependsOn T1-011 not resolvable in queue or complete"
+}

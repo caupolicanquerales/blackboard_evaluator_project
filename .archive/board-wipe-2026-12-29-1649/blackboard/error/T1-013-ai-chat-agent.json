@@ -1,0 +1,50 @@
+{
+  "id": "T1-013",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-002",
+    "T1-010",
+    "T1-012"
+  ],
+  "kind": "test",
+  "path": "tests/chat_session_access/test_sql_audit_adapter.py",
+  "export": "test_sql_audit_adapter",
+  "intent": "Real migrated substrate (alembic revision 0001 on the in-memory aiosqlite substitute): append writes one audit row whose actor is masked through RedactionPort; the adapter exposes no update or delete.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_session_access",
+    "implements": [
+      "AuditPort"
+    ],
+    "dependencies": [
+      {
+        "type": "AuditPort",
+        "task_id": "T2-012"
+      },
+      {
+        "type": "RedactionPort",
+        "task_id": "T2-010"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def append(actor: str, action: str, outcome: str, timestamp: datetime) -> None",
+        "returns": "None"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-12",
+        "capability": "audit-event"
+      }
+    ]
+  },
+  "error": "agent finished but tests/chat_session_access/test_sql_audit_adapter.py was not created"
+}

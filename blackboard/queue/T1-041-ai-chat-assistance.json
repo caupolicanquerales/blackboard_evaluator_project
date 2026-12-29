@@ -1,0 +1,33 @@
+{
+  "id": "T1-041",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-032"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/infrastructure/test_fallback_policy.py",
+  "export": "test_fallback_policy",
+  "intent": "test_fallback_policy asserts a stub model failure yields exactly one friendly TurnFailed, the turn is recorded failed, and settle_failure returns normally so no 500 response is produced. Timeout and invalid output map to the same single terminal event with a safe reason_code.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.infrastructure",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "TurnFailed",
+        "task_id": "T2-032"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def settle_failure(self, session_id: UUID, turn_id: UUID, error: BaseException, token_count: int) -> TurnFailed",
+        "returns": "TurnFailed",
+        "semantics": "maps timeout, provider failure and invalid output to one TurnFailed with a safe reason_code; never re-raises"
+      }
+    ]
+  }
+}

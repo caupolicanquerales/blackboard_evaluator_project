@@ -1,0 +1,33 @@
+{
+  "id": "T1-038",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-035"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/infrastructure/test_tool_call_validator.py",
+  "export": "test_tool_call_validator",
+  "intent": "test_tool_call_validator asserts a malformed stub tool-call request fails schema validation and the tool stub is reached zero times, and that a valid request yields a ToolCallRequest with the given session, turn and sequence. The refusal is named, not a generic error.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.infrastructure",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ToolCallRequest",
+        "task_id": "T2-035"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def validate(self, raw: Mapping[str, object], session_id: UUID, turn_id: UUID, sequence: int) -> ToolCallRequest",
+        "returns": "ToolCallRequest",
+        "semantics": "raises ToolCallInvalid on schema failure before any tool executes; never coerces unknown fields"
+      }
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "id": "T2-031",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-031",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/interface/payload_limit_middleware.py",
+  "export": "PayloadLimitMiddleware",
+  "intent": "Unit IS the ASGI payload-limit admission control for send chat message (PB-08 capability payload-limit, resource-ceiling). It reads chat.max_message_bytes and rejects a body over that bound at the transport, answering a rejection status rather than buffering. Oversized message returns a rejection status; no Turn starts.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.interface",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None",
+        "returns": "None"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.max_message_bytes",
+        "kind": "value"
+      }
+    ]
+  }
+}

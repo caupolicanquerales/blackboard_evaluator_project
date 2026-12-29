@@ -1,0 +1,55 @@
+{
+  "id": "T1-039",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-016"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/infrastructure/test_turn_ownership_gate.py",
+  "export": "test_turn_ownership_gate",
+  "intent": "test_turn_ownership_gate asserts the owning user in the owning tenant passes; a mismatched owner or tenant is refused with ChatAccessDenied; an unavailable ownership decision denies (SI-12 deny-by-default asserted); and chat.ownership.denied counts each denial. The ownership query is a stub of ChatSessionOwnershipCheck.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.infrastructure",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatSessionOwnershipCheck",
+        "task_id": "T2-016"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def __init__(self, ownership: ChatSessionOwnershipCheck) -> None",
+        "returns": "None"
+      },
+      {
+        "signature": "async def require_owner(self, principal: Principal, session_id: UUID) -> None",
+        "returns": "None",
+        "semantics": "returns only when the owning user and tenant match; raises ChatAccessDenied on mismatch and when the ownership decision is unavailable"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.ownership.denied",
+        "duty": "owns"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "SI-12",
+        "case": "asserts"
+      }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "ownership checked"
+    ]
+  },
+  "error": "dependsOn T1-016 not resolvable in queue or complete"
+}

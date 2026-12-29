@@ -17,6 +17,7 @@ Nothing here names a role: a stage number and an agent id arrive as class attrib
 """
 import hashlib
 import json
+import random
 import time
 from argparse import Namespace
 from pathlib import Path
@@ -137,6 +138,16 @@ class StageAgent(_lib.Agent):
         return args
 
     PROJECT_WAIT = 1800
+    # Whether a stage session of this role must hold the exclusive per-project TREE lock. The
+    # lock guards shared source-tree mutation - a weave, a build, a test run. A role whose session
+    # touches only the board (the coder writes blackboard/coder-changes/<id>.json, never the tree)
+    # must NOT serialise on it: doing so starves that role behind a long tester/weaver phase that
+    # re-acquires the lock on entry to every unit, so stage 2 never runs and no code is ever
+    # produced. The tree mutation is owned by the deterministic weaver/gate, which take this same
+    # lock around their own work; the coder needs only its per-unit claim lock.
+    PROJECT_LOCK = True
+    TOOL_YIELD_WAIT = 25.0     # max seconds a long LLM role defers its tree-lock re-claim so a
+                               # waiting deterministic tool (weave/green/extract) gets its window
 
     def _session(self, message, key=None):
         """One stage session at a time per project: a weave, a build or a test run by one
@@ -144,12 +155,27 @@ class StageAgent(_lib.Agent):
         and the scope checks that undo foreign edits)."""
         task = task_queue.load_index().get(key) or {}
         project = str(task.get("project") or "")
-        if not project:
+        if not project or not self.PROJECT_LOCK:
             return self._session_unlocked(message, key)
+        # Fast-tool priority: while a deterministic tool (weave/green/extract) has raised an
+        # awaiting marker on THIS project's tree lock, a long LLM stage role yields its re-claim so
+        # the sub-second tool actually gets a window - without this the tester re-grabs the lock the
+        # instant it releases and code is never woven. Bounded + self-expiring: with no fresh marker
+        # we claim normally, so this is never a deadlock and never a charge. Scheduling only.
+        yield_deadline = time.time() + self.TOOL_YIELD_WAIT
+        while time.time() < yield_deadline and _lib.is_awaited("stage-project", project):
+            time.sleep(random.uniform(0.5, 1.5))
         deadline = time.time() + self.PROJECT_WAIT
         lock = _lib.claim("stage-project", project, ttl=self.timeout + 180)
         while lock is None and time.time() < deadline:
-            time.sleep(5)
+            # Jitter the retry: every stage role shares one per-project tree lock, and a fixed
+            # poll interval synchronises the waiters. A role that finishes a unit and immediately
+            # re-claims for the next one would then always beat a peer that released, slept the
+            # same 5s, and woke at the same instant - so stage-2 (coder) and stage-3 (evaluator)
+            # starve behind a long stage-1 (tester) run. Diverging the sleep gives every waiting
+            # role a fair window on the lock the moment it frees. Scheduling only - the board's
+            # per-unit outcomes are unchanged.
+            time.sleep(random.uniform(1.0, 6.0))
             lock = _lib.claim("stage-project", project, ttl=self.timeout + 180)
         if lock is None:
             return (False, f"{key} deferred: project {project} busy with another stage session")

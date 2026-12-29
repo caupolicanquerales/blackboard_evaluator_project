@@ -1,0 +1,40 @@
+{
+  "id": "T1-034",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-003"
+  ],
+  "kind": "test",
+  "path": "tests/turn_orchestration/test_turn_session_gate.py",
+  "export": "test_turn_session_gate",
+  "intent": "test_turn_session_gate (deterministic-count) proves a second concurrent acquire on one session waits until release; permits in flight never exceed the bound of 1; a different session is not blocked.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.turn_orchestration",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "async def acquire(self, session_id: UUID) -> None",
+        "returns": "None"
+      },
+      {
+        "signature": "def release(self, session_id: UUID) -> None",
+        "returns": "None"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "turn.max_in_flight_per_session",
+        "kind": "value",
+        "value": 1
+      }
+    ]
+  }
+}

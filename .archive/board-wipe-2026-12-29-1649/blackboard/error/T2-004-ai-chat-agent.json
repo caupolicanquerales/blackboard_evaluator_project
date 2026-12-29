@@ -1,0 +1,26 @@
+{
+  "id": "T2-004",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-004",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/chat_session_access/chat_session_id.py",
+  "export": "ChatSessionId",
+  "intent": "Frozen dataclass ChatSessionId(value: UUID): the public opaque identifier of a Chat Session. Carries no owner, tenant or personal data and is never derived from or reversible to the internal key. Published to Turn Orchestration as the session key.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_session_access",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "meters": [],
+    "routes": [],
+    "config": []
+  },
+  "error": "dependsOn T1-004 not resolvable in queue or complete"
+}

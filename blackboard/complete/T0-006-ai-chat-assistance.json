@@ -1,0 +1,13 @@
+{
+  "id": "T0-006",
+  "targetAgent": "agent-container",
+  "stage": 0,
+  "dependsOn": [],
+  "path": "migrations/versions/0001_chat_sessions.py",
+  "kind": "bootstrap",
+  "layer": "root",
+  "feature": null,
+  "export": "0001_chat_sessions",
+  "intent": "Store: PostgreSQL (version unpinned by the tech-stack skill; pin at scaffold), async SQLAlchemy 2.x driver, Alembic (version unpinned). Script 0001_chat_sessions creates chat_sessions: id uuid PK, tenant_id uuid NOT NULL, owner_user_id uuid NOT NULL, version integer NOT NULL DEFAULT 0, plus index (tenant_id, owner_user_id, id) for the tenant-scoped keyset read. Expand-only with IF NOT EXISTS; downgrade drops index and table. Context: Chat Conversation.",
+  "project": "ai-chat-assistance"
+}

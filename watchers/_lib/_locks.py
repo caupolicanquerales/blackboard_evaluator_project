@@ -10,6 +10,10 @@ release = _w.release
 touch = _w.touch
 heartbeat = _w.heartbeat
 lock_verdict = _w.lock_verdict
+mark_await = _w.mark_await
+clear_await = _w.clear_await
+is_awaited = _w.is_awaited
+AWAIT_FRESH = _w.AWAIT_FRESH
 HEARTBEAT_GRACE = _w.HEARTBEAT_GRACE
 
 

@@ -1,0 +1,59 @@
+{
+  "id": "T2-051",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-051",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/memory/running_summary_state.py",
+  "export": "RunningSummaryState",
+  "intent": "Read model of the derived RunningSummary for one session: plaintext summary, the sequence it covers, its token count and optimistic version. It covers only messages older than the entries kept in full.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.memory",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "record": [
+      {
+        "name": "session_id",
+        "type": "UUID",
+        "null": false
+      },
+      {
+        "name": "summary_text",
+        "type": "str",
+        "null": true,
+        "semantics": "null when no summary has been produced yet"
+      },
+      {
+        "name": "covers_through_sequence",
+        "type": "int",
+        "null": false,
+        "default": "0",
+        "semantics": "non-negative; the newest sequence folded into the summary"
+      },
+      {
+        "name": "token_count",
+        "type": "int",
+        "null": false,
+        "default": "0",
+        "semantics": "non-negative"
+      },
+      {
+        "name": "version",
+        "type": "int",
+        "null": false,
+        "default": "0",
+        "semantics": "non-negative optimistic version"
+      }
+    ]
+  }
+}

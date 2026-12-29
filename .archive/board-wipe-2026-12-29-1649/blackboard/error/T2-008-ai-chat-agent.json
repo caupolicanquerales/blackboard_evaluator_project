@@ -1,0 +1,66 @@
+{
+  "id": "T2-008",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-008",
+    "T0-001",
+    "T0-003",
+    "T2-003"
+  ],
+  "kind": "code",
+  "path": "app/chat_session_access/bearer_token_verifier.py",
+  "export": "BearerTokenVerifier",
+  "intent": "BearerTokenVerifier.verify (P-01 bearer-jwt-proof, table row BearerTokenVerifier via pyjwt[crypto]) checks signature, issuer, audience, expiry, algorithm allow-list and clock skew from settings, then returns PrincipalContext. Never trusts an unverified token; a failed or unresolved identity denies.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_session_access",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "PrincipalContext",
+        "task_id": "T2-003"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def verify(token: str) -> PrincipalContext",
+        "returns": "PrincipalContext",
+        "semantics": "raises the unauthenticated refusal on any failed check; never returns for an unverified token"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "security.jwt.issuer",
+        "kind": "value"
+      },
+      {
+        "path": "security.jwt.audience",
+        "kind": "value"
+      },
+      {
+        "path": "security.jwt.algorithms",
+        "kind": "list"
+      },
+      {
+        "path": "security.jwt.verification_key",
+        "kind": "value"
+      },
+      {
+        "path": "security.jwt.clock_skew_seconds",
+        "kind": "value"
+      }
+    ],
+    "security": [
+      {
+        "ref": "P-01",
+        "capability": "bearer-jwt-proof"
+      }
+    ]
+  },
+  "error": "dependsOn T2-003 not resolvable in queue or complete"
+}

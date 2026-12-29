@@ -1,0 +1,40 @@
+{
+  "task_id": "T1-037",
+  "status": "test_contract",
+  "exit_code": 0,
+  "context": {
+    "type": "parse_tool_call",
+    "constructors": [
+      [
+        "raw"
+      ]
+    ],
+    "static_calls": [],
+    "calls": [],
+    "verified": [],
+    "usage_lines": [
+      "with pytest.raises(ValueError): parse_tool_call(raw)",
+      "parse_tool_call(raw)"
+    ]
+  },
+  "test_contract": {
+    "type": "parse_tool_call",
+    "constructors": [
+      [
+        "raw"
+      ]
+    ],
+    "static_calls": [],
+    "calls": [],
+    "verified": [],
+    "usage_lines": [
+      "with pytest.raises(ValueError): parse_tool_call(raw)",
+      "parse_tool_call(raw)"
+    ]
+  },
+  "stderr": "",
+  "executed": true,
+  "inputs_sha": "ecafa71d4277656b3f0c20d2a64b34bb652c46f62b0fbd0a09d8e2ed19cbd56d",
+  "tool_sha": "6dc5957acda4a641",
+  "extracted_at": 1798570477
+}

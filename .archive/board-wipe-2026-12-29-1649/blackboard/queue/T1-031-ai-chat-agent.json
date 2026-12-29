@@ -1,0 +1,35 @@
+{
+  "id": "T1-031",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-003"
+  ],
+  "kind": "test",
+  "path": "tests/interface/test_payload_limit_middleware.py",
+  "export": "test_payload_limit_middleware",
+  "intent": "test_payload_limit_middleware sends an oversized message body through the httpx ASGI transport and asserts a non-2xx rejection with no Turn started; an in-bound body passes. The rejection status number is not tabled, so only non-2xx is asserted.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.interface",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None",
+        "returns": "None"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.max_message_bytes",
+        "kind": "value"
+      }
+    ]
+  }
+}

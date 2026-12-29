@@ -1,0 +1,57 @@
+{
+  "id": "T1-014",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-002",
+    "T1-004",
+    "T1-006"
+  ],
+  "kind": "test",
+  "path": "tests/chat_session_access/test_sql_chat_session_repository.py",
+  "export": "test_sql_chat_session_repository",
+  "intent": "Real migrated substrate (alembic revision 0001 on in-memory aiosqlite): add persists a session; by_id_and_owner returns it to its owner and tenant; the same user in another tenant and another user in the same tenant each get None (cross-owner refused, tenant filter applied).",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_session_access",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatSession",
+        "task_id": "T2-006"
+      },
+      {
+        "type": "ChatSessionId",
+        "task_id": "T2-004"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def by_id_and_owner(session_id: ChatSessionId, owner_user_id: str, tenant_id: str) -> ChatSession | None",
+        "returns": "ChatSession | None",
+        "semantics": "returns None unless owner_user_id and tenant_id both match"
+      },
+      {
+        "signature": "async def add(session: ChatSession) -> None",
+        "returns": "None"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "AZ-02",
+        "capability": "owner-scoped-query"
+      },
+      {
+        "ref": "SI-02",
+        "capability": "tenant-scoped-query"
+      }
+    ]
+  },
+  "error": "dependsOn T1-004 not resolvable in queue or complete"
+}

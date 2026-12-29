@@ -1,0 +1,42 @@
+{
+  "id": "T1-049",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-048"
+  ],
+  "kind": "test",
+  "path": "tests/chat_history/application/test_chat_history_store.py",
+  "export": "test_chat_history_store",
+  "intent": "test_chat_history_store: the ChatHistoryStore Protocol declares exactly append_owned and list_owned_page; no update, delete or remove member exists (append-only-history, SI-04 at port level).",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_history.application",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatHistoryEntry",
+        "task_id": "T2-048"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def append_owned(session_id: UUID, owner_user_id: str, tenant_id: str, turn_id: UUID, kind: ChatHistoryKind, payload: Mapping[str, Any], token_count: int) -> ChatHistoryEntry | None",
+        "returns": "ChatHistoryEntry | None",
+        "semantics": "token_count >= 0; returns None when the session is not owned by owner_user_id in tenant_id and nothing is written"
+      },
+      {
+        "signature": "async def list_owned_page(session_id: UUID, owner_user_id: str, tenant_id: str, after_sequence: int, limit: int) -> list[ChatHistoryEntry] | None",
+        "returns": "list[ChatHistoryEntry] | None",
+        "semantics": "after_sequence >= 0; limit >= 1; returns None when the session is not owned"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  },
+  "error": "dependsOn T1-048 not resolvable in queue or complete"
+}

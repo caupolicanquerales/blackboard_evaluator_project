@@ -1,0 +1,70 @@
+{
+  "id": "T0-007",
+  "targetAgent": "agent-container",
+  "stage": 0,
+  "dependsOn": [],
+  "path": "requirements.txt",
+  "kind": "bootstrap",
+  "layer": "root",
+  "feature": null,
+  "export": "build-manifest",
+  "project": "ai-chat-assistance",
+  "build_coordinates": [
+    {
+      "coordinate": "langchain",
+      "scope": "runtime",
+      "because": "unconditional row"
+    },
+    {
+      "coordinate": "langgraph",
+      "scope": "runtime",
+      "because": "condition met: incremental-progress-stream, loop-budget-cap planned"
+    },
+    {
+      "coordinate": "langchain-openai",
+      "scope": "runtime",
+      "because": "condition met: offline-model-port planned"
+    },
+    {
+      "coordinate": "pydantic",
+      "scope": "runtime",
+      "because": "unconditional row"
+    },
+    {
+      "coordinate": "pydantic-settings",
+      "scope": "runtime",
+      "because": "unconditional row"
+    },
+    {
+      "coordinate": "pytest",
+      "scope": "test",
+      "because": "unconditional row"
+    },
+    {
+      "coordinate": "pytest-asyncio",
+      "scope": "test",
+      "because": "unconditional row"
+    },
+    {
+      "coordinate": "httpx",
+      "scope": "test",
+      "because": "unconditional row"
+    },
+    {
+      "coordinate": "fastapi",
+      "scope": "runtime",
+      "because": "unconditional row"
+    },
+    {
+      "coordinate": "pyjwt[crypto]",
+      "scope": "runtime",
+      "because": "condition met: bearer-jwt-proof planned"
+    },
+    {
+      "coordinate": "cryptography",
+      "scope": "runtime",
+      "because": "condition met: envelope-encryption planned"
+    }
+  ],
+  "intent": "Add EVERY coordinate listed in `build_coordinates` to the scaffold build file, versions and spelling owned by the build definition. The engine already adjudicated each row's condition against the planned duties (see each `because`): all are owed, none is optional. Coordinates: langchain (runtime); langgraph (runtime); langchain-openai (runtime); pydantic (runtime); pydantic-settings (runtime); pytest (test); pytest-asyncio (test); httpx (test); fastapi (runtime); pyjwt[crypto] (runtime); cryptography (runtime). Engine-queued (PHASE 1.5) - never a second manifest."
+}

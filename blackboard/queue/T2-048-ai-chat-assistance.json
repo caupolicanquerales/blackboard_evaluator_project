@@ -1,0 +1,36 @@
+{
+  "id": "T2-048",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-048",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/memory/redaction_port.py",
+  "export": "RedactionPort",
+  "intent": "DC-03 log-redaction: the application port RedactionPort (Protocol), applied before logs, errors and export. redact returns a copy in which values under configured sensitive field names are replaced; running-summary text is restricted class and never passes through unredacted.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.memory",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "def redact(fields: Mapping[str, object]) -> dict[str, object]",
+        "returns": "dict[str, object]"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "DC-03",
+        "capability": "log-redaction"
+      }
+    ]
+  }
+}

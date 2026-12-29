@@ -1,0 +1,53 @@
+{
+  "verdict_version": 2,
+  "status": "compile_error",
+  "exit_code": 2,
+  "missing_symbols": [
+    "cannot import name 'route_model_failure' from 'app.turn_orchestration' (unknown location)"
+  ],
+  "missing_packages": [],
+  "failures": [],
+  "counts": {},
+  "classes": {
+    "tests/turn_orchestration/test_model_failure_route.py": "failed"
+  },
+  "blamed_files": [],
+  "unit_match": {
+    "selector": "tests/turn_orchestration/test_model_failure_route.py",
+    "class_key": "tests/turn_orchestration/test_model_failure_route.py",
+    "candidates": 1
+  },
+  "excerpt": [
+    "============================= test session starts ==============================",
+    "platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0",
+    "rootdir: /home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/ai-chat-agent",
+    "plugins: anyio-4.16.0, asyncio-1.5.0, langsmith-0.18.4",
+    "asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function",
+    "collected 0 items / 1 error",
+    "==================================== ERRORS ====================================",
+    "____ ERROR collecting tests/turn_orchestration/test_model_failure_route.py _____",
+    "ImportError while importing test module '/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/ai-chat-agent/tests/turn_orchestration/test_model_failure_route.py'.",
+    "Hint: make sure your test modules/packages have valid Python names.",
+    "Traceback:",
+    "/usr/lib/python3.14/importlib/__init__.py:88: in import_module",
+    "    return _bootstrap._gcd_import(name[level:], package, level)",
+    "           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+    "tests/turn_orchestration/test_model_failure_route.py:3: in <module>",
+    "    from app.turn_orchestration import route_model_failure",
+    "E   ImportError: cannot import name 'route_model_failure' from 'app.turn_orchestration' (unknown location)",
+    "=========================== short test summary info ============================",
+    "ERROR tests/turn_orchestration/test_model_failure_route.py",
+    "!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!",
+    "=============================== 1 error in 0.20s ===============================",
+    "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/ai-chat-agent/.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.",
+    "The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.",
+    "  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))"
+  ],
+  "command": "python3 -m pytest tests/turn_orchestration/test_model_failure_route.py",
+  "task_id": "T1-038",
+  "executed": true,
+  "recorded_at": "2026-12-29T19:05:31.143523+00:00",
+  "engine_verified": true,
+  "test_path": "tests/turn_orchestration/test_model_failure_route.py",
+  "test_sha256": "aab0d8864b09f09cd3cf2c23da03ca47613309d769841231347e3456757840c3"
+}

@@ -1,0 +1,61 @@
+{
+  "id": "T1-003",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-001",
+    "T1-002"
+  ],
+  "kind": "test",
+  "path": "tests/platform/test_logging_setup.py",
+  "export": "test_logging_setup",
+  "intent": "test_logging_setup configures logging against a tmp_path log_file_path and proves: exactly one rotating file handler built from Settings (path, json format, max bytes and backup count read from the settings); a record emitted inside a request scope carries the request_id held in request_id_var and a schema_version field; calling configure_logging twice never adds a second handler.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.platform",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "Settings",
+        "task_id": "T2-001"
+      },
+      {
+        "type": "RequestIdMiddleware",
+        "task_id": "T2-002"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def configure_logging(settings: Settings) -> None",
+        "returns": "None"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "log_file_path",
+        "kind": "value",
+        "value": "logs/app.log"
+      },
+      {
+        "path": "log_file_format",
+        "kind": "value",
+        "value": "json"
+      },
+      {
+        "path": "log_file_max_bytes",
+        "kind": "value",
+        "value": 10485760
+      },
+      {
+        "path": "log_file_backup_count",
+        "kind": "value",
+        "value": 5
+      }
+    ]
+  }
+}

@@ -64,21 +64,26 @@ names the mechanism identifiers below; it never invents implementation or harves
   preserving the same typed state and resume behavior as the durable adapter.
 
 # Build coordinates
-Schedule only coordinates required by the mapped capabilities and the pinned strategy:
+The engine queues the build manifest from these rows: ONE literal package per row, and a
+conditional row names its capability tokens in backticks in the scope cell. These are the
+defaults; a strategy `tech_stack.dependencies` entry for a token supersedes them (for
+example another model provider, or a checkpoint store matching the persistence driver).
 
 | coordinate | scope |
 |---|---|
-| `langchain` | base runtime when any model/tool/structured-output port is planned |
-| `langgraph` | only when graph orchestration, checkpoints, interrupts/resume, or graph streaming is planned |
-| declared LangGraph checkpoint-store package | only when `human-approval-gate` or durable `memory-boundary` selects a real persistent store (for example a PostgreSQL/SQLite checkpoint adapter); the strategy chooses the store and package |
-| `langchain-<provider>` | only the provider integration the strategy explicitly selects; provider name is a plan fact |
-| declared deep-agent package | only when a multi-agent/supervisor capability explicitly selects it |
-| `pydantic` / `pydantic-settings` | structured schemas and settings required by output/config contracts |
-| `pytest`, `pytest-asyncio`, `httpx` | offline unit/ASGI/graph test surfaces |
+| `langchain` | runtime |
+| `langgraph` | runtime, ONLY with `agent-handoff`, `loop-budget-cap`, `human-approval-gate` or `incremental-progress-stream` |
+| `langgraph-checkpoint-sqlite` | runtime, ONLY with `human-approval-gate` |
+| `langchain-openai` | runtime OpenAI-compatible model-port adapter, ONLY with `offline-model-port` |
+| `deepagents` | runtime, ONLY with `agent-handoff` |
+| `pydantic` | runtime structured schemas |
+| `pydantic-settings` | runtime typed settings |
+| `pytest` | test |
+| `pytest-asyncio` | test |
+| `httpx` | test ASGI/graph surfaces |
 
 Resolve exact compatible stable versions in the stage-0 manifest task. Never schedule
-milestone, prerelease, provider, or deep-agent coordinates merely because this skill names a
-capability.
+milestone or prerelease coordinates.
 
 # Plan closure
 Each AC-/AM- row produces one tabled unit kind, layer, owner context, mechanism identifier,

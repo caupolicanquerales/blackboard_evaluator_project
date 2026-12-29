@@ -220,6 +220,59 @@ def _security_reach_errors(slug, spec, claims, by_id):
                     "is a rule no request ever meets")
     return errors
 
+def _ref_capabilities(spec):
+    """ref -> capability tokens, from each duty's `spec_ref` and `covers`."""
+    caps = {}
+    for duty in spec.get("duties") or []:
+        if not isinstance(duty, dict):
+            continue
+        capability = str(duty.get("capability", "")).strip()
+        for ref in [duty.get("spec_ref")] + list(duty.get("covers") or []):
+            ref = str(ref or "").strip()
+            if ref and capability:
+                caps.setdefault(ref, set()).add(capability)
+    return caps
+
+
+def _type_security_claims(staged):
+    """The typed tables are derived, not dual-written. A code unit whose text claims a ref
+    together with that ref's capability gets the `ast_hints.security` entry; a `cross-owner`
+    test row on anything but an authorization row is dropped (that law is defined over the
+    matrix only). Returns the notes."""
+    notes = []
+    for record in staged:
+        hints = record.get("ast_hints")
+        spec = _security_spec(str(record.get("project", ""))) if isinstance(hints, dict) else None
+        if spec is None:
+            continue
+        rows = {str(r.get("id", "")).strip() for r in spec.get("authorization_matrix") or []
+                if isinstance(r, dict)}
+        stray = [e for e in typed_fields.typed_list(record, "test_rows")
+                 if rows and e.get("case") == "cross-owner" and e.get("ref") not in rows]
+        if stray:
+            hints["test_rows"] = [e for e in hints["test_rows"] if e not in stray]
+            if not hints["test_rows"]:
+                del hints["test_rows"]
+            notes.append(f"{record.get('id')}: dropped cross-owner test row(s) on non-matrix "
+                         f"ref(s) {', '.join(e.get('ref', '') for e in stray)}")
+        if record.get("stage") != settings.TDD_STAGE:
+            continue
+        caps = _ref_capabilities(spec)
+        text = _unit_text(record)
+        tabled = {(e.get("ref"), e.get("capability"))
+                  for e in typed_fields.typed_list(record, "security")}
+        added = [{"ref": ref, "capability": cap}
+                 for ref in sorted(set(SECURITY_REF_RE.findall(text)))
+                 for cap in sorted(caps.get(ref, ()))
+                 if (ref, cap) not in tabled
+                 and re.search(rf"(?<![\w-]){re.escape(cap)}(?![\w-])", text)]
+        if added:
+            hints["security"] = typed_fields.typed_list(record, "security") + added
+            notes.append(f"{record.get('id')}: security table completed from the unit's claim: "
+                         + ", ".join(f"{e['ref']} {e['capability']}" for e in added))
+    return notes
+
+
 def _cross_owner_row_errors(staged, index):
     """REFUSAL, table against table: every authorization row that has an owner is carried by a
     stage-1 record's typed `ast_hints.test_rows`. No prose decides the verdict; an id spelled
@@ -381,5 +434,28 @@ def _security_claim_errors(staged, index):
             errors.append(
                 f"{slug}: unit(s) {sorted(set(owners))} name security entry {token} the spec never "
                 f"declares - fix the plan or the spec, never both silently")
+        # (proof layer) closure says a duty is CLAIMED and MAPPED; it is silent on whether the
+        # duty is ever PROVEN. A security duty realized by a stage-2 unit but carried by no
+        # stage-1 test is a capability that ships unverified and every gate still passes - the
+        # same "unclaimed authorization rule is unenforced" hole one artifact later, on the test
+        # side instead of the code side. Authorization rows already refuse via the cross-owner
+        # law; this is its symmetric sibling for every OTHER duty, stack-neutral (token tables).
+        proven = set()
+        for record in by_id.values():
+            if str(record.get("project", "")) != slug or int(record.get("stage") or 0) \
+                    != settings.TESTER_STAGE:
+                continue
+            for entry in typed_fields.typed_list(record, "test_rows"):
+                if isinstance(entry, dict):
+                    proven.add(str(entry.get("ref", "")).strip())
+        for token in sorted(duty_caps):
+            implementers = sorted(str(r.get("id", "?")) for r in claims.get(token, {}).get("records", [])
+                                  if isinstance(r, dict) and int(r.get("stage") or 0) == settings.TDD_STAGE)
+            if implementers and token not in proven:
+                errors.append(
+                    f"{slug}: security duty {token} is realized by {implementers} but proven by NO "
+                    "stage-1 test - add `ast_hints.test_rows` [{\"ref\": \"" + token +
+                    "\", \"case\": \"asserts\"}] to the twin that asserts its observable effect "
+                    "(a claimed-but-untested capability ships unverified)")
         errors.extend(_security_reach_errors(slug, spec, claims, by_id))
     return errors

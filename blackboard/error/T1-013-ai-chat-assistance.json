@@ -1,0 +1,46 @@
+{
+  "id": "T1-013",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-003",
+    "T0-005",
+    "T0-007"
+  ],
+  "kind": "test",
+  "path": "tests/chat/infrastructure/test_chat_audit_trail.py",
+  "export": "test_chat_audit_trail",
+  "intent": "test_chat_audit_trail against the real migrated schema: record inserts one row in the caller's transaction and rolls back with it; an action outside the six tabled actions is refused; an access denied record carries that action (AZ-01 deny-by-default asserts).",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.chat.infrastructure",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "async def record(self, actor: str, action: str, outcome: str) -> None",
+        "returns": "None",
+        "semantics": "action one of the six tabled audit actions"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "AZ-01",
+        "capability": "deny-by-default"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "AZ-01",
+        "case": "asserts"
+      }
+    ]
+  },
+  "error": "agent finished but tests/chat/infrastructure/test_chat_audit_trail.py was not created"
+}

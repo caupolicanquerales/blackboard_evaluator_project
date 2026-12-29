@@ -1,0 +1,2780 @@
+[
+ {
+  "id": "T1-031",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/domain/test_turn_completed.py",
+  "export": "test_turn_completed",
+  "intent": "test_turn_completed builds TurnCompleted with session_id, turn_id, reply and token_count and asserts every field round-trips unchanged. A negative token_count is refused and the record is immutable. Chat Conversation consumes this event to append the reply with its token count; Context Memory consumes it to refresh the running summary.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.domain",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "record": [
+    {
+     "name": "session_id",
+     "type": "UUID"
+    },
+    {
+     "name": "turn_id",
+     "type": "UUID"
+    },
+    {
+     "name": "reply",
+     "type": "str",
+     "semantics": "full assistant text of the completed turn"
+    },
+    {
+     "name": "token_count",
+     "type": "int",
+     "semantics": "non-negative; counts reported by the model call"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-031",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-031",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/domain/turn_completed.py",
+  "export": "TurnCompleted",
+  "intent": "TurnCompleted is the immutable asynchronous event Agent Orchestration publishes when a turn completes. Chat Conversation consumes it to append the reply and its token count to the history; Context Memory consumes it to refresh the running summary. Frozen Pydantic record; token_count is never negative.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.domain",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "record": [
+    {
+     "name": "session_id",
+     "type": "UUID"
+    },
+    {
+     "name": "turn_id",
+     "type": "UUID"
+    },
+    {
+     "name": "reply",
+     "type": "str",
+     "semantics": "full assistant text of the completed turn"
+    },
+    {
+     "name": "token_count",
+     "type": "int",
+     "semantics": "non-negative; counts reported by the model call"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-031",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-031"
+  ],
+  "kind": "refactor",
+  "path": "app/orchestration/domain/turn_completed.py",
+  "export": "TurnCompleted",
+  "intent": "Refactor TurnCompleted: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-032",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/domain/test_turn_failed.py",
+  "export": "test_turn_failed",
+  "intent": "test_turn_failed builds TurnFailed with a safe reason_code and token_count and asserts the fields round-trip. A negative token_count is refused and the record is immutable. The event carries no stack text, SQL, claims or provider detail. Chat Conversation consumes it to record the failed turn in the history.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.domain",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "record": [
+    {
+     "name": "session_id",
+     "type": "UUID"
+    },
+    {
+     "name": "turn_id",
+     "type": "UUID"
+    },
+    {
+     "name": "reason_code",
+     "type": "str",
+     "semantics": "safe classification code only; never a stack, SQL text, claim or provider detail"
+    },
+    {
+     "name": "token_count",
+     "type": "int",
+     "semantics": "non-negative; counts reported up to the failure"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-032",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-032",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/domain/turn_failed.py",
+  "export": "TurnFailed",
+  "intent": "TurnFailed is the immutable asynchronous event published when a turn fails through model failure, timeout, invalid output or refusal. Chat Conversation consumes it to append the failed turn. It carries only a safe classification code and the counts reported so far.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.domain",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "record": [
+    {
+     "name": "session_id",
+     "type": "UUID"
+    },
+    {
+     "name": "turn_id",
+     "type": "UUID"
+    },
+    {
+     "name": "reason_code",
+     "type": "str",
+     "semantics": "safe classification code only; never a stack, SQL text, claim or provider detail"
+    },
+    {
+     "name": "token_count",
+     "type": "int",
+     "semantics": "non-negative; counts reported up to the failure"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-032",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-032"
+  ],
+  "kind": "refactor",
+  "path": "app/orchestration/domain/turn_failed.py",
+  "export": "TurnFailed",
+  "intent": "Refactor TurnFailed: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-033",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/domain/test_turn_cancelled.py",
+  "export": "test_turn_cancelled",
+  "intent": "test_turn_cancelled builds TurnCancelled with session_id, turn_id, partial_reply and token_count and asserts the partial text and counts are kept unchanged. A negative token_count is refused and the record is immutable. Chat Conversation consumes this event to append the Turn with status cancelled.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.domain",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "record": [
+    {
+     "name": "session_id",
+     "type": "UUID"
+    },
+    {
+     "name": "turn_id",
+     "type": "UUID"
+    },
+    {
+     "name": "partial_reply",
+     "type": "str",
+     "semantics": "text written before the cut-off; kept, never rewritten"
+    },
+    {
+     "name": "token_count",
+     "type": "int",
+     "semantics": "non-negative; counts reported up to the cut-off"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-033",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-033",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/domain/turn_cancelled.py",
+  "export": "TurnCancelled",
+  "intent": "TurnCancelled is the immutable asynchronous event published when the user stops a reply or closes the stream. Chat Conversation consumes it to record the Turn with status cancelled, keeping the partial text and the token counts reported up to the cut-off. Frozen Pydantic record.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.domain",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "record": [
+    {
+     "name": "session_id",
+     "type": "UUID"
+    },
+    {
+     "name": "turn_id",
+     "type": "UUID"
+    },
+    {
+     "name": "partial_reply",
+     "type": "str",
+     "semantics": "text written before the cut-off; kept, never rewritten"
+    },
+    {
+     "name": "token_count",
+     "type": "int",
+     "semantics": "non-negative; counts reported up to the cut-off"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-033",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-033"
+  ],
+  "kind": "refactor",
+  "path": "app/orchestration/domain/turn_cancelled.py",
+  "export": "TurnCancelled",
+  "intent": "Refactor TurnCancelled: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-034",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/domain/test_tool_call_executed.py",
+  "export": "test_tool_call_executed",
+  "intent": "test_tool_call_executed builds ToolCallExecuted with session_id, turn_id, tool_name and result_token_count and asserts the fields round-trip. A negative result_token_count is refused and the record is immutable. Chat Conversation consumes this event to append the tool_call history entry with its token count.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.domain",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "record": [
+    {
+     "name": "session_id",
+     "type": "UUID"
+    },
+    {
+     "name": "turn_id",
+     "type": "UUID"
+    },
+    {
+     "name": "tool_name",
+     "type": "str",
+     "semantics": "allow-listed tool name"
+    },
+    {
+     "name": "result_token_count",
+     "type": "int",
+     "semantics": "non-negative; token count of the tool output"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-034",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-034",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/domain/tool_call_executed.py",
+  "export": "ToolCallExecuted",
+  "intent": "ToolCallExecuted is the immutable asynchronous event published after a Tool Call runs successfully. Chat Conversation consumes it to append the tool_call history entry with its token count. Frozen Pydantic record.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.domain",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "record": [
+    {
+     "name": "session_id",
+     "type": "UUID"
+    },
+    {
+     "name": "turn_id",
+     "type": "UUID"
+    },
+    {
+     "name": "tool_name",
+     "type": "str",
+     "semantics": "allow-listed tool name"
+    },
+    {
+     "name": "result_token_count",
+     "type": "int",
+     "semantics": "non-negative; token count of the tool output"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-034",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-034"
+  ],
+  "kind": "refactor",
+  "path": "app/orchestration/domain/tool_call_executed.py",
+  "export": "ToolCallExecuted",
+  "intent": "Refactor ToolCallExecuted: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-035",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/domain/test_tool_call_request.py",
+  "export": "test_tool_call_request",
+  "intent": "test_tool_call_request builds ToolCallRequest from validated values and asserts the fields round-trip. A sequence below 1 is refused and the record is immutable. The arguments mapping is never built from an unvalidated model reply in this test.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.domain",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "record": [
+    {
+     "name": "session_id",
+     "type": "UUID"
+    },
+    {
+     "name": "turn_id",
+     "type": "UUID"
+    },
+    {
+     "name": "tool_name",
+     "type": "str",
+     "semantics": "must be a non-empty tool name; allow-list checked by ToolCallGuard"
+    },
+    {
+     "name": "arguments",
+     "type": "Mapping[str, object]",
+     "semantics": "validated arguments; never trusted raw"
+    },
+    {
+     "name": "sequence",
+     "type": "int",
+     "semantics": "1-based ordinal of the tool call within the turn; must be at least 1"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-035",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-035",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/domain/tool_call_request.py",
+  "export": "ToolCallRequest",
+  "intent": "ToolCallRequest is the validated value for one Tool Call of a turn. It is built only by ToolCallValidator, never from a raw model reply. The five-per-message limit is enforced by LoopGovernor, not here. Frozen Pydantic record.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.domain",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "record": [
+    {
+     "name": "session_id",
+     "type": "UUID"
+    },
+    {
+     "name": "turn_id",
+     "type": "UUID"
+    },
+    {
+     "name": "tool_name",
+     "type": "str",
+     "semantics": "must be a non-empty tool name; allow-list checked by ToolCallGuard"
+    },
+    {
+     "name": "arguments",
+     "type": "Mapping[str, object]",
+     "semantics": "validated arguments; never trusted raw"
+    },
+    {
+     "name": "sequence",
+     "type": "int",
+     "semantics": "1-based ordinal of the tool call within the turn; must be at least 1"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-035",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-035"
+  ],
+  "kind": "refactor",
+  "path": "app/orchestration/domain/tool_call_request.py",
+  "export": "ToolCallRequest",
+  "intent": "Refactor ToolCallRequest: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-036",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/interface/test_send_message_request.py",
+  "export": "test_send_message_request",
+  "intent": "test_send_message_request asserts blank text and an empty client_message_id are refused at the body boundary before any ownership check or model call, and that valid values round-trip unchanged. SI-08 boundary-validation is asserted through the Pydantic constraints only.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.interface",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "record": [
+    {
+     "name": "client_message_id",
+     "type": "str",
+     "semantics": "non-empty; with the session id it is the turn dedup identity"
+    },
+    {
+     "name": "text",
+     "type": "str",
+     "semantics": "non-empty user text; blank text refused at the body boundary"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "SI-08",
+     "case": "asserts"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-036",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-036",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/interface/send_message_request.py",
+  "export": "SendMessageRequest",
+  "intent": "SendMessageRequest is the typed Pydantic body of the send message stream reply surface, POST /chat/sessions/{session_id}/messages. SI-08 boundary-validation: constraints are Pydantic Field validators executed at the body parameter boundary, so blank text and an empty client_message_id are refused before any turn starts. Boundary DTO, never an ORM entity.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.interface",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "record": [
+    {
+     "name": "client_message_id",
+     "type": "str",
+     "semantics": "non-empty; with the session id it is the turn dedup identity"
+    },
+    {
+     "name": "text",
+     "type": "str",
+     "semantics": "non-empty user text; blank text refused at the body boundary"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "SI-08",
+     "case": "asserts"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-036",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-036"
+  ],
+  "kind": "refactor",
+  "path": "app/orchestration/interface/send_message_request.py",
+  "export": "SendMessageRequest",
+  "intent": "Refactor SendMessageRequest: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-037",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/application/test_prompt_contract.py",
+  "export": "test_prompt_contract",
+  "intent": "test_prompt_contract asserts the five members (role, input placeholders, output-schema reference, refusal, rendering surface) are present, that output_schema_ref names the stub reply envelope and validates the stub's reply against it, and that a missing member fails construction.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.application",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "record": [
+    {
+     "name": "version",
+     "type": "str",
+     "semantics": "versioned source identifier"
+    },
+    {
+     "name": "role",
+     "type": "str",
+     "semantics": "non-empty role statement"
+    },
+    {
+     "name": "input_placeholders",
+     "type": "list[str]",
+     "semantics": "named placeholders the rendering surface fills"
+    },
+    {
+     "name": "output_schema_ref",
+     "type": "str",
+     "semantics": "names the Pydantic reply envelope the reply is validated against"
+    },
+    {
+     "name": "refusal",
+     "type": "str",
+     "semantics": "text returned instead of a model reply when refused"
+    },
+    {
+     "name": "rendering_surface",
+     "type": "str",
+     "semantics": "exact template the adapter renders"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-037",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-037",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/application/prompt_contract.py",
+  "export": "PromptContract",
+  "intent": "AC-02 prompt-contract: PromptContract is the single versioned source type for the generation prompt. It holds its five members: role, input placeholders, output-schema reference, refusal and exact rendering surface. The model port consumes it; no ad-hoc prompt strings or framework templates are allowed.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.application",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "record": [
+    {
+     "name": "version",
+     "type": "str",
+     "semantics": "versioned source identifier"
+    },
+    {
+     "name": "role",
+     "type": "str",
+     "semantics": "non-empty role statement"
+    },
+    {
+     "name": "input_placeholders",
+     "type": "list[str]",
+     "semantics": "named placeholders the rendering surface fills"
+    },
+    {
+     "name": "output_schema_ref",
+     "type": "str",
+     "semantics": "names the Pydantic reply envelope the reply is validated against"
+    },
+    {
+     "name": "refusal",
+     "type": "str",
+     "semantics": "text returned instead of a model reply when refused"
+    },
+    {
+     "name": "rendering_surface",
+     "type": "str",
+     "semantics": "exact template the adapter renders"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-037",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-037"
+  ],
+  "kind": "refactor",
+  "path": "app/orchestration/application/prompt_contract.py",
+  "export": "PromptContract",
+  "intent": "Refactor PromptContract: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-038",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-035"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/infrastructure/test_tool_call_validator.py",
+  "export": "test_tool_call_validator",
+  "intent": "test_tool_call_validator asserts a malformed stub tool-call request fails schema validation and the tool stub is reached zero times, and that a valid request yields a ToolCallRequest with the given session, turn and sequence. The refusal is named, not a generic error.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.infrastructure",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ToolCallRequest",
+     "task_id": "T2-035"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def validate(self, raw: Mapping[str, object], session_id: UUID, turn_id: UUID, sequence: int) -> ToolCallRequest",
+     "returns": "ToolCallRequest",
+     "semantics": "raises ToolCallInvalid on schema failure before any tool executes; never coerces unknown fields"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-038",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-038",
+   "T0-001",
+   "T2-035"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/infrastructure/tool_call_validator.py",
+  "export": "ToolCallValidator",
+  "intent": "AC-03 structured-output-guard: ToolCallValidator schema-validates every Tool Call request in the model reply through a tabled Pydantic output schema via the LangChain structured-output adapter. It validates before trust; a malformed request raises ToolCallInvalid and no tool runs. Stateless.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.infrastructure",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ToolCallRequest",
+     "task_id": "T2-035"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def validate(self, raw: Mapping[str, object], session_id: UUID, turn_id: UUID, sequence: int) -> ToolCallRequest",
+     "returns": "ToolCallRequest",
+     "semantics": "raises ToolCallInvalid on schema failure before any tool executes; never coerces unknown fields"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-038",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-038"
+  ],
+  "kind": "refactor",
+  "path": "app/orchestration/infrastructure/tool_call_validator.py",
+  "export": "ToolCallValidator",
+  "intent": "Refactor ToolCallValidator: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-039",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-016"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/infrastructure/test_turn_ownership_gate.py",
+  "export": "test_turn_ownership_gate",
+  "intent": "test_turn_ownership_gate asserts the owning user in the owning tenant passes; a mismatched owner or tenant is refused with ChatAccessDenied; an unavailable ownership decision denies (SI-12 deny-by-default asserted); and chat.ownership.denied counts each denial. The ownership query is a stub of ChatSessionOwnershipCheck.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.infrastructure",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatSessionOwnershipCheck",
+     "task_id": "T2-016"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def __init__(self, ownership: ChatSessionOwnershipCheck) -> None",
+     "returns": "None"
+    },
+    {
+     "signature": "async def require_owner(self, principal: Principal, session_id: UUID) -> None",
+     "returns": "None",
+     "semantics": "returns only when the owning user and tenant match; raises ChatAccessDenied on mismatch and when the ownership decision is unavailable"
+    }
+   ],
+   "meters": [
+    {
+     "name": "chat.ownership.denied",
+     "duty": "owns"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "SI-12",
+     "case": "asserts"
+    }
+   ]
+  },
+  "observability": {
+   "step_logs": [
+    "ownership checked"
+   ]
+  }
+ },
+ {
+  "id": "T2-039",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-039",
+   "T0-001",
+   "T2-016"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/infrastructure/turn_ownership_gate.py",
+  "export": "TurnOwnershipGate",
+  "intent": "TurnOwnershipGate runs the ownership check at turn start and on cancel, recording the ownership checked step. SI-12 deny-by-default: the decision is the sibling ChatSessionOwnershipCheck; if it is unavailable or raises, the turn is denied, never allowed. A mismatch yields 403 Forbidden and no turn starts. Counts chat.ownership.denied on each denial.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.infrastructure",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatSessionOwnershipCheck",
+     "task_id": "T2-016"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def __init__(self, ownership: ChatSessionOwnershipCheck) -> None",
+     "returns": "None"
+    },
+    {
+     "signature": "async def require_owner(self, principal: Principal, session_id: UUID) -> None",
+     "returns": "None",
+     "semantics": "returns only when the owning user and tenant match; raises ChatAccessDenied on mismatch and when the ownership decision is unavailable"
+    }
+   ],
+   "meters": [
+    {
+     "name": "chat.ownership.denied",
+     "duty": "owns"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "SI-12",
+     "case": "asserts"
+    }
+   ]
+  },
+  "observability": {
+   "step_logs": [
+    "ownership checked"
+   ]
+  }
+ },
+ {
+  "id": "T3-039",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-039"
+  ],
+  "kind": "refactor",
+  "path": "app/orchestration/infrastructure/turn_ownership_gate.py",
+  "export": "TurnOwnershipGate",
+  "intent": "Refactor TurnOwnershipGate: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-040",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-034",
+   "T1-035",
+   "T1-039"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/infrastructure/test_tool_call_guard.py",
+  "export": "test_tool_call_guard",
+  "intent": "test_tool_call_guard asserts a tool request for a session the caller does not own is refused and the backend stub is called zero times (AC-04 stub-call-count). An allow-listed owned call executes once, counts chat.tool_call.executed and returns ToolCallExecuted. An unlisted tool is refused with the same zero backend calls.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.infrastructure",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ToolCallExecuted",
+     "task_id": "T2-034"
+    },
+    {
+     "type": "ToolCallRequest",
+     "task_id": "T2-035"
+    },
+    {
+     "type": "TurnOwnershipGate",
+     "task_id": "T2-039"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def __init__(self, allowed_tools: frozenset[str], ownership: TurnOwnershipGate, backend: Callable[[ToolCallRequest], Awaitable[str]]) -> None",
+     "returns": "None"
+    },
+    {
+     "signature": "async def execute(self, principal: Principal, request: ToolCallRequest) -> ToolCallExecuted",
+     "returns": "ToolCallExecuted",
+     "semantics": "raises ToolCallRefused for a tool outside allowed_tools or a session the principal does not own; backend is never awaited on refusal"
+    }
+   ],
+   "meters": [
+    {
+     "name": "chat.tool_call.executed",
+     "duty": "owns"
+    }
+   ]
+  },
+  "observability": {
+   "step_logs": [
+    "tool call executed"
+   ]
+  }
+ },
+ {
+  "id": "T2-040",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-040",
+   "T0-001",
+   "T2-034",
+   "T2-035",
+   "T2-039"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/infrastructure/tool_call_guard.py",
+  "export": "ToolCallGuard",
+  "intent": "AC-04 tool-call-guard: ToolCallGuard applies the human-path ownership and admission checks to every Tool Call request. Owner check through TurnOwnershipGate, then the closed allow-list injected at construction. An unlisted tool or a foreign session is refused and the backend is never awaited. Backend tools are served outside this service.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.infrastructure",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ToolCallExecuted",
+     "task_id": "T2-034"
+    },
+    {
+     "type": "ToolCallRequest",
+     "task_id": "T2-035"
+    },
+    {
+     "type": "TurnOwnershipGate",
+     "task_id": "T2-039"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def __init__(self, allowed_tools: frozenset[str], ownership: TurnOwnershipGate, backend: Callable[[ToolCallRequest], Awaitable[str]]) -> None",
+     "returns": "None"
+    },
+    {
+     "signature": "async def execute(self, principal: Principal, request: ToolCallRequest) -> ToolCallExecuted",
+     "returns": "ToolCallExecuted",
+     "semantics": "raises ToolCallRefused for a tool outside allowed_tools or a session the principal does not own; backend is never awaited on refusal"
+    }
+   ],
+   "meters": [
+    {
+     "name": "chat.tool_call.executed",
+     "duty": "owns"
+    }
+   ]
+  },
+  "observability": {
+   "step_logs": [
+    "tool call executed"
+   ]
+  }
+ },
+ {
+  "id": "T3-040",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-040"
+  ],
+  "kind": "refactor",
+  "path": "app/orchestration/infrastructure/tool_call_guard.py",
+  "export": "ToolCallGuard",
+  "intent": "Refactor ToolCallGuard: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-041",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-032"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/infrastructure/test_fallback_policy.py",
+  "export": "test_fallback_policy",
+  "intent": "test_fallback_policy asserts a stub model failure yields exactly one friendly TurnFailed, the turn is recorded failed, and settle_failure returns normally so no 500 response is produced. Timeout and invalid output map to the same single terminal event with a safe reason_code.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.infrastructure",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "TurnFailed",
+     "task_id": "T2-032"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def settle_failure(self, session_id: UUID, turn_id: UUID, error: BaseException, token_count: int) -> TurnFailed",
+     "returns": "TurnFailed",
+     "semantics": "maps timeout, provider failure and invalid output to one TurnFailed with a safe reason_code; never re-raises"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-041",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-041",
+   "T0-001",
+   "T2-032"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/infrastructure/fallback_policy.py",
+  "export": "FallbackPolicy",
+  "intent": "AC-05 fallback-model-route: FallbackPolicy is the explicit route selector for timeout, provider failure and invalid output. Each converts into one friendly TurnFailed terminal event with a safe reason code and the turn is recorded failed. No implicit framework fallback and no 500. Message-limit expiry from the turn budget also lands here.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.infrastructure",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "TurnFailed",
+     "task_id": "T2-032"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def settle_failure(self, session_id: UUID, turn_id: UUID, error: BaseException, token_count: int) -> TurnFailed",
+     "returns": "TurnFailed",
+     "semantics": "maps timeout, provider failure and invalid output to one TurnFailed with a safe reason_code; never re-raises"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-041",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-041"
+  ],
+  "kind": "refactor",
+  "path": "app/orchestration/infrastructure/fallback_policy.py",
+  "export": "FallbackPolicy",
+  "intent": "Refactor FallbackPolicy: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-042",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-037",
+   "T1-058"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/application/test_chat_port.py",
+  "export": "test_chat_port",
+  "intent": "test_chat_port asserts OfflineChatStub and OpenAIChatAdapter both expose stream_reply with the ChatPort signature, so the composition root can select either through the same Protocol. The test checks the signature shape only; behaviour is tested in each adapter.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.application",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "PromptContract",
+     "task_id": "T2-037"
+    },
+    {
+     "type": "ContextWindow",
+     "task_id": "T2-058"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def stream_reply(self, context: ContextWindow, prompt: PromptContract) -> AsyncIterator[str]",
+     "returns": "AsyncIterator[str]",
+     "semantics": "yields text chunks in order; a provider failure mid-reply raises; closing the iterator cancels generation"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-042",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-042",
+   "T0-001",
+   "T2-037",
+   "T2-058"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/application/chat_port.py",
+  "export": "ChatPort",
+  "intent": "AM-01 offline-model-port: ChatPort is the Protocol for the AR-01 generation port. The model reply arrives as ordered text chunks (ModelReply, external). The production adapter and the offline stub both implement it, and the composition root selects one. ContextWindow is requested from Context Memory and passed in.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.application",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "PromptContract",
+     "task_id": "T2-037"
+    },
+    {
+     "type": "ContextWindow",
+     "task_id": "T2-058"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def stream_reply(self, context: ContextWindow, prompt: PromptContract) -> AsyncIterator[str]",
+     "returns": "AsyncIterator[str]",
+     "semantics": "yields text chunks in order; a provider failure mid-reply raises; closing the iterator cancels generation"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-042",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-042"
+  ],
+  "kind": "refactor",
+  "path": "app/orchestration/application/chat_port.py",
+  "export": "ChatPort",
+  "intent": "Refactor ChatPort: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-043",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-042",
+   "T1-037",
+   "T1-058"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/infrastructure/test_offline_chat_stub.py",
+  "export": "test_offline_chat_stub",
+  "intent": "test_offline_chat_stub asserts queued replies stream word by word, calls() counts every invocation, the stub holds no provider credential, and the composition root resolves this stub rather than OpenAIChatAdapter when running offline (AM-01 precedence asserted through the root's wiring).",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.infrastructure",
+   "implements": [
+    "ChatPort"
+   ],
+   "dependencies": [
+    {
+     "type": "ChatPort",
+     "task_id": "T2-042"
+    },
+    {
+     "type": "PromptContract",
+     "task_id": "T2-037"
+    },
+    {
+     "type": "ContextWindow",
+     "task_id": "T2-058"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def __init__(self, queued_replies: Sequence[str]) -> None",
+     "returns": "None"
+    },
+    {
+     "signature": "def stream_reply(self, context: ContextWindow, prompt: PromptContract) -> AsyncIterator[str]",
+     "returns": "AsyncIterator[str]",
+     "semantics": "yields the next queued reply word by word and increments the call count"
+    },
+    {
+     "signature": "def calls(self) -> int",
+     "returns": "int"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-043",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-043",
+   "T0-001",
+   "T2-042",
+   "T2-037",
+   "T2-058"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/infrastructure/offline_chat_stub.py",
+  "export": "OfflineChatStub",
+  "intent": "AM-01 offline-model-port: OfflineChatStub is the explicit offline stand-in for the AR-01 generation port. It wins over the production binding when the composition root runs offline, returns queued structured answers word by word, counts calls, and holds no provider credentials. Tests use it for stub-call-count and deterministic stream measurements.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.infrastructure",
+   "implements": [
+    "ChatPort"
+   ],
+   "dependencies": [
+    {
+     "type": "ChatPort",
+     "task_id": "T2-042"
+    },
+    {
+     "type": "PromptContract",
+     "task_id": "T2-037"
+    },
+    {
+     "type": "ContextWindow",
+     "task_id": "T2-058"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def __init__(self, queued_replies: Sequence[str]) -> None",
+     "returns": "None"
+    },
+    {
+     "signature": "def stream_reply(self, context: ContextWindow, prompt: PromptContract) -> AsyncIterator[str]",
+     "returns": "AsyncIterator[str]",
+     "semantics": "yields the next queued reply word by word and increments the call count"
+    },
+    {
+     "signature": "def calls(self) -> int",
+     "returns": "int"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-043",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-043"
+  ],
+  "kind": "refactor",
+  "path": "app/orchestration/infrastructure/offline_chat_stub.py",
+  "export": "OfflineChatStub",
+  "intent": "Refactor OfflineChatStub: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-044",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-007",
+   "T1-037",
+   "T1-042",
+   "T1-058"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/infrastructure/test_openai_chat_adapter.py",
+  "export": "test_openai_chat_adapter",
+  "intent": "test_openai_chat_adapter asserts the credential is held as SecretStr and never appears in repr or logged output (SI-09 external-key-store asserted), the adapter renders the PromptContract rendering surface, and no provider call happens in tests because the offline stub takes precedence.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.infrastructure",
+   "implements": [
+    "ChatPort"
+   ],
+   "dependencies": [
+    {
+     "type": "ChatPort",
+     "task_id": "T2-042"
+    },
+    {
+     "type": "PromptContract",
+     "task_id": "T2-037"
+    },
+    {
+     "type": "ContextWindow",
+     "task_id": "T2-058"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def __init__(self, credential: SecretStr) -> None",
+     "returns": "None"
+    },
+    {
+     "signature": "def stream_reply(self, context: ContextWindow, prompt: PromptContract) -> AsyncIterator[str]",
+     "returns": "AsyncIterator[str]",
+     "semantics": "renders prompt through its rendering surface and streams chunks via langchain-openai; a failure mid-reply raises"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "SI-09",
+     "case": "asserts"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-044",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-044",
+   "T0-001",
+   "T0-007",
+   "T2-037",
+   "T2-042",
+   "T2-058"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/infrastructure/openai_chat_adapter.py",
+  "export": "OpenAIChatAdapter",
+  "intent": "SI-09 external-key-store: the model credential is held as a SecretStr resolved from the named secret-provider reference at construction, never a literal; the production artifact carries references only. OpenAIChatAdapter is the single provider adapter behind ChatPort (langchain-openai). It renders PromptContract and never builds an ad-hoc prompt string.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.infrastructure",
+   "implements": [
+    "ChatPort"
+   ],
+   "dependencies": [
+    {
+     "type": "ChatPort",
+     "task_id": "T2-042"
+    },
+    {
+     "type": "PromptContract",
+     "task_id": "T2-037"
+    },
+    {
+     "type": "ContextWindow",
+     "task_id": "T2-058"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def __init__(self, credential: SecretStr) -> None",
+     "returns": "None"
+    },
+    {
+     "signature": "def stream_reply(self, context: ContextWindow, prompt: PromptContract) -> AsyncIterator[str]",
+     "returns": "AsyncIterator[str]",
+     "semantics": "renders prompt through its rendering surface and streams chunks via langchain-openai; a failure mid-reply raises"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "SI-09",
+     "case": "asserts"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-044",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-044"
+  ],
+  "kind": "refactor",
+  "path": "app/orchestration/infrastructure/openai_chat_adapter.py",
+  "export": "OpenAIChatAdapter",
+  "intent": "Refactor OpenAIChatAdapter: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-045",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/application/test_redaction_port.py",
+  "export": "test_redaction_port",
+  "intent": "test_redaction_port asserts the RedactionPort shape: redact takes a mapping and returns a mapping, and the input is never mutated. The adapter that satisfies it is tested under FieldRedactor.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.application",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "def redact(self, fields: Mapping[str, object]) -> Mapping[str, object]",
+     "returns": "Mapping[str, object]",
+     "semantics": "returns a new mapping with sensitive values masked; the input is never mutated"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-045",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-045",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/application/redaction_port.py",
+  "export": "RedactionPort",
+  "intent": "SI-10 log-redaction: RedactionPort is applied before logs, audit records and export. Its adapter, FieldRedactor, implements it in infrastructure. The port names only the redact operation and knows no framework.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.application",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "def redact(self, fields: Mapping[str, object]) -> Mapping[str, object]",
+     "returns": "Mapping[str, object]",
+     "semantics": "returns a new mapping with sensitive values masked; the input is never mutated"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-045",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-045"
+  ],
+  "kind": "refactor",
+  "path": "app/orchestration/application/redaction_port.py",
+  "export": "RedactionPort",
+  "intent": "Refactor RedactionPort: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-046",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-045"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/infrastructure/test_field_redactor.py",
+  "export": "test_field_redactor",
+  "intent": "test_field_redactor asserts message text, reply and identifier labels are masked in the returned mapping (SI-10 log-redaction asserted), non-sensitive fields pass unchanged, and the input mapping is not mutated.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.infrastructure",
+   "implements": [
+    "RedactionPort"
+   ],
+   "dependencies": [
+    {
+     "type": "RedactionPort",
+     "task_id": "T2-045"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def __init__(self, sensitive_fields: frozenset[str]) -> None",
+     "returns": "None"
+    },
+    {
+     "signature": "def redact(self, fields: Mapping[str, object]) -> Mapping[str, object]",
+     "returns": "Mapping[str, object]",
+     "semantics": "replaces each sensitive field value with a fixed mask; non-sensitive fields pass unchanged; input never mutated"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "SI-10",
+     "case": "asserts"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-046",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-046",
+   "T0-001",
+   "T2-045"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/infrastructure/field_redactor.py",
+  "export": "FieldRedactor",
+  "intent": "SI-10 log-redaction: FieldRedactor applies RedactionPort to message content and identifier labels (text, reply, session_id, turn_id, owner ids) before any log, metric or audit record is emitted. The sensitive field set is injected at construction, not a literal in this unit.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.infrastructure",
+   "implements": [
+    "RedactionPort"
+   ],
+   "dependencies": [
+    {
+     "type": "RedactionPort",
+     "task_id": "T2-045"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def __init__(self, sensitive_fields: frozenset[str]) -> None",
+     "returns": "None"
+    },
+    {
+     "signature": "def redact(self, fields: Mapping[str, object]) -> Mapping[str, object]",
+     "returns": "Mapping[str, object]",
+     "semantics": "replaces each sensitive field value with a fixed mask; non-sensitive fields pass unchanged; input never mutated"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "SI-10",
+     "case": "asserts"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-046",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-046"
+  ],
+  "kind": "refactor",
+  "path": "app/orchestration/infrastructure/field_redactor.py",
+  "export": "FieldRedactor",
+  "intent": "Refactor FieldRedactor: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-022",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-002"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/interface/test_error_handlers.py",
+  "export": "test_error_handlers",
+  "intent": "test_error_handlers asserts a raised ChatAccessDenied returns a code-only body carrying the correlation id, and that the body holds no stack, claims, SQL text or provider detail (SI-11 error-code-only asserted). ToolCallRefused and unexpected errors map to their safe codes.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.interface",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "RequestIdMiddleware",
+     "task_id": "T2-002"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def register_error_handlers(app: FastAPI) -> None",
+     "returns": "None"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "SI-11",
+     "case": "asserts"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-022",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-022",
+   "T0-001",
+   "T2-002"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/interface/error_handlers.py",
+  "export": "register_error_handlers",
+  "intent": "SI-11 error-code-only: register_error_handlers installs one FastAPI exception handler that returns the safe reason code, a human-safe message and the correlation id from RequestIdMiddleware. Stack traces, claims, SQL text, row existence and provider detail never appear in the body. ChatAccessDenied maps to 403.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.interface",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "RequestIdMiddleware",
+     "task_id": "T2-002"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def register_error_handlers(app: FastAPI) -> None",
+     "returns": "None"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "SI-11",
+     "case": "asserts"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-022",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-022"
+  ],
+  "kind": "refactor",
+  "path": "app/orchestration/interface/error_handlers.py",
+  "export": "register_error_handlers",
+  "intent": "Refactor register_error_handlers: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-023",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-004"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/infrastructure/test_require_role.py",
+  "export": "test_require_role",
+  "intent": "test_require_role asserts the principal holding the organization-member role passes; a wrong or missing role is denied; a cross-owner principal from another tenant is refused (AZ-03 cross-owner asserted) and no model call is made. Principals come from the require_principal fixture, never an unverified token.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.infrastructure",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "require_principal",
+     "task_id": "T2-004"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def __init__(self, role: str) -> None",
+     "returns": "None"
+    },
+    {
+     "signature": "def __call__(self, principal: Principal) -> Principal",
+     "returns": "Principal",
+     "semantics": "returns the principal only when it holds the required role; otherwise raises ChatAccessDenied"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "AZ-03",
+     "case": "cross-owner"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-023",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-023",
+   "T0-001",
+   "T2-004"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/infrastructure/require_role.py",
+  "export": "RequireRole",
+  "intent": "AZ-03 role-check: RequireRole is the authorization dependency over the authenticated principal, attached to the send and cancel routes. Send and cancel require the organization-member role and scope; a missing role is denied. AZ-04 is covered here: another owner's principal starts no turn and no model call.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.infrastructure",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "require_principal",
+     "task_id": "T2-004"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def __init__(self, role: str) -> None",
+     "returns": "None"
+    },
+    {
+     "signature": "def __call__(self, principal: Principal) -> Principal",
+     "returns": "Principal",
+     "semantics": "returns the principal only when it holds the required role; otherwise raises ChatAccessDenied"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "AZ-03",
+     "case": "cross-owner"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-023",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-023"
+  ],
+  "kind": "refactor",
+  "path": "app/orchestration/infrastructure/require_role.py",
+  "export": "RequireRole",
+  "intent": "Refactor RequireRole: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-024",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/application/test_session_turn_gate.py",
+  "export": "test_session_turn_gate",
+  "intent": "test_session_turn_gate holds the session semaphore with a first turn and asserts a second concurrent turn for that session blocks (deterministic count of 1 holder while held) until the first releases, while a turn on a different session is not blocked. PB-01 bounded-semaphore measurement is a deterministic count.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.application",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "def __init__(self) -> None",
+     "returns": "None"
+    },
+    {
+     "signature": "def semaphore_for(self, session_id: UUID) -> asyncio.Semaphore",
+     "returns": "asyncio.Semaphore",
+     "semantics": "returns the single-slot semaphore for the session, created on first use"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-024",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-024",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/application/session_turn_gate.py",
+  "export": "SessionTurnGate",
+  "intent": "PB-01 bounded-semaphore with PI-02 and WB-03: asyncio.Semaphore with one slot per session around the turn critical path, so at most one running turn holds a session and following turns serialize. The next turn starts only after the previous turn's terminal events are applied to the history and the running summary.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.application",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "def __init__(self) -> None",
+     "returns": "None"
+    },
+    {
+     "signature": "def semaphore_for(self, session_id: UUID) -> asyncio.Semaphore",
+     "returns": "asyncio.Semaphore",
+     "semantics": "returns the single-slot semaphore for the session, created on first use"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-024",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-024"
+  ],
+  "kind": "refactor",
+  "path": "app/orchestration/application/session_turn_gate.py",
+  "export": "SessionTurnGate",
+  "intent": "Refactor SessionTurnGate: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-025",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-001"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/application/test_turn_timeout_budget.py",
+  "export": "test_turn_timeout_budget",
+  "intent": "test_turn_timeout_budget reads turn_timeout_seconds from settings and asserts it equals 30 (config-key measurement). With an injected short bound, a stub that never finishes returns False and is cancelled, and a fast stub returns True. PB-03 timeout-budget is asserted through the configured key.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.application",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "Settings",
+     "task_id": "T2-001"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def __init__(self, settings: Settings) -> None",
+     "returns": "None"
+    },
+    {
+     "signature": "async def run_bounded(self, work: Coroutine[Any, Any, None]) -> bool",
+     "returns": "bool",
+     "semantics": "returns True when work completes within the turn bound; on expiry work is cancelled and False is returned"
+    }
+   ],
+   "config": [
+    {
+     "path": "turn_timeout_seconds",
+     "kind": "value",
+     "value": 30
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-025",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-025",
+   "T0-001",
+   "T2-001"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/application/turn_timeout_budget.py",
+  "export": "TurnTimeoutBudget",
+  "intent": "PB-03 timeout-budget with PI-03 and WB-04: asyncio.timeout wraps each turn await, bounded by turn_timeout_seconds from Settings (30 seconds). Expiry cancels generation and returns False so the caller settles the turn through FallbackPolicy. A user stop uses the same cancellation path through TurnOrchestrator.cancel_turn.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.application",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "Settings",
+     "task_id": "T2-001"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def __init__(self, settings: Settings) -> None",
+     "returns": "None"
+    },
+    {
+     "signature": "async def run_bounded(self, work: Coroutine[Any, Any, None]) -> bool",
+     "returns": "bool",
+     "semantics": "returns True when work completes within the turn bound; on expiry work is cancelled and False is returned"
+    }
+   ],
+   "config": [
+    {
+     "path": "turn_timeout_seconds",
+     "kind": "value",
+     "value": 30
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-025",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-025"
+  ],
+  "kind": "refactor",
+  "path": "app/orchestration/application/turn_timeout_budget.py",
+  "export": "TurnTimeoutBudget",
+  "intent": "Refactor TurnTimeoutBudget: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-026",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-007",
+   "T1-001"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/application/test_loop_governor.py",
+  "export": "test_loop_governor",
+  "intent": "test_loop_governor admits five tool invocations; the sixth raises ToolBudgetExhausted and the tool stub is called exactly five times, so the sixth never executes (PB-02 bounded-attempts asserted by stub call count). recursion_limit equals the configured max_tool_calls_per_message.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.application",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "Settings",
+     "task_id": "T2-001"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def __init__(self, settings: Settings) -> None",
+     "returns": "None"
+    },
+    {
+     "signature": "def admit_tool_invocation(self, invocations_so_far: int) -> None",
+     "returns": "None",
+     "semantics": "raises ToolBudgetExhausted when invocations_so_far is at least max_tool_calls_per_message, before any tool executes"
+    },
+    {
+     "signature": "def recursion_limit(self) -> int",
+     "returns": "int",
+     "semantics": "returns max_tool_calls_per_message for the LangGraph recursion_limit"
+    }
+   ],
+   "config": [
+    {
+     "path": "max_tool_calls_per_message",
+     "kind": "value",
+     "value": 5
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-026",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-026",
+   "T0-001",
+   "T0-007",
+   "T2-001"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/application/loop_governor.py",
+  "export": "LoopGovernor",
+  "intent": "AM-02 loop-budget-cap with PB-02 bounded-attempts: a plan-owned turn counter admits at most max_tool_calls_per_message Tool Calls per message. The next invocation raises ToolBudgetExhausted, a named cycle-break outcome that never executes the tool and ends the turn with a user notice. The LangGraph recursion_limit is bound from the same key.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.application",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "Settings",
+     "task_id": "T2-001"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def __init__(self, settings: Settings) -> None",
+     "returns": "None"
+    },
+    {
+     "signature": "def admit_tool_invocation(self, invocations_so_far: int) -> None",
+     "returns": "None",
+     "semantics": "raises ToolBudgetExhausted when invocations_so_far is at least max_tool_calls_per_message, before any tool executes"
+    },
+    {
+     "signature": "def recursion_limit(self) -> int",
+     "returns": "int",
+     "semantics": "returns max_tool_calls_per_message for the LangGraph recursion_limit"
+    }
+   ],
+   "config": [
+    {
+     "path": "max_tool_calls_per_message",
+     "kind": "value",
+     "value": 5
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-026",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-026"
+  ],
+  "kind": "refactor",
+  "path": "app/orchestration/application/loop_governor.py",
+  "export": "LoopGovernor",
+  "intent": "Refactor LoopGovernor: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-027",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/interface/test_turn_stream_delivery.py",
+  "export": "test_turn_stream_delivery",
+  "intent": "test_turn_stream_delivery drives a stub stream of N chunks and asserts N chunk frames then exactly one completed terminal frame, with the first chunk frame asserted before the terminal frame exists (deterministic count, AC-01). After a cancel is set, zero further chunk frames are emitted and exactly one cancelled terminal frame is emitted (AC-06).",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.interface",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "async def deliver(self, turn_id: UUID, chunks: AsyncIterator[str], cancelled: asyncio.Event) -> AsyncIterator[str]",
+     "returns": "AsyncIterator[str]",
+     "semantics": "yields one SSE data frame per chunk, then exactly one terminal frame; once cancelled is set no further chunk frames are yielded"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-027",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-027",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/interface/turn_stream_delivery.py",
+  "export": "TurnStreamDelivery",
+  "intent": "AC-01 and AC-06 incremental-progress-stream: the SSE transport emits typed chunk frames then exactly one terminal frame (completed, failed or cancelled), with terminal ordering explicit. On cancel, generation stops immediately, no further chunk frames are emitted, and one cancelled terminal frame keeps the text already written.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.interface",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "async def deliver(self, turn_id: UUID, chunks: AsyncIterator[str], cancelled: asyncio.Event) -> AsyncIterator[str]",
+     "returns": "AsyncIterator[str]",
+     "semantics": "yields one SSE data frame per chunk, then exactly one terminal frame; once cancelled is set no further chunk frames are yielded"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-027",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-027"
+  ],
+  "kind": "refactor",
+  "path": "app/orchestration/interface/turn_stream_delivery.py",
+  "export": "TurnStreamDelivery",
+  "intent": "Refactor TurnStreamDelivery: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-028",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-031",
+   "T1-032",
+   "T1-033",
+   "T1-037",
+   "T1-038",
+   "T1-039",
+   "T1-040",
+   "T1-041",
+   "T1-042",
+   "T1-024",
+   "T1-025",
+   "T1-026",
+   "T1-058"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/application/test_turn_orchestrator.py",
+  "export": "test_turn_orchestrator",
+  "intent": "test_turn_orchestrator drives one turn with OfflineChatStub and asserts chunks are yielded and exactly one TurnCompleted is published. A failing user-message append asserts zero model calls and a failed turn. A second concurrent turn on the same session waits for the first (PB-01 deterministic count). Meter totals chat.turn.requested and chat.turn.completed are asserted.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.application",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatPort",
+     "task_id": "T2-042"
+    },
+    {
+     "type": "TurnOwnershipGate",
+     "task_id": "T2-039"
+    },
+    {
+     "type": "SessionTurnGate",
+     "task_id": "T2-024"
+    },
+    {
+     "type": "TurnTimeoutBudget",
+     "task_id": "T2-025"
+    },
+    {
+     "type": "LoopGovernor",
+     "task_id": "T2-026"
+    },
+    {
+     "type": "ToolCallValidator",
+     "task_id": "T2-038"
+    },
+    {
+     "type": "ToolCallGuard",
+     "task_id": "T2-040"
+    },
+    {
+     "type": "FallbackPolicy",
+     "task_id": "T2-041"
+    },
+    {
+     "type": "PromptContract",
+     "task_id": "T2-037"
+    },
+    {
+     "type": "TurnCompleted",
+     "task_id": "T2-031"
+    },
+    {
+     "type": "TurnFailed",
+     "task_id": "T2-032"
+    },
+    {
+     "type": "TurnCancelled",
+     "task_id": "T2-033"
+    },
+    {
+     "type": "ContextWindow",
+     "task_id": "T2-058"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def __init__(self, chat: ChatPort, ownership: TurnOwnershipGate, gate: SessionTurnGate, budget: TurnTimeoutBudget, governor: LoopGovernor, validator: ToolCallValidator, guard: ToolCallGuard, fallback: FallbackPolicy, prompt: PromptContract) -> None",
+     "returns": "None"
+    },
+    {
+     "signature": "async def run_turn(self, principal: Principal, session_id: UUID, turn_id: UUID, client_message_id: str, text: str, cancelled: asyncio.Event) -> AsyncIterator[str]",
+     "returns": "AsyncIterator[str]",
+     "semantics": "yields reply text chunks; registers the cancelled event for turn_id; holds the session gate for the whole turn"
+    },
+    {
+     "signature": "def cancel_turn(self, session_id: UUID, turn_id: UUID) -> None",
+     "returns": "None",
+     "semantics": "sets the registered cancelled event of a running turn of the session; no-op for an unknown turn"
+    }
+   ],
+   "meters": [
+    {
+     "name": "chat.turn.requested",
+     "duty": "owns"
+    },
+    {
+     "name": "chat.model.call",
+     "duty": "owns"
+    },
+    {
+     "name": "chat.turn.completed",
+     "duty": "owns"
+    },
+    {
+     "name": "chat.turn.failed",
+     "duty": "owns"
+    },
+    {
+     "name": "chat.turn.cancelled",
+     "duty": "owns"
+    }
+   ]
+  },
+  "observability": {
+   "step_logs": [
+    "turn requested",
+    "user message appended",
+    "model call started",
+    "turn completed",
+    "turn failed",
+    "turn cancelled"
+   ]
+  }
+ },
+ {
+  "id": "T2-028",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-028",
+   "T0-001",
+   "T2-031",
+   "T2-032",
+   "T2-033",
+   "T2-037",
+   "T2-038",
+   "T2-039",
+   "T2-040",
+   "T2-041",
+   "T2-042",
+   "T2-024",
+   "T2-025",
+   "T2-026",
+   "T2-058"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/application/turn_orchestrator.py",
+  "export": "TurnOrchestrator",
+  "intent": "TurnOrchestrator runs one turn in order: turn requested, ownership checked through TurnOwnershipGate, user message appended via the synchronous AppendUserMessage command of Chat Conversation before any model call (a failed append fails the turn), context window requested from Context Memory, model call started, tool requests validated then admitted by LoopGovernor before ToolCallGuard runs, all under TurnTimeoutBudget and the SessionTurnGate. Publishes exactly one TurnCompleted, TurnFailed or TurnCancelled; TurnCompleted also reaches Context Memory.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.application",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatPort",
+     "task_id": "T2-042"
+    },
+    {
+     "type": "TurnOwnershipGate",
+     "task_id": "T2-039"
+    },
+    {
+     "type": "SessionTurnGate",
+     "task_id": "T2-024"
+    },
+    {
+     "type": "TurnTimeoutBudget",
+     "task_id": "T2-025"
+    },
+    {
+     "type": "LoopGovernor",
+     "task_id": "T2-026"
+    },
+    {
+     "type": "ToolCallValidator",
+     "task_id": "T2-038"
+    },
+    {
+     "type": "ToolCallGuard",
+     "task_id": "T2-040"
+    },
+    {
+     "type": "FallbackPolicy",
+     "task_id": "T2-041"
+    },
+    {
+     "type": "PromptContract",
+     "task_id": "T2-037"
+    },
+    {
+     "type": "TurnCompleted",
+     "task_id": "T2-031"
+    },
+    {
+     "type": "TurnFailed",
+     "task_id": "T2-032"
+    },
+    {
+     "type": "TurnCancelled",
+     "task_id": "T2-033"
+    },
+    {
+     "type": "ContextWindow",
+     "task_id": "T2-058"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def __init__(self, chat: ChatPort, ownership: TurnOwnershipGate, gate: SessionTurnGate, budget: TurnTimeoutBudget, governor: LoopGovernor, validator: ToolCallValidator, guard: ToolCallGuard, fallback: FallbackPolicy, prompt: PromptContract) -> None",
+     "returns": "None"
+    },
+    {
+     "signature": "async def run_turn(self, principal: Principal, session_id: UUID, turn_id: UUID, client_message_id: str, text: str, cancelled: asyncio.Event) -> AsyncIterator[str]",
+     "returns": "AsyncIterator[str]",
+     "semantics": "yields reply text chunks; registers the cancelled event for turn_id; holds the session gate for the whole turn"
+    },
+    {
+     "signature": "def cancel_turn(self, session_id: UUID, turn_id: UUID) -> None",
+     "returns": "None",
+     "semantics": "sets the registered cancelled event of a running turn of the session; no-op for an unknown turn"
+    }
+   ],
+   "meters": [
+    {
+     "name": "chat.turn.requested",
+     "duty": "owns"
+    },
+    {
+     "name": "chat.model.call",
+     "duty": "owns"
+    },
+    {
+     "name": "chat.turn.completed",
+     "duty": "owns"
+    },
+    {
+     "name": "chat.turn.failed",
+     "duty": "owns"
+    },
+    {
+     "name": "chat.turn.cancelled",
+     "duty": "owns"
+    }
+   ]
+  },
+  "observability": {
+   "step_logs": [
+    "turn requested",
+    "user message appended",
+    "model call started",
+    "turn completed",
+    "turn failed",
+    "turn cancelled"
+   ]
+  }
+ },
+ {
+  "id": "T3-028",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-028"
+  ],
+  "kind": "refactor",
+  "path": "app/orchestration/application/turn_orchestrator.py",
+  "export": "TurnOrchestrator",
+  "intent": "Refactor TurnOrchestrator: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-029",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-004",
+   "T1-036",
+   "T1-023",
+   "T1-027",
+   "T1-028"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/interface/test_send_message_route.py",
+  "export": "test_send_message_route",
+  "intent": "End-to-end request-path slice for surface send message stream reply, POST /chat/sessions/{session_id}/messages, driven through httpx ASGI. Tabled outcomes only: P-01 missing or invalid bearer is refused; AZ-03 wrong role is denied and a cross-owner principal starts no turn and no model call; the owner receives SSE chunk frames then one completed frame. Isolation: UNIQUE identity per case (fresh session and client_message_id per case).",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.interface",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "SendMessageRequest",
+     "task_id": "T2-036"
+    },
+    {
+     "type": "TurnStreamDelivery",
+     "task_id": "T2-027"
+    },
+    {
+     "type": "TurnOrchestrator",
+     "task_id": "T2-028"
+    },
+    {
+     "type": "RequireRole",
+     "task_id": "T2-023"
+    },
+    {
+     "type": "require_principal",
+     "task_id": "T2-004"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def send_message_route(session_id: UUID, body: SendMessageRequest, principal: Principal) -> StreamingResponse",
+     "returns": "StreamingResponse"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "P-01",
+     "case": "asserts"
+    },
+    {
+     "ref": "AZ-03",
+     "case": "cross-owner"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-029",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-029",
+   "T0-001",
+   "T2-004",
+   "T2-036",
+   "T2-023",
+   "T2-027",
+   "T2-028"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/interface/send_message_route.py",
+  "export": "send_message_route",
+  "intent": "Surface send message stream reply, POST /chat/sessions/{session_id}/messages. Dependencies attached to the route: require_principal (P-01 bearer-jwt-proof: the bearer proof is verified for signature, issuer, audience, expiry and algorithm before any turn decision) and RequireRole (AZ-03 role-check, covering AZ-04). Body is SendMessageRequest. Creates turn_id and the cancelled event, then streams TurnStreamDelivery over TurnOrchestrator.run_turn as SSE.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.interface",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "SendMessageRequest",
+     "task_id": "T2-036"
+    },
+    {
+     "type": "TurnStreamDelivery",
+     "task_id": "T2-027"
+    },
+    {
+     "type": "TurnOrchestrator",
+     "task_id": "T2-028"
+    },
+    {
+     "type": "RequireRole",
+     "task_id": "T2-023"
+    },
+    {
+     "type": "require_principal",
+     "task_id": "T2-004"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def send_message_route(session_id: UUID, body: SendMessageRequest, principal: Principal) -> StreamingResponse",
+     "returns": "StreamingResponse"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "P-01",
+     "case": "asserts"
+    },
+    {
+     "ref": "AZ-03",
+     "case": "cross-owner"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-029",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-029"
+  ],
+  "kind": "refactor",
+  "path": "app/orchestration/interface/send_message_route.py",
+  "export": "send_message_route",
+  "intent": "Refactor send_message_route: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-030",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-004",
+   "T1-039",
+   "T1-023",
+   "T1-028"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/interface/test_cancel_turn_route.py",
+  "export": "test_cancel_turn_route",
+  "intent": "End-to-end request-path slice for surface cancel turn, POST /chat/sessions/{session_id}/turns/{turn_id}/cancel, driven through httpx ASGI. Tabled outcomes only: P-01 request without a bearer is refused; a cross-owner cancel is refused (AZ-03 asserted) and the running turn continues; the owner's cancel stops generation and the stream ends with one cancelled frame keeping the written text. Isolation: UNIQUE turn identity per case.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.interface",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "require_principal",
+     "task_id": "T2-004"
+    },
+    {
+     "type": "RequireRole",
+     "task_id": "T2-023"
+    },
+    {
+     "type": "TurnOwnershipGate",
+     "task_id": "T2-039"
+    },
+    {
+     "type": "TurnOrchestrator",
+     "task_id": "T2-028"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def cancel_turn_route(session_id: UUID, turn_id: UUID, principal: Principal) -> None",
+     "returns": "None"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "P-01",
+     "case": "asserts"
+    },
+    {
+     "ref": "AZ-03",
+     "case": "cross-owner"
+    },
+    {
+     "ref": "AZ-04",
+     "case": "cross-owner"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-030",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-030",
+   "T0-001",
+   "T2-004",
+   "T2-039",
+   "T2-023",
+   "T2-028"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/interface/cancel_turn_route.py",
+  "export": "cancel_turn_route",
+  "intent": "Surface cancel turn, POST /chat/sessions/{session_id}/turns/{turn_id}/cancel. Verifies the bearer proof (P-01) and the role (RequireRole, AZ-03) first, then TurnOwnershipGate, then TurnOrchestrator.cancel_turn, which stops generation immediately and keeps the text already written (WB-04 cancel path, PI-03 bound shared with TurnTimeoutBudget). A cross-owner cancel is refused and nothing is cancelled.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.orchestration.interface",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "require_principal",
+     "task_id": "T2-004"
+    },
+    {
+     "type": "RequireRole",
+     "task_id": "T2-023"
+    },
+    {
+     "type": "TurnOwnershipGate",
+     "task_id": "T2-039"
+    },
+    {
+     "type": "TurnOrchestrator",
+     "task_id": "T2-028"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def cancel_turn_route(session_id: UUID, turn_id: UUID, principal: Principal) -> None",
+     "returns": "None"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "P-01",
+     "case": "asserts"
+    },
+    {
+     "ref": "AZ-03",
+     "case": "cross-owner"
+    },
+    {
+     "ref": "AZ-04",
+     "case": "cross-owner"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-030",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-030"
+  ],
+  "kind": "refactor",
+  "path": "app/orchestration/interface/cancel_turn_route.py",
+  "export": "cancel_turn_route",
+  "intent": "Refactor cancel_turn_route: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ }
+]

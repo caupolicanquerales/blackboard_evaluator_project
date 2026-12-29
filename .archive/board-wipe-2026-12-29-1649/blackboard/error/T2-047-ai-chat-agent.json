@@ -1,0 +1,60 @@
+{
+  "id": "T2-047",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-047",
+    "T0-001",
+    "T2-044",
+    "T2-048"
+  ],
+  "kind": "code",
+  "path": "app/conversation_memory/offline_summary_port.py",
+  "export": "OfflineSummaryPort",
+  "intent": "OfflineSummaryPort is an explicit offline stub of SummaryPort: queue_answer queues structured answers returned in order by summarize, every call is counted, and no provider credential is held. resolve returns this stub whenever runtime.profile selects the offline profile, ahead of any production adapter. AM-01 offline-model-port, model-port-adapter + offline-stub: explicit offline stub precedence; test support only, reached through resolve.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.conversation_memory",
+    "implements": [
+      "SummaryPort"
+    ],
+    "dependencies": [
+      {
+        "type": "ChatHistoryEntry",
+        "task_id": "T2-048"
+      },
+      {
+        "type": "SummaryPort",
+        "task_id": "T2-044"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def queue_answer(answer: str)",
+        "returns": "None"
+      },
+      {
+        "signature": "async def summarize(previous_summary: str, entries: list[ChatHistoryEntry])",
+        "returns": "str"
+      },
+      {
+        "signature": "def resolve(profile: str, production: SummaryPort)",
+        "returns": "SummaryPort"
+      }
+    ],
+    "config": [
+      {
+        "path": "runtime.profile",
+        "kind": "value",
+        "value": "production"
+      },
+      {
+        "path": "llm.model_credential_ref",
+        "kind": "value"
+      }
+    ]
+  },
+  "error": "dependsOn T2-048 not resolvable in queue or complete"
+}

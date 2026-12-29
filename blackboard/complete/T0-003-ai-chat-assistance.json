@@ -1,0 +1,15 @@
+{
+  "id": "T0-003",
+  "targetAgent": "agent-container",
+  "stage": 0,
+  "dependsOn": [
+    "T0-002"
+  ],
+  "path": "migrations/versions/0003_chat_history_entries.py",
+  "kind": "bootstrap",
+  "layer": "root",
+  "feature": null,
+  "export": "0003_chat_history_entries",
+  "intent": "Store: PostgreSQL (version unpinned), Alembic (version unpinned). Script 0003_chat_history_entries creates append-only chat_history_entries: id uuid PK, session_id and turn_id FKs, sequence bigint, kind CHECK user_message|tool_call|assistant_reply, content_ciphertext bytea NOT NULL (encrypted at rest), token_count integer CHECK >= 0; UNIQUE (session_id, sequence) serves keyset history and the last-12 read. Installs reject_append_only_mutation trigger on UPDATE and DELETE. Context: Chat Conversation.",
+  "project": "ai-chat-assistance"
+}

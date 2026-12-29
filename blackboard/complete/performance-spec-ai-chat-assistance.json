@@ -1,0 +1,298 @@
+{
+  "schema_version": "1.0",
+  "report_type": "performance-spec",
+  "slug": "ai-chat-assistance",
+  "metadata": {
+    "generated_at": "2026-12-29T19:53:00Z",
+    "agent": "agent-performance-architect",
+    "inputs": [
+      "blackboard/complete/execution-strategy-ai-chat-assistance.json",
+      "blackboard/domain/domain-boundary-ai-chat-assistance.json",
+      "blackboard/context-map/context-map-ai-chat-assistance.json"
+    ],
+    "confidence": "medium"
+  },
+  "assumptions": [
+    {
+      "id": "PA-01",
+      "text": "Single-node baseline ceiling assumed; input declares no rates or volumes.",
+      "source": "baseline rule"
+    },
+    {
+      "id": "PA-02",
+      "text": "Page, buffer and query ceilings derived conservatively from PA-01.",
+      "source": "session history page"
+    }
+  ],
+  "workload": {
+    "entries": [
+      {
+        "id": "WB-01",
+        "surface": "create chat session",
+        "driver": "one session row per request; creation path bounded per PA-01",
+        "data": ["ChatSession"]
+      },
+      {
+        "id": "WB-02",
+        "surface": "reload chat session",
+        "driver": "bounded history page per request; page ceiling per PA-01",
+        "data": ["ChatSession", "HistoryEntry"]
+      },
+      {
+        "id": "WB-03",
+        "surface": "send message stream reply",
+        "driver": "one turn per message; one event stream per turn; per PA-01",
+        "data": ["Turn", "HistoryEntry", "RunningSummary"]
+      },
+      {
+        "id": "WB-04",
+        "surface": "cancel turn",
+        "driver": "one cancel request per running turn; per PA-01",
+        "data": ["Turn", "HistoryEntry"]
+      }
+    ],
+    "surfaces_exempt": []
+  },
+  "budgets": [
+    {
+      "id": "PB-01",
+      "target": "running turns per session",
+      "limit": "one running turn per session; following turn waits",
+      "capability": "bounded-semaphore",
+      "measurement": {
+        "kind": "deterministic-count",
+        "assertion": "second concurrent turn blocks until terminal events applied"
+      }
+    },
+    {
+      "id": "PB-02",
+      "target": "tool calls per message",
+      "limit": "at most 5 per message",
+      "capability": "bounded-attempts",
+      "measurement": {
+        "kind": "deterministic-count",
+        "assertion": "sixth tool invocation never executes; turn stops with user notice"
+      }
+    },
+    {
+      "id": "PB-03",
+      "target": "execution time per message",
+      "limit": "30-second bound per message; cancel on expiry",
+      "capability": "timeout-budget",
+      "measurement": {
+        "kind": "config-key",
+        "assertion": "configured per-message bound equals 30 seconds; test reads it"
+      }
+    },
+    {
+      "id": "PB-04",
+      "target": "token stream chunk buffer per turn",
+      "limit": "at most 256 buffered chunks per turn per PA-01",
+      "capability": "bounded-buffer",
+      "measurement": {
+        "kind": "queue-depth",
+        "assertion": "queue depth never exceeds 256; overflow stops turn with user notice"
+      }
+    },
+    {
+      "id": "PB-05",
+      "target": "session history page size",
+      "limit": "at most 50 entries per page per PA-01",
+      "capability": "page-size-limit",
+      "measurement": {
+        "kind": "deterministic-count",
+        "assertion": "returned entries per request at most 50; further pages need cursor"
+      }
+    },
+    {
+      "id": "PB-06",
+      "target": "recent messages kept in full",
+      "limit": "exactly the last 12 messages in full text",
+      "capability": "bounded-window",
+      "measurement": {
+        "kind": "deterministic-count",
+        "assertion": "full-text entries in context window at most 12"
+      }
+    },
+    {
+      "id": "PB-07",
+      "target": "context window size sent to model",
+      "limit": "at most 16,000 tokens",
+      "capability": "payload-limit",
+      "measurement": {
+        "kind": "payload-size",
+        "assertion": "assembled window token count at most 16000"
+      }
+    },
+    {
+      "id": "PB-08",
+      "target": "user message append per client message key",
+      "limit": "one append per client key per session",
+      "capability": "idempotent-retry",
+      "measurement": {
+        "kind": "status-code",
+        "assertion": "same key and body is no-op; same key different body gets conflict"
+      }
+    },
+    {
+      "id": "PB-09",
+      "target": "database queries per session creation request",
+      "limit": "at most 2 queries per creation request per PA-01",
+      "capability": "pool-limit",
+      "measurement": {
+        "kind": "query-count",
+        "assertion": "query count per creation request at most 2"
+      }
+    }
+  ],
+  "invariants": [
+    {
+      "id": "PI-01",
+      "rule": "no unbounded stream buffer; overflow never absorbed silently",
+      "capability": "bounded-buffer",
+      "owner_context": "Agent Orchestration"
+    },
+    {
+      "id": "PI-02",
+      "rule": "at most one running turn per session at any time",
+      "capability": "bounded-semaphore",
+      "owner_context": "Agent Orchestration"
+    },
+    {
+      "id": "PI-03",
+      "rule": "every message bounded by timeout; expiry or user stop cancels generation",
+      "capability": "timeout-budget",
+      "owner_context": "Agent Orchestration"
+    },
+    {
+      "id": "PI-04",
+      "rule": "no unbounded scans or offsets; history read only as bounded pages",
+      "capability": "page-size-limit",
+      "owner_context": "Chat Conversation"
+    },
+    {
+      "id": "PI-05",
+      "rule": "last 12 messages in full; older messages only through running summary",
+      "capability": "bounded-window",
+      "owner_context": "Context Memory"
+    },
+    {
+      "id": "PI-06",
+      "rule": "context window sent to model never exceeds 16,000 tokens",
+      "capability": "payload-limit",
+      "owner_context": "Context Memory"
+    },
+    {
+      "id": "PI-07",
+      "rule": "same client message key appends at most once per session",
+      "capability": "idempotent-retry",
+      "owner_context": "Chat Conversation"
+    }
+  ],
+  "duties": [
+    {
+      "spec_ref": "PB-01",
+      "obligation": "hold one running turn per session; serialize following turns",
+      "capability": "bounded-semaphore",
+      "unit_kind": "concurrency-guard",
+      "owner_context": "Agent Orchestration",
+      "covers": ["PI-02", "WB-03"]
+    },
+    {
+      "spec_ref": "PB-02",
+      "obligation": "refuse sixth tool invocation; stop turn with user notice",
+      "capability": "bounded-attempts",
+      "unit_kind": "retry-policy",
+      "owner_context": "Agent Orchestration"
+    },
+    {
+      "spec_ref": "PB-03",
+      "obligation": "enforce 30-second message bound; cancel generation on expiry or user stop",
+      "capability": "timeout-budget",
+      "unit_kind": "timeout-policy",
+      "owner_context": "Agent Orchestration",
+      "covers": ["PI-03", "WB-04"]
+    },
+    {
+      "spec_ref": "PB-04",
+      "obligation": "bound stream chunk buffer; overflow stops turn with user notice",
+      "capability": "bounded-buffer",
+      "unit_kind": "resource-ceiling",
+      "owner_context": "Agent Orchestration",
+      "covers": ["PI-01"]
+    },
+    {
+      "spec_ref": "PB-05",
+      "obligation": "serve session history only as bounded key-ordered pages",
+      "capability": "page-size-limit",
+      "unit_kind": "pagination-rule",
+      "owner_context": "Chat Conversation",
+      "covers": ["PI-04", "WB-02"]
+    },
+    {
+      "spec_ref": "PB-06",
+      "obligation": "keep last 12 messages in full; older only through running summary",
+      "capability": "bounded-window",
+      "unit_kind": "pagination-rule",
+      "owner_context": "Context Memory",
+      "covers": ["PI-05"]
+    },
+    {
+      "spec_ref": "PB-07",
+      "obligation": "cap assembled context window at 16,000 tokens",
+      "capability": "payload-limit",
+      "unit_kind": "resource-ceiling",
+      "owner_context": "Context Memory",
+      "covers": ["PI-06"]
+    },
+    {
+      "spec_ref": "PB-08",
+      "obligation": "deduplicate user message appends on client message key",
+      "capability": "idempotent-retry",
+      "unit_kind": "retry-policy",
+      "owner_context": "Chat Conversation",
+      "covers": ["PI-07"]
+    },
+    {
+      "spec_ref": "PB-09",
+      "obligation": "bound creation-path queries to baseline ceiling",
+      "capability": "pool-limit",
+      "unit_kind": "resource-ceiling",
+      "owner_context": "Chat Conversation",
+      "covers": ["WB-01"]
+    }
+  ],
+  "risks": [
+    {
+      "id": "R-01",
+      "risk": "No per-user admission bound on message sends; one user may flood a session",
+      "mitigation": "operator: admission ceiling set at deployment, not declared here",
+      "residual": "one user may send faster than the baseline until operator sets a bound"
+    },
+    {
+      "id": "R-02",
+      "risk": "Summary refresh model call sits on the path gating the next turn",
+      "mitigation": "PB-01",
+      "residual": "second message waits for refresh; wait duration not count-bounded"
+    },
+    {
+      "id": "R-03",
+      "risk": "Model reply volume inside the 30-second bound is not count-bounded",
+      "mitigation": "PB-03",
+      "residual": "token volume per message varies by model; only the time bound applies"
+    },
+    {
+      "id": "R-04",
+      "risk": "Connection ceiling not declared by input; baseline only",
+      "mitigation": "accepted: baseline ceiling per PA-01",
+      "residual": "true saturation point unknown until measured under real load"
+    },
+    {
+      "id": "R-05",
+      "risk": "Backend tool latency and load bounded only through the turn timeout",
+      "mitigation": "PB-03",
+      "residual": "tool-side load on owning domains is outside this spec"
+    }
+  ],
+  "open_questions": []
+}

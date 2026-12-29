@@ -1,0 +1,63 @@
+{
+  "id": "T2-030",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-030",
+    "T0-001",
+    "T2-004",
+    "T2-039",
+    "T2-023",
+    "T2-028"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/interface/cancel_turn_route.py",
+  "export": "cancel_turn_route",
+  "intent": "Surface cancel turn, POST /chat/sessions/{session_id}/turns/{turn_id}/cancel. Verifies the bearer proof (P-01) and the role (RequireRole, AZ-03) first, then TurnOwnershipGate, then TurnOrchestrator.cancel_turn, which stops generation immediately and keeps the text already written (WB-04 cancel path, PI-03 bound shared with TurnTimeoutBudget). A cross-owner cancel is refused and nothing is cancelled.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.interface",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "require_principal",
+        "task_id": "T2-004"
+      },
+      {
+        "type": "RequireRole",
+        "task_id": "T2-023"
+      },
+      {
+        "type": "TurnOwnershipGate",
+        "task_id": "T2-039"
+      },
+      {
+        "type": "TurnOrchestrator",
+        "task_id": "T2-028"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def cancel_turn_route(session_id: UUID, turn_id: UUID, principal: Principal) -> None",
+        "returns": "None"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "P-01",
+        "case": "asserts"
+      },
+      {
+        "ref": "AZ-03",
+        "case": "cross-owner"
+      },
+      {
+        "ref": "AZ-04",
+        "case": "cross-owner"
+      }
+    ]
+  },
+  "error": "dependsOn T2-039 not resolvable in queue or complete"
+}

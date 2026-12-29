@@ -60,19 +60,23 @@ framework types; application/domain units receive a context-owned principal type
   live on egress ports and adapters; audit owns its port, adapter, and persistence duty.
 
 # Build coordinates
-Schedule only coordinates required by the selected duties:
+The engine queues the build manifest from these rows: ONE literal package per row, and a
+conditional row names its capability tokens in backticks in the scope cell. These are the
+defaults; a strategy `tech_stack.dependencies` entry for a token supersedes them.
 
 | coordinate | scope |
 |---|---|
 | `fastapi` | runtime framework and typed dependency boundary |
-| `pydantic` / `pydantic-settings` | DTO, typed settings, and validation |
-| JWT/OAuth package explicitly selected by strategy | bearer proof only; never choose a provider by recall |
-| password-hashing package explicitly selected by strategy | `hashing`/credential rotation only |
-| AEAD/encryption package explicitly selected by strategy | field/envelope encryption only |
-| `pytest`, `pytest-asyncio`, `httpx` | test dependency overrides and ASGI request cases |
+| `pydantic` | runtime DTO and validation |
+| `pydantic-settings` | runtime typed settings |
+| `pyjwt[crypto]` | runtime, ONLY with `bearer-jwt-proof` |
+| `argon2-cffi` | runtime, ONLY with `hashing`, `device-credential-proof` or `service-credential-proof` |
+| `cryptography` | runtime, ONLY with `field-encryption` or `envelope-encryption` |
+| `pytest` | test |
+| `pytest-asyncio` | test |
+| `httpx` | test ASGI request cases |
 
-Resolve exact compatible stable versions in the stage-0 manifest task. Never install a
-library solely because a token names a general capability.
+Resolve exact compatible stable versions in the stage-0 manifest task.
 
 # Boot and test closure
 - Every production control must have a deterministic test binding or explicit support

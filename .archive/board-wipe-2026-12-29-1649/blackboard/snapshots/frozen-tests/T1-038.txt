@@ -1,0 +1,48 @@
+import pytest
+
+from app.turn_orchestration import route_model_failure
+
+
+def _timeout_failure() -> Exception:
+    return TimeoutError("model port timed out")
+
+
+def _provider_failure() -> Exception:
+    return RuntimeError("provider unavailable")
+
+
+def _invalid_output_failure() -> Exception:
+    return ValueError("model output failed validation")
+
+
+FAILURE_FACTORIES = [
+    pytest.param(_timeout_failure, id="timeout"),
+    pytest.param(_provider_failure, id="provider_failure"),
+    pytest.param(_invalid_output_failure, id="invalid_output"),
+]
+
+
+@pytest.mark.parametrize("failure_factory", FAILURE_FACTORIES)
+def test_model_failure_route(failure_factory):
+    message = route_model_failure(failure_factory())
+
+    assert isinstance(message, str)
+    assert message.strip() != ""
+
+
+def test_route_model_failure_all_failure_kinds_return_same_message():
+    messages = [
+        route_model_failure(_timeout_failure()),
+        route_model_failure(_provider_failure()),
+        route_model_failure(_invalid_output_failure()),
+    ]
+
+    assert len(messages) == 3
+    assert len(set(messages)) == 1
+
+
+def test_route_model_failure_timeout_returns_single_str_message():
+    message = route_model_failure(_timeout_failure())
+
+    assert isinstance(message, str)
+    assert not isinstance(message, tuple)

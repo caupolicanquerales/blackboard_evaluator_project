@@ -1,0 +1,36 @@
+{
+  "id": "T2-029",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-029",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/interface/turn_error_handler.py",
+  "export": "handle_turn_error",
+  "intent": "Unit IS the single FastAPI exception-handler adapter for Turn Orchestration (SI-09 capability error-code-only, redaction). handle_turn_error returns reason code, human-safe message and correlation key only; stack, claims, SQL, row-existence and provider detail are absent. Model or tool failures map to the friendly error message.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.interface",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "async def handle_turn_error(request: Request, exc: Exception) -> JSONResponse",
+        "returns": "JSONResponse"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-09",
+        "capability": "error-code-only"
+      }
+    ]
+  }
+}

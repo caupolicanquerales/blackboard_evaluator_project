@@ -1,0 +1,13 @@
+fastapi>=0.110.0
+uvicorn>=0.28.0
+
+langchain
+langgraph
+langchain-openai
+pydantic
+pydantic-settings
+pytest
+pytest-asyncio
+httpx
+pyjwt[crypto]
+cryptography

@@ -1,0 +1,19 @@
+{
+  "id": "T2-028",
+  "project": "ai-chat-agent",
+  "targetFile": "app/turn_orchestration/credential_ref.py",
+  "export": "resolve_credential",
+  "method": "resolve_credential",
+  "language": "python",
+  "framework": "fastapi",
+  "skill": "python-fastapi",
+  "signature": "def resolve_credential(ref: str) -> SecretStr",
+  "returns": "SecretStr",
+  "body": "if not ref or \"/\" in ref or \"\\\\\" in ref:\n    raise ValueError(\"credential reference must be a plain non-empty name\")\nenvironment_value = os.environ.get(ref)\nif environment_value is not None:\n    return SecretStr(environment_value)\nmounted_file = Path(\"/run/secrets\") / ref\nif mounted_file.is_file():\n    return SecretStr(mounted_file.read_text(encoding=\"utf-8\").strip())\nraise KeyError(f\"credential reference {ref!r} is absent from the configured providers\")",
+  "imports": [
+    "import os",
+    "from pathlib import Path",
+    "from pydantic import SecretStr"
+  ],
+  "missing": []
+}

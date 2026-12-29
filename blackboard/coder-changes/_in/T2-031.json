@@ -1,0 +1,26 @@
+{
+  "id": "T2-031",
+  "project": "ai-chat-assistance",
+  "targetFile": "app/orchestration/domain/turn_completed.py",
+  "export": "TurnCompleted",
+  "method": "TurnCompleted",
+  "language": "python",
+  "framework": "fastapi",
+  "skill": "python-standard-best-practices",
+  "signature": "TurnCompleted",
+  "returns": "void",
+  "body": "model_config = ConfigDict(frozen=True)",
+  "imports": [
+    "from uuid import UUID",
+    "from pydantic import BaseModel, ConfigDict, Field"
+  ],
+  "missing": [],
+  "kind": "record",
+  "extends": "BaseModel",
+  "members": [
+    "UUID session_id",
+    "UUID turn_id",
+    "str reply",
+    "int token_count = Field(ge=0)"
+  ]
+}

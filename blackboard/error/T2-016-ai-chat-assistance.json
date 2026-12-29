@@ -1,0 +1,98 @@
+{
+  "id": "T2-016",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-016",
+    "T0-001",
+    "T2-004",
+    "T2-006",
+    "T2-012",
+    "T2-013"
+  ],
+  "kind": "code",
+  "path": "app/chat/application/ownership.py",
+  "export": "ChatSessionOwnershipCheck",
+  "intent": "Ownership predicate for every read, write and turn (AZ-03 owner-scoped-query via ChatSessionStore.get_for_owner; covers AZ-04, SI-01). require_owner returns the session only when tenant and owner match the verified principal; otherwise 403 Forbidden before any turn or model call (SI-04 deny-by-default). Denial counts chat.ownership.denied and writes an access denied audit.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.chat.application",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "require_principal",
+        "task_id": "T2-004"
+      },
+      {
+        "type": "ChatSession",
+        "task_id": "T2-006"
+      },
+      {
+        "type": "ChatSessionStore",
+        "task_id": "T2-012"
+      },
+      {
+        "type": "ChatAuditTrail",
+        "task_id": "T2-013"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def require_owner(self, session_id: UUID, principal: Principal) -> ChatSession",
+        "returns": "ChatSession"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.ownership.denied",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-04",
+        "capability": "deny-by-default"
+      },
+      {
+        "ref": "AZ-03",
+        "capability": "deny-by-default"
+      },
+      {
+        "ref": "AZ-03",
+        "capability": "owner-scoped-query"
+      },
+      {
+        "ref": "AZ-04",
+        "capability": "deny-by-default"
+      },
+      {
+        "ref": "AZ-04",
+        "capability": "owner-scoped-query"
+      },
+      {
+        "ref": "SI-01",
+        "capability": "owner-scoped-query"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "SI-04",
+        "case": "asserts"
+      },
+      {
+        "ref": "AZ-04",
+        "case": "cross-owner"
+      }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "ownership checked"
+    ]
+  },
+  "error": "dependsOn T2-006 not resolvable in queue or complete"
+}

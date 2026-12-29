@@ -1,0 +1,39 @@
+{
+  "id": "T2-037",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-037",
+    "T0-001",
+    "T0-003"
+  ],
+  "kind": "code",
+  "path": "app/turn_orchestration/tool_call_validator.py",
+  "export": "parse_tool_call",
+  "intent": "Unit IS the structured-output-guard for generation role AR-01 (AC-02 capability structured-output-guard, tabled Pydantic output schema through the LangChain structured-output adapter). It defines ToolCallRequest and validates each tool-call request before any backend tool runs. A violation raises ValueError as a named refusal, with no re-ask. Also the SI-10 boundary-validation of model outputs.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.turn_orchestration",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "def parse_tool_call(raw: Mapping[str, object]) -> ToolCallRequest",
+        "returns": "ToolCallRequest",
+        "semantics": "raises ValueError on any schema violation"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-10",
+        "capability": "boundary-validation"
+      }
+    ]
+  },
+  "error": "TDD failed after 3 attempts: weave-reject: code-weaver GATE_FAILED: /tmp/ast-weaver-python-m9dcu2b1/tool_call_validator.py:2:51: F821 Undefined name `ToolCallRequest`; /tmp/ast-weaver-python-m9dcu2b1/tool_call_validator.py:11:12: F821 Undefined name `ToolCallRequest`"
+}

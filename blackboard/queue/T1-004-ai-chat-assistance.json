@@ -1,0 +1,62 @@
+{
+  "id": "T1-004",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-007",
+    "T1-001"
+  ],
+  "kind": "test",
+  "path": "tests/platform/test_principal_gate.py",
+  "export": "test_principal_gate",
+  "intent": "test_principal_gate signs RS256 tokens in process with a generated key injected as auth_jwt_public_key and proves: a valid bearer token yields a Principal carrying tenant_id, owner_user_id and scopes; a missing credential, a bad signature, a wrong issuer or a wrong audience is refused before any handler runs; no identity is read from the request body or query.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.platform",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "async def require_principal(request: Request, authorization: Annotated[str | None, Header()] = None) -> Principal",
+        "returns": "Principal"
+      }
+    ],
+    "record": [
+      {
+        "name": "tenant_id",
+        "type": "UUID",
+        "null": false
+      },
+      {
+        "name": "owner_user_id",
+        "type": "UUID",
+        "null": false
+      },
+      {
+        "name": "scopes",
+        "type": "frozenset[str]",
+        "null": false,
+        "semantics": "scopes from the verified token; empty when the claim is absent"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "auth_jwt_public_key",
+        "kind": "value"
+      },
+      {
+        "path": "auth_jwt_issuer",
+        "kind": "value"
+      },
+      {
+        "path": "auth_jwt_audience",
+        "kind": "value"
+      }
+    ]
+  }
+}

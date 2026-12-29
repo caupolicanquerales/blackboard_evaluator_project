@@ -9,6 +9,7 @@ predicate reads that artifact.
 Subclasses define `keys()`, `obligation(key)`, `facts(key)` and `run_tool(key)`. Every run is a
 `tool-run` line in `blackboard/ledger/swarm.jsonl` (key, input sha, duration, outcome).
 """
+import random
 import time
 
 import _lib
@@ -64,11 +65,22 @@ class project_lock:
     def __enter__(self):
         deadline = time.time() + self.WAIT
         self.lock = _lib.claim("stage-project", self.project, ttl=self.ttl)
-        while self.lock is None and time.time() < deadline:
-            time.sleep(5)
-            self.lock = _lib.claim("stage-project", self.project, ttl=self.ttl)
         if self.lock is None:
-            raise RuntimeError(f"project {self.project} busy with another stage session")
+            _lib.mark_await("stage-project", self.project)   # ask long stage roles to yield to us
+        try:
+            while self.lock is None and time.time() < deadline:
+                # Fairness law (shared with _stage_agent._session): a FIXED poll synchronises the
+                # waiters, so a tester that releases and instantly re-claims always beats a tool
+                # that woke on the same tick -> the weave/gate starve and NO code is produced.
+                # We jitter the poll AND raise the awaiting marker, so a stage role defers a bounded
+                # time and this sub-second tool wins the next window. Scheduling only.
+                time.sleep(random.uniform(1.0, 4.0))
+                _lib.mark_await("stage-project", self.project)   # refresh: prove the waiter is alive
+                self.lock = _lib.claim("stage-project", self.project, ttl=self.ttl)
+            if self.lock is None:
+                raise RuntimeError(f"project {self.project} busy with another stage session")
+        finally:
+            _lib.clear_await("stage-project", self.project)   # served or gave up: stop asking
         self._beat = _lib.heartbeat(self.lock)
         self._beat.__enter__()
         return self

@@ -1,0 +1,29 @@
+{
+  "id": "T2-027",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-027",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/interface/turn_stream_delivery.py",
+  "export": "TurnStreamDelivery",
+  "intent": "AC-01 and AC-06 incremental-progress-stream: the SSE transport emits typed chunk frames then exactly one terminal frame (completed, failed or cancelled), with terminal ordering explicit. On cancel, generation stops immediately, no further chunk frames are emitted, and one cancelled terminal frame keeps the text already written.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.interface",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "async def deliver(self, turn_id: UUID, chunks: AsyncIterator[str], cancelled: asyncio.Event) -> AsyncIterator[str]",
+        "returns": "AsyncIterator[str]",
+        "semantics": "yields one SSE data frame per chunk, then exactly one terminal frame; once cancelled is set no further chunk frames are yielded"
+      }
+    ]
+  },
+  "error": "dependsOn T1-027 not resolvable in queue or complete"
+}

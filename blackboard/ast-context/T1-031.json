@@ -1,0 +1,44 @@
+{
+  "task_id": "T1-031",
+  "status": "test_contract",
+  "exit_code": 0,
+  "context": {
+    "type": "TurnCompleted",
+    "constructors": [
+      [
+        "session_id=SESSION_ID",
+        "turn_id=TURN_ID",
+        "reply=REPLY",
+        "token_count=token_count"
+      ]
+    ],
+    "static_calls": [],
+    "calls": [],
+    "verified": [],
+    "usage_lines": [
+      "return TurnCompleted( session_id=SESSION_ID, turn_id=TURN_ID, reply=REPLY, token_count=token_count, )"
+    ]
+  },
+  "test_contract": {
+    "type": "TurnCompleted",
+    "constructors": [
+      [
+        "session_id=SESSION_ID",
+        "turn_id=TURN_ID",
+        "reply=REPLY",
+        "token_count=token_count"
+      ]
+    ],
+    "static_calls": [],
+    "calls": [],
+    "verified": [],
+    "usage_lines": [
+      "return TurnCompleted( session_id=SESSION_ID, turn_id=TURN_ID, reply=REPLY, token_count=token_count, )"
+    ]
+  },
+  "stderr": "",
+  "executed": true,
+  "inputs_sha": "799cf77e9a88914091009b099dd435fb8b3d7dc278f2b9d596eda0af7ba8d137",
+  "tool_sha": "6dc5957acda4a641",
+  "extracted_at": 1798574966
+}

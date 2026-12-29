@@ -69,6 +69,11 @@ contexts - abstract, no vendors.
   only in prose is invisible downstream, and no later phase may add the key (the schema is
   yours). Values follow the Version rule above - description VERBATIM, else the chosen skill's
   default. If neither names a stack, that is a reported gap, never a guessed one.
+- `tech_stack.dependencies` (optional): [{coordinate, capability?, scope?}] - ONLY for a
+  concrete library or provider the description names (or a routed gap decides) that differs
+  from the stack table's default. `coordinate` is ONE literal package identifier, never prose
+  or a placeholder; `capability` is the spec token whose default row it replaces. Otherwise
+  omit the key.
 - `surfaces[]`: ONE entry per inbound surface: kind http|consumer|job|cli|internal-call,
   context an exact `bounded_contexts` name, `name` the JOIN KEY spec rows and entry-unit
   intents copy VERBATIM. Every `http` or `consumer` address-taking entry ALSO tables

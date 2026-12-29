@@ -1,0 +1,15 @@
+{
+  "id": "T3-027",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+    "T2-027"
+  ],
+  "kind": "refactor",
+  "path": "app/turn_orchestration/redaction_port.py",
+  "export": "RedactionPort",
+  "intent": "Refactor RedactionPort: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent"
+}

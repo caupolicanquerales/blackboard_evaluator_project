@@ -1,0 +1,33 @@
+{
+  "id": "T1-030",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-003"
+  ],
+  "kind": "test",
+  "path": "tests/interface/test_send_message_request.py",
+  "export": "test_send_message_request",
+  "intent": "test_send_message_request proves an empty or non-string text is refused at the body boundary and a valid text parses unchanged; a refused body starts no Turn.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.interface",
+    "implements": [
+      "BaseModel"
+    ],
+    "dependencies": [],
+    "methods": [],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-10",
+        "capability": "boundary-validation"
+      }
+    ]
+  }
+}

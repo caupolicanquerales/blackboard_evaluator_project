@@ -1,0 +1,47 @@
+{
+  "id": "T1-035",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-007"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/domain/test_tool_call_request.py",
+  "export": "test_tool_call_request",
+  "intent": "test_tool_call_request builds ToolCallRequest from validated values and asserts the fields round-trip. A sequence below 1 is refused and the record is immutable. The arguments mapping is never built from an unvalidated model reply in this test.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.domain",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "record": [
+      {
+        "name": "session_id",
+        "type": "UUID"
+      },
+      {
+        "name": "turn_id",
+        "type": "UUID"
+      },
+      {
+        "name": "tool_name",
+        "type": "str",
+        "semantics": "must be a non-empty tool name; allow-list checked by ToolCallGuard"
+      },
+      {
+        "name": "arguments",
+        "type": "Mapping[str, object]",
+        "semantics": "validated arguments; never trusted raw"
+      },
+      {
+        "name": "sequence",
+        "type": "int",
+        "semantics": "1-based ordinal of the tool call within the turn; must be at least 1"
+      }
+    ]
+  }
+}

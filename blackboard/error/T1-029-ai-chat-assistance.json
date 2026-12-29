@@ -1,0 +1,63 @@
+{
+  "id": "T1-029",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-004",
+    "T1-036",
+    "T1-023",
+    "T1-027",
+    "T1-028"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/interface/test_send_message_route.py",
+  "export": "test_send_message_route",
+  "intent": "End-to-end request-path slice for surface send message stream reply, POST /chat/sessions/{session_id}/messages, driven through httpx ASGI. Tabled outcomes only: P-01 missing or invalid bearer is refused; AZ-03 wrong role is denied and a cross-owner principal starts no turn and no model call; the owner receives SSE chunk frames then one completed frame. Isolation: UNIQUE identity per case (fresh session and client_message_id per case).",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.interface",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "SendMessageRequest",
+        "task_id": "T2-036"
+      },
+      {
+        "type": "TurnStreamDelivery",
+        "task_id": "T2-027"
+      },
+      {
+        "type": "TurnOrchestrator",
+        "task_id": "T2-028"
+      },
+      {
+        "type": "RequireRole",
+        "task_id": "T2-023"
+      },
+      {
+        "type": "require_principal",
+        "task_id": "T2-004"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def send_message_route(session_id: UUID, body: SendMessageRequest, principal: Principal) -> StreamingResponse",
+        "returns": "StreamingResponse"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "P-01",
+        "case": "asserts"
+      },
+      {
+        "ref": "AZ-03",
+        "case": "cross-owner"
+      }
+    ]
+  },
+  "error": "dependsOn T1-028 not resolvable in queue or complete"
+}

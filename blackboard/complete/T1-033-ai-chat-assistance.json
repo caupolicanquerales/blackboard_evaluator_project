@@ -1,0 +1,42 @@
+{
+  "id": "T1-033",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-007"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/domain/test_turn_cancelled.py",
+  "export": "test_turn_cancelled",
+  "intent": "test_turn_cancelled builds TurnCancelled with session_id, turn_id, partial_reply and token_count and asserts the partial text and counts are kept unchanged. A negative token_count is refused and the record is immutable. Chat Conversation consumes this event to append the Turn with status cancelled.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.domain",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "record": [
+      {
+        "name": "session_id",
+        "type": "UUID"
+      },
+      {
+        "name": "turn_id",
+        "type": "UUID"
+      },
+      {
+        "name": "partial_reply",
+        "type": "str",
+        "semantics": "text written before the cut-off; kept, never rewritten"
+      },
+      {
+        "name": "token_count",
+        "type": "int",
+        "semantics": "non-negative; counts reported up to the cut-off"
+      }
+    ]
+  }
+}

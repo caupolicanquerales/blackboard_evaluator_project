@@ -1,0 +1,42 @@
+{
+  "id": "T1-031",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-007"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/domain/test_turn_completed.py",
+  "export": "test_turn_completed",
+  "intent": "test_turn_completed builds TurnCompleted with session_id, turn_id, reply and token_count and asserts every field round-trips unchanged. A negative token_count is refused and the record is immutable. Chat Conversation consumes this event to append the reply with its token count; Context Memory consumes it to refresh the running summary.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.domain",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "record": [
+      {
+        "name": "session_id",
+        "type": "UUID"
+      },
+      {
+        "name": "turn_id",
+        "type": "UUID"
+      },
+      {
+        "name": "reply",
+        "type": "str",
+        "semantics": "full assistant text of the completed turn"
+      },
+      {
+        "name": "token_count",
+        "type": "int",
+        "semantics": "non-negative; counts reported by the model call"
+      }
+    ]
+  }
+}

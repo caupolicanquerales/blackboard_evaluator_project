@@ -1,0 +1,73 @@
+{
+  "id": "T1-016",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-004",
+    "T1-006",
+    "T1-012",
+    "T1-013"
+  ],
+  "kind": "test",
+  "path": "tests/chat/application/test_ownership.py",
+  "export": "test_ownership",
+  "intent": "test_ownership: the owner within its tenant gets the session back; a foreign owner, a foreign tenant and an unknown id are each refused 403 Forbidden before any model call (SI-04 asserts, AZ-03 cross-owner); a denial increments chat.ownership.denied and writes an access denied audit row.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.chat.application",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "require_principal",
+        "task_id": "T2-004"
+      },
+      {
+        "type": "ChatSession",
+        "task_id": "T2-006"
+      },
+      {
+        "type": "ChatSessionStore",
+        "task_id": "T2-012"
+      },
+      {
+        "type": "ChatAuditTrail",
+        "task_id": "T2-013"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def require_owner(self, session_id: UUID, principal: Principal) -> ChatSession",
+        "returns": "ChatSession"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.ownership.denied",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-04",
+        "capability": "deny-by-default"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "SI-04",
+        "case": "asserts"
+      }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "ownership checked"
+    ]
+  },
+  "error": "dependsOn T1-006 not resolvable in queue or complete"
+}

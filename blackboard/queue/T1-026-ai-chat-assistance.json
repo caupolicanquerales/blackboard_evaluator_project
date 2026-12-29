@@ -1,0 +1,50 @@
+{
+  "id": "T1-026",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-007",
+    "T1-001"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/application/test_loop_governor.py",
+  "export": "test_loop_governor",
+  "intent": "test_loop_governor admits five tool invocations; the sixth raises ToolBudgetExhausted and the tool stub is called exactly five times, so the sixth never executes (PB-02 bounded-attempts asserted by stub call count). recursion_limit equals the configured max_tool_calls_per_message.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.application",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "Settings",
+        "task_id": "T2-001"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def __init__(self, settings: Settings) -> None",
+        "returns": "None"
+      },
+      {
+        "signature": "def admit_tool_invocation(self, invocations_so_far: int) -> None",
+        "returns": "None",
+        "semantics": "raises ToolBudgetExhausted when invocations_so_far is at least max_tool_calls_per_message, before any tool executes"
+      },
+      {
+        "signature": "def recursion_limit(self) -> int",
+        "returns": "int",
+        "semantics": "returns max_tool_calls_per_message for the LangGraph recursion_limit"
+      }
+    ],
+    "config": [
+      {
+        "path": "max_tool_calls_per_message",
+        "kind": "value",
+        "value": 5
+      }
+    ]
+  }
+}

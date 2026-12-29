@@ -1,0 +1,56 @@
+{
+  "id": "T1-044",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-007",
+    "T1-037",
+    "T1-042",
+    "T1-058"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/infrastructure/test_openai_chat_adapter.py",
+  "export": "test_openai_chat_adapter",
+  "intent": "test_openai_chat_adapter asserts the credential is held as SecretStr and never appears in repr or logged output (SI-09 external-key-store asserted), the adapter renders the PromptContract rendering surface, and no provider call happens in tests because the offline stub takes precedence.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.infrastructure",
+    "implements": [
+      "ChatPort"
+    ],
+    "dependencies": [
+      {
+        "type": "ChatPort",
+        "task_id": "T2-042"
+      },
+      {
+        "type": "PromptContract",
+        "task_id": "T2-037"
+      },
+      {
+        "type": "ContextWindow",
+        "task_id": "T2-058"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def __init__(self, credential: SecretStr) -> None",
+        "returns": "None"
+      },
+      {
+        "signature": "def stream_reply(self, context: ContextWindow, prompt: PromptContract) -> AsyncIterator[str]",
+        "returns": "AsyncIterator[str]",
+        "semantics": "renders prompt through its rendering surface and streams chunks via langchain-openai; a failure mid-reply raises"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "SI-09",
+        "case": "asserts"
+      }
+    ]
+  }
+}

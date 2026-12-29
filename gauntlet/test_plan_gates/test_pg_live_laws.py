@@ -143,6 +143,36 @@ def test_security_advice_speaks_and_never_refuses(engine_world, monkeypatch):
                        "[advice] duty X unclaimed" in out and "spec unreadable" in out, out)
 
 
+def test_claim_tables_are_derived_from_the_units_claim(engine_world, monkeypatch):
+    import plan_laws._security_laws as laws
+
+    monkeypatch.setattr(laws, "_security_spec", lambda slug: {
+        "authorization_matrix": [{"id": "AZ-01"}],
+        "duties": [{"spec_ref": "AZ-01", "capability": "proof", "covers": ["SI-03"]}]})
+    code = {"id": "T2-001", "stage": 2, "project": "p", "intent": "proof for SI-03; SI-09 cited",
+            "ast_hints": {}}
+    test = {"id": "T1-001", "stage": 1, "project": "p", "intent": "",
+            "ast_hints": {"test_rows": [{"ref": "SI-03", "case": "cross-owner"}]}}
+    laws._type_security_claims([code, test])
+    engine_world.check(
+        "LL6 a claim spelled in prose reaches the typed table, a ref without its capability "
+        "does not, and a cross-owner row off the matrix is dropped",
+        code["ast_hints"] == {"security": [{"ref": "SI-03", "capability": "proof"}]}
+        and test["ast_hints"] == {}, str((code, test)))
+
+
+def test_a_reference_typed_inside_ast_hints_is_moved_beside_it(engine_world):
+    unit = {"n": 1, "project": "p", "test": {"path": "t", "export": "T", "intent": "x"},
+            "code": {"path": "c", "export": "C", "intent": "x",
+                     "ast_hints": {"package": "p", "uses_config": ["a.b"]}}}
+    batch, errors = task_queue.expand_unit_draft([unit])
+    engine_world.check(
+        "LL7 a misplaced reference costs no repair: it rides to the code side and neither "
+        "table keeps it",
+        not errors and batch[1]["uses_config"] == ["a.b"]
+        and all("uses_config" not in r["ast_hints"] for r in batch[:2]), str((errors, batch)))
+
+
 def test_owned_authorization_row_needs_a_typed_cross_owner_row(engine_world, tmp_path,
                                                               monkeypatch):
     import plan_laws._security_laws as laws

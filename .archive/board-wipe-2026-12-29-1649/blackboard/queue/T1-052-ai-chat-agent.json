@@ -1,0 +1,49 @@
+{
+  "id": "T1-052",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-001"
+  ],
+  "kind": "test",
+  "path": "tests/chat_history/infrastructure/test_configured_redactor.py",
+  "export": "test_configured_redactor",
+  "intent": "test_configured_redactor: values under each observability.redaction.field_names key are replaced by one fixed placeholder at any nesting depth; other fields pass unchanged; message content and summary text never appear in the redact output (log-redaction over DC-02, DC-03).",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_history.infrastructure",
+    "implements": [
+      "RedactionPort"
+    ],
+    "dependencies": [
+      {
+        "type": "load_settings",
+        "task_id": "T2-001"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def redact(fields: Mapping[str, Any]) -> dict[str, Any]",
+        "returns": "dict[str, Any]",
+        "semantics": "returns a new dict; the input mapping is not mutated"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "observability.redaction.field_names",
+        "kind": "list"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-07",
+        "capability": "log-redaction"
+      }
+    ]
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "id": "T1-006",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-007"
+  ],
+  "kind": "test",
+  "path": "tests/chat/domain/test_chat_session.py",
+  "export": "test_chat_session",
+  "intent": "test_chat_session builds a session from id, tenant_id and owner_user_id, asserts each field round-trips unchanged, asserts assignment after construction raises, and asserts a null tenant or owner is refused.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.chat.domain",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "record": [
+      {
+        "name": "id",
+        "type": "UUID",
+        "null": false
+      },
+      {
+        "name": "tenant_id",
+        "type": "UUID",
+        "null": false
+      },
+      {
+        "name": "owner_user_id",
+        "type": "UUID",
+        "null": false,
+        "semantics": "exactly one owner; immutable after construction"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  },
+  "error": "agent finished but tests/chat/domain/test_chat_session.py was not created"
+}

@@ -1,0 +1,33 @@
+{
+  "id": "T1-024",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-007"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/application/test_session_turn_gate.py",
+  "export": "test_session_turn_gate",
+  "intent": "test_session_turn_gate holds the session semaphore with a first turn and asserts a second concurrent turn for that session blocks (deterministic count of 1 holder while held) until the first releases, while a turn on a different session is not blocked. PB-01 bounded-semaphore measurement is a deterministic count.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.application",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "def __init__(self) -> None",
+        "returns": "None"
+      },
+      {
+        "signature": "def semaphore_for(self, session_id: UUID) -> asyncio.Semaphore",
+        "returns": "asyncio.Semaphore",
+        "semantics": "returns the single-slot semaphore for the session, created on first use"
+      }
+    ]
+  },
+  "error": "agent finished but tests/orchestration/application/test_session_turn_gate.py was not created"
+}

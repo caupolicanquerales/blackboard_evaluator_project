@@ -1,0 +1,34 @@
+{
+  "id": "T2-002",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-002",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/platform/request_id.py",
+  "export": "RequestIdMiddleware",
+  "intent": "RequestIdMiddleware is pure ASGI middleware installed once by the composition root. It adopts a valid incoming X-Request-ID or generates a uuid4, sets the module-level ContextVar request_id_var for the request scope so the per-session turn task inherits it, echoes the id on the response, calls the downstream app exactly once and resets the variable in a finally block.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.platform",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "def __init__(self, app: ASGIApp) -> None",
+        "returns": "None"
+      },
+      {
+        "signature": "async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None",
+        "returns": "None"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

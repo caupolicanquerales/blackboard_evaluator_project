@@ -1,0 +1,19 @@
+{
+  "bounces": 2,
+  "charged": 3,
+  "extra": {
+    "reopens": 2,
+    "restores": 2,
+    "sessions": 8
+  },
+  "grants": 1,
+  "id": "T2-028",
+  "overrides": 1,
+  "reason": "",
+  "reopens": 0,
+  "restores": 1,
+  "sessions_billed": 3,
+  "state": "active",
+  "tool_failures": {},
+  "updated": 1798571289
+}

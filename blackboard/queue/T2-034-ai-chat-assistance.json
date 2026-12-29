@@ -1,0 +1,42 @@
+{
+  "id": "T2-034",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-034",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/domain/tool_call_executed.py",
+  "export": "ToolCallExecuted",
+  "intent": "ToolCallExecuted is the immutable asynchronous event published after a Tool Call runs successfully. Chat Conversation consumes it to append the tool_call history entry with its token count. Frozen Pydantic record.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.domain",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "record": [
+      {
+        "name": "session_id",
+        "type": "UUID"
+      },
+      {
+        "name": "turn_id",
+        "type": "UUID"
+      },
+      {
+        "name": "tool_name",
+        "type": "str",
+        "semantics": "allow-listed tool name"
+      },
+      {
+        "name": "result_token_count",
+        "type": "int",
+        "semantics": "non-negative; token count of the tool output"
+      }
+    ]
+  }
+}

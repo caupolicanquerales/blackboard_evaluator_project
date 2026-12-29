@@ -1,0 +1,45 @@
+{
+  "id": "T1-050",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-001"
+  ],
+  "kind": "test",
+  "path": "tests/chat_history/infrastructure/test_history_sessionmaker.py",
+  "export": "test_history_sessionmaker",
+  "intent": "test_history_sessionmaker: the sessionmaker's engine pool_size equals persistence.pool_max_size from loaded settings and pool_size plus max_overflow never exceeds it (pool-limit, WB-04 configured bound); the engine URL is persistence.database_url.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_history.infrastructure",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "load_settings",
+        "task_id": "T2-001"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def create_history_sessionmaker(settings: Settings) -> async_sessionmaker[AsyncSession]",
+        "returns": "async_sessionmaker[AsyncSession]",
+        "semantics": "engine pool maximum is settings persistence.pool_max_size"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "persistence.pool_max_size",
+        "kind": "value"
+      },
+      {
+        "path": "persistence.database_url",
+        "kind": "value"
+      }
+    ]
+  }
+}

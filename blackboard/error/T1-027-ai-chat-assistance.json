@@ -1,0 +1,29 @@
+{
+  "id": "T1-027",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-007"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/interface/test_turn_stream_delivery.py",
+  "export": "test_turn_stream_delivery",
+  "intent": "test_turn_stream_delivery drives a stub stream of N chunks and asserts N chunk frames then exactly one completed terminal frame, with the first chunk frame asserted before the terminal frame exists (deterministic count, AC-01). After a cancel is set, zero further chunk frames are emitted and exactly one cancelled terminal frame is emitted (AC-06).",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.interface",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "async def deliver(self, turn_id: UUID, chunks: AsyncIterator[str], cancelled: asyncio.Event) -> AsyncIterator[str]",
+        "returns": "AsyncIterator[str]",
+        "semantics": "yields one SSE data frame per chunk, then exactly one terminal frame; once cancelled is set no further chunk frames are yielded"
+      }
+    ]
+  },
+  "error": "agent finished but tests/orchestration/interface/test_turn_stream_delivery.py was not created"
+}

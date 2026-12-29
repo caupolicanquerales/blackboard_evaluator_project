@@ -1,0 +1,15 @@
+{
+ "parked_at": 1798574922.6246073,
+ "facts": {
+  "contract": "absent",
+  "board": "e9ac7827b3916fc40559ef8a1cf1518ae1d5b8734239f4bb708bdb3252f5dc12",
+  "artifacts": "643839f5c3230a3b7efed57e95cebb49e15fa31cd1e3e896f175fd94d90d06e1"
+ },
+ "await": [
+  "T1-024 quarantined in error/: agent finished but tests/orchestration/application/test_session_turn_gate.py was not created"
+ ],
+ "reason": "T1-024 quarantined: agent finished but tests/orchestration/application/test_session_turn_gate.py was not created [blocked until: T1-024 quarantined in error/: agent finished but tests/orchestration/application/test_session_turn_gate.py was not created]",
+ "law_fp": "4f5b5127401c5e0adb59fdcd99a35ca3692c494791bf3850eb5c21f1639cd98f",
+ "released": 0,
+ "max_attempts": 1
+}

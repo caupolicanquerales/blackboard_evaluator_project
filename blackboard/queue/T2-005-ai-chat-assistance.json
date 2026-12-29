@@ -1,0 +1,74 @@
+{
+  "id": "T2-005",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-005",
+    "T0-001",
+    "T0-007",
+    "T2-001",
+    "T2-002",
+    "T2-003",
+    "T2-004"
+  ],
+  "kind": "code",
+  "path": "app/main.py",
+  "export": "app",
+  "intent": "app is the ONE composition root. create_app(settings) builds one FastAPI instance with one lifespan, installs RequestIdMiddleware once, calls configure_logging, stores settings on app.state, registers every composition-root route with require_principal as its admission dependency, and disposes the async engine on shutdown. Wiring keeps the module graph acyclic: ownership is queried one way, events return through injected ports. The lifespan never runs DDL. Module-level app = create_app(Settings()) serves uvicorn app.main:app.",
+  "layer": "root",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "Settings",
+        "task_id": "T2-001"
+      },
+      {
+        "type": "RequestIdMiddleware",
+        "task_id": "T2-002"
+      },
+      {
+        "type": "configure_logging",
+        "task_id": "T2-003"
+      },
+      {
+        "type": "require_principal",
+        "task_id": "T2-004"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def create_app(settings: Settings | None = None) -> FastAPI",
+        "returns": "FastAPI"
+      }
+    ],
+    "meters": [],
+    "routes": [
+      {
+        "method": "POST",
+        "path": "/chat/sessions",
+        "duty": "uses"
+      },
+      {
+        "method": "GET",
+        "path": "/chat/sessions/{session_id}",
+        "duty": "uses"
+      },
+      {
+        "method": "POST",
+        "path": "/chat/sessions/{session_id}/messages",
+        "duty": "uses"
+      },
+      {
+        "method": "POST",
+        "path": "/chat/sessions/{session_id}/turns/{turn_id}/cancel",
+        "duty": "uses"
+      }
+    ],
+    "config": []
+  },
+  "root_gate": true
+}

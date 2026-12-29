@@ -1,0 +1,88 @@
+{
+  "id": "T2-019",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-019",
+    "T0-001",
+    "T0-002",
+    "T0-003",
+    "T2-004",
+    "T2-008",
+    "T2-010",
+    "T2-011",
+    "T2-013",
+    "T2-016"
+  ],
+  "kind": "code",
+  "path": "app/chat/application/append_user_message.py",
+  "export": "AppendUserMessage",
+  "intent": "Synchronous AppendUserMessage, run after the ownership check and before any model call (PB-08 idempotent-retry, covers PI-07; dedup identity (session_id, client_message_id)). Same key and same decrypted body returns the stored turn as a no-op; same key different body raises conflict. Retry only transient store failures, each attempt, backoff and exhaustion explicit. An append failure raises, so the turn fails before the model call.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.chat.application",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "require_principal",
+        "task_id": "T2-004"
+      },
+      {
+        "type": "ChatSessionOwnershipCheck",
+        "task_id": "T2-016"
+      },
+      {
+        "type": "ChatTurn",
+        "task_id": "T2-008"
+      },
+      {
+        "type": "ChatTurnStore",
+        "task_id": "T2-011"
+      },
+      {
+        "type": "AppendOnlyHistory",
+        "task_id": "T2-010"
+      },
+      {
+        "type": "ChatAuditTrail",
+        "task_id": "T2-013"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def append(self, session_id: UUID, principal: Principal, client_message_id: str, content: str) -> ChatTurn",
+        "returns": "ChatTurn",
+        "semantics": "same key different body raises conflict; content must be non-empty"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.history.appended",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": [
+      {
+        "path": "append_retry_max_attempts",
+        "kind": "value"
+      },
+      {
+        "path": "append_retry_base_backoff_seconds",
+        "kind": "value"
+      },
+      {
+        "path": "append_retry_max_backoff_seconds",
+        "kind": "value"
+      }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "user message appended"
+    ]
+  },
+  "error": "dependsOn T2-016 not resolvable in queue or complete"
+}

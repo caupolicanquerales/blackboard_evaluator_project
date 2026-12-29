@@ -1,0 +1,46 @@
+{
+  "id": "T1-011",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-002",
+    "T1-008"
+  ],
+  "kind": "test",
+  "path": "tests/chat/infrastructure/test_chat_turn_store.py",
+  "export": "test_chat_turn_store",
+  "intent": "test_chat_turn_store against the migrated chat_turns table: a duplicate (session_id, client_message_id) is refused, lookup returns the stored turn, a stale expected_version raises and leaves status unchanged, a valid transition bumps version by one.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.chat.infrastructure",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatTurn",
+        "task_id": "T2-008"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def insert_running(self, turn: ChatTurn) -> None",
+        "returns": "None"
+      },
+      {
+        "signature": "async def get_by_client_message(self, session_id: UUID, client_message_id: str) -> ChatTurn | None",
+        "returns": "ChatTurn | None"
+      },
+      {
+        "signature": "async def transition(self, turn_id: UUID, expected_version: int, status: str) -> ChatTurn",
+        "returns": "ChatTurn",
+        "semantics": "raises on version mismatch; status one of the four tabled statuses"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  },
+  "error": "dependsOn T1-008 not resolvable in queue or complete"
+}

@@ -1,0 +1,708 @@
+[
+ {
+  "id": "T1-042",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-002",
+   "T1-048"
+  ],
+  "kind": "test",
+  "path": "tests/conversation_memory/test_memory_store.py",
+  "export": "test_memory_store",
+  "intent": "test_memory_store runs against the migrated 0001 schema on the in-process aiosqlite substitute, no external service. Seeds 30 chat history entries, then recent_entries with the configured memory.context_recent_messages returns exactly that many rows in one query, sequence descending. Two save_summary calls with the same session and turn leave exactly one running_summaries row and an unchanged version. The store never inserts or updates chat_history_entries.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.conversation_memory",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatHistoryEntry",
+     "task_id": "T2-048"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def recent_entries(session_id: UUID, limit: int)",
+     "returns": "list[ChatHistoryEntry]",
+     "semantics": "limit is bounded by memory.context_recent_messages; never unbounded"
+    },
+    {
+     "signature": "async def entries_after(session_id: UUID, after_sequence: int, before_sequence: int, limit: int)",
+     "returns": "list[ChatHistoryEntry]",
+     "semantics": "keyset page strictly between the two sequences; limit at least 1"
+    },
+    {
+     "signature": "async def read_summary(session_id: UUID)",
+     "returns": "RunningSummary | None"
+    },
+    {
+     "signature": "async def save_summary(session_id: UUID, turn_id: UUID, text: str, covers_through_sequence: int, token_count: int)",
+     "returns": "None"
+    }
+   ],
+   "config": [
+    {
+     "path": "memory.context_recent_messages",
+     "kind": "value",
+     "value": 12
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-042",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-042",
+   "T0-001",
+   "T0-002",
+   "T2-048"
+  ],
+  "kind": "code",
+  "path": "app/conversation_memory/memory_store.py",
+  "export": "MemoryStore",
+  "intent": "MemoryStore is the only Conversation Memory data access. PB-04 page-size-limit, pagination-rule: repository query binds the configured limit as the maximum; no request-path unbounded find_all or SELECT; one window query per Turn. AC-08 memory-boundary, memory-adapter: sliding-window bounded history and rolling-summary persisted through the port; reads chat_history_entries and writes only running_summaries, idempotent by session id and turn id using a last_turn_id compare-and-set with optimistic version. Durable storage is the PostgreSQL persistence driver.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.conversation_memory",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatHistoryEntry",
+     "task_id": "T2-048"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def recent_entries(session_id: UUID, limit: int)",
+     "returns": "list[ChatHistoryEntry]",
+     "semantics": "limit is bounded by memory.context_recent_messages; never unbounded"
+    },
+    {
+     "signature": "async def entries_after(session_id: UUID, after_sequence: int, before_sequence: int, limit: int)",
+     "returns": "list[ChatHistoryEntry]",
+     "semantics": "keyset page strictly between the two sequences; limit at least 1"
+    },
+    {
+     "signature": "async def read_summary(session_id: UUID)",
+     "returns": "RunningSummary | None"
+    },
+    {
+     "signature": "async def save_summary(session_id: UUID, turn_id: UUID, text: str, covers_through_sequence: int, token_count: int)",
+     "returns": "None"
+    }
+   ],
+   "config": [
+    {
+     "path": "memory.context_recent_messages",
+     "kind": "value",
+     "value": 12
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-042",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-042"
+  ],
+  "kind": "refactor",
+  "path": "app/conversation_memory/memory_store.py",
+  "export": "MemoryStore",
+  "intent": "Refactor MemoryStore: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-043",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-042"
+  ],
+  "kind": "test",
+  "path": "tests/conversation_memory/test_context_window.py",
+  "export": "test_context_window",
+  "intent": "test_context_window drives ContextWindow.assemble over a stub MemoryStore holding more entries than the configured memory.context_recent_messages: the window holds exactly that many full messages plus the running summary, within memory.context_token_limit, built before any model call. A history over the ceiling is truncated oldest-unfolded first. chat_context_window_built_total counts one per window and the step log carries context window built.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.conversation_memory",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "MemoryStore",
+     "task_id": "T2-042"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def assemble(session_id: UUID)",
+     "returns": "ContextWindow"
+    }
+   ],
+   "meters": [
+    {
+     "name": "chat_context_window_built_total",
+     "duty": "owns"
+    }
+   ],
+   "config": [
+    {
+     "path": "memory.context_recent_messages",
+     "kind": "value",
+     "value": 12
+    },
+    {
+     "path": "memory.context_token_limit",
+     "kind": "value",
+     "value": 16000
+    }
+   ]
+  },
+  "observability": {
+   "step_logs": [
+    "context window built"
+   ]
+  }
+ },
+ {
+  "id": "T2-043",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-043",
+   "T0-001",
+   "T2-042"
+  ],
+  "kind": "code",
+  "path": "app/conversation_memory/context_window.py",
+  "export": "ContextWindow",
+  "intent": "ContextWindow is the Conversation Memory product Turn Orchestration reads at the start of each Turn. assemble() reads the recent entries and running summary through MemoryStore and enforces the bounds before any port call: AC-03 context-budget-cap, context-budget, context selector/assembler enforcing token, item and payload bounds before port invocation; the newest messages and the summary are protected. PB-05 payload-limit, resource-ceiling: ASGI/body/client/server response limits at the real transport and streaming parser, applied here as the assembled-window token ceiling. Covers PI-06. Counts chat_context_window_built_total.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.conversation_memory",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "MemoryStore",
+     "task_id": "T2-042"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def assemble(session_id: UUID)",
+     "returns": "ContextWindow"
+    }
+   ],
+   "meters": [
+    {
+     "name": "chat_context_window_built_total",
+     "duty": "owns"
+    }
+   ],
+   "config": [
+    {
+     "path": "memory.context_recent_messages",
+     "kind": "value",
+     "value": 12
+    },
+    {
+     "path": "memory.context_token_limit",
+     "kind": "value",
+     "value": 16000
+    }
+   ]
+  },
+  "observability": {
+   "step_logs": [
+    "context window built"
+   ]
+  }
+ },
+ {
+  "id": "T3-043",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-043"
+  ],
+  "kind": "refactor",
+  "path": "app/conversation_memory/context_window.py",
+  "export": "ContextWindow",
+  "intent": "Refactor ContextWindow: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-044",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-048"
+  ],
+  "kind": "test",
+  "path": "tests/conversation_memory/test_summary_port.py",
+  "export": "test_summary_port",
+  "intent": "test_summary_port proves the summarization contract that SummaryRefresh depends on: a fake implementing summarize with the previous summary and the folded entries returns its text unchanged, and the port accepts it where SummaryPort is typed. No provider, no network.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.conversation_memory",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatHistoryEntry",
+     "task_id": "T2-048"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def summarize(previous_summary: str, entries: list[ChatHistoryEntry])",
+     "returns": "str"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-044",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-044",
+   "T0-001",
+   "T2-048"
+  ],
+  "kind": "code",
+  "path": "app/conversation_memory/summary_port.py",
+  "export": "SummaryPort",
+  "intent": "SummaryPort is the Conversation Memory port (Protocol) for the summarization role AR-02, the tabled ChatPort-style model port. Async summarize takes the previous summary and the folded entries and returns the summary text supplied by the external AI model service (SummaryText). Declares no implementation and holds no provider credentials. AM-01 offline-model-port, model-port-adapter: the port layer that the production and offline adapters implement.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.conversation_memory",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatHistoryEntry",
+     "task_id": "T2-048"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def summarize(previous_summary: str, entries: list[ChatHistoryEntry])",
+     "returns": "str"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-044",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-044"
+  ],
+  "kind": "refactor",
+  "path": "app/conversation_memory/summary_port.py",
+  "export": "SummaryPort",
+  "intent": "Refactor SummaryPort: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-045",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-002",
+   "T1-042",
+   "T1-044",
+   "T1-019"
+  ],
+  "kind": "test",
+  "path": "tests/conversation_memory/test_summary_refresh.py",
+  "export": "test_summary_refresh",
+  "intent": "test_summary_refresh drives on_turn_completed with a stub SummaryPort over the migrated schema. A session with 15 entries folds only entries older than the newest 12, in keyset batches of the configured memory.summary_batch_size, one query per batch, each at most the batch bound, then a deterministic final flush. A repeated event for the same session and turn leaves exactly one summary row. A stub summarization failure leaves the unfolded message count in the window unchanged and the summary not advanced. chat_summary_refresh_total counts per outcome.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.conversation_memory",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "TurnCompleted",
+     "task_id": "T2-019"
+    },
+    {
+     "type": "MemoryStore",
+     "task_id": "T2-042"
+    },
+    {
+     "type": "SummaryPort",
+     "task_id": "T2-044"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def on_turn_completed(event: TurnCompleted)",
+     "returns": "None"
+    }
+   ],
+   "meters": [
+    {
+     "name": "chat_summary_refresh_total",
+     "duty": "owns"
+    }
+   ],
+   "config": [
+    {
+     "path": "memory.summary_batch_size",
+     "kind": "value"
+    }
+   ]
+  },
+  "observability": {
+   "step_logs": [
+    "summary refreshed"
+   ]
+  }
+ },
+ {
+  "id": "T2-045",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-045",
+   "T0-001",
+   "T0-002",
+   "T2-042",
+   "T2-044",
+   "T2-019"
+  ],
+  "kind": "code",
+  "path": "app/conversation_memory/summary_refresh.py",
+  "export": "SummaryRefresh",
+  "intent": "SummaryRefresh consumes TurnCompleted and refreshes the Running Summary eventually. PB-07 batch-load, batch-policy, covers PI-08: bounded keyset loader flushing on the configured memory.summary_batch_size with deterministic final flush and explicit failure policy. PB-11 idempotent-retry, retry-policy: bounded async retry over transient failures only, idempotent by session id and turn id, every attempt and exhaustion explicit. AC-10 fallback-model-route, fallback-policy: a summarization failure keeps all unfolded messages and does not advance the summary; explicit selector, no implicit fallback. Counts chat_summary_refresh_total by outcome; step log summary refreshed. Never blocks the event loop.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.conversation_memory",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "TurnCompleted",
+     "task_id": "T2-019"
+    },
+    {
+     "type": "MemoryStore",
+     "task_id": "T2-042"
+    },
+    {
+     "type": "SummaryPort",
+     "task_id": "T2-044"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def on_turn_completed(event: TurnCompleted)",
+     "returns": "None"
+    }
+   ],
+   "meters": [
+    {
+     "name": "chat_summary_refresh_total",
+     "duty": "owns"
+    }
+   ],
+   "config": [
+    {
+     "path": "memory.summary_batch_size",
+     "kind": "value"
+    }
+   ]
+  },
+  "observability": {
+   "step_logs": [
+    "summary refreshed"
+   ]
+  }
+ },
+ {
+  "id": "T3-045",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-045"
+  ],
+  "kind": "refactor",
+  "path": "app/conversation_memory/summary_refresh.py",
+  "export": "SummaryRefresh",
+  "intent": "Refactor SummaryRefresh: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-046",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-003",
+   "T1-044",
+   "T1-048"
+  ],
+  "kind": "test",
+  "path": "tests/conversation_memory/test_openai_summary_port.py",
+  "export": "test_openai_summary_port",
+  "intent": "test_openai_summary_port drives summarize through an injected fake chat model, with no network and no provider credential read. The previous summary and the folded entries reach the model in order and the returned text equals the model answer. A model exception propagates unchanged so the SummaryRefresh fallback applies.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.conversation_memory",
+   "implements": [
+    "SummaryPort"
+   ],
+   "dependencies": [
+    {
+     "type": "ChatHistoryEntry",
+     "task_id": "T2-048"
+    },
+    {
+     "type": "SummaryPort",
+     "task_id": "T2-044"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def summarize(previous_summary: str, entries: list[ChatHistoryEntry])",
+     "returns": "str"
+    }
+   ],
+   "config": [
+    {
+     "path": "llm.model_credential_ref",
+     "kind": "value"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-046",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-046",
+   "T0-001",
+   "T0-003",
+   "T2-044",
+   "T2-048"
+  ],
+  "kind": "code",
+  "path": "app/conversation_memory/openai_summary_port.py",
+  "export": "OpenAISummaryPort",
+  "intent": "OpenAISummaryPort is the single production adapter of SummaryPort over langchain-openai as the OpenAI-compatible model adapter, reading llm.model_credential_ref at call time only. AM-01 offline-model-port, model-port-adapter: selected only outside the offline profile, see OfflineSummaryPort. Uses an async invoke so the loop never blocks. Exceptions propagate unchanged; retry and fallback belong to SummaryRefresh.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.conversation_memory",
+   "implements": [
+    "SummaryPort"
+   ],
+   "dependencies": [
+    {
+     "type": "ChatHistoryEntry",
+     "task_id": "T2-048"
+    },
+    {
+     "type": "SummaryPort",
+     "task_id": "T2-044"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def summarize(previous_summary: str, entries: list[ChatHistoryEntry])",
+     "returns": "str"
+    }
+   ],
+   "config": [
+    {
+     "path": "llm.model_credential_ref",
+     "kind": "value"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-046",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-046"
+  ],
+  "kind": "refactor",
+  "path": "app/conversation_memory/openai_summary_port.py",
+  "export": "OpenAISummaryPort",
+  "intent": "Refactor OpenAISummaryPort: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-047",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-044",
+   "T1-048"
+  ],
+  "kind": "test",
+  "path": "tests/conversation_memory/test_offline_summary_port.py",
+  "export": "test_offline_summary_port",
+  "intent": "test_offline_summary_port proves the offline stand-in wins over the production adapter: resolve with the offline runtime.profile value returns the stub even when a production SummaryPort fake is supplied, and the fake is never called. The stub returns queued structured answers in order, counts its calls, and runs with no provider credential set.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.conversation_memory",
+   "implements": [
+    "SummaryPort"
+   ],
+   "dependencies": [
+    {
+     "type": "ChatHistoryEntry",
+     "task_id": "T2-048"
+    },
+    {
+     "type": "SummaryPort",
+     "task_id": "T2-044"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def queue_answer(answer: str)",
+     "returns": "None"
+    },
+    {
+     "signature": "async def summarize(previous_summary: str, entries: list[ChatHistoryEntry])",
+     "returns": "str"
+    },
+    {
+     "signature": "def resolve(profile: str, production: SummaryPort)",
+     "returns": "SummaryPort"
+    }
+   ],
+   "config": [
+    {
+     "path": "runtime.profile",
+     "kind": "value",
+     "value": "production"
+    },
+    {
+     "path": "llm.model_credential_ref",
+     "kind": "value"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-047",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-047",
+   "T0-001",
+   "T2-044",
+   "T2-048"
+  ],
+  "kind": "code",
+  "path": "app/conversation_memory/offline_summary_port.py",
+  "export": "OfflineSummaryPort",
+  "intent": "OfflineSummaryPort is an explicit offline stub of SummaryPort: queue_answer queues structured answers returned in order by summarize, every call is counted, and no provider credential is held. resolve returns this stub whenever runtime.profile selects the offline profile, ahead of any production adapter. AM-01 offline-model-port, model-port-adapter + offline-stub: explicit offline stub precedence; test support only, reached through resolve.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.conversation_memory",
+   "implements": [
+    "SummaryPort"
+   ],
+   "dependencies": [
+    {
+     "type": "ChatHistoryEntry",
+     "task_id": "T2-048"
+    },
+    {
+     "type": "SummaryPort",
+     "task_id": "T2-044"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def queue_answer(answer: str)",
+     "returns": "None"
+    },
+    {
+     "signature": "async def summarize(previous_summary: str, entries: list[ChatHistoryEntry])",
+     "returns": "str"
+    },
+    {
+     "signature": "def resolve(profile: str, production: SummaryPort)",
+     "returns": "SummaryPort"
+    }
+   ],
+   "config": [
+    {
+     "path": "runtime.profile",
+     "kind": "value",
+     "value": "production"
+    },
+    {
+     "path": "llm.model_credential_ref",
+     "kind": "value"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-047",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-047"
+  ],
+  "kind": "refactor",
+  "path": "app/conversation_memory/offline_summary_port.py",
+  "export": "OfflineSummaryPort",
+  "intent": "Refactor OfflineSummaryPort: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent"
+ }
+]

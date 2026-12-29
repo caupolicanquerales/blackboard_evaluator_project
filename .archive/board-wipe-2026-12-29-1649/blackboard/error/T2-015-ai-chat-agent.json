@@ -1,0 +1,92 @@
+{
+  "id": "T2-015",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-015",
+    "T0-001",
+    "T0-002",
+    "T2-003",
+    "T2-004",
+    "T2-005",
+    "T2-012",
+    "T2-014"
+  ],
+  "kind": "code",
+  "path": "app/chat_session_access/chat_session_access_gate.py",
+  "export": "ChatSessionAccessGate",
+  "intent": "ChatSessionAccessGate.decide (AZ-02 owner-scoped-query; covers AZ-01, AZ-03, SI-01): loads the session via by_id_and_owner with principal user and tenant. Missing and foreign sessions yield the identical forbidden outcome, no existence leak. Returns SessionAccessDecision, which Turn Orchestration queries before each Turn. Appends audit access decided and counts chat_access_decisions_total decision=allow or forbidden.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_session_access",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "SqlChatSessionRepository",
+        "task_id": "T2-014"
+      },
+      {
+        "type": "SessionAccessDecision",
+        "task_id": "T2-005"
+      },
+      {
+        "type": "ChatSessionId",
+        "task_id": "T2-004"
+      },
+      {
+        "type": "PrincipalContext",
+        "task_id": "T2-003"
+      },
+      {
+        "type": "AuditPort",
+        "task_id": "T2-012"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def decide(session_id: ChatSessionId, principal: PrincipalContext) -> SessionAccessDecision",
+        "returns": "SessionAccessDecision",
+        "semantics": "forbidden for missing and foreign sessions alike"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat_access_decisions_total",
+        "duty": "uses"
+      }
+    ],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "AZ-02",
+        "capability": "owner-scoped-query"
+      },
+      {
+        "ref": "AZ-01",
+        "capability": "owner-scoped-query"
+      },
+      {
+        "ref": "AZ-03",
+        "capability": "owner-scoped-query"
+      },
+      {
+        "ref": "SI-01",
+        "capability": "owner-scoped-query"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "AZ-02",
+        "case": "cross-owner"
+      },
+      {
+        "ref": "AZ-03",
+        "case": "cross-owner"
+      }
+    ]
+  },
+  "error": "dependsOn T2-003 not resolvable in queue or complete"
+}

@@ -39,6 +39,64 @@ def _java_builder():
         sys.path.remove(str(folder))
 
 
+def _python_builder():
+    folder = _REPO / ".opencode" / "skills" / "code-weaver-dispatcher" / "builders"
+    sys.path.insert(0, str(folder))
+    try:
+        spec = importlib.util.spec_from_file_location("python_weaver_under_test",
+                                                      folder / "python_weaver.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module.BUILDER
+    finally:
+        sys.path.remove(str(folder))
+
+
+def test_tr4c_python_ast_dispatch_reaches_native_extractor(engine_world, tmp_path, monkeypatch):
+    root = tmp_path / "board-root"
+    project = tmp_path / "project"
+    (root / "blackboard" / "queue").mkdir(parents=True)
+    (root / "blackboard" / "red-phase").mkdir(parents=True)
+    (project / "src" / "app").mkdir(parents=True)
+    (project / "pyproject.toml").write_text("[project]\nname='demo'\n")
+    (project / "src" / "app" / "service.py").write_text(
+        "class Service:\n"
+        "    async def create(self, name: str) -> str:\n"
+        "        return name\n"
+    )
+    tester = {
+        "id": "T1-901", "stage": 1, "project": "demo",
+        "path": "tests/test_service.py", "export": "ServiceTest",
+    }
+    producer = {
+        "id": "T2-901", "stage": 2, "project": "demo", "dependsOn": ["T1-901"],
+        "path": "src/app/service.py", "export": "app.service.Service",
+        "ast_hints": {"methods": [{"signature": "create(name: str)"}]},
+    }
+    (root / "blackboard" / "queue" / "T1-901-demo.json").write_text(json.dumps(tester))
+    (root / "blackboard" / "queue" / "T2-901-demo.json").write_text(json.dumps(producer))
+    (root / "blackboard" / "red-phase" / "T1-901.json").write_text(json.dumps(
+        {"executed": True, "status": "assertion_failure"}))
+    tool = _REPO / "ast_tools" / "ast_extractor_python"
+    monkeypatch.setenv("AST_PYTHON_TOOL_ROOT", str(tool))
+    script = _REPO / ".opencode" / "skills" / "ast-dispatcher" / "ast-dispatcher.py"
+    run = subprocess.run(
+        [sys.executable, str(script), "--root", str(root),
+         "--project-root", str(project), "--task-id", "T1-901"],
+        capture_output=True, text=True, timeout=120,
+    )
+    assert run.returncode == 0, (run.stdout, run.stderr)
+    summary = json.loads(run.stdout)
+    assert summary["language"] == "python"
+    assert "context_file" in summary, summary
+    assert "ast_tools/ast_extractor_python/.venv" in summary.get("command", [])[0]
+    saved = json.loads(Path(summary["context_file"]).read_text())
+    context = saved["context"]
+    assert context["class"] == "app.service.Service"
+    assert context["method"] == "create(name: str)"
+    assert context["overloads"][0]["modifiers"] == "async"
+
+
 def test_tr1_weave_failures_are_routed_by_error_code_not_prose(engine_world):
     route = dispatchers._route_weave_failure
     assert route(_summary("PAYLOAD_INVALID", "payload", ["Invalid payload: x"]), "").startswith(dispatchers.WEAVE_REJECT)
@@ -73,6 +131,54 @@ def test_tr3_the_java_builder_reads_the_jar_json(engine_world):
     parsed = builder.interpret(out, 3)
     assert parsed["errorCode"] == "PAYLOAD_INVALID" and parsed["category"] == "payload"
     assert builder.interpret("no json at all", 1) is None
+
+
+def test_tr3b_the_python_builder_reads_the_cli_json(engine_world):
+    builder = _python_builder()
+    out = ('{"status":"error","changed":false,"errorCode":"PAYLOAD_INVALID",'
+           '"diagnostics":["bad"],"category":"payload"}\n')
+    parsed = builder.interpret(out, 3)
+    assert parsed["errorCode"] == "PAYLOAD_INVALID"
+    assert parsed["category"] == "payload"
+    assert builder.ok_exit_codes == (0, 2)
+
+
+def test_tr4b_python_dispatch_reaches_ast_weaver_python(engine_world, tmp_path):
+    root = tmp_path / "board-root"
+    project = tmp_path / "project"
+    (root / "blackboard" / "coder-changes").mkdir(parents=True)
+    project.mkdir()
+    (project / "pyproject.toml").write_text("[project]\nname='demo'\n")
+    (project / "model.py").write_text("class Item:\n    value: int = 1\n")
+    payload = {
+        "targetFile": "model.py",
+        "export": "Item",
+        "language": "python",
+        "operations": [{"op": "PATCH", "text": "value: int = 2"}],
+    }
+    (root / "blackboard" / "coder-changes" / "T2-900.json").write_text(
+        json.dumps(payload))
+    tool = _REPO / "ast_weaver_tools" / "ast_weaver_python"
+    old = os.environ.get("WEAVER_PYTHON_TOOL_ROOT")
+    os.environ["WEAVER_PYTHON_TOOL_ROOT"] = str(tool)
+    try:
+        script = (_REPO / ".opencode" / "skills" / "code-weaver-dispatcher"
+                  / "code-weaver-dispatcher.py")
+        run = subprocess.run(
+            [sys.executable, str(script), "--root", str(root),
+             "--project-root", str(project), "--task-id", "T2-900"],
+            capture_output=True, text=True, timeout=120,
+        )
+    finally:
+        if old is None:
+            os.environ.pop("WEAVER_PYTHON_TOOL_ROOT", None)
+        else:
+            os.environ["WEAVER_PYTHON_TOOL_ROOT"] = old
+    assert run.returncode == 0, (run.stdout, run.stderr)
+    summary = json.loads(run.stdout)
+    assert summary["language"] == "python"
+    assert summary["weave"]["status"] == "applied"
+    assert "value: int = 2" in (project / "model.py").read_text()
 
 
 def test_tr4_the_real_jar_contract_routes_end_to_end(engine_world, tmp_path):

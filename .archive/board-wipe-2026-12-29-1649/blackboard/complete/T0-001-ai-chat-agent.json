@@ -1,0 +1,13 @@
+{
+  "id": "T0-001",
+  "targetAgent": "agent-container",
+  "stage": 0,
+  "dependsOn": [],
+  "kind": "bootstrap",
+  "layer": "root",
+  "feature": null,
+  "export": "project_scaffold",
+  "project": "ai-chat-agent",
+  "path": "requirements.txt",
+  "intent": "Bootstrap the ai-chat-agent FastAPI project per execution-strategy-ai-chat-agent.json. Language: Python 3.11+. Framework: FastAPI >=0.115, served by uvicorn (run as `uvicorn main:app`). Build dependencies, exact requirement strings: fastapi>=0.115; uvicorn[standard]; pydantic v2; pydantic-settings; sqlalchemy[asyncio]>=2.0; alembic; aiosqlite (in-process substitute driver for tests); httpx (AsyncClient for tests); pytest; pytest-asyncio; pytest-timeout. The test runner (pytest) must be listed first in the manifest. Structural requirements: a SINGLE composition root (one app factory and one wiring module; no second boot class); test-run timeout guardrails (pytest-timeout configured so a hung test fails fast and never freezes the suite); a schema migration runner wired into the build (Alembic with script_location migrations and version_locations migrations/versions) plus an embeddable in-process substitute (aiosqlite in-memory) so the scaffold's own boot test passes without external services. Packages to create, dotted from app: app.chat_session_access, app.turn_orchestration, app.conversation_memory, app.chat_history, app.interface, app.composition. No application code in this phase."
+}

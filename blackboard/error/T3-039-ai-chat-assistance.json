@@ -1,0 +1,16 @@
+{
+  "id": "T3-039",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+    "T2-039"
+  ],
+  "kind": "refactor",
+  "path": "app/orchestration/infrastructure/turn_ownership_gate.py",
+  "export": "TurnOwnershipGate",
+  "intent": "Refactor TurnOwnershipGate: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "error": "dependsOn T2-039 not resolvable in queue or complete"
+}

@@ -1,0 +1,25 @@
+{
+  "id": "T2-021",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-021",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/turn_orchestration/turn_failed.py",
+  "export": "TurnFailed",
+  "intent": "Unit IS the TurnFailed domain event (product TurnFailed for Chat History). Immutable record carrying the turn event envelope (request_id, session_id, turn_id) and a friendly reason code. Provider and stack detail never enter the record. Published through TurnEventBus.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.turn_orchestration",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

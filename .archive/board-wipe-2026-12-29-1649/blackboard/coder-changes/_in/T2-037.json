@@ -1,0 +1,19 @@
+{
+  "id": "T2-037",
+  "project": "ai-chat-agent",
+  "targetFile": "app/turn_orchestration/tool_call_validator.py",
+  "export": "parse_tool_call",
+  "method": "parse_tool_call",
+  "language": "python",
+  "framework": "fastapi",
+  "skill": "python-fastapi",
+  "signature": "def parse_tool_call(raw: Mapping[str, object]) -> ToolCallRequest",
+  "returns": "ToolCallRequest",
+  "body": "if not isinstance(raw, Mapping):\n    raise ValueError(\"tool call must be a mapping\")\nname = raw.get(\"name\")\nif not isinstance(name, str) or not name:\n    raise ValueError(\"tool call name must be a non-empty string\")\narguments = raw.get(\"arguments\", {})\nif not isinstance(arguments, Mapping):\n    raise ValueError(\"tool call arguments must be a mapping\")\nreturn ToolCallRequest(name=name, arguments=dict(arguments))",
+  "imports": [
+    "collections.abc.Mapping"
+  ],
+  "missing": [
+    "ToolCallRequest"
+  ]
+}

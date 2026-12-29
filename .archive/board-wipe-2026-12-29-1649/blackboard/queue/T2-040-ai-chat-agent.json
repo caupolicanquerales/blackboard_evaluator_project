@@ -1,0 +1,69 @@
+{
+  "id": "T2-040",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-040",
+    "T0-001",
+    "T0-003",
+    "T2-026",
+    "T2-028",
+    "T2-036"
+  ],
+  "kind": "code",
+  "path": "app/turn_orchestration/chat_port.py",
+  "export": "ChatPort",
+  "intent": "Unit IS the offline-model-port for generation role AR-01 (AM-01 capability offline-model-port): a ChatPort, one OpenAI-compatible langchain-openai adapter and an explicit offline stub. Under runtime.profile test the stub wins; it returns queued answers, counts calls and needs no credential. Prompts come from PromptContract; credentials from resolve_credential. A model call started step is logged and chat_model_calls_total is counted through MetricTagGuard.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.turn_orchestration",
+    "implements": [
+      "Protocol"
+    ],
+    "dependencies": [
+      {
+        "type": "MetricTagGuard",
+        "task_id": "T2-026"
+      },
+      {
+        "type": "resolve_credential",
+        "task_id": "T2-028"
+      },
+      {
+        "type": "PromptContract",
+        "task_id": "T2-036"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def stream_completion(self, prompt: str) -> AsyncIterator[str]",
+        "returns": "AsyncIterator[str]"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat_model_calls_total",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": [
+      {
+        "path": "runtime.profile",
+        "kind": "value",
+        "value": "production"
+      },
+      {
+        "path": "llm.model_credential_ref",
+        "kind": "value"
+      }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "model call started"
+    ]
+  }
+}

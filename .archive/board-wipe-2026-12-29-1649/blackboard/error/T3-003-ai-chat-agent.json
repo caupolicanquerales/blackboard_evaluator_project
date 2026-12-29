@@ -1,0 +1,16 @@
+{
+  "id": "T3-003",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+    "T2-003"
+  ],
+  "kind": "refactor",
+  "path": "app/chat_session_access/principal_context.py",
+  "export": "PrincipalContext",
+  "intent": "Refactor PrincipalContext: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "error": "dependsOn T2-003 not resolvable in queue or complete"
+}

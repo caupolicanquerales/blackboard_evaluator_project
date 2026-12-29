@@ -1,0 +1,42 @@
+{
+  "task_id": "T1-001",
+  "status": "test_contract",
+  "exit_code": 0,
+  "context": {
+    "type": "load_settings",
+    "constructors": [
+      []
+    ],
+    "static_calls": [],
+    "calls": [],
+    "verified": [],
+    "usage_lines": [
+      "value = settings",
+      "settings = load_settings()",
+      "assert _get(settings, dotted_path) == expected",
+      "assert settings.runtime.profile == \"production\"",
+      "assert settings.runtime.profile == \"test\""
+    ]
+  },
+  "test_contract": {
+    "type": "load_settings",
+    "constructors": [
+      []
+    ],
+    "static_calls": [],
+    "calls": [],
+    "verified": [],
+    "usage_lines": [
+      "value = settings",
+      "settings = load_settings()",
+      "assert _get(settings, dotted_path) == expected",
+      "assert settings.runtime.profile == \"production\"",
+      "assert settings.runtime.profile == \"test\""
+    ]
+  },
+  "stderr": "",
+  "executed": true,
+  "inputs_sha": "aed6c20c581089b9645ecbfa35a000b8d92db913f6a1d6c1053f299368c07bbf",
+  "tool_sha": "6dc5957acda4a641",
+  "extracted_at": 1798570511
+}

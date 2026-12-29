@@ -1,0 +1,292 @@
+{
+  "schema_version": "1.0",
+  "report_type": "ai-spec",
+  "slug": "ai-chat-assistance",
+  "metadata": {
+    "generated_at": "2026-12-29T19:53:04Z",
+    "agent": "agent-ai-architect",
+    "inputs": [
+      "blackboard/complete/execution-strategy-ai-chat-assistance.json",
+      "blackboard/domain/domain-boundary-ai-chat-assistance.json",
+      "blackboard/context-map/context-map-ai-chat-assistance.json"
+    ],
+    "confidence": "high"
+  },
+  "assumptions": [
+    {
+      "id": "AA-01",
+      "text": "The agent is one model-driven agent that calls backend tools itself, with no delegation between agents, so no handoff edge exists.",
+      "source": "Agent Orchestration"
+    },
+    {
+      "id": "AA-02",
+      "text": "The running summary is refreshed only when a message leaves the 12-message window, so the summary model call is not paid on every turn.",
+      "source": "Running summary"
+    },
+    {
+      "id": "AA-03",
+      "text": "The reply reaches the client as an incremental push of text chunks and status events closed by one terminal event, with the transport left to the architect.",
+      "source": "Token Stream"
+    },
+    {
+      "id": "AA-04",
+      "text": "Backend tools are served by domains outside this description and are reached only through a tool port owned by Agent Orchestration.",
+      "source": "Backend tools"
+    }
+  ],
+  "model_roles": [
+    {
+      "id": "AR-01",
+      "role": "generation",
+      "statefulness": "durable",
+      "memory_technique": "rolling-summary",
+      "data_classes": ["ChatSession", "Turn", "HistoryEntry", "RunningSummary"]
+    },
+    {
+      "id": "AR-02",
+      "role": "summarization",
+      "statefulness": "none",
+      "data_classes": ["HistoryEntry", "RunningSummary"]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "AC-01",
+      "surface_or_flow": "send message stream reply",
+      "requirement": "The generation role delivers its answer as incremental text chunk events, closed by exactly one terminal completion event, without holding the request until the full reply is ready.",
+      "capability": "incremental-progress-stream",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "deterministic-count",
+        "assertion": "A stub-driven turn emits N chunk events followed by exactly one terminal completion event, and the test asserts the first chunk before the terminal event exists."
+      }
+    },
+    {
+      "id": "AC-02",
+      "surface_or_flow": "send message stream reply",
+      "requirement": "Every generation prompt is a versioned prompt contract carrying its version, role identity, input placeholders, output-schema reference and out-of-scope refusal text.",
+      "capability": "prompt-contract",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "schema-validation",
+        "assertion": "The prompt contract's five members are present, and the output-schema reference validates the stub's reply envelope."
+      }
+    },
+    {
+      "id": "AC-03",
+      "surface_or_flow": "send message stream reply",
+      "requirement": "Tool-call requests produced by the generation role are schema-validated before any tool runs, and an invalid request is refused rather than coerced.",
+      "capability": "structured-output-guard",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "schema-validation",
+        "assertion": "A malformed stub tool-call request fails validation and the tool stub is never reached."
+      }
+    },
+    {
+      "id": "AC-04",
+      "surface_or_flow": "send message stream reply",
+      "requirement": "Every tool the generation role requests passes the same ownership and admission checks as the human path, with no ambient authority.",
+      "capability": "tool-call-guard",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "stub-call-count",
+        "assertion": "A tool request for a session the caller does not own is refused and the tool stub is called zero times."
+      }
+    },
+    {
+      "id": "AC-05",
+      "surface_or_flow": "send message stream reply",
+      "requirement": "A model failure, or expiry of the 30-second message limit, ends the turn with a clear, friendly error event and never a blank or unhandled failure.",
+      "capability": "fallback-model-route",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "status-code",
+        "assertion": "A stub model failure yields exactly one friendly error terminal event with the turn recorded as failed, and no 500 response is returned."
+      }
+    },
+    {
+      "id": "AC-06",
+      "surface_or_flow": "cancel turn",
+      "requirement": "A cancel request stops chunk emission immediately, emits one cancelled terminal event, and keeps the text already written.",
+      "capability": "incremental-progress-stream",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "deterministic-count",
+        "assertion": "After a cancel request on a stub stream, zero further chunk events are emitted and exactly one cancelled terminal event is emitted."
+      }
+    },
+    {
+      "id": "AC-07",
+      "surface_or_flow": "Context Window assembly from stored history",
+      "requirement": "The Context Window sent to the generation role never exceeds 16,000 tokens and holds the most recent 12 messages in full.",
+      "capability": "context-budget-cap",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "payload-size",
+        "assertion": "The assembled Context Window for a stub history of any length is at or under 16,000 tokens and contains exactly the last 12 messages verbatim."
+      }
+    },
+    {
+      "id": "AC-08",
+      "surface_or_flow": "Context Window assembly from stored history",
+      "requirement": "History read to build the Context Window is limited to the session owner within the tenant and cannot return rows the caller could not read directly.",
+      "capability": "retrieval-scope-guard",
+      "roles": ["AR-01"],
+      "measurement": {
+        "kind": "deterministic-count",
+        "assertion": "A history query under a foreign owner or tenant identifier returns zero rows."
+      }
+    },
+    {
+      "id": "AC-09",
+      "surface_or_flow": "Context Window refresh after a completed turn",
+      "requirement": "The memory of the generation role is held as a running summary of older messages, and the summary is refreshed only when a message leaves the 12-message window.",
+      "capability": "memory-boundary",
+      "roles": ["AR-01", "AR-02"],
+      "measurement": {
+        "kind": "config-key",
+        "assertion": "The refresh runs when the stub history grows past the 12-message window size read from its configuration key, and does not run while the history stays within it."
+      }
+    },
+    {
+      "id": "AC-10",
+      "surface_or_flow": "Context Window refresh after a completed turn",
+      "requirement": "The running summary is produced by a versioned prompt contract that carries the same five members as the generation prompt.",
+      "capability": "prompt-contract",
+      "roles": ["AR-02"],
+      "measurement": {
+        "kind": "schema-validation",
+        "assertion": "The summary prompt contract's five members are present, and the output-schema reference validates the stub's summary envelope."
+      }
+    }
+  ],
+  "invariants": [
+    {
+      "id": "AM-01",
+      "rule": "Every generation and summarization model access is a port with an offline stand-in that wins over the production binding, and no unit test, slice or boot reaches a live model or tool endpoint.",
+      "capability": "offline-model-port",
+      "roles": ["AR-01", "AR-02"]
+    },
+    {
+      "id": "AM-02",
+      "rule": "The autonomous tool cycle of the generation role ends at the fifth tool execution of a message, or at the 30-second message limit, with the turn stopping cleanly and the user being told.",
+      "capability": "loop-budget-cap",
+      "roles": ["AR-01"]
+    }
+  ],
+  "duties": [
+    {
+      "spec_ref": "AC-01",
+      "obligation": "The stream delivery unit emits chunk events then one terminal completion event for each generation turn of AR-01.",
+      "capability": "incremental-progress-stream",
+      "unit_kind": "stream-delivery",
+      "owner_context": "Agent Orchestration"
+    },
+    {
+      "spec_ref": "AC-02",
+      "obligation": "The generation prompt contract unit holds the five prompt members for AR-01 as a versioned source type.",
+      "capability": "prompt-contract",
+      "unit_kind": "prompt-contract",
+      "owner_context": "Agent Orchestration"
+    },
+    {
+      "spec_ref": "AC-03",
+      "obligation": "The output validator unit schema-validates every tool-call request of AR-01 and refuses invalid ones before execution.",
+      "capability": "structured-output-guard",
+      "unit_kind": "output-validator",
+      "owner_context": "Agent Orchestration"
+    },
+    {
+      "spec_ref": "AC-04",
+      "obligation": "The tool guard unit applies the human-path ownership and admission checks to every tool request of AR-01.",
+      "capability": "tool-call-guard",
+      "unit_kind": "tool-guard",
+      "owner_context": "Agent Orchestration"
+    },
+    {
+      "spec_ref": "AC-05",
+      "obligation": "The fallback policy unit converts model failure and message-limit expiry for AR-01 into one friendly terminal error event.",
+      "capability": "fallback-model-route",
+      "unit_kind": "fallback-policy",
+      "owner_context": "Agent Orchestration"
+    },
+    {
+      "spec_ref": "AC-06",
+      "obligation": "The stream delivery unit stops AR-01 chunk emission on a cancel request and emits one cancelled terminal event that keeps the written text.",
+      "capability": "incremental-progress-stream",
+      "unit_kind": "stream-delivery",
+      "owner_context": "Agent Orchestration"
+    },
+    {
+      "spec_ref": "AC-07",
+      "obligation": "The context budget unit assembles the AR-01 Context Window under 16,000 tokens with the last 12 messages verbatim.",
+      "capability": "context-budget-cap",
+      "unit_kind": "context-budget",
+      "owner_context": "Context Memory"
+    },
+    {
+      "spec_ref": "AC-08",
+      "obligation": "The retrieval adapter unit reads stored history for AR-01 only for the owning user within the tenant.",
+      "capability": "retrieval-scope-guard",
+      "unit_kind": "retrieval-adapter",
+      "owner_context": "Context Memory"
+    },
+    {
+      "spec_ref": "AC-09",
+      "obligation": "The memory adapter unit holds the AR-01 running summary and refreshes it only when a message leaves the 12-message window.",
+      "capability": "memory-boundary",
+      "unit_kind": "memory-adapter",
+      "owner_context": "Context Memory"
+    },
+    {
+      "spec_ref": "AC-10",
+      "obligation": "The summary prompt contract unit holds the five prompt members for AR-02 as a versioned source type.",
+      "capability": "prompt-contract",
+      "unit_kind": "prompt-contract",
+      "owner_context": "Context Memory"
+    },
+    {
+      "spec_ref": "AM-01",
+      "obligation": "The offline stand-in for the AR-01 generation port wins over its production binding and is proven to be resolved by the composition root in tests.",
+      "capability": "offline-model-port",
+      "unit_kind": "offline-stub",
+      "owner_context": "Agent Orchestration"
+    },
+    {
+      "spec_ref": "AM-01",
+      "obligation": "The offline stand-in for the AR-02 summarization port wins over its production binding and is proven to be resolved by the composition root in tests.",
+      "capability": "offline-model-port",
+      "unit_kind": "offline-stub",
+      "owner_context": "Context Memory"
+    },
+    {
+      "spec_ref": "AM-02",
+      "obligation": "The loop governor unit caps the AR-01 tool cycle at five tool executions and the 30-second message limit with a named cycle-break outcome.",
+      "capability": "loop-budget-cap",
+      "unit_kind": "loop-governor",
+      "owner_context": "Agent Orchestration"
+    }
+  ],
+  "risks": [
+    {
+      "id": "R-01",
+      "risk": "Backend tools perform real actions and no high-impact tool class is declared, so an irreversible action can run on a user request alone.",
+      "mitigation": "out-of-scope: the description declares no high-impact or irreversible tool class, so no approval gate or resume surface is planned.",
+      "residual": "An irreversible action taken without approval stays exposed until the operator declares a high-impact tool class."
+    },
+    {
+      "id": "R-02",
+      "risk": "The summary refresh model call sits on the path that gates the next turn of the same session.",
+      "mitigation": "accepted: per-session serialization of the next turn until the prior terminal events and summary refresh are applied (DEC-03).",
+      "residual": "A second message sent before the summary refresh completes waits for it."
+    },
+    {
+      "id": "R-03",
+      "risk": "A backend tool may in future be owned by this service, which would add a tool-data context not planned here.",
+      "mitigation": "out-of-scope: the tools are served by domains outside this description.",
+      "residual": "If any tool is owned here, Agent Orchestration gains a tool-data context that this spec does not cover."
+    }
+  ],
+  "open_questions": []
+}

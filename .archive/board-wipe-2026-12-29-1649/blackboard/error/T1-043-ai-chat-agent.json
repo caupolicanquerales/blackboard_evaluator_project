@@ -1,0 +1,56 @@
+{
+  "id": "T1-043",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-042"
+  ],
+  "kind": "test",
+  "path": "tests/conversation_memory/test_context_window.py",
+  "export": "test_context_window",
+  "intent": "test_context_window drives ContextWindow.assemble over a stub MemoryStore holding more entries than the configured memory.context_recent_messages: the window holds exactly that many full messages plus the running summary, within memory.context_token_limit, built before any model call. A history over the ceiling is truncated oldest-unfolded first. chat_context_window_built_total counts one per window and the step log carries context window built.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.conversation_memory",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "MemoryStore",
+        "task_id": "T2-042"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def assemble(session_id: UUID)",
+        "returns": "ContextWindow"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat_context_window_built_total",
+        "duty": "owns"
+      }
+    ],
+    "config": [
+      {
+        "path": "memory.context_recent_messages",
+        "kind": "value",
+        "value": 12
+      },
+      {
+        "path": "memory.context_token_limit",
+        "kind": "value",
+        "value": 16000
+      }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "context window built"
+    ]
+  },
+  "error": "dependsOn T1-042 not resolvable in queue or complete"
+}

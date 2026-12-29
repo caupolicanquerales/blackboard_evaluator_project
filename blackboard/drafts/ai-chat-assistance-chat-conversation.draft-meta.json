@@ -1,0 +1,13 @@
+{
+ "input_hashes": {
+  "execution-strategy-ai-chat-assistance.json": "cd7c003d5fc31ed4",
+  "security-spec-ai-chat-assistance.json": "1b70dc07c0d93085",
+  "performance-spec-ai-chat-assistance.json": "8f71309d704826a7",
+  "ai-spec-ai-chat-assistance.json": "40bc6564b7949ca6"
+ },
+ "claim": "clean",
+ "law": "275187afc7a9b7795f6fbce1115b3c958732c22bb79b8f4a9ed6ae40910d3a08",
+ "attempts": 0,
+ "reasons": [],
+ "schema_gen": 2
+}

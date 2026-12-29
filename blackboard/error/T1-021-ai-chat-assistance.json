@@ -1,0 +1,91 @@
+{
+  "id": "T1-021",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-002",
+    "T0-003",
+    "T0-005",
+    "T0-006",
+    "T1-004",
+    "T1-015",
+    "T1-017",
+    "T1-018"
+  ],
+  "kind": "test",
+  "path": "tests/chat/api/test_session_router.py",
+  "export": "test_session_router",
+  "intent": "End-to-end request-path slice over the migrated schema: POST /chat/sessions creates for a member (AZ-01 permitted); missing credential refused (P-01 bearer-jwt-proof asserts); foreign owner or tenant in the body ignored and a foreign session refused 403 (AZ-01 and AZ-03 cross-owner); GET /chat/sessions/{session_id} returns at most the page size. Isolation: fresh session uuid per case, no shared rows.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.chat.api",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "require_principal",
+        "task_id": "T2-004"
+      },
+      {
+        "type": "RequireRole",
+        "task_id": "T2-015"
+      },
+      {
+        "type": "CreateChatSession",
+        "task_id": "T2-017"
+      },
+      {
+        "type": "ChatHistoryReader",
+        "task_id": "T2-018"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def create_chat_session(principal: Principal) -> ChatSessionResponse",
+        "returns": "ChatSessionResponse"
+      },
+      {
+        "signature": "async def reload_chat_session(session_id: UUID, principal: Principal, after_sequence: int = 0, limit: int | None = None) -> ChatHistoryPageResponse",
+        "returns": "ChatHistoryPageResponse",
+        "semantics": "limit bounded by history_page_size_max; None uses the configured default"
+      }
+    ],
+    "meters": [],
+    "routes": [
+      {
+        "method": "POST",
+        "path": "/chat/sessions",
+        "duty": "serves"
+      },
+      {
+        "method": "GET",
+        "path": "/chat/sessions/{session_id}",
+        "duty": "serves"
+      }
+    ],
+    "config": [],
+    "security": [
+      {
+        "ref": "P-01",
+        "capability": "bearer-jwt-proof"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "P-01",
+        "case": "asserts"
+      },
+      {
+        "ref": "AZ-01",
+        "case": "cross-owner"
+      },
+      {
+        "ref": "AZ-03",
+        "case": "cross-owner"
+      }
+    ]
+  },
+  "error": "dependsOn T1-018 not resolvable in queue or complete"
+}

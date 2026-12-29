@@ -1,0 +1,40 @@
+{
+  "id": "T1-036",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-007"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/interface/test_send_message_request.py",
+  "export": "test_send_message_request",
+  "intent": "test_send_message_request asserts blank text and an empty client_message_id are refused at the body boundary before any ownership check or model call, and that valid values round-trip unchanged. SI-08 boundary-validation is asserted through the Pydantic constraints only.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.interface",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "record": [
+      {
+        "name": "client_message_id",
+        "type": "str",
+        "semantics": "non-empty; with the session id it is the turn dedup identity"
+      },
+      {
+        "name": "text",
+        "type": "str",
+        "semantics": "non-empty user text; blank text refused at the body boundary"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "SI-08",
+        "case": "asserts"
+      }
+    ]
+  }
+}

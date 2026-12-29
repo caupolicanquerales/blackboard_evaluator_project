@@ -1,0 +1,42 @@
+{
+  "task_id": "T1-050",
+  "status": "test_contract",
+  "exit_code": 0,
+  "context": {
+    "type": "create_history_sessionmaker",
+    "constructors": [
+      [
+        "settings"
+      ]
+    ],
+    "static_calls": [],
+    "calls": [],
+    "verified": [],
+    "usage_lines": [
+      "return sessionmaker.kw[\"bind\"]",
+      "sessionmaker = create_history_sessionmaker(settings)",
+      "engine = _engine_of(sessionmaker)"
+    ]
+  },
+  "test_contract": {
+    "type": "create_history_sessionmaker",
+    "constructors": [
+      [
+        "settings"
+      ]
+    ],
+    "static_calls": [],
+    "calls": [],
+    "verified": [],
+    "usage_lines": [
+      "return sessionmaker.kw[\"bind\"]",
+      "sessionmaker = create_history_sessionmaker(settings)",
+      "engine = _engine_of(sessionmaker)"
+    ]
+  },
+  "stderr": "",
+  "executed": true,
+  "inputs_sha": "fe86a43f2f713ef1cd3b0e127fbc5e3db80efe5ae1d60a56fde8e1cd6aef357f",
+  "tool_sha": "6dc5957acda4a641",
+  "extracted_at": 1798571196
+}

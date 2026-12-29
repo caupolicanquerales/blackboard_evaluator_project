@@ -1,0 +1,38 @@
+{
+  "id": "T2-005",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-005",
+    "T0-001",
+    "T2-004"
+  ],
+  "kind": "code",
+  "path": "app/chat_session_access/session_access_decision.py",
+  "export": "SessionAccessDecision",
+  "intent": "Frozen dataclass SessionAccessDecision(session_id: ChatSessionId, outcome: str) where outcome is exactly allow or forbidden (403 Forbidden); exposes property allowed. Published to Turn Orchestration, which queries it before each Turn.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_session_access",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatSessionId",
+        "task_id": "T2-004"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def __post_init__(self) -> None",
+        "returns": "None",
+        "semantics": "raises ValueError unless outcome is allow or forbidden"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  },
+  "error": "dependsOn T2-004 not resolvable in queue or complete"
+}

@@ -1,0 +1,30 @@
+{
+  "id": "T1-036",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-003"
+  ],
+  "kind": "test",
+  "path": "tests/turn_orchestration/test_prompt_contract.py",
+  "export": "test_prompt_contract",
+  "intent": "test_prompt_contract (deterministic-count) proves the contract exposes exactly five required members (role, input placeholders, output-schema reference, refusal, rendering surface), each present once, and render fills the input placeholders from a mapping.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.turn_orchestration",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "def render(self, placeholders: Mapping[str, str]) -> str",
+        "returns": "str"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

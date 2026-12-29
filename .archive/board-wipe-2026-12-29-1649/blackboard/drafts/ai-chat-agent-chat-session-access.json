@@ -1,0 +1,1798 @@
+[
+ {
+  "id": "T1-003",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/chat_session_access/test_principal_context.py",
+  "export": "test_principal_context",
+  "intent": "PrincipalContext is an immutable value: user_id, tenant_id and roles read back unchanged; assigning any field raises FrozenInstanceError.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_session_access",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T2-003",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-003",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/chat_session_access/principal_context.py",
+  "export": "PrincipalContext",
+  "intent": "Frozen dataclass PrincipalContext(user_id: str, tenant_id: str, roles: tuple[str, ...]) built only from the verified identity boundary; carries no token material. Owner and tenant of every Chat Session are bound from these fields, never from request bodies.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_session_access",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T3-003",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-003"
+  ],
+  "kind": "refactor",
+  "path": "app/chat_session_access/principal_context.py",
+  "export": "PrincipalContext",
+  "intent": "Refactor PrincipalContext: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-004",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/chat_session_access/test_chat_session_id.py",
+  "export": "test_chat_session_id",
+  "intent": "ChatSessionId wraps a UUID: equal values compare equal, different values differ, str() yields the canonical hyphenated form, and the value is immutable.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_session_access",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T2-004",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-004",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/chat_session_access/chat_session_id.py",
+  "export": "ChatSessionId",
+  "intent": "Frozen dataclass ChatSessionId(value: UUID): the public opaque identifier of a Chat Session. Carries no owner, tenant or personal data and is never derived from or reversible to the internal key. Published to Turn Orchestration as the session key.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_session_access",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T3-004",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-004"
+  ],
+  "kind": "refactor",
+  "path": "app/chat_session_access/chat_session_id.py",
+  "export": "ChatSessionId",
+  "intent": "Refactor ChatSessionId: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-005",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-004"
+  ],
+  "kind": "test",
+  "path": "tests/chat_session_access/test_session_access_decision.py",
+  "export": "test_session_access_decision",
+  "intent": "SessionAccessDecision with outcome allow reports allowed True; outcome forbidden reports allowed False and keeps session_id; any other outcome string is rejected.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_session_access",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatSessionId",
+     "task_id": "T2-004"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def __post_init__(self) -> None",
+     "returns": "None",
+     "semantics": "raises ValueError unless outcome is allow or forbidden"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T2-005",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-005",
+   "T0-001",
+   "T2-004"
+  ],
+  "kind": "code",
+  "path": "app/chat_session_access/session_access_decision.py",
+  "export": "SessionAccessDecision",
+  "intent": "Frozen dataclass SessionAccessDecision(session_id: ChatSessionId, outcome: str) where outcome is exactly allow or forbidden (403 Forbidden); exposes property allowed. Published to Turn Orchestration, which queries it before each Turn.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_session_access",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatSessionId",
+     "task_id": "T2-004"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def __post_init__(self) -> None",
+     "returns": "None",
+     "semantics": "raises ValueError unless outcome is allow or forbidden"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T3-005",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-005"
+  ],
+  "kind": "refactor",
+  "path": "app/chat_session_access/session_access_decision.py",
+  "export": "SessionAccessDecision",
+  "intent": "Refactor SessionAccessDecision: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-006",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-004"
+  ],
+  "kind": "test",
+  "path": "tests/chat_session_access/test_chat_session.py",
+  "export": "test_chat_session",
+  "intent": "ChatSession refuses an empty owner_user_id or tenant_id at construction; a valid session keeps its id, owner and tenant unchanged.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_session_access",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatSessionId",
+     "task_id": "T2-004"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def __post_init__(self) -> None",
+     "returns": "None",
+     "semantics": "raises ValueError when owner_user_id or tenant_id is empty"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T2-006",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-006",
+   "T0-001",
+   "T2-004"
+  ],
+  "kind": "code",
+  "path": "app/chat_session_access/chat_session.py",
+  "export": "ChatSession",
+  "intent": "Frozen dataclass ChatSession(id: ChatSessionId, owner_user_id: str, tenant_id: str): exactly one owner user and one tenant; ownership is immutable after open. __post_init__ raises ValueError on an empty owner or tenant.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_session_access",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatSessionId",
+     "task_id": "T2-004"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def __post_init__(self) -> None",
+     "returns": "None",
+     "semantics": "raises ValueError when owner_user_id or tenant_id is empty"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T3-006",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-006"
+  ],
+  "kind": "refactor",
+  "path": "app/chat_session_access/chat_session.py",
+  "export": "ChatSession",
+  "intent": "Refactor ChatSession: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-007",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-004"
+  ],
+  "kind": "test",
+  "path": "tests/chat_session_access/test_opaque_reference_generator.py",
+  "export": "test_opaque_reference_generator",
+  "intent": "OpaqueReferenceGenerator mints ChatSessionId values that are version-4 UUIDs and distinct across repeated calls; it takes no owner or tenant input.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_session_access",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatSessionId",
+     "task_id": "T2-004"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def new_session_id() -> ChatSessionId",
+     "returns": "ChatSessionId"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "security": [
+    {
+     "ref": "SI-08",
+     "capability": "opaque-reference"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-007",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-007",
+   "T0-001",
+   "T2-004"
+  ],
+  "kind": "code",
+  "path": "app/chat_session_access/opaque_reference_generator.py",
+  "export": "OpaqueReferenceGenerator",
+  "intent": "OpaqueReferenceGenerator.new_session_id mints a ChatSessionId from uuid4 (OS CSPRNG) and accepts no owner, tenant or user input, so the id cannot encode identity. Enforces SI-08 opaque-reference: an unpredictable public id, no PII, not reversible to the internal key.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_session_access",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatSessionId",
+     "task_id": "T2-004"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def new_session_id() -> ChatSessionId",
+     "returns": "ChatSessionId"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "security": [
+    {
+     "ref": "SI-08",
+     "capability": "opaque-reference"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-007",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-007"
+  ],
+  "kind": "refactor",
+  "path": "app/chat_session_access/opaque_reference_generator.py",
+  "export": "OpaqueReferenceGenerator",
+  "intent": "Refactor OpaqueReferenceGenerator: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-008",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-003",
+   "T1-003"
+  ],
+  "kind": "test",
+  "path": "tests/chat_session_access/test_bearer_token_verifier.py",
+  "export": "test_bearer_token_verifier",
+  "intent": "Offline bearer proof with the bound test key: a valid token returns PrincipalContext; wrong issuer, wrong audience, expired token, disallowed algorithm and skew beyond the bound each refuse and return nothing.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_session_access",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "PrincipalContext",
+     "task_id": "T2-003"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def verify(token: str) -> PrincipalContext",
+     "returns": "PrincipalContext",
+     "semantics": "raises the unauthenticated refusal on any failed check; never returns for an unverified token"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "security.jwt.issuer",
+     "kind": "value"
+    },
+    {
+     "path": "security.jwt.audience",
+     "kind": "value"
+    },
+    {
+     "path": "security.jwt.algorithms",
+     "kind": "list"
+    },
+    {
+     "path": "security.jwt.verification_key",
+     "kind": "value"
+    },
+    {
+     "path": "security.jwt.clock_skew_seconds",
+     "kind": "value"
+    }
+   ],
+   "security": [
+    {
+     "ref": "P-01",
+     "capability": "bearer-jwt-proof"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-008",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-008",
+   "T0-001",
+   "T0-003",
+   "T2-003"
+  ],
+  "kind": "code",
+  "path": "app/chat_session_access/bearer_token_verifier.py",
+  "export": "BearerTokenVerifier",
+  "intent": "BearerTokenVerifier.verify (P-01 bearer-jwt-proof, table row BearerTokenVerifier via pyjwt[crypto]) checks signature, issuer, audience, expiry, algorithm allow-list and clock skew from settings, then returns PrincipalContext. Never trusts an unverified token; a failed or unresolved identity denies.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_session_access",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "PrincipalContext",
+     "task_id": "T2-003"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def verify(token: str) -> PrincipalContext",
+     "returns": "PrincipalContext",
+     "semantics": "raises the unauthenticated refusal on any failed check; never returns for an unverified token"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "security.jwt.issuer",
+     "kind": "value"
+    },
+    {
+     "path": "security.jwt.audience",
+     "kind": "value"
+    },
+    {
+     "path": "security.jwt.algorithms",
+     "kind": "list"
+    },
+    {
+     "path": "security.jwt.verification_key",
+     "kind": "value"
+    },
+    {
+     "path": "security.jwt.clock_skew_seconds",
+     "kind": "value"
+    }
+   ],
+   "security": [
+    {
+     "ref": "P-01",
+     "capability": "bearer-jwt-proof"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-008",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-008"
+  ],
+  "kind": "refactor",
+  "path": "app/chat_session_access/bearer_token_verifier.py",
+  "export": "BearerTokenVerifier",
+  "intent": "Refactor BearerTokenVerifier: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-012",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/chat_session_access/test_audit_port.py",
+  "export": "test_audit_port",
+  "intent": "AuditPort contract against a recording fake: append captures actor, action, outcome and timestamp in call order and returns None.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_session_access",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "async def append(actor: str, action: str, outcome: str, timestamp: datetime) -> None",
+     "returns": "None"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T2-012",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-012",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/chat_session_access/audit_port.py",
+  "export": "AuditPort",
+  "intent": "Protocol AuditPort (SI-12 audit-event port): append records security events (session opened, access decided allow or 403) at the owning decision boundary. Append-only: no update or delete method exists.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_session_access",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "async def append(actor: str, action: str, outcome: str, timestamp: datetime) -> None",
+     "returns": "None"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T3-012",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-012"
+  ],
+  "kind": "refactor",
+  "path": "app/chat_session_access/audit_port.py",
+  "export": "AuditPort",
+  "intent": "Refactor AuditPort: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-009",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-003",
+   "T1-008",
+   "T1-012"
+  ],
+  "kind": "test",
+  "path": "tests/chat_session_access/test_member_role_policy.py",
+  "export": "test_member_role_policy",
+  "intent": "Role dependency driven through the ASGI app with offline tokens: a member token yields PrincipalContext, one audit access decided event and one chat_access_decisions_total decision=allow. Missing header, unresolved identity or non-member role refuse and count decision=forbidden.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_session_access",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "BearerTokenVerifier",
+     "task_id": "T2-008"
+    },
+    {
+     "type": "PrincipalContext",
+     "task_id": "T2-003"
+    },
+    {
+     "type": "AuditPort",
+     "task_id": "T2-012"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def require_member_role(request: Request) -> PrincipalContext",
+     "returns": "PrincipalContext",
+     "semantics": "raises the unauthenticated or forbidden refusal unless the verified principal holds role member"
+    }
+   ],
+   "meters": [
+    {
+     "name": "chat_access_decisions_total",
+     "duty": "owns"
+    }
+   ],
+   "routes": [],
+   "config": [],
+   "security": [
+    {
+     "ref": "AZ-01",
+     "capability": "role-check"
+    },
+    {
+     "ref": "SI-03",
+     "capability": "deny-by-default"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "AZ-03",
+     "case": "cross-owner"
+    }
+   ]
+  },
+  "observability": {
+   "step_logs": [
+    "access decided"
+   ]
+  }
+ },
+ {
+  "id": "T2-009",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-009",
+   "T0-001",
+   "T2-003",
+   "T2-008",
+   "T2-012"
+  ],
+  "kind": "code",
+  "path": "app/chat_session_access/member_role_policy.py",
+  "export": "require_member_role",
+  "intent": "AZ-01 role-check (policy-port, mechanism permits_role): FastAPI authorization dependency, attached to the tabled route. Resolves BearerTokenVerifier and AuditPort from request.app.state, admits only when roles contain member, denies when identity lookup fails (SI-03 deny-by-default). Covers AZ-02 and AZ-03. Appends audit access decided (allow or 403) and counts chat_access_decisions_total.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_session_access",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "BearerTokenVerifier",
+     "task_id": "T2-008"
+    },
+    {
+     "type": "PrincipalContext",
+     "task_id": "T2-003"
+    },
+    {
+     "type": "AuditPort",
+     "task_id": "T2-012"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def require_member_role(request: Request) -> PrincipalContext",
+     "returns": "PrincipalContext",
+     "semantics": "raises the unauthenticated or forbidden refusal unless the verified principal holds role member"
+    }
+   ],
+   "meters": [
+    {
+     "name": "chat_access_decisions_total",
+     "duty": "owns"
+    }
+   ],
+   "routes": [],
+   "config": [],
+   "security": [
+    {
+     "ref": "AZ-01",
+     "capability": "role-check"
+    },
+    {
+     "ref": "SI-03",
+     "capability": "deny-by-default"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "AZ-03",
+     "case": "cross-owner"
+    }
+   ]
+  },
+  "observability": {
+   "step_logs": [
+    "access decided"
+   ]
+  }
+ },
+ {
+  "id": "T3-009",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-009"
+  ],
+  "kind": "refactor",
+  "path": "app/chat_session_access/member_role_policy.py",
+  "export": "require_member_role",
+  "intent": "Refactor require_member_role: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-010",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/chat_session_access/test_redaction_port.py",
+  "export": "test_redaction_port",
+  "intent": "RedactionPort contract against a conforming fake: redact returns a new mapping with masked fields and leaves the input mapping unmodified.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_session_access",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "def redact(fields: Mapping[str, object]) -> dict[str, object]",
+     "returns": "dict[str, object]"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T2-010",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-010",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/chat_session_access/redaction_port.py",
+  "export": "RedactionPort",
+  "intent": "Protocol RedactionPort (DC-01 log-redaction, tabled port) applied before logs, audit and export. redact returns a new mapping and never mutates its input.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_session_access",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "def redact(fields: Mapping[str, object]) -> dict[str, object]",
+     "returns": "dict[str, object]"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T3-010",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-010"
+  ],
+  "kind": "refactor",
+  "path": "app/chat_session_access/redaction_port.py",
+  "export": "RedactionPort",
+  "intent": "Refactor RedactionPort: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-011",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-010"
+  ],
+  "kind": "test",
+  "path": "tests/chat_session_access/test_field_redactor.py",
+  "export": "test_field_redactor",
+  "intent": "FieldRedactor masks owner_user_id and tenant_id when named in observability.redaction.fields (test profile), leaves other fields unchanged, and never mutates the input mapping.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_session_access",
+   "implements": [
+    "RedactionPort"
+   ],
+   "dependencies": [
+    {
+     "type": "RedactionPort",
+     "task_id": "T2-010"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def redact(fields: Mapping[str, object]) -> dict[str, object]",
+     "returns": "dict[str, object]"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "observability.redaction.fields",
+     "kind": "list"
+    }
+   ],
+   "security": [
+    {
+     "ref": "DC-01",
+     "capability": "log-redaction"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-011",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-011",
+   "T0-001",
+   "T2-010"
+  ],
+  "kind": "code",
+  "path": "app/chat_session_access/field_redactor.py",
+  "export": "FieldRedactor",
+  "intent": "FieldRedactor implements RedactionPort (DC-01 log-redaction, table row RedactionPort): masks only the configured field names and categories, owner identity and tenant included, before any log, audit or export write. Never mutates the input.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_session_access",
+   "implements": [
+    "RedactionPort"
+   ],
+   "dependencies": [
+    {
+     "type": "RedactionPort",
+     "task_id": "T2-010"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def redact(fields: Mapping[str, object]) -> dict[str, object]",
+     "returns": "dict[str, object]"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "observability.redaction.fields",
+     "kind": "list"
+    }
+   ],
+   "security": [
+    {
+     "ref": "DC-01",
+     "capability": "log-redaction"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-011",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-011"
+  ],
+  "kind": "refactor",
+  "path": "app/chat_session_access/field_redactor.py",
+  "export": "FieldRedactor",
+  "intent": "Refactor FieldRedactor: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-013",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-002",
+   "T1-010",
+   "T1-012"
+  ],
+  "kind": "test",
+  "path": "tests/chat_session_access/test_sql_audit_adapter.py",
+  "export": "test_sql_audit_adapter",
+  "intent": "Real migrated substrate (alembic revision 0001 on the in-memory aiosqlite substitute): append writes one audit row whose actor is masked through RedactionPort; the adapter exposes no update or delete.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_session_access",
+   "implements": [
+    "AuditPort"
+   ],
+   "dependencies": [
+    {
+     "type": "AuditPort",
+     "task_id": "T2-012"
+    },
+    {
+     "type": "RedactionPort",
+     "task_id": "T2-010"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def append(actor: str, action: str, outcome: str, timestamp: datetime) -> None",
+     "returns": "None"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "security": [
+    {
+     "ref": "SI-12",
+     "capability": "audit-event"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-013",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-013",
+   "T0-001",
+   "T0-002",
+   "T2-010",
+   "T2-012"
+  ],
+  "kind": "code",
+  "path": "app/chat_session_access/sql_audit_adapter.py",
+  "export": "SqlAuditAdapter",
+  "intent": "SqlAuditAdapter implements AuditPort (SI-12 audit-event, table row audit-event): applies RedactionPort to the actor, then appends one row to the append-only audit table on the owning driver through the injected async session. No update or delete path.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_session_access",
+   "implements": [
+    "AuditPort"
+   ],
+   "dependencies": [
+    {
+     "type": "AuditPort",
+     "task_id": "T2-012"
+    },
+    {
+     "type": "RedactionPort",
+     "task_id": "T2-010"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def append(actor: str, action: str, outcome: str, timestamp: datetime) -> None",
+     "returns": "None"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "security": [
+    {
+     "ref": "SI-12",
+     "capability": "audit-event"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-013",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-013"
+  ],
+  "kind": "refactor",
+  "path": "app/chat_session_access/sql_audit_adapter.py",
+  "export": "SqlAuditAdapter",
+  "intent": "Refactor SqlAuditAdapter: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-014",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-002",
+   "T1-004",
+   "T1-006"
+  ],
+  "kind": "test",
+  "path": "tests/chat_session_access/test_sql_chat_session_repository.py",
+  "export": "test_sql_chat_session_repository",
+  "intent": "Real migrated substrate (alembic revision 0001 on in-memory aiosqlite): add persists a session; by_id_and_owner returns it to its owner and tenant; the same user in another tenant and another user in the same tenant each get None (cross-owner refused, tenant filter applied).",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_session_access",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatSession",
+     "task_id": "T2-006"
+    },
+    {
+     "type": "ChatSessionId",
+     "task_id": "T2-004"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def by_id_and_owner(session_id: ChatSessionId, owner_user_id: str, tenant_id: str) -> ChatSession | None",
+     "returns": "ChatSession | None",
+     "semantics": "returns None unless owner_user_id and tenant_id both match"
+    },
+    {
+     "signature": "async def add(session: ChatSession) -> None",
+     "returns": "None"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "security": [
+    {
+     "ref": "AZ-02",
+     "capability": "owner-scoped-query"
+    },
+    {
+     "ref": "SI-02",
+     "capability": "tenant-scoped-query"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "SI-02",
+     "case": "cross-owner"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-014",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-014",
+   "T0-001",
+   "T0-002",
+   "T2-004",
+   "T2-006"
+  ],
+  "kind": "code",
+  "path": "app/chat_session_access/sql_chat_session_repository.py",
+  "export": "SqlChatSessionRepository",
+  "intent": "SqlChatSessionRepository (AZ-02 owner-scoped-query, SI-02 tenant-scoped-query; table row ownership-predicate): by_id_and_owner selects chat_sessions by id AND owner_user_id AND tenant_id with bound SQLAlchemy parameters, never concatenated identity, never by session id alone. add persists a new immutable session. Covers SI-01.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_session_access",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatSession",
+     "task_id": "T2-006"
+    },
+    {
+     "type": "ChatSessionId",
+     "task_id": "T2-004"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def by_id_and_owner(session_id: ChatSessionId, owner_user_id: str, tenant_id: str) -> ChatSession | None",
+     "returns": "ChatSession | None",
+     "semantics": "returns None unless owner_user_id and tenant_id both match"
+    },
+    {
+     "signature": "async def add(session: ChatSession) -> None",
+     "returns": "None"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "security": [
+    {
+     "ref": "AZ-02",
+     "capability": "owner-scoped-query"
+    },
+    {
+     "ref": "SI-02",
+     "capability": "tenant-scoped-query"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "SI-02",
+     "case": "cross-owner"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-014",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-014"
+  ],
+  "kind": "refactor",
+  "path": "app/chat_session_access/sql_chat_session_repository.py",
+  "export": "SqlChatSessionRepository",
+  "intent": "Refactor SqlChatSessionRepository: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-015",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-002",
+   "T1-003",
+   "T1-004",
+   "T1-005",
+   "T1-012",
+   "T1-014"
+  ],
+  "kind": "test",
+  "path": "tests/chat_session_access/test_chat_session_access_gate.py",
+  "export": "test_chat_session_access_gate",
+  "intent": "Real migrated substrate: the owner decides allow; a same-tenant other member and a missing session both decide forbidden with identical outcome (AZ-02 cross-owner); each decision appends one audit access decided event and counts chat_access_decisions_total.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_session_access",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "SqlChatSessionRepository",
+     "task_id": "T2-014"
+    },
+    {
+     "type": "SessionAccessDecision",
+     "task_id": "T2-005"
+    },
+    {
+     "type": "ChatSessionId",
+     "task_id": "T2-004"
+    },
+    {
+     "type": "PrincipalContext",
+     "task_id": "T2-003"
+    },
+    {
+     "type": "AuditPort",
+     "task_id": "T2-012"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def decide(session_id: ChatSessionId, principal: PrincipalContext) -> SessionAccessDecision",
+     "returns": "SessionAccessDecision",
+     "semantics": "forbidden for missing and foreign sessions alike"
+    }
+   ],
+   "meters": [
+    {
+     "name": "chat_access_decisions_total",
+     "duty": "uses"
+    }
+   ],
+   "routes": [],
+   "config": [],
+   "security": [
+    {
+     "ref": "AZ-02",
+     "capability": "owner-scoped-query"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "AZ-02",
+     "case": "cross-owner"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-015",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-015",
+   "T0-001",
+   "T0-002",
+   "T2-003",
+   "T2-004",
+   "T2-005",
+   "T2-012",
+   "T2-014"
+  ],
+  "kind": "code",
+  "path": "app/chat_session_access/chat_session_access_gate.py",
+  "export": "ChatSessionAccessGate",
+  "intent": "ChatSessionAccessGate.decide (AZ-02 owner-scoped-query; covers AZ-01, AZ-03, SI-01): loads the session via by_id_and_owner with principal user and tenant. Missing and foreign sessions yield the identical forbidden outcome, no existence leak. Returns SessionAccessDecision, which Turn Orchestration queries before each Turn. Appends audit access decided and counts chat_access_decisions_total decision=allow or forbidden.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_session_access",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "SqlChatSessionRepository",
+     "task_id": "T2-014"
+    },
+    {
+     "type": "SessionAccessDecision",
+     "task_id": "T2-005"
+    },
+    {
+     "type": "ChatSessionId",
+     "task_id": "T2-004"
+    },
+    {
+     "type": "PrincipalContext",
+     "task_id": "T2-003"
+    },
+    {
+     "type": "AuditPort",
+     "task_id": "T2-012"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def decide(session_id: ChatSessionId, principal: PrincipalContext) -> SessionAccessDecision",
+     "returns": "SessionAccessDecision",
+     "semantics": "forbidden for missing and foreign sessions alike"
+    }
+   ],
+   "meters": [
+    {
+     "name": "chat_access_decisions_total",
+     "duty": "uses"
+    }
+   ],
+   "routes": [],
+   "config": [],
+   "security": [
+    {
+     "ref": "AZ-02",
+     "capability": "owner-scoped-query"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "AZ-02",
+     "case": "cross-owner"
+    },
+    {
+     "ref": "AZ-03",
+     "case": "cross-owner"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-015",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-015"
+  ],
+  "kind": "refactor",
+  "path": "app/chat_session_access/chat_session_access_gate.py",
+  "export": "ChatSessionAccessGate",
+  "intent": "Refactor ChatSessionAccessGate: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-016",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-002",
+   "T1-003",
+   "T1-004",
+   "T1-006",
+   "T1-007",
+   "T1-012",
+   "T1-014"
+  ],
+  "kind": "test",
+  "path": "tests/chat_session_access/test_open_chat_session.py",
+  "export": "test_open_chat_session",
+  "intent": "Real migrated substrate: a member opens a session; the stored row carries the principal user and tenant with an opaque id; audit session opened is appended; chat_sessions_opened_total increments once per open.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_session_access",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "OpaqueReferenceGenerator",
+     "task_id": "T2-007"
+    },
+    {
+     "type": "SqlChatSessionRepository",
+     "task_id": "T2-014"
+    },
+    {
+     "type": "AuditPort",
+     "task_id": "T2-012"
+    },
+    {
+     "type": "PrincipalContext",
+     "task_id": "T2-003"
+    },
+    {
+     "type": "ChatSessionId",
+     "task_id": "T2-004"
+    },
+    {
+     "type": "ChatSession",
+     "task_id": "T2-006"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def open_session(principal: PrincipalContext) -> ChatSessionId",
+     "returns": "ChatSessionId"
+    }
+   ],
+   "meters": [
+    {
+     "name": "chat_sessions_opened_total",
+     "duty": "owns"
+    }
+   ],
+   "routes": [],
+   "config": []
+  },
+  "observability": {
+   "step_logs": [
+    "session opened"
+   ]
+  }
+ },
+ {
+  "id": "T2-016",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-016",
+   "T0-001",
+   "T0-002",
+   "T2-003",
+   "T2-004",
+   "T2-006",
+   "T2-007",
+   "T2-012",
+   "T2-014"
+  ],
+  "kind": "code",
+  "path": "app/chat_session_access/open_chat_session.py",
+  "export": "OpenChatSession",
+  "intent": "OpenChatSession.open_session (process: open a Chat Session, consistency immediate): builds a ChatSession owned by principal user_id and tenant_id with an id from OpaqueReferenceGenerator, persists via add, appends audit session opened, counts chat_sessions_opened_total once. After commit announces ChatSessionOpened eventually to downstream subscribers, carrying request_id and session_id.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_session_access",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "OpaqueReferenceGenerator",
+     "task_id": "T2-007"
+    },
+    {
+     "type": "SqlChatSessionRepository",
+     "task_id": "T2-014"
+    },
+    {
+     "type": "AuditPort",
+     "task_id": "T2-012"
+    },
+    {
+     "type": "PrincipalContext",
+     "task_id": "T2-003"
+    },
+    {
+     "type": "ChatSessionId",
+     "task_id": "T2-004"
+    },
+    {
+     "type": "ChatSession",
+     "task_id": "T2-006"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def open_session(principal: PrincipalContext) -> ChatSessionId",
+     "returns": "ChatSessionId"
+    }
+   ],
+   "meters": [
+    {
+     "name": "chat_sessions_opened_total",
+     "duty": "owns"
+    }
+   ],
+   "routes": [],
+   "config": []
+  },
+  "observability": {
+   "step_logs": [
+    "session opened"
+   ]
+  }
+ },
+ {
+  "id": "T3-016",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-016"
+  ],
+  "kind": "refactor",
+  "path": "app/chat_session_access/open_chat_session.py",
+  "export": "OpenChatSession",
+  "intent": "Refactor OpenChatSession: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-017",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-003"
+  ],
+  "kind": "test",
+  "path": "tests/chat_session_access/test_rate_limit_guard.py",
+  "export": "test_rate_limit_guard",
+  "intent": "Offline bound from chat.rate_per_member: the member's request beyond the bound is refused and no session row is written; a different member with a fresh identity is admitted (UNIQUE identity per case).",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_session_access",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "PrincipalContext",
+     "task_id": "T2-003"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def admit(principal: PrincipalContext) -> None",
+     "returns": "None",
+     "semantics": "raises the rate rejection when the member bound is exhausted; returns None when admitted"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "chat.rate_per_member",
+     "kind": "value"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-017",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-017",
+   "T0-001",
+   "T2-003"
+  ],
+  "kind": "code",
+  "path": "app/chat_session_access/rate_limit_guard.py",
+  "export": "RateLimitGuard",
+  "intent": "RateLimitGuard.admit (PB-09 rate-limit, mechanism rate-limit-policy; covers PI-09, WB-01): bounded in-process token guard keyed by member identity, capacity from chat.rate_per_member, held on app.state and applied at the open surface's dependency boundary. Excess raises the rejection before any session or Turn starts. No FastAPI core mechanism; no new library.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_session_access",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "PrincipalContext",
+     "task_id": "T2-003"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def admit(principal: PrincipalContext) -> None",
+     "returns": "None",
+     "semantics": "raises the rate rejection when the member bound is exhausted; returns None when admitted"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "chat.rate_per_member",
+     "kind": "value"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-017",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-017"
+  ],
+  "kind": "refactor",
+  "path": "app/chat_session_access/rate_limit_guard.py",
+  "export": "RateLimitGuard",
+  "intent": "Refactor RateLimitGuard: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-018",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-002",
+   "T0-003",
+   "T1-009",
+   "T1-016",
+   "T1-017"
+  ],
+  "kind": "test",
+  "path": "tests/chat_session_access/test_chat_session_access_router.py",
+  "export": "test_chat_session_access_router",
+  "intent": "End-to-end request-path slice: POST /chat/sessions through the ASGI app over the migrated substrate (alembic 0001 on in-memory aiosqlite) with offline JWT keys. Asserts tabled outcomes only, citing AZ-01 and PB-09: a member token yields session_id and an owned chat_sessions row; missing identity or non-member role refuses with no row (AZ-01 cross-owner); excess rate refuses and no session starts. Isolation: UNIQUE identity per case.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.interface",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "PrincipalContext",
+     "task_id": "T2-003"
+    },
+    {
+     "type": "ChatSessionId",
+     "task_id": "T2-004"
+    },
+    {
+     "type": "require_member_role",
+     "task_id": "T2-009"
+    },
+    {
+     "type": "OpenChatSession",
+     "task_id": "T2-016"
+    },
+    {
+     "type": "RateLimitGuard",
+     "task_id": "T2-017"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def open_chat_session(principal: PrincipalContext = Depends(require_member_role)) -> dict[str, str]",
+     "returns": "dict[str, str]"
+    }
+   ],
+   "meters": [],
+   "routes": [
+    {
+     "method": "POST",
+     "path": "/chat/sessions",
+     "duty": "serves"
+    }
+   ],
+   "config": [],
+   "test_rows": [
+    {
+     "ref": "AZ-01",
+     "case": "cross-owner"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-018",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-018",
+   "T0-001",
+   "T0-002",
+   "T0-003",
+   "T2-003",
+   "T2-004",
+   "T2-009",
+   "T2-016",
+   "T2-017"
+  ],
+  "kind": "code",
+  "path": "app/interface/chat_session_access_router.py",
+  "export": "chat_session_access_router",
+  "intent": "Entry unit for surface 'open chat session' (POST /chat/sessions): attaches require_member_role to the tabled route (AZ-01 role-check, mechanism permits_role; SI-03 deny-by-default through an explicit dependency), admits the member through RateLimitGuard (PB-09 rate-limit) before any Turn, calls OpenChatSession.open_session and returns session_id. Owner and tenant are never read from the request body.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.interface",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "PrincipalContext",
+     "task_id": "T2-003"
+    },
+    {
+     "type": "ChatSessionId",
+     "task_id": "T2-004"
+    },
+    {
+     "type": "require_member_role",
+     "task_id": "T2-009"
+    },
+    {
+     "type": "OpenChatSession",
+     "task_id": "T2-016"
+    },
+    {
+     "type": "RateLimitGuard",
+     "task_id": "T2-017"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def open_chat_session(principal: PrincipalContext = Depends(require_member_role)) -> dict[str, str]",
+     "returns": "dict[str, str]"
+    }
+   ],
+   "meters": [],
+   "routes": [
+    {
+     "method": "POST",
+     "path": "/chat/sessions",
+     "duty": "serves"
+    }
+   ],
+   "config": [],
+   "test_rows": [
+    {
+     "ref": "AZ-01",
+     "case": "cross-owner"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-018",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-018"
+  ],
+  "kind": "refactor",
+  "path": "app/interface/chat_session_access_router.py",
+  "export": "chat_session_access_router",
+  "intent": "Refactor chat_session_access_router: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent"
+ }
+]

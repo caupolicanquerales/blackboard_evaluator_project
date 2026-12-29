@@ -1,0 +1,46 @@
+{
+  "task_id": "T2-028",
+  "status": "ok",
+  "target_file": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/ai-chat-agent/app/turn_orchestration/credential_ref.py",
+  "language": "python",
+  "framework": "fastapi",
+  "command": [
+    "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/ast_weaver_tools/ast_weaver_python/.venv/bin/python",
+    "-m",
+    "ast_weaver_python.cli",
+    "--root",
+    "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/ai-chat-agent",
+    "--changes-json",
+    "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard/coder-changes/T2-028.json",
+    "--python-executable",
+    "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/ai-chat-agent/.venv/bin/python"
+  ],
+  "exit_code": 0,
+  "stdout": "{\"status\":\"applied\",\"changed\":true,\"errorCode\":null,\"diagnostics\":[\"added import import os\",\"added import from pathlib import Path\",\"added import from pydantic import SecretStr\",\"added function:resolve_credential\"],\"targetFile\":\"app/turn_orchestration/credential_ref.py\",\"warnings\":[\"mypy is unavailable; semantic gate skipped\"],\"category\":null,\"changedMembers\":[\"added import import os\",\"added import from pathlib import Path\",\"added import from pydantic import SecretStr\",\"added function:resolve_credential\"],\"appliedFixups\":[],\"hints\":[],\"wholeFileReprint\":false}",
+  "stderr": "",
+  "reason": "",
+  "fault": null,
+  "weave": {
+    "status": "applied",
+    "errorCode": null,
+    "category": null,
+    "diagnostics": [
+      "added import import os",
+      "added import from pathlib import Path",
+      "added import from pydantic import SecretStr",
+      "added function:resolve_credential"
+    ],
+    "warnings": [
+      "mypy is unavailable; semantic gate skipped"
+    ],
+    "changed": true
+  },
+  "executed": true,
+  "payload_sha": "df2505758ff8335c421727bdb628baabade1d95d8528ef3c0f2d104cdb57b0f7",
+  "tree_before": "f7ec6ef48500e5a7",
+  "tree_after": "efc87971ff23537e",
+  "outcome": "applied",
+  "weaver_sha": "48d756bd267fd1cf",
+  "attempt_key": "ec93ff384bfee96e91c384459b7d3c3f0d725cdcc328d652a5d11bbc65a1d3c4",
+  "woven_at": 1798571289
+}

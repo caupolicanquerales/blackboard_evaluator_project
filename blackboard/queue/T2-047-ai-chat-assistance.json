@@ -1,0 +1,56 @@
+{
+  "id": "T2-047",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-047",
+    "T0-001",
+    "T0-007"
+  ],
+  "kind": "code",
+  "path": "app/memory/summary_cipher.py",
+  "export": "SummaryCipher",
+  "intent": "SI-06 envelope-encryption, covers DC-03: the plan-owned store-boundary cipher adapter for running-summary bytes. AEAD (cryptography AESGCM) with a fresh nonce on every seal; envelope mode wraps a per-seal DEK with the KEK taken from summary_encryption_key_bundle. unseal refuses tampered or foreign-key bytes.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.memory",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "def seal(plaintext: bytes) -> bytes",
+        "returns": "bytes"
+      },
+      {
+        "signature": "def unseal(ciphertext: bytes) -> bytes",
+        "returns": "bytes"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "summary_encryption_key_bundle",
+        "kind": "value"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-06",
+        "capability": "envelope-encryption"
+      },
+      {
+        "ref": "DC-03",
+        "capability": "envelope-encryption"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "SI-06",
+        "case": "asserts"
+      }
+    ]
+  }
+}

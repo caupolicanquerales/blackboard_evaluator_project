@@ -1,0 +1,42 @@
+{
+  "id": "T1-017",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-003"
+  ],
+  "kind": "test",
+  "path": "tests/chat_session_access/test_rate_limit_guard.py",
+  "export": "test_rate_limit_guard",
+  "intent": "Offline bound from chat.rate_per_member: the member's request beyond the bound is refused and no session row is written; a different member with a fresh identity is admitted (UNIQUE identity per case).",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_session_access",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "PrincipalContext",
+        "task_id": "T2-003"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def admit(principal: PrincipalContext) -> None",
+        "returns": "None",
+        "semantics": "raises the rate rejection when the member bound is exhausted; returns None when admitted"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "chat.rate_per_member",
+        "kind": "value"
+      }
+    ]
+  },
+  "error": "dependsOn T1-003 not resolvable in queue or complete"
+}

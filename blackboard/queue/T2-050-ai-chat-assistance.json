@@ -1,0 +1,51 @@
+{
+  "id": "T2-050",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-050",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/memory/history_entry_view.py",
+  "export": "HistoryEntryView",
+  "intent": "Read-model value of one stored history entry as Context Memory reads it: sequence, kind, decrypted text and token count. Immutable; kind is one of the tabled kinds user_message, tool_call, assistant_reply.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.memory",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "record": [
+      {
+        "name": "sequence",
+        "type": "int",
+        "null": false,
+        "semantics": "position of the entry in its session; unique per session"
+      },
+      {
+        "name": "kind",
+        "type": "str",
+        "null": false,
+        "semantics": "one of user_message, tool_call, assistant_reply"
+      },
+      {
+        "name": "text",
+        "type": "str",
+        "null": false,
+        "semantics": "verbatim decrypted content"
+      },
+      {
+        "name": "token_count",
+        "type": "int",
+        "null": false,
+        "semantics": "non-negative; refused otherwise"
+      }
+    ]
+  }
+}

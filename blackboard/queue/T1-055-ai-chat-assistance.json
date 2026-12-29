@@ -1,0 +1,30 @@
+{
+  "id": "T1-055",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-007"
+  ],
+  "kind": "test",
+  "path": "tests/memory/test_summary_chat_port.py",
+  "export": "test_summary_chat_port",
+  "intent": "test_summary_chat_port proves a conforming fake satisfies the SummaryChatPort Protocol and that summarize returns the text it was given for a prompt contract, prior summary and messages. Protocol shape only; no provider import.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.memory",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "async def summarize(prompt: SummaryPromptContract, prior_summary: str | None, messages: tuple[str, ...]) -> str",
+        "returns": "str"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

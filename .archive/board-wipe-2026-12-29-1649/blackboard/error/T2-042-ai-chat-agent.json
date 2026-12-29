@@ -1,0 +1,56 @@
+{
+  "id": "T2-042",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-042",
+    "T0-001",
+    "T0-002",
+    "T2-048"
+  ],
+  "kind": "code",
+  "path": "app/conversation_memory/memory_store.py",
+  "export": "MemoryStore",
+  "intent": "MemoryStore is the only Conversation Memory data access. PB-04 page-size-limit, pagination-rule: repository query binds the configured limit as the maximum; no request-path unbounded find_all or SELECT; one window query per Turn. AC-08 memory-boundary, memory-adapter: sliding-window bounded history and rolling-summary persisted through the port; reads chat_history_entries and writes only running_summaries, idempotent by session id and turn id using a last_turn_id compare-and-set with optimistic version. Durable storage is the PostgreSQL persistence driver.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.conversation_memory",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatHistoryEntry",
+        "task_id": "T2-048"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def recent_entries(session_id: UUID, limit: int)",
+        "returns": "list[ChatHistoryEntry]",
+        "semantics": "limit is bounded by memory.context_recent_messages; never unbounded"
+      },
+      {
+        "signature": "async def entries_after(session_id: UUID, after_sequence: int, before_sequence: int, limit: int)",
+        "returns": "list[ChatHistoryEntry]",
+        "semantics": "keyset page strictly between the two sequences; limit at least 1"
+      },
+      {
+        "signature": "async def read_summary(session_id: UUID)",
+        "returns": "RunningSummary | None"
+      },
+      {
+        "signature": "async def save_summary(session_id: UUID, turn_id: UUID, text: str, covers_through_sequence: int, token_count: int)",
+        "returns": "None"
+      }
+    ],
+    "config": [
+      {
+        "path": "memory.context_recent_messages",
+        "kind": "value",
+        "value": 12
+      }
+    ]
+  },
+  "error": "dependsOn T2-048 not resolvable in queue or complete"
+}

@@ -1,0 +1,13 @@
+{
+  "id": "T0-001",
+  "stage": 0,
+  "targetAgent": "agent-container",
+  "dependsOn": [],
+  "kind": "bootstrap",
+  "layer": "root",
+  "feature": null,
+  "export": "project_scaffold",
+  "project": "ai-chat-assistance",
+  "path": "pyproject.toml",
+  "intent": "Scaffold the ai-chat-assistance FastAPI project under the domain root. Pins: Python 3.11+ and fastapi >=0.115 (the tech-stack default, no version named by the description); pydantic v2 and pydantic-settings; uvicorn[standard]; sqlalchemy 2.x (async); alembic for expand-only migrations under migrations/versions with alembic.ini script_location and version_locations pointing there; aiosqlite as the embeddable in-process substitute so the boot test runs without external services; httpx; pytest, pytest-asyncio, pytest-timeout (test runs fail fast on hang; pytest runs first in the dependency list). Requirements: a single composition root app/main.py with one FastAPI(...) instance and one lifespan; no second boot class; settings via one injected BaseSettings; no module-level os.getenv; no print() (structured logger only); pytest-timeout set in the pytest configuration so a hung test fails fast; a schema migration runner wired into the build plus the embeddable substitute so the scaffold boot test passes offline. Run with uvicorn app.main:app."
+}

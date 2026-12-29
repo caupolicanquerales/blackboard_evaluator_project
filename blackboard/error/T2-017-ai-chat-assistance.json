@@ -1,0 +1,62 @@
+{
+  "id": "T2-017",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-017",
+    "T0-001",
+    "T2-004",
+    "T2-006",
+    "T2-012",
+    "T2-013"
+  ],
+  "kind": "code",
+  "path": "app/chat/application/create_chat_session.py",
+  "export": "CreateChatSession",
+  "intent": "Creates a ChatSession whose tenant_id and owner_user_id come only from the verified principal (AZ-01 role-check target; covers AZ-02). Session insert and the session created audit share one transaction; the creation path issues at most 2 queries (PB-09 pool-limit, covers WB-01).",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.chat.application",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "require_principal",
+        "task_id": "T2-004"
+      },
+      {
+        "type": "ChatSession",
+        "task_id": "T2-006"
+      },
+      {
+        "type": "ChatSessionStore",
+        "task_id": "T2-012"
+      },
+      {
+        "type": "ChatAuditTrail",
+        "task_id": "T2-013"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def create(self, principal: Principal) -> ChatSession",
+        "returns": "ChatSession"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "AZ-01",
+        "capability": "role-check"
+      },
+      {
+        "ref": "AZ-02",
+        "capability": "role-check"
+      }
+    ]
+  },
+  "error": "dependsOn T2-006 not resolvable in queue or complete"
+}

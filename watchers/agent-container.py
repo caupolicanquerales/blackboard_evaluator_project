@@ -25,6 +25,7 @@ own `docker_gate` states that rule already - refusing here is the same law on th
 never a silent skip (the reason prints).
 """
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -69,9 +70,32 @@ def scaffold_record(slug, index=None):
 def artifact_of(task):
     """Where the scaffold's own record says its build marker lands: task `path` resolves
     against the domain root through the single accessor (the same join the drain's
-    resume guard uses)."""
-    return workspace.task_path(str(task.get("project", "")),
-                               str(task.get("path", "")).strip("/"))
+    resume guard uses).
+
+    The declared name wins when that file exists. For the two records whose `path` IS "the
+    project's build file" - the scaffold and the build-manifest that patches it - a scaffold is
+    DELIVERED when the project owns a buildable tree, and WHICH marker the stack's generator
+    emits is the adapter's fact: the same marker set `_is_application` already treats as the
+    buildable root, the very set its comment promises "the stage-0 gates scan". A plan that names
+    one valid marker while the generator writes another of the same stack is the SAME buildable
+    root, not a missing artifact - reading it as missing parks stage 0 and starves every unit
+    downstream. Every other stage-0 record (a migration, a self-emitted file) is the session's own
+    delivery promise for the EXACT file it names, so no other marker may ever stand in for it.
+    """
+    project = str(task.get("project", ""))
+    declared = workspace.task_path(project, str(task.get("path", "")).strip("/"))
+    if declared.is_file():
+        return declared
+    if str(task.get("export", "")).strip() not in (settings.SCAFFOLD_EXPORT,
+                                                   settings.BUILD_MANIFEST_EXPORT):
+        return declared
+    root = workspace.task_path(project, "")
+    eco = stacks.detect(root)
+    for marker in (tuple(getattr(eco, "markers", ())) if eco else ()):
+        candidate = root / marker
+        if candidate.is_file():
+            return candidate
+    return declared
 
 
 def record_file(tid):
@@ -95,7 +119,9 @@ def _manifest_rows(task):
 def _names(coordinate, text):
     """A coordinate is present when spelled whole, or when every `:`-separated part is
     (a build file may carry the group and the artifact on separate tags)."""
-    return coordinate in text or all(part and part in text for part in coordinate.split(":"))
+    def spelled(token):  # whole identifier: `x` is not declared by `x-extra`
+        return bool(token) and re.search(rf"(?<![\w.\-]){re.escape(token)}(?![\w.\-])", text)
+    return bool(spelled(coordinate)) or all(spelled(part) for part in coordinate.split(":"))
 
 
 def _all_declared(rows, path):
@@ -159,6 +185,7 @@ def close_delivered():
     """Stage 0 has no drain in watcher mode: move every open stage-0 record whose own
     delivery proof holds to complete/, so dependents become stage-ready."""
     closed = []
+    reconcile_build_file_paths()
     for tid, task in sorted(task_queue.load_index().items()):
         rec = record_file(tid)
         if rec is None or int(task.get("stage") or 0) != 0 or not delivered(tid, task):
@@ -166,6 +193,71 @@ def close_delivered():
         rec.replace(Path(settings.COMPLETE_DIR) / rec.name)
         closed.append(tid)
     return closed
+
+
+def _resolved_build_rel(task):
+    """The build marker the generator actually emitted, as a project-relative path, when the
+    record names one that is absent but the stack owns another. None when the declared name is
+    already right, when no marker exists yet (a scaffold not generated), or when the record is
+    not one of the two 'project build file' families - a migration names a specific file and is
+    never re-routed."""
+    if str(task.get("export", "")).strip() not in (settings.SCAFFOLD_EXPORT,
+                                                   settings.BUILD_MANIFEST_EXPORT):
+        return None
+    project = str(task.get("project", ""))
+    root = workspace.task_path(project, "")
+    declared = workspace.task_path(project, str(task.get("path", "")).strip("/"))
+    if declared.is_file():
+        return None
+    resolved = artifact_of(task)
+    if resolved == declared or not resolved.is_file():
+        return None
+    try:
+        return resolved.relative_to(root).as_posix()
+    except (ValueError, OSError):
+        return None
+
+
+def reconcile_build_file_paths():
+    """Point a scaffold/build-manifest record at the build file its stack's generator produced.
+
+    The plan names 'the build file'; which concrete marker a generator writes is a stack fact the
+    adapter owns - the same nameless set the delivery gate and `_is_application` already scan. A
+    record left naming a file that will never appear sends the container session to edit a phantom
+    while the gate reads the file that exists: an unbreakable park that starves every unit under
+    stage 0. Rewriting the one path field is a filesystem-truth correction - dependents pin the
+    scaffold by its export marker, never by this path - so it heals the run without re-billing a
+    session or re-earning a plan.
+    """
+    changed = []
+    board = task_queue.load_index()
+    for tid, task in sorted(board.items()):
+        if int(task.get("stage") or 0) != 0:
+            continue
+        rel = _resolved_build_rel(task)
+        if not rel:
+            continue
+        rec = record_file(tid)
+        if rec is None:
+            continue
+        try:
+            before = rec.stat().st_mtime
+            data = json.loads(rec.read_text(encoding="utf-8"))
+            if str(data.get("path", "")).strip("/") == rel:
+                continue
+            data["path"] = rel
+            rec.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+            # The rewrite must not reset the record's clock: the scaffold's delivery proof is
+            # "the marker is not older than its record," and a fresh mtime here would claim the
+            # marker predates the record and re-park the very record this heals.
+            try:
+                os.utime(rec, (before, before))
+            except OSError:
+                pass
+            changed.append(tid)
+        except (OSError, json.JSONDecodeError):
+            continue
+    return changed
 
 
 class Container(_lib.Agent):

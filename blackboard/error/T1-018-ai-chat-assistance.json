@@ -1,0 +1,53 @@
+{
+  "id": "T1-018",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-004",
+    "T1-010",
+    "T1-016"
+  ],
+  "kind": "test",
+  "path": "tests/chat/application/test_chat_history_reader.py",
+  "export": "test_chat_history_reader",
+  "intent": "test_chat_history_reader: a limit above history_page_size_max returns at most 50 entries (PB-05 page-size-limit, PI-04 deterministic-count); a foreign session is refused 403 before any history read; the after_sequence keyset returns the next page.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.chat.application",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "require_principal",
+        "task_id": "T2-004"
+      },
+      {
+        "type": "ChatSessionOwnershipCheck",
+        "task_id": "T2-016"
+      },
+      {
+        "type": "AppendOnlyHistory",
+        "task_id": "T2-010"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def page(self, session_id: UUID, principal: Principal, after_sequence: int, limit: int | None) -> list[HistoryEntry]",
+        "returns": "list[HistoryEntry]",
+        "semantics": "limit None uses the configured default; any limit clamped to history_page_size_max"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "history_page_size_max",
+        "kind": "value",
+        "value": 50
+      }
+    ]
+  },
+  "error": "dependsOn T1-016 not resolvable in queue or complete"
+}

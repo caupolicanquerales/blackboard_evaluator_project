@@ -1,0 +1,66 @@
+{
+  "id": "T2-051",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-051",
+    "T0-001",
+    "T0-003",
+    "T2-001"
+  ],
+  "kind": "code",
+  "path": "app/chat_history/infrastructure/payload_cipher.py",
+  "export": "HistoryPayloadCipher",
+  "intent": "HistoryPayloadCipher: store-boundary AEAD envelope cipher. Spells SI-14 key-separation and SI-15 envelope-encryption (covers DC-02, DC-03): the data-encryption key comes only from security.data_encryption_key_ref, never from the service or token credentials; a DEK is wrapped by a KEK; a fresh nonce per seal. seal and unseal raise ValueError on authentication failure.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_history.infrastructure",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "load_settings",
+        "task_id": "T2-001"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def seal(plaintext: bytes) -> str",
+        "returns": "str",
+        "semantics": "output never contains the plaintext bytes"
+      },
+      {
+        "signature": "def unseal(sealed: str) -> bytes",
+        "returns": "bytes",
+        "semantics": "raises ValueError when authentication fails"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "security.data_encryption_key_ref",
+        "kind": "value"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-14",
+        "capability": "key-separation"
+      },
+      {
+        "ref": "SI-15",
+        "capability": "envelope-encryption"
+      },
+      {
+        "ref": "DC-02",
+        "capability": "envelope-encryption"
+      },
+      {
+        "ref": "DC-03",
+        "capability": "envelope-encryption"
+      }
+    ]
+  }
+}

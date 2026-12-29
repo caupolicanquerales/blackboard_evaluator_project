@@ -1,0 +1,179 @@
+{
+  "schema_version": "1.0",
+  "report_type": "context-map",
+  "metadata": {
+    "generated_at": "2026-12-29T15:35:00Z",
+    "agent": "context-mapping-specialist",
+    "source_report": "blackboard/domain"
+  },
+  "context_map": [
+    {
+      "upstream": "external",
+      "downstream": "Chat Session Access",
+      "relationship": "Anticorruption layer",
+      "direction": "upstream->downstream",
+      "exchanged_information": "Authenticated user identity and organization (tenant), queried by Chat Session Access when a session is opened or a message is sent",
+      "products": [
+        "AuthenticatedPrincipal",
+        "UserId",
+        "TenantId"
+      ],
+      "boundary_protection": "Identity provider claims are translated into the local principal; provider token formats never leak into session ownership."
+    },
+    {
+      "upstream": "Chat Session Access",
+      "downstream": "Turn Orchestration",
+      "relationship": "Customer-supplier",
+      "direction": "upstream->downstream",
+      "exchanged_information": "Access decision (allow / 403 Forbidden) for a Chat Session; queried by Turn Orchestration before each Turn",
+      "products": [
+        "SessionAccessDecision",
+        "ChatSessionId"
+      ],
+      "boundary_protection": "Only the decision and session id cross; ownership records stay private to Chat Session Access."
+    },
+    {
+      "upstream": "external",
+      "downstream": "Turn Orchestration",
+      "relationship": "Anticorruption layer",
+      "direction": "upstream->downstream",
+      "exchanged_information": "Model completions and streamed tokens; called by Turn Orchestration during a Turn",
+      "products": [
+        "ModelCompletionChunk",
+        "ModelFailure"
+      ],
+      "boundary_protection": "Model service request/response shapes and errors are translated into Token Stream chunks and a friendly error; timeouts and the 5-tool-call limit are enforced locally."
+    },
+    {
+      "upstream": "external",
+      "downstream": "Turn Orchestration",
+      "relationship": "Anticorruption layer",
+      "direction": "upstream->downstream",
+      "exchanged_information": "Backend tool results (order status, account details, internal help documents); invoked by Turn Orchestration as Tool Calls",
+      "products": [
+        "ToolCallResult",
+        "ToolName"
+      ],
+      "boundary_protection": "Tool contracts are wrapped behind a local Tool Call port; tool-specific payloads are normalized before reaching the model."
+    },
+    {
+      "upstream": "Conversation Memory",
+      "downstream": "Turn Orchestration",
+      "relationship": "Customer-supplier",
+      "direction": "upstream->downstream",
+      "exchanged_information": "Context Window (last 12 messages plus Running Summary within 16,000 tokens); queried by Turn Orchestration at the start of each Turn",
+      "products": [
+        "ContextWindow"
+      ],
+      "boundary_protection": "Only the assembled ContextWindow crosses; summarization internals and history records do not."
+    },
+    {
+      "upstream": "Turn Orchestration",
+      "downstream": "Conversation Memory",
+      "relationship": "Customer-supplier",
+      "direction": "upstream->downstream",
+      "exchanged_information": "TurnCompleted event telling Memory to refresh the Running Summary",
+      "products": [
+        "TurnCompleted"
+      ],
+      "boundary_protection": "Published event carries ids and outcome only; Turn internals stay private."
+    },
+    {
+      "upstream": "Turn Orchestration",
+      "downstream": "Chat History",
+      "relationship": "Open host service / published language",
+      "direction": "upstream->downstream",
+      "exchanged_information": "TurnCompleted, TurnCancelled (with partial reply), TurnFailed and ToolCallExecuted events carrying messages, tool calls, replies and token counts for the append-only log",
+      "products": [
+        "TurnCompleted",
+        "TurnCancelled",
+        "TurnFailed",
+        "ToolCallExecuted"
+      ],
+      "boundary_protection": "Versioned event contract; Chat History appends from the events and never calls back into Turn Orchestration."
+    },
+    {
+      "upstream": "Chat History",
+      "downstream": "Conversation Memory",
+      "relationship": "Customer-supplier",
+      "direction": "upstream->downstream",
+      "exchanged_information": "Stored messages for a session, queried by Conversation Memory to build the last-12 window and summarize older messages",
+      "products": [
+        "ChatHistoryEntry"
+      ],
+      "boundary_protection": "Read-only query of entries; Memory never writes to the log."
+    },
+    {
+      "upstream": "external",
+      "downstream": "Conversation Memory",
+      "relationship": "Anticorruption layer",
+      "direction": "upstream->downstream",
+      "exchanged_information": "Summarization output from the AI model service, requested by Conversation Memory",
+      "products": [
+        "SummaryText"
+      ],
+      "boundary_protection": "Model response is translated into a RunningSummary within the token limit; vendor shapes stay outside."
+    }
+  ],
+  "cross_boundary_flows": [
+    {
+      "business_process": "Open or send into a Chat Session (ownership check)",
+      "contexts_involved": [
+        "external",
+        "Chat Session Access",
+        "Turn Orchestration"
+      ],
+      "consistency_expectation": "immediate",
+      "notes": "Mechanism: query. Access queries the identity provider; Turn Orchestration (initiator, but Access is upstream) queries Access before each Turn. Denial returns 403 Forbidden and no Turn starts. Idempotent reads; identity failure denies."
+    },
+    {
+      "business_process": "Run a Turn with model and tool calls, streaming the Token Stream",
+      "contexts_involved": [
+        "Turn Orchestration",
+        "external",
+        "Conversation Memory"
+      ],
+      "consistency_expectation": "immediate",
+      "notes": "Mechanism: query. Turn Orchestration reads the Context Window from Conversation Memory, then calls the model and tools (called by Turn Orchestration). Failure posture: max 5 tool calls and 30s, friendly error on failure, cancel on stop/tab close; no retries of tools implied. Named coupling cycle: Turn Orchestration <-> Conversation Memory (event TurnCompleted one way, Context Window query the other); kept safe because the event is asynchronous and the query is read-only."
+    },
+    {
+      "business_process": "Record a finished, cancelled or failed Turn into the append-only history",
+      "contexts_involved": [
+        "Turn Orchestration",
+        "Chat History"
+      ],
+      "consistency_expectation": "eventual",
+      "notes": "Mechanism: async event. WIRED: Chat History consumes TurnCompleted, TurnCancelled, TurnFailed, ToolCallExecuted per its stated consumes and invariant 'every user message, tool call and assistant reply is stored'; partial replies saved on cancellation. At-least-once delivery: dedup identity is an open ambiguity in the slice (retried send vs repeated message) owned by Chat History; not decided here."
+    },
+    {
+      "business_process": "Refresh the Running Summary after a Turn",
+      "contexts_involved": [
+        "Turn Orchestration",
+        "Conversation Memory",
+        "Chat History",
+        "external"
+      ],
+      "consistency_expectation": "eventual",
+      "notes": "Mechanism: async event TurnCompleted consumed by Conversation Memory (WIRED: its consumes list), which queries Chat History and the model for summarization. Read-after-event staleness posture: serialize - the next Turn's Context Window read waits until the previous Turn's history append and summary refresh have landed (a stale window would drop the latest message from the model's context). Retry of the refresh must be idempotent by session and turn id."
+    },
+    {
+      "business_process": "Announce a newly opened Chat Session (ChatSessionOpened)",
+      "contexts_involved": [
+        "Chat Session Access",
+        "Chat History",
+        "Turn Orchestration"
+      ],
+      "consistency_expectation": "eventual",
+      "notes": "PLANNING-BLOCKING DECISION (adjudicated open): no slice phrase names a consumer of ChatSessionOpened. Candidate A: Chat History subscribes (async event, eventual) to register the session so reloading past chats can list it - commits Chat History to a new consumes entry and to ordering against first TurnCompleted. Candidate B: no subscriber; session identity stays queried from Chat Session Access and the event is dropped from the publish list - commits Chat History to key entries by ChatSessionId without registration. Must be decided before task planning."
+    },
+    {
+      "business_process": "Announce an updated Running Summary (RunningSummaryUpdated)",
+      "contexts_involved": [
+        "Conversation Memory",
+        "Turn Orchestration"
+      ],
+      "consistency_expectation": "eventual",
+      "notes": "PLANNING-BLOCKING DECISION (adjudicated open): no slice phrase names a consumer; Turn Orchestration only reads Context Window synchronously. Candidate A: no subscriber, drop the event and rely on the Context Window query - commits Memory to being queried only. Candidate B: Turn Orchestration subscribes to cache the window - commits it to a new consumes entry and a staleness posture. Must be decided before task planning."
+    }
+  ]
+}

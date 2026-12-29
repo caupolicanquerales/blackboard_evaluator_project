@@ -1,0 +1,9 @@
+{
+  "task_id": "T1-038",
+  "kind": "no_contract",
+  "status": "plan_contract",
+  "reason": "extractor could not read the production source; contract extracted from the unit's own test (tests/turn_orchestration/test_model_failure_route.py) instead",
+  "inputs_sha": "00ca4dbe17786ccc39b3ae24c2a74789e0da31ca84a0c44bc20fd8870500783e",
+  "tool_sha": "6dc5957acda4a641",
+  "at": 1798571163
+}

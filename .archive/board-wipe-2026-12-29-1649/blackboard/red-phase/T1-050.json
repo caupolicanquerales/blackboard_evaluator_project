@@ -1,0 +1,55 @@
+{
+  "verdict_version": 2,
+  "status": "compile_error",
+  "exit_code": 2,
+  "missing_symbols": [
+    "No module named 'app.chat_history'"
+  ],
+  "missing_packages": [
+    "app.chat_history"
+  ],
+  "failures": [],
+  "counts": {},
+  "classes": {
+    "tests/chat_history/infrastructure/test_history_sessionmaker.py": "failed"
+  },
+  "blamed_files": [],
+  "unit_match": {
+    "selector": "tests/chat_history/infrastructure/test_history_sessionmaker.py",
+    "class_key": "tests/chat_history/infrastructure/test_history_sessionmaker.py",
+    "candidates": 1
+  },
+  "excerpt": [
+    "============================= test session starts ==============================",
+    "platform linux -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0",
+    "rootdir: /home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/ai-chat-agent",
+    "plugins: anyio-4.16.0, asyncio-1.5.0, langsmith-0.18.4",
+    "asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function",
+    "collected 0 items / 1 error",
+    "==================================== ERRORS ====================================",
+    "_ ERROR collecting tests/chat_history/infrastructure/test_history_sessionmaker.py _",
+    "ImportError while importing test module '/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/ai-chat-agent/tests/chat_history/infrastructure/test_history_sessionmaker.py'.",
+    "Hint: make sure your test modules/packages have valid Python names.",
+    "Traceback:",
+    "/usr/lib/python3.14/importlib/__init__.py:88: in import_module",
+    "    return _bootstrap._gcd_import(name[level:], package, level)",
+    "           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+    "tests/chat_history/infrastructure/test_history_sessionmaker.py:1: in <module>",
+    "    from app.chat_history.infrastructure import create_history_sessionmaker",
+    "E   ModuleNotFoundError: No module named 'app.chat_history'",
+    "=========================== short test summary info ============================",
+    "ERROR tests/chat_history/infrastructure/test_history_sessionmaker.py",
+    "!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!",
+    "=============================== 1 error in 0.13s ===============================",
+    "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/ai-chat-agent/.venv/lib/python3.14/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.",
+    "The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.",
+    "  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))"
+  ],
+  "command": "python3 -m pytest tests/chat_history/infrastructure/test_history_sessionmaker.py",
+  "task_id": "T1-050",
+  "executed": true,
+  "recorded_at": "2026-12-29T19:06:24.632352+00:00",
+  "engine_verified": true,
+  "test_path": "tests/chat_history/infrastructure/test_history_sessionmaker.py",
+  "test_sha256": "fa7a0aade68a9ea5b4993de1eb1d2a645fcd91095f26f8b0ef08cee363ea8377"
+}

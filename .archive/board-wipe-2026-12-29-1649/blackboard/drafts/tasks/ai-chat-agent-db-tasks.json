@@ -1,0 +1,15 @@
+[
+  {
+    "id": "T0-002",
+    "targetAgent": "agent-container",
+    "stage": 0,
+    "dependsOn": [],
+    "path": "projects/ai-chat-agent/migrations/versions/0001_create_chat_tables.py",
+    "kind": "bootstrap",
+    "layer": "root",
+    "feature": null,
+    "export": "0001_create_chat_tables",
+    "intent": "Stage-0 PostgreSQL schema for the ai-chat-agent persistence contexts (Chat Session Access, Chat History, Conversation Memory), delivered as one expand-only Alembic revision 0001 in the packaged migrations/versions directory. Creates chat_sessions (id uuid primary key; owner_user_id and tenant_id NOT NULL; version NOT NULL default 0 with CHECK >= 0). Creates chat_history_entries (id primary key; session_id; turn_id; sequence bigint CHECK >= 1 with UNIQUE(session_id, sequence) serving keyset reads; kind CHECK over user_message, tool_call, assistant_reply, partial_reply; payload jsonb; token_count CHECK >= 0; append-only, no update or delete path in DDL). Creates running_summaries (session_id primary key; text; covers_through_sequence CHECK >= 0; token_count CHECK >= 0; last_turn_id for idempotent refresh; version default 0 CHECK >= 0). The writer populates every column except version and created_at/updated_at timestamps, which default in the database. Store: PostgreSQL; version not tabled by the tech-stack skill, so it is an open risk. Downgrade drops only these three tables. Append-only grants, backup cadence and restore drill are owned by platform operations.",
+    "project": "ai-chat-agent"
+  }
+]

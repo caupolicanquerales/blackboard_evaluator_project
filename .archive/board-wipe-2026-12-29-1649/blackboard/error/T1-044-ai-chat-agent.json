@@ -1,0 +1,34 @@
+{
+  "id": "T1-044",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-048",
+    "T0-003"
+  ],
+  "kind": "test",
+  "path": "tests/conversation_memory/test_summary_port.py",
+  "export": "test_summary_port",
+  "intent": "test_summary_port proves the summarization contract that SummaryRefresh depends on: a fake implementing summarize with the previous summary and the folded entries returns its text unchanged, and the port accepts it where SummaryPort is typed. No provider, no network.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.conversation_memory",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatHistoryEntry",
+        "task_id": "T2-048"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def summarize(previous_summary: str, entries: list[ChatHistoryEntry])",
+        "returns": "str"
+      }
+    ]
+  },
+  "error": "dependsOn T1-048 not resolvable in queue or complete"
+}

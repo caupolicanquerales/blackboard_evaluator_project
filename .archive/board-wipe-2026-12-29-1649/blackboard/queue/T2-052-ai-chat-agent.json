@@ -1,0 +1,58 @@
+{
+  "id": "T2-052",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-052",
+    "T0-001",
+    "T2-001"
+  ],
+  "kind": "code",
+  "path": "app/chat_history/infrastructure/configured_redactor.py",
+  "export": "ConfiguredFieldRedactor",
+  "intent": "ConfiguredFieldRedactor implements the RedactionPort Protocol declared in this module. Spells SI-07 log-redaction (covers DC-02, DC-03): redact(fields) runs before any log, metric or error; replaces only values whose keys appear in observability.redaction.field_names, at any depth; no field name is hard-coded.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_history.infrastructure",
+    "implements": [
+      "RedactionPort"
+    ],
+    "dependencies": [
+      {
+        "type": "load_settings",
+        "task_id": "T2-001"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def redact(fields: Mapping[str, Any]) -> dict[str, Any]",
+        "returns": "dict[str, Any]",
+        "semantics": "returns a new dict; the input mapping is not mutated"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "observability.redaction.field_names",
+        "kind": "list"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-07",
+        "capability": "log-redaction"
+      },
+      {
+        "ref": "DC-02",
+        "capability": "log-redaction"
+      },
+      {
+        "ref": "DC-03",
+        "capability": "log-redaction"
+      }
+    ]
+  }
+}

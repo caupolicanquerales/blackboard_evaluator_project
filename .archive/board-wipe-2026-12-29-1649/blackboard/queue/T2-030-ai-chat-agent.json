@@ -1,0 +1,33 @@
+{
+  "id": "T2-030",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-030",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/interface/send_message_request.py",
+  "export": "SendMessageRequest",
+  "intent": "Unit IS the typed Pydantic body DTO for surface send chat message (SI-10 capability boundary-validation). text is a required non-empty str, validated at the route body boundary before any Turn starts. Model and tool outputs are validated by parse_tool_call. Byte size is bounded by PayloadLimitMiddleware, not here.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.interface",
+    "implements": [
+      "BaseModel"
+    ],
+    "dependencies": [],
+    "methods": [],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-10",
+        "capability": "boundary-validation"
+      }
+    ]
+  }
+}

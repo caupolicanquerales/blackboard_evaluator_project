@@ -1,0 +1,46 @@
+{
+  "id": "T2-036",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-036",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/interface/send_message_request.py",
+  "export": "SendMessageRequest",
+  "intent": "SendMessageRequest is the typed Pydantic body of the send message stream reply surface, POST /chat/sessions/{session_id}/messages. SI-08 boundary-validation: constraints are Pydantic Field validators executed at the body parameter boundary, so blank text and an empty client_message_id are refused before any turn starts. Boundary DTO, never an ORM entity.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.interface",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "record": [
+      {
+        "name": "client_message_id",
+        "type": "str",
+        "semantics": "non-empty; with the session id it is the turn dedup identity"
+      },
+      {
+        "name": "text",
+        "type": "str",
+        "semantics": "non-empty user text; blank text refused at the body boundary"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "SI-08",
+        "case": "asserts"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-08",
+        "capability": "boundary-validation"
+      }
+    ]
+  }
+}

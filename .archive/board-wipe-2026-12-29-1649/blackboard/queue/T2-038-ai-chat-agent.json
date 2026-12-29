@@ -1,0 +1,31 @@
+{
+  "id": "T2-038",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-038",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/turn_orchestration/model_failure_route.py",
+  "export": "route_model_failure",
+  "intent": "Unit IS the fallback-policy port-route selector for generation role AR-01 (AC-04 capability fallback-model-route). Timeout, provider failure and invalid output route explicitly to one friendly refusal message; no implicit framework fallback and no alternate model. The caller emits one friendly error and one TurnFailed outcome.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.turn_orchestration",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "def route_model_failure(failure: Exception) -> str",
+        "returns": "str",
+        "semantics": "maps timeout, provider failure and invalid output to the friendly refusal message"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

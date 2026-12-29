@@ -1,0 +1,68 @@
+{
+  "id": "T1-018",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-002",
+    "T0-003",
+    "T1-009",
+    "T1-016",
+    "T1-017"
+  ],
+  "kind": "test",
+  "path": "tests/chat_session_access/test_chat_session_access_router.py",
+  "export": "test_chat_session_access_router",
+  "intent": "End-to-end request-path slice: POST /chat/sessions through the ASGI app over the migrated substrate (alembic 0001 on in-memory aiosqlite) with offline JWT keys. Asserts tabled outcomes only, citing AZ-01 and PB-09: a member token yields session_id and an owned chat_sessions row; missing identity or non-member role refuses with no row (AZ-01 cross-owner); excess rate refuses and no session starts. Isolation: UNIQUE identity per case.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.interface",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "PrincipalContext",
+        "task_id": "T2-003"
+      },
+      {
+        "type": "ChatSessionId",
+        "task_id": "T2-004"
+      },
+      {
+        "type": "require_member_role",
+        "task_id": "T2-009"
+      },
+      {
+        "type": "OpenChatSession",
+        "task_id": "T2-016"
+      },
+      {
+        "type": "RateLimitGuard",
+        "task_id": "T2-017"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def open_chat_session(principal: PrincipalContext = Depends(require_member_role)) -> dict[str, str]",
+        "returns": "dict[str, str]"
+      }
+    ],
+    "meters": [],
+    "routes": [
+      {
+        "method": "POST",
+        "path": "/chat/sessions",
+        "duty": "serves"
+      }
+    ],
+    "config": [],
+    "test_rows": [
+      {
+        "ref": "AZ-01",
+        "case": "cross-owner"
+      }
+    ]
+  },
+  "error": "dependsOn T1-017 not resolvable in queue or complete"
+}

@@ -1,0 +1,15 @@
+{
+  "id": "T0-004",
+  "targetAgent": "agent-container",
+  "stage": 0,
+  "dependsOn": [
+    "T0-006"
+  ],
+  "path": "migrations/versions/0004_running_summaries.py",
+  "kind": "bootstrap",
+  "layer": "root",
+  "feature": null,
+  "export": "0004_running_summaries",
+  "intent": "Store: PostgreSQL (version unpinned), Alembic (version unpinned). Script 0004_running_summaries creates running_summaries: session_id uuid PK FK to chat_sessions, summary_ciphertext bytea NOT NULL, covers_through_sequence bigint CHECK >= 0, token_count integer CHECK >= 0, version integer NOT NULL DEFAULT 0. Derived read model rebuildable from chat_history_entries; no index beyond the PK. Expand-only; downgrade drops table. Context: Context Memory.",
+  "project": "ai-chat-assistance"
+}

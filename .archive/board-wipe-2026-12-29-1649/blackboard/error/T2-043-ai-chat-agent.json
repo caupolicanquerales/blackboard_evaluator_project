@@ -1,0 +1,57 @@
+{
+  "id": "T2-043",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-043",
+    "T0-001",
+    "T2-042"
+  ],
+  "kind": "code",
+  "path": "app/conversation_memory/context_window.py",
+  "export": "ContextWindow",
+  "intent": "ContextWindow is the Conversation Memory product Turn Orchestration reads at the start of each Turn. assemble() reads the recent entries and running summary through MemoryStore and enforces the bounds before any port call: AC-03 context-budget-cap, context-budget, context selector/assembler enforcing token, item and payload bounds before port invocation; the newest messages and the summary are protected. PB-05 payload-limit, resource-ceiling: ASGI/body/client/server response limits at the real transport and streaming parser, applied here as the assembled-window token ceiling. Covers PI-06. Counts chat_context_window_built_total.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.conversation_memory",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "MemoryStore",
+        "task_id": "T2-042"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def assemble(session_id: UUID)",
+        "returns": "ContextWindow"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat_context_window_built_total",
+        "duty": "owns"
+      }
+    ],
+    "config": [
+      {
+        "path": "memory.context_recent_messages",
+        "kind": "value",
+        "value": 12
+      },
+      {
+        "path": "memory.context_token_limit",
+        "kind": "value",
+        "value": 16000
+      }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "context window built"
+    ]
+  },
+  "error": "dependsOn T2-042 not resolvable in queue or complete"
+}

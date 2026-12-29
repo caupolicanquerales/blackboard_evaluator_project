@@ -1,0 +1,48 @@
+{
+  "id": "T2-056",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-056",
+    "T0-001",
+    "T0-007",
+    "T2-055"
+  ],
+  "kind": "code",
+  "path": "app/memory/openai_summary_chat.py",
+  "export": "OpenAISummaryChat",
+  "intent": "AM-01 offline-model-port, production binding: the one provider adapter of SummaryChatPort on langchain-openai ChatOpenAI. Renders prompt.render through the chat model selected by summary_model_provider with credentials from summary_model_api_key and returns the summary text. Not bound under the test profile; OfflineSummaryChat wins there.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.memory",
+    "implements": [
+      "SummaryChatPort"
+    ],
+    "dependencies": [
+      {
+        "type": "SummaryChatPort",
+        "task_id": "T2-055"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def summarize(prompt: SummaryPromptContract, prior_summary: str | None, messages: tuple[str, ...]) -> str",
+        "returns": "str"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "summary_model_provider",
+        "kind": "value"
+      },
+      {
+        "path": "summary_model_api_key",
+        "kind": "value"
+      }
+    ]
+  }
+}

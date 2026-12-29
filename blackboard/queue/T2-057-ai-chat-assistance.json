@@ -1,0 +1,51 @@
+{
+  "id": "T2-057",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-057",
+    "T0-001",
+    "T2-055"
+  ],
+  "kind": "code",
+  "path": "app/memory/offline_summary_chat.py",
+  "export": "OfflineSummaryChat",
+  "intent": "AM-01 offline-model-port, offline-stub: explicit offline stand-in for SummaryChatPort. enqueue queues structured summary answers; summarize returns the next queued answer and counts the call; needs no provider credentials. Wins over OpenAISummaryChat when summary_model_provider selects offline in the test profile, resolved by the composition root.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.memory",
+    "implements": [
+      "SummaryChatPort"
+    ],
+    "dependencies": [
+      {
+        "type": "SummaryChatPort",
+        "task_id": "T2-055"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def summarize(prompt: SummaryPromptContract, prior_summary: str | None, messages: tuple[str, ...]) -> str",
+        "returns": "str"
+      },
+      {
+        "signature": "def enqueue(answer: str) -> None",
+        "returns": "None"
+      },
+      {
+        "signature": "def call_count() -> int",
+        "returns": "int"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "summary_model_provider",
+        "kind": "value"
+      }
+    ]
+  }
+}

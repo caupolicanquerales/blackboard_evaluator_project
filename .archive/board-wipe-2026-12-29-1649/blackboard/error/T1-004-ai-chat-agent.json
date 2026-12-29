@@ -1,0 +1,26 @@
+{
+  "id": "T1-004",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-003"
+  ],
+  "kind": "test",
+  "path": "tests/chat_session_access/test_chat_session_id.py",
+  "export": "test_chat_session_id",
+  "intent": "ChatSessionId wraps a UUID: equal values compare equal, different values differ, str() yields the canonical hyphenated form, and the value is immutable.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_session_access",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "meters": [],
+    "routes": [],
+    "config": []
+  },
+  "error": "agent finished but tests/chat_session_access/test_chat_session_id.py was not created"
+}

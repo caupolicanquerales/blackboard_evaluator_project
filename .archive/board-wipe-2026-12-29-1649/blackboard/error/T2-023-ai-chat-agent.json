@@ -1,0 +1,58 @@
+{
+  "id": "T2-023",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-023",
+    "T0-001",
+    "T2-019",
+    "T2-020",
+    "T2-021",
+    "T2-022"
+  ],
+  "kind": "code",
+  "path": "app/turn_orchestration/turn_event_bus.py",
+  "export": "TurnEventBus",
+  "intent": "Unit IS the bounded turn event handoff (PB-13 capability bounded-queue, PB-15 capability drop-policy, PI-01, PI-02), an asyncio.Queue sized by turn.event_queue_max. publish uses put_nowait: an enqueue beyond the bound is rejected, returns False and increments the dropped count by exactly one per event. Downstream subscribers are Chat History and Conversation Memory, in-process.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.turn_orchestration",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "TurnCompleted",
+        "task_id": "T2-019"
+      },
+      {
+        "type": "TurnCancelled",
+        "task_id": "T2-020"
+      },
+      {
+        "type": "TurnFailed",
+        "task_id": "T2-021"
+      },
+      {
+        "type": "ToolCallExecuted",
+        "task_id": "T2-022"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def publish(self, event: TurnCompleted | TurnCancelled | TurnFailed | ToolCallExecuted) -> bool",
+        "returns": "bool",
+        "semantics": "returns False and counts one drop when the bound is reached"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "turn.event_queue_max",
+        "kind": "value"
+      }
+    ]
+  },
+  "error": "dependsOn T2-019 not resolvable in queue or complete"
+}

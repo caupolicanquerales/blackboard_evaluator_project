@@ -1,0 +1,72 @@
+{
+  "id": "T1-005",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-007",
+    "T1-001",
+    "T1-002",
+    "T1-003",
+    "T1-004"
+  ],
+  "kind": "test",
+  "path": "tests/test_app_boot.py",
+  "export": "test_app_boot",
+  "intent": "test_app_boot builds the application with create_app(test settings) on the embedded substitute and proves: exactly one FastAPI instance and one lifespan; RequestIdMiddleware installed once; the lifespan configures logging, stores settings on app.state and disposes the async engine on shutdown; every composition-root route is registered once; the app boots offline with no live model or tool endpoint.",
+  "layer": "root",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "Settings",
+        "task_id": "T2-001"
+      },
+      {
+        "type": "RequestIdMiddleware",
+        "task_id": "T2-002"
+      },
+      {
+        "type": "configure_logging",
+        "task_id": "T2-003"
+      },
+      {
+        "type": "require_principal",
+        "task_id": "T2-004"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def create_app(settings: Settings | None = None) -> FastAPI",
+        "returns": "FastAPI"
+      }
+    ],
+    "meters": [],
+    "routes": [
+      {
+        "method": "POST",
+        "path": "/chat/sessions",
+        "duty": "uses"
+      },
+      {
+        "method": "GET",
+        "path": "/chat/sessions/{session_id}",
+        "duty": "uses"
+      },
+      {
+        "method": "POST",
+        "path": "/chat/sessions/{session_id}/messages",
+        "duty": "uses"
+      },
+      {
+        "method": "POST",
+        "path": "/chat/sessions/{session_id}/turns/{turn_id}/cancel",
+        "duty": "uses"
+      }
+    ],
+    "config": []
+  }
+}

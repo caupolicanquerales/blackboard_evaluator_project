@@ -8,8 +8,14 @@ description: "Stage-1 Python/FastAPI tester rules for pytest, unittest.mock, asy
 - Use manifest-declared pytest dependencies. Missing `pytest`, `pytest-asyncio`, `httpx`, or
   FastAPI test support is a plan/manifest hole: report it, never install or edit it.
 - Read `ast_hints.methods` as the signature/return/binding oracle and its `semantics` as
-  fixture clauses. `package`, routes, meters, config, and collaborator names come only from
-  the task/AST table; omitted names are plan holes, never harvested from delivered code.
+  fixture clauses. When `methods` is empty, `ast_hints.record` is the oracle: the unit is a
+  DATA unit (domain event, value object, DTO, immutable record) - assert construction and each
+  declared field's name, type, nullability (`null`), default, and the invariant its
+  `semantics` states; one behavior per test still (a construction test, a nullability/blank
+  test per forbidden field, a default test, an equality/identity test). `package`, routes,
+  meters, config, and collaborator names come only from the task/AST table; a unit with NEITHER
+  `methods` NOR `record` (and no other tabled oracle) is a plan hole - report it, never harvest
+  the shape from delivered code.
 
 # Test shape
 - Filename `test_<unit>.py`; module/package follows the task path. One behavior per test;
@@ -72,6 +78,10 @@ the test/report, never production. Follow the writer paths given in the task.
 # Specialized tests
 - Security token: read `tech-stack/fastapi-security/SKILL.md` tester section once; require
   permitted, denied, and cross-owner cases with the actual route dependency and scoped query.
+  For EVERY security duty this unit realizes (its code twin's `ast_hints.security`), carry the
+  proof on the test record: `ast_hints.test_rows` [{ref: <duty>, case: "cross-owner" for an
+  ownership rule, "asserts" for the duty's observable effect - redaction, ciphertext, refusal}.
+  A duty realized but proven by no test is a plan refusal, not something to skip.
 - `PB-`/`PI-`: read `tech-stack/fastapi-performance/SKILL.md` tester law once; use structural
   saturation, counters, finite bounds, and fake deadlines—no wall clock or lucky race.
 - `AC-`/`AM-`: read `tech-stack/langchain-ai/SKILL.md` tester section once; test the port

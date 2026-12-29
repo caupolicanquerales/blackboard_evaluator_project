@@ -1,0 +1,16 @@
+{
+  "id": "T3-018",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+    "T2-018"
+  ],
+  "kind": "refactor",
+  "path": "app/chat/application/chat_history_reader.py",
+  "export": "ChatHistoryReader",
+  "intent": "Refactor ChatHistoryReader: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "error": "dependsOn T2-018 not resolvable in queue or complete"
+}

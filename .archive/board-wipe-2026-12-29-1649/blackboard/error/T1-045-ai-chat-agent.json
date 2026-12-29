@@ -1,0 +1,61 @@
+{
+  "id": "T1-045",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-002",
+    "T1-042",
+    "T1-044",
+    "T1-019"
+  ],
+  "kind": "test",
+  "path": "tests/conversation_memory/test_summary_refresh.py",
+  "export": "test_summary_refresh",
+  "intent": "test_summary_refresh drives on_turn_completed with a stub SummaryPort over the migrated schema. A session with 15 entries folds only entries older than the newest 12, in keyset batches of the configured memory.summary_batch_size, one query per batch, each at most the batch bound, then a deterministic final flush. A repeated event for the same session and turn leaves exactly one summary row. A stub summarization failure leaves the unfolded message count in the window unchanged and the summary not advanced. chat_summary_refresh_total counts per outcome.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.conversation_memory",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "TurnCompleted",
+        "task_id": "T2-019"
+      },
+      {
+        "type": "MemoryStore",
+        "task_id": "T2-042"
+      },
+      {
+        "type": "SummaryPort",
+        "task_id": "T2-044"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def on_turn_completed(event: TurnCompleted)",
+        "returns": "None"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat_summary_refresh_total",
+        "duty": "owns"
+      }
+    ],
+    "config": [
+      {
+        "path": "memory.summary_batch_size",
+        "kind": "value"
+      }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "summary refreshed"
+    ]
+  },
+  "error": "dependsOn T1-019 not resolvable in queue or complete"
+}

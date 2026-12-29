@@ -1,0 +1,20 @@
+{
+  "id": "T2-001",
+  "project": "ai-chat-agent",
+  "targetFile": "app/composition/settings.py",
+  "export": "load_settings",
+  "method": "load_settings",
+  "language": "python",
+  "framework": "fastapi",
+  "skill": "python-fastapi",
+  "signature": "def load_settings() -> Settings",
+  "returns": "Settings",
+  "body": "return Settings()",
+  "imports": [],
+  "missing": [
+    "Settings"
+  ],
+  "stage": 2,
+  "executed": true,
+  "recorded_at": "2026-12-29T18:49:14.202157+00:00"
+}

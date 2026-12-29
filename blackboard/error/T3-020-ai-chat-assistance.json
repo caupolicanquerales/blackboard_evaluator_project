@@ -1,0 +1,16 @@
+{
+  "id": "T3-020",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+    "T2-020"
+  ],
+  "kind": "refactor",
+  "path": "app/chat/application/turn_outcome_appender.py",
+  "export": "TurnOutcomeAppender",
+  "intent": "Refactor TurnOutcomeAppender: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "error": "dependsOn T2-020 not resolvable in queue or complete"
+}

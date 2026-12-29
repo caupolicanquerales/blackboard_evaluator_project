@@ -1,0 +1,75 @@
+{
+  "id": "T2-010",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-010",
+    "T0-001",
+    "T0-002",
+    "T0-003",
+    "T2-007",
+    "T2-009"
+  ],
+  "kind": "code",
+  "path": "app/chat/infrastructure/append_only_history.py",
+  "export": "AppendOnlyHistory",
+  "intent": "Insert-only history port and adapter (SI-03 append-only-history): no update or delete member. append allocates the next sequence per session under the session row lock and seals content via ContentCipher. page_after is keyset by (session_id, sequence); last_entries returns newest first for Context Memory. Every query binds tenant_id (SI-02 tenant-scoped-query).",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.chat.infrastructure",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "HistoryEntry",
+        "task_id": "T2-007"
+      },
+      {
+        "type": "ContentCipher",
+        "task_id": "T2-009"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def append(self, session_id: UUID, turn_id: UUID, kind: str, content: str, token_count: int) -> HistoryEntry",
+        "returns": "HistoryEntry",
+        "semantics": "token_count at least 0; kind one of the three tabled kinds"
+      },
+      {
+        "signature": "async def page_after(self, tenant_id: UUID, session_id: UUID, after_sequence: int, limit: int) -> list[HistoryEntry]",
+        "returns": "list[HistoryEntry]",
+        "semantics": "ascending by sequence; limit bounded by the caller"
+      },
+      {
+        "signature": "async def last_entries(self, tenant_id: UUID, session_id: UUID, limit: int) -> list[HistoryEntry]",
+        "returns": "list[HistoryEntry]",
+        "semantics": "newest first; limit 12 for Context Memory"
+      },
+      {
+        "signature": "async def find_user_message(self, tenant_id: UUID, turn_id: UUID) -> HistoryEntry | None",
+        "returns": "HistoryEntry | None"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-03",
+        "capability": "append-only-history"
+      },
+      {
+        "ref": "SI-02",
+        "capability": "tenant-scoped-query"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "SI-03",
+        "case": "asserts"
+      }
+    ]
+  },
+  "error": "dependsOn T2-007 not resolvable in queue or complete"
+}

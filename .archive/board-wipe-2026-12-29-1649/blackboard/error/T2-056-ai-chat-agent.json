@@ -1,0 +1,65 @@
+{
+  "id": "T2-056",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-056",
+    "T0-001",
+    "T0-002",
+    "T2-049",
+    "T2-052",
+    "T2-054"
+  ],
+  "kind": "code",
+  "path": "app/chat_history/interface/history_router.py",
+  "export": "history_router",
+  "intent": "history_router: entry for surface 'reload chat history' (http GET). reload_history maps the path session_id, after_sequence cursor and limit query parameters to ChatHistoryStore.list_owned_page with the principal's owner_user_id and tenant_id; None maps to 403 Forbidden with no items. Returns HistoryPageResponse, a Pydantic DTO declared in this module. Counts chat_history_reloaded_total and logs step 'history reloaded' through ConfiguredFieldRedactor. Pins SqlAlchemyChatHistoryStore, the PB-06 page-size-limit and AC-09 retrieval-scope-guard enforcer.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_history.interface",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatHistoryStore",
+        "task_id": "T2-049"
+      },
+      {
+        "type": "SqlAlchemyChatHistoryStore",
+        "task_id": "T2-054"
+      },
+      {
+        "type": "ConfiguredFieldRedactor",
+        "task_id": "T2-052"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def reload_history(session_id: UUID, after_sequence: int, limit: int | None, principal: PrincipalContext) -> HistoryPageResponse",
+        "returns": "HistoryPageResponse",
+        "semantics": "after_sequence >= 0; limit None uses the page default; raises 403 Forbidden when the session is not owned by the principal"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat_history_reloaded_total",
+        "duty": "owns"
+      }
+    ],
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/chat/sessions/{session_id}/messages",
+        "duty": "serves"
+      }
+    ],
+    "config": []
+  },
+  "observability": {
+    "step_logs": [
+      "history reloaded"
+    ]
+  },
+  "error": "dependsOn T2-054 not resolvable in queue or complete"
+}

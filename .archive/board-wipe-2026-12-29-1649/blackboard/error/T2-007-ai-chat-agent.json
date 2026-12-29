@@ -1,0 +1,43 @@
+{
+  "id": "T2-007",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-007",
+    "T0-001",
+    "T2-004"
+  ],
+  "kind": "code",
+  "path": "app/chat_session_access/opaque_reference_generator.py",
+  "export": "OpaqueReferenceGenerator",
+  "intent": "OpaqueReferenceGenerator.new_session_id mints a ChatSessionId from uuid4 (OS CSPRNG) and accepts no owner, tenant or user input, so the id cannot encode identity. Enforces SI-08 opaque-reference: an unpredictable public id, no PII, not reversible to the internal key.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_session_access",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatSessionId",
+        "task_id": "T2-004"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def new_session_id() -> ChatSessionId",
+        "returns": "ChatSessionId"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-08",
+        "capability": "opaque-reference"
+      }
+    ]
+  },
+  "error": "dependsOn T2-004 not resolvable in queue or complete"
+}

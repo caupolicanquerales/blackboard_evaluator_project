@@ -1,0 +1,37 @@
+{
+  "id": "T2-012",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-012",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/chat_session_access/audit_port.py",
+  "export": "AuditPort",
+  "intent": "Protocol AuditPort (SI-12 audit-event port): append records security events (session opened, access decided allow or 403) at the owning decision boundary. Append-only: no update or delete method exists.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_session_access",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "async def append(actor: str, action: str, outcome: str, timestamp: datetime) -> None",
+        "returns": "None"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-12",
+        "capability": "audit-event"
+      }
+    ]
+  },
+  "error": "TDD failed after 3 attempts: weave-reject: code-weaver GATE_FAILED: /tmp/ast-weaver-python-uyz1l7dr/audit_port.py:4:89: E501 Line too long (89 > 88)"
+}

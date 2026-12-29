@@ -1,0 +1,72 @@
+{
+  "id": "T1-016",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-002",
+    "T1-003",
+    "T1-004",
+    "T1-006",
+    "T1-007",
+    "T1-012",
+    "T1-014"
+  ],
+  "kind": "test",
+  "path": "tests/chat_session_access/test_open_chat_session.py",
+  "export": "test_open_chat_session",
+  "intent": "Real migrated substrate: a member opens a session; the stored row carries the principal user and tenant with an opaque id; audit session opened is appended; chat_sessions_opened_total increments once per open.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_session_access",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "OpaqueReferenceGenerator",
+        "task_id": "T2-007"
+      },
+      {
+        "type": "SqlChatSessionRepository",
+        "task_id": "T2-014"
+      },
+      {
+        "type": "AuditPort",
+        "task_id": "T2-012"
+      },
+      {
+        "type": "PrincipalContext",
+        "task_id": "T2-003"
+      },
+      {
+        "type": "ChatSessionId",
+        "task_id": "T2-004"
+      },
+      {
+        "type": "ChatSession",
+        "task_id": "T2-006"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def open_session(principal: PrincipalContext) -> ChatSessionId",
+        "returns": "ChatSessionId"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat_sessions_opened_total",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": []
+  },
+  "observability": {
+    "step_logs": [
+      "session opened"
+    ]
+  },
+  "error": "dependsOn T1-003 not resolvable in queue or complete"
+}

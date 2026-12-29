@@ -1,0 +1,58 @@
+{
+  "id": "T2-013",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-013",
+    "T0-001",
+    "T0-003",
+    "T0-005"
+  ],
+  "kind": "code",
+  "path": "app/chat/infrastructure/chat_audit_trail.py",
+  "export": "ChatAuditTrail",
+  "intent": "Append-only audit adapter for chat_audit_events (AZ-01 deny-by-default, covers AZ-02, AZ-03, AZ-04): record(actor, action, outcome) inserts a timestamped row in the caller's transaction, action among the six tabled audit actions, including access denied. No update or delete member.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.chat.infrastructure",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "async def record(self, actor: str, action: str, outcome: str) -> None",
+        "returns": "None",
+        "semantics": "action one of the six tabled audit actions"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "AZ-01",
+        "capability": "deny-by-default"
+      },
+      {
+        "ref": "AZ-02",
+        "capability": "deny-by-default"
+      },
+      {
+        "ref": "AZ-03",
+        "capability": "deny-by-default"
+      },
+      {
+        "ref": "AZ-04",
+        "capability": "deny-by-default"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "AZ-01",
+        "case": "asserts"
+      }
+    ]
+  },
+  "error": "dependsOn T1-013 not resolvable in queue or complete"
+}

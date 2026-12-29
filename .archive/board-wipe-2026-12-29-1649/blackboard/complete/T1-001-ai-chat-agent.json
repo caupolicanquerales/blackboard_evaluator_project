@@ -1,0 +1,135 @@
+{
+  "id": "T1-001",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-003"
+  ],
+  "kind": "test",
+  "path": "tests/composition/test_settings.py",
+  "export": "test_settings",
+  "intent": "test_settings proves load_settings reads the tabled defaults: turn.max_tool_calls 5, turn.timeout_seconds 30, turn.max_in_flight_per_session 1, memory.context_recent_messages 12, memory.context_token_limit 16000, migrations.script_location migrations, migrations.version_locations migrations/versions, observability.log_sink.format jsonl. It asserts load_settings raises at boot when a bounded key without a default is unset or non-positive, and that the test profile is selected only by APP_PROFILE=test.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.composition",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "def load_settings() -> Settings",
+        "returns": "Settings",
+        "semantics": "fail-fast: raises when a bounded key without a default is unset or non-positive"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "turn.max_tool_calls",
+        "kind": "value",
+        "value": 5
+      },
+      {
+        "path": "turn.timeout_seconds",
+        "kind": "value",
+        "value": 30
+      },
+      {
+        "path": "turn.max_in_flight_per_session",
+        "kind": "value",
+        "value": 1
+      },
+      {
+        "path": "memory.context_recent_messages",
+        "kind": "value",
+        "value": 12
+      },
+      {
+        "path": "memory.context_token_limit",
+        "kind": "value",
+        "value": 16000
+      },
+      {
+        "path": "memory.summary_batch_size",
+        "kind": "value"
+      },
+      {
+        "path": "persistence.history_page_size",
+        "kind": "value"
+      },
+      {
+        "path": "persistence.pool_max_size",
+        "kind": "value"
+      },
+      {
+        "path": "persistence.database_url",
+        "kind": "value"
+      },
+      {
+        "path": "chat.max_message_bytes",
+        "kind": "value"
+      },
+      {
+        "path": "chat.rate_per_member",
+        "kind": "value"
+      },
+      {
+        "path": "chat.max_sessions_per_member",
+        "kind": "value"
+      },
+      {
+        "path": "turn.event_queue_max",
+        "kind": "value"
+      },
+      {
+        "path": "turn.token_buffer_max_chunks",
+        "kind": "value"
+      },
+      {
+        "path": "runtime.profile",
+        "kind": "value",
+        "value": "production"
+      },
+      {
+        "path": "llm.model_credential_ref",
+        "kind": "value"
+      },
+      {
+        "path": "tools.backend_credential_ref",
+        "kind": "value"
+      },
+      {
+        "path": "observability.log_sink.format",
+        "kind": "value",
+        "value": "jsonl"
+      },
+      {
+        "path": "observability.log_sink.path",
+        "kind": "value"
+      },
+      {
+        "path": "observability.log_sink.rotation",
+        "kind": "map",
+        "fields": [
+          "max_bytes",
+          "backup_count"
+        ]
+      },
+      {
+        "path": "migrations.script_location",
+        "kind": "value",
+        "value": "migrations"
+      },
+      {
+        "path": "migrations.version_locations",
+        "kind": "list",
+        "value": [
+          "migrations/versions"
+        ]
+      }
+    ]
+  }
+}

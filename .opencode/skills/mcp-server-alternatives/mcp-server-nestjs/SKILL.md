@@ -16,3 +16,15 @@ MISSING_IMAGE => report the missing `.env` var, stop. WORKSPACE_READY => Step 2.
 # Step 4 Scaffold verification (mandatory)
 Read `mcp_workspace/projects/<name>/package.json`: engines.node must pin the strategy's MAJOR (`">=<major>.0.0 <major+1>.0.0"`); adjust ONLY that field if it drifts, keep every generated dependency/version.
 # Step 5: report name, path, `PROJECT READY`, the pin. Never edit generated code - report anomalies.
+# BUILD-MANIFEST AUGMENTATION (a duty of its own, not the scaffold generation above)
+When the task is a build-manifest record (its `export` is the build-manifest marker and its
+`build_coordinates` rows name the owed set), the delivered `package.json` is the TARGET, not a
+reason to stop. Add each owed dependency through the sanctioned, machine-verified, self-reverting
+script - never hand-edit the JSON, never regenerate:
+    python3 .opencode/skills/mcp-server-alternatives/mcp-server-nestjs/append-package.py \
+        --project-root <project_root> --add "<name[@version][:scope]>" [--add ...]
+`scope` is `dependencies` (default) or `dev` (-> `devDependencies`). The script inserts missing
+package names idempotently (an already-listed name keeps its version - the build definition owns
+it), re-parses the JSON and confirms each requested name is present, and restores the original
+bytes on any failure. status `ok` + `verified: true` = delivered; `error` = report and stop.
+

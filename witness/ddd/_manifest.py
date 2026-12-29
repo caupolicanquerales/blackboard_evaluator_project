@@ -24,24 +24,43 @@ def _manifest_rows(slug):
     compile - so the safe direction is to include, and the scope text rides the intent
     for the operator's eye.
 
-    A first cell that is not a literal artifact identifier - prose, a template with a
-    placeholder inside, or one cell naming several artifacts at once - is a CHOICE the
-    table expresses in words: the concrete name is decided later, by the unit that makes
-    the choice. Such a string can never appear verbatim in any build file, so the manifest
-    must never promise it: the row stays visible in the mechanisms table for the planner,
-    and the law reports it here as a placeholder. A table that happens to be all-literal
-    today does not make literals a law - every stack's table faces the same shape test.
-    Returns (rows, placeholders, problems)."""
+    The strategy's optional `tech_stack.dependencies` [{coordinate, capability?, scope?}]
+    is the project's own choice: each entry is owed, and a table row whose whole met
+    condition the strategy chose for is superseded by it.
+
+    An applicable row whose first cell is not a literal artifact identifier - prose, a
+    template with a placeholder, several artifacts in one cell - is a dependency nobody
+    named. No build file can contain it and no later step names it, so it is a PROBLEM:
+    the build is not reproducible until the table or the strategy spells the package.
+    Returns (rows, problems)."""
     path, problems = PKG.write_phase2_digest(slug)
     if problems:
-        return None, [], problems
+        return None, problems
     try:
         digest = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
-        return None, [], [f"digest {path.name} unreadable: {exc}"]
+        return None, [f"digest {path.name} unreadable: {exc}"]
     planned = {str(d.get("capability", "")).strip().lower() for d in digest.get("duties") or []}
     scope_re = re.compile(r"\b(compile|test|runtime|provided|import|annotationProcessor)\b", re.I)
-    rows, placeholders = [], []
+    rows, chosen_for = [], set()
+    declared = stack_table(PKG.strategy_for(slug) or {}).get("dependencies") or []
+    if not isinstance(declared, list):
+        return None, [f"{slug}: strategy tech_stack.dependencies must be a list of "
+                      "{coordinate, capability?, scope?}"]
+    for entry in declared:
+        entry = entry if isinstance(entry, dict) else {}
+        coordinate = str(entry.get("coordinate", "")).strip()
+        capability = str(entry.get("capability", "")).strip().lower()
+        if not is_buildable_coordinate(coordinate):
+            problems.append(f"{slug}: strategy tech_stack.dependencies coordinate "
+                            f"{coordinate!r} is not one literal package identifier")
+            continue
+        if capability:
+            if planned and capability not in planned:
+                continue
+            chosen_for.add(capability)
+        rows.append((coordinate, str(entry.get("scope", "")).strip().lower(),
+                     "strategy choice" + (f" for {capability}" if capability else "")))
     for phase in sorted((digest.get("build_coordinates") or {})):
         entry = digest["build_coordinates"][phase] or {}
         for cells in entry.get("rows") or []:
@@ -50,21 +69,28 @@ def _manifest_rows(slug):
             coordinate = str(cells[0]).strip()
             if not coordinate:
                 continue
-            if not is_buildable_coordinate(coordinate):
-                placeholders.append((phase, coordinate))
-                continue   # a choice expressed in words - guidance, never a literal promise
             scope = " ".join(str(c).strip() for c in cells[1:])
             scope = re.sub(r"[*`]", "", scope)
             tokens = {t for t in CAPABILITY_TOKEN_RE.findall(" ".join(str(c) for c in cells[1:]))}
             if tokens and planned and not (tokens & planned):
                 continue  # condition not planned - schedule nothing for it
             met = sorted(tokens & planned)
+            if met and set(met) <= chosen_for:
+                continue
+            if not is_buildable_coordinate(coordinate):
+                problems.append(f"{slug}: [{phase}] build coordinate {coordinate[:80]!r} is not "
+                                "one literal package identifier - name it in the stack table's "
+                                "Build coordinates (one package per row) or in the strategy's "
+                                "tech_stack.dependencies")
+                continue
+            if any(coordinate == owed[0] for owed in rows):
+                continue
             found = scope_re.search(scope)
             # the ADJUDICATION, not the rule: a row that reaches here is owed
             rows.append((coordinate, found.group(1).lower() if found else "",
                          ("condition met: " + ", ".join(met) + " planned") if met
                          else "unconditional row"))
-    return rows, placeholders, []
+    return rows, problems
 
 
 # A LITERAL build coordinate: a single artifact identifier - a name token (a scoped or
@@ -106,17 +132,16 @@ def plan_build_manifest(slug):
     """Queue the ONE stage-0 build-manifest task deterministically. Returns
     (task_id or None, notes, problems). Idempotent: an already-queued manifest is
     kept byte-exact and a relaunch says so."""
-    rows, placeholders, problems = _manifest_rows(slug)
+    rows, problems = _manifest_rows(slug)
     if problems:
         return None, [], problems
     notes = []
-    if placeholders:
-        notes.append(f"{slug}: {len(placeholders)} table row(s) are strategy CHOICES expressed in "
-                     "words, not literal coordinates - left out of the manifest (they ride the "
-                     "mechanisms table; the unit that selects the package names it): "
-                     + "; ".join(f"[{phase}] {coord[:60]}" for phase, coord in placeholders[:6]))
     existing = build_manifest_state(slug)
     if existing:
+        stale = [c for c, _s, _b in rows if c not in existing["intent"]]
+        if stale:
+            notes.append(f"{slug}: {existing['id']} predates the current coordinates and lacks "
+                         f"{', '.join(stale)} - delete that record to requeue it")
         return existing["id"], notes + [f"build manifest already on the board: {existing['id']}"], []
     if not rows:
         return None, notes + ["build_coordinates empty across every planned duty - the scaffold "

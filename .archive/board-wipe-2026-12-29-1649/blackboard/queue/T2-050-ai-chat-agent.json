@@ -1,0 +1,46 @@
+{
+  "id": "T2-050",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-050",
+    "T0-001",
+    "T2-001"
+  ],
+  "kind": "code",
+  "path": "app/chat_history/infrastructure/history_sessionmaker.py",
+  "export": "create_history_sessionmaker",
+  "intent": "create_history_sessionmaker(settings): builds the AsyncEngine from persistence.database_url and returns an async_sessionmaker. Spells PB-10 pool-limit (resource-ceiling), covers WB-04: pool capacity comes only from persistence.pool_max_size, overflow counts inside that bound, no implicit global pool. Config-key measurement.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_history.infrastructure",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "load_settings",
+        "task_id": "T2-001"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def create_history_sessionmaker(settings: Settings) -> async_sessionmaker[AsyncSession]",
+        "returns": "async_sessionmaker[AsyncSession]",
+        "semantics": "engine pool maximum is settings persistence.pool_max_size"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "persistence.pool_max_size",
+        "kind": "value"
+      },
+      {
+        "path": "persistence.database_url",
+        "kind": "value"
+      }
+    ]
+  }
+}

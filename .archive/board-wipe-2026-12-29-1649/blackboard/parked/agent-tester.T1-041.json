@@ -1,0 +1,15 @@
+{
+ "parked_at": 1798571148.6208425,
+ "facts": {
+  "contract": "absent",
+  "board": "b6c26ee7ef3ed9e4820ffb93951dc0e534ab4efec11f9a03ca16f0970ef99785",
+  "artifacts": "564e3f469a7eb8a90fc81f93157a1edbcfdd0a6bb7ed6273d31966babd587289"
+ },
+ "await": [
+  "T1-041 quarantined in error/: agent finished but tests/turn_orchestration/test_turn_loop_governor.py was not created"
+ ],
+ "reason": "T1-041 quarantined: agent finished but tests/turn_orchestration/test_turn_loop_governor.py was not created [blocked until: T1-041 quarantined in error/: agent finished but tests/turn_orchestration/test_turn_loop_governor.py was not created]",
+ "law_fp": "08860d2b0ea9d6aa64c1b67f000334670364fc435971c0016dce4ce2242c9080",
+ "released": 0,
+ "max_attempts": 1
+}

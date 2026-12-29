@@ -1,0 +1,58 @@
+{
+  "id": "T1-009",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-007"
+  ],
+  "kind": "test",
+  "path": "tests/chat/infrastructure/test_content_cipher.py",
+  "export": "test_content_cipher",
+  "intent": "test_content_cipher asserts the stored bytes differ from the plaintext, two seals of one plaintext differ (fresh nonce), open round-trips, and open refuses bytes altered or sealed for another session_id (SI-05 envelope-encryption asserts).",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.chat.infrastructure",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "def seal(self, plaintext: str, session_id: UUID) -> bytes",
+        "returns": "bytes",
+        "semantics": "fresh nonce per call"
+      },
+      {
+        "signature": "def open(self, ciphertext: bytes, session_id: UUID) -> str",
+        "returns": "str",
+        "semantics": "raises when authentication fails"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "content_encryption_key_uri",
+        "kind": "value"
+      },
+      {
+        "path": "content_encryption_algorithm",
+        "kind": "value"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-05",
+        "capability": "envelope-encryption"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "SI-05",
+        "case": "asserts"
+      }
+    ]
+  },
+  "error": "agent finished but tests/chat/infrastructure/test_content_cipher.py was not created"
+}

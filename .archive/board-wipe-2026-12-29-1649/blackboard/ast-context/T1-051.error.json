@@ -1,0 +1,9 @@
+{
+  "task_id": "T1-051",
+  "kind": "no_contract",
+  "status": "plan_contract",
+  "reason": "extractor could not read the production source; contract extracted from the unit's own test (tests/chat_history/infrastructure/test_payload_cipher.py) instead",
+  "inputs_sha": "4206c0f2980ea4c7733a81a6292c44e2b21061d0f26f73f21c586278623fd92c",
+  "tool_sha": "6dc5957acda4a641",
+  "at": 1798571231
+}

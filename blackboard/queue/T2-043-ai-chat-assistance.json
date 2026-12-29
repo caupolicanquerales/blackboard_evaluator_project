@@ -1,0 +1,54 @@
+{
+  "id": "T2-043",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-043",
+    "T0-001",
+    "T2-042",
+    "T2-037",
+    "T2-058"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/infrastructure/offline_chat_stub.py",
+  "export": "OfflineChatStub",
+  "intent": "AM-01 offline-model-port: OfflineChatStub is the explicit offline stand-in for the AR-01 generation port. It wins over the production binding when the composition root runs offline, returns queued structured answers word by word, counts calls, and holds no provider credentials. Tests use it for stub-call-count and deterministic stream measurements.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.infrastructure",
+    "implements": [
+      "ChatPort"
+    ],
+    "dependencies": [
+      {
+        "type": "ChatPort",
+        "task_id": "T2-042"
+      },
+      {
+        "type": "PromptContract",
+        "task_id": "T2-037"
+      },
+      {
+        "type": "ContextWindow",
+        "task_id": "T2-058"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def __init__(self, queued_replies: Sequence[str]) -> None",
+        "returns": "None"
+      },
+      {
+        "signature": "def stream_reply(self, context: ContextWindow, prompt: PromptContract) -> AsyncIterator[str]",
+        "returns": "AsyncIterator[str]",
+        "semantics": "yields the next queued reply word by word and increments the call count"
+      },
+      {
+        "signature": "def calls(self) -> int",
+        "returns": "int"
+      }
+    ]
+  }
+}

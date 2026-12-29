@@ -1,0 +1,25 @@
+{
+  "id": "T2-002",
+  "project": "ai-chat-assistance",
+  "targetFile": "app/platform/request_id.py",
+  "export": "RequestIdMiddleware",
+  "method": "__call__",
+  "language": "python",
+  "framework": "fastapi",
+  "skill": "python-fastapi",
+  "kind": "class",
+  "signature": "async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None",
+  "returns": "None",
+  "members": [
+    "def __init__(self, app: ASGIApp) -> None:\n        self._app = app"
+  ],
+  "imports": [
+    "from contextvars import ContextVar",
+    "from uuid import uuid4",
+    "from starlette.types import ASGIApp, Receive, Scope, Send"
+  ],
+  "missing": [
+    "request_id_var"
+  ],
+  "body": "if scope[\"type\"] != \"http\":\n    await self._app(scope, receive, send)\n    return\nrequest_id = None\nfor header_name, header_value in scope.get(\"headers\", []):\n    if header_name != b\"x-request-id\":\n        continue\n    try:\n        candidate = header_value.decode(\"ascii\")\n    except UnicodeDecodeError:\n        break\n    if 0 < len(candidate) <= 128 and all(char.isalnum() or char in \"-_\" for char in candidate):\n        request_id = candidate\n    break\nif request_id is None:\n    request_id = str(uuid4())\n\nasync def send_with_request_id(message):\n    if message[\"type\"] == \"http.response.start\":\n        headers = [pair for pair in message.get(\"headers\", []) if pair[0] != b\"x-request-id\"]\n        headers.append((b\"x-request-id\", request_id.encode(\"ascii\")))\n        message = {**message, \"headers\": headers}\n    await send(message)\n\ntoken = request_id_var.set(request_id)\ntry:\n    await self._app(scope, receive, send_with_request_id)\nfinally:\n    request_id_var.reset(token)"
+}

@@ -1,0 +1,16 @@
+{
+  "id": "T3-030",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+    "T2-030"
+  ],
+  "kind": "refactor",
+  "path": "app/orchestration/interface/cancel_turn_route.py",
+  "export": "cancel_turn_route",
+  "intent": "Refactor cancel_turn_route: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "error": "dependsOn T2-030 not resolvable in queue or complete"
+}

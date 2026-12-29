@@ -1,0 +1,757 @@
+[
+ {
+  "id": "T1-001",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-007"
+  ],
+  "kind": "test",
+  "path": "tests/test_settings.py",
+  "export": "test_settings",
+  "intent": "test_settings proves the one injected Settings document: the per-message bound read from turn_timeout_seconds equals 30 (PB-03 config-key measurement); a non-test profile missing database_url, auth_jwt_issuer, auth_jwt_audience or auth_jwt_public_key refuses to construct (fail-fast); the test profile accepts the embedded substitute database URL and the in-process test key injected by the suite.",
+  "layer": "root",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app",
+   "implements": [
+    "BaseSettings"
+   ],
+   "dependencies": [],
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "app_profile",
+     "kind": "value",
+     "value": "local"
+    },
+    {
+     "path": "turn_timeout_seconds",
+     "kind": "value",
+     "value": 30
+    },
+    {
+     "path": "max_tool_calls_per_message",
+     "kind": "value",
+     "value": 5
+    },
+    {
+     "path": "stream_chunk_buffer_limit",
+     "kind": "value",
+     "value": 256
+    },
+    {
+     "path": "history_page_size_max",
+     "kind": "value",
+     "value": 50
+    },
+    {
+     "path": "context_recent_messages",
+     "kind": "value",
+     "value": 12
+    },
+    {
+     "path": "context_window_max_tokens",
+     "kind": "value",
+     "value": 16000
+    },
+    {
+     "path": "session_retention_days",
+     "kind": "value",
+     "value": 365
+    },
+    {
+     "path": "log_file_path",
+     "kind": "value",
+     "value": "logs/app.log"
+    },
+    {
+     "path": "log_file_format",
+     "kind": "value",
+     "value": "json"
+    },
+    {
+     "path": "log_file_max_bytes",
+     "kind": "value",
+     "value": 10485760
+    },
+    {
+     "path": "log_file_backup_count",
+     "kind": "value",
+     "value": 5
+    },
+    {
+     "path": "migrations_version_locations",
+     "kind": "value",
+     "value": "migrations/versions"
+    },
+    {
+     "path": "database_url",
+     "kind": "value"
+    },
+    {
+     "path": "auth_jwt_issuer",
+     "kind": "value"
+    },
+    {
+     "path": "auth_jwt_audience",
+     "kind": "value"
+    },
+    {
+     "path": "auth_jwt_public_key",
+     "kind": "value"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-001",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-001",
+   "T0-001",
+   "T0-007"
+  ],
+  "kind": "code",
+  "path": "app/settings.py",
+  "export": "Settings",
+  "intent": "Settings is the ONE injected BaseSettings. Each tabled operational key is a field with its tabled default: turn_timeout_seconds 30, max_tool_calls_per_message 5, stream_chunk_buffer_limit 256, history_page_size_max 50, context_recent_messages 12, context_window_max_tokens 16000, session_retention_days 365. Sink literals: log_file_path, log_file_format json, log_file_max_bytes, log_file_backup_count. Boot posture: database_url, auth_jwt_issuer, auth_jwt_audience and auth_jwt_public_key have no default and fail fast at construction unless app_profile is test. app_profile defaults to local and is set from APP_PROFILE. No module-level os.getenv.",
+  "layer": "root",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app",
+   "implements": [
+    "BaseSettings"
+   ],
+   "dependencies": [],
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "app_profile",
+     "kind": "value",
+     "value": "local"
+    },
+    {
+     "path": "turn_timeout_seconds",
+     "kind": "value",
+     "value": 30
+    },
+    {
+     "path": "max_tool_calls_per_message",
+     "kind": "value",
+     "value": 5
+    },
+    {
+     "path": "stream_chunk_buffer_limit",
+     "kind": "value",
+     "value": 256
+    },
+    {
+     "path": "history_page_size_max",
+     "kind": "value",
+     "value": 50
+    },
+    {
+     "path": "context_recent_messages",
+     "kind": "value",
+     "value": 12
+    },
+    {
+     "path": "context_window_max_tokens",
+     "kind": "value",
+     "value": 16000
+    },
+    {
+     "path": "session_retention_days",
+     "kind": "value",
+     "value": 365
+    },
+    {
+     "path": "log_file_path",
+     "kind": "value",
+     "value": "logs/app.log"
+    },
+    {
+     "path": "log_file_format",
+     "kind": "value",
+     "value": "json"
+    },
+    {
+     "path": "log_file_max_bytes",
+     "kind": "value",
+     "value": 10485760
+    },
+    {
+     "path": "log_file_backup_count",
+     "kind": "value",
+     "value": 5
+    },
+    {
+     "path": "migrations_version_locations",
+     "kind": "value",
+     "value": "migrations/versions"
+    },
+    {
+     "path": "database_url",
+     "kind": "value"
+    },
+    {
+     "path": "auth_jwt_issuer",
+     "kind": "value"
+    },
+    {
+     "path": "auth_jwt_audience",
+     "kind": "value"
+    },
+    {
+     "path": "auth_jwt_public_key",
+     "kind": "value"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-001",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-001"
+  ],
+  "kind": "refactor",
+  "path": "app/settings.py",
+  "export": "Settings",
+  "intent": "Refactor Settings: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "root",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-002",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/platform/test_request_id.py",
+  "export": "test_request_id_middleware",
+  "intent": "test_request_id_middleware drives a stub ASGI app through RequestIdMiddleware: an incoming X-Request-ID is echoed on the response and visible in request_id_var inside the handler; without the header a uuid4 is generated; the downstream app is called exactly once per request; the variable is reset after each request so a second request never sees the first id.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.platform",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "def __init__(self, app: ASGIApp) -> None",
+     "returns": "None"
+    },
+    {
+     "signature": "async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None",
+     "returns": "None"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T2-002",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-002",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/platform/request_id.py",
+  "export": "RequestIdMiddleware",
+  "intent": "RequestIdMiddleware is pure ASGI middleware installed once by the composition root. It adopts a valid incoming X-Request-ID or generates a uuid4, sets the module-level ContextVar request_id_var for the request scope so the per-session turn task inherits it, echoes the id on the response, calls the downstream app exactly once and resets the variable in a finally block.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.platform",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "def __init__(self, app: ASGIApp) -> None",
+     "returns": "None"
+    },
+    {
+     "signature": "async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None",
+     "returns": "None"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T3-002",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-002"
+  ],
+  "kind": "refactor",
+  "path": "app/platform/request_id.py",
+  "export": "RequestIdMiddleware",
+  "intent": "Refactor RequestIdMiddleware: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-003",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-001",
+   "T1-002"
+  ],
+  "kind": "test",
+  "path": "tests/platform/test_logging_setup.py",
+  "export": "test_logging_setup",
+  "intent": "test_logging_setup configures logging against a tmp_path log_file_path and proves: exactly one rotating file handler built from Settings (path, json format, max bytes and backup count read from the settings); a record emitted inside a request scope carries the request_id held in request_id_var and a schema_version field; calling configure_logging twice never adds a second handler.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.platform",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "Settings",
+     "task_id": "T2-001"
+    },
+    {
+     "type": "RequestIdMiddleware",
+     "task_id": "T2-002"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def configure_logging(settings: Settings) -> None",
+     "returns": "None"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "log_file_path",
+     "kind": "value",
+     "value": "logs/app.log"
+    },
+    {
+     "path": "log_file_format",
+     "kind": "value",
+     "value": "json"
+    },
+    {
+     "path": "log_file_max_bytes",
+     "kind": "value",
+     "value": 10485760
+    },
+    {
+     "path": "log_file_backup_count",
+     "kind": "value",
+     "value": 5
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-003",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-003",
+   "T0-001",
+   "T2-001",
+   "T2-002"
+  ],
+  "kind": "code",
+  "path": "app/platform/logging_setup.py",
+  "export": "configure_logging",
+  "intent": "configure_logging(settings) installs one structured JSON rotating-file handler on the root logger using settings log_file_path, log_file_max_bytes and log_file_backup_count. A filter stamps every record with request_id_var and a schema_version field. The sink is append-only. Repeated calls are idempotent and never add a second handler.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.platform",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "Settings",
+     "task_id": "T2-001"
+    },
+    {
+     "type": "RequestIdMiddleware",
+     "task_id": "T2-002"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def configure_logging(settings: Settings) -> None",
+     "returns": "None"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "log_file_path",
+     "kind": "value",
+     "value": "logs/app.log"
+    },
+    {
+     "path": "log_file_format",
+     "kind": "value",
+     "value": "json"
+    },
+    {
+     "path": "log_file_max_bytes",
+     "kind": "value",
+     "value": 10485760
+    },
+    {
+     "path": "log_file_backup_count",
+     "kind": "value",
+     "value": 5
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-003",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-003"
+  ],
+  "kind": "refactor",
+  "path": "app/platform/logging_setup.py",
+  "export": "configure_logging",
+  "intent": "Refactor configure_logging: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-004",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-007",
+   "T1-001"
+  ],
+  "kind": "test",
+  "path": "tests/platform/test_principal_gate.py",
+  "export": "test_principal_gate",
+  "intent": "test_principal_gate signs RS256 tokens in process with a generated key injected as auth_jwt_public_key and proves: a valid bearer token yields a Principal carrying tenant_id, owner_user_id and scopes; a missing credential, a bad signature, a wrong issuer or a wrong audience is refused before any handler runs; no identity is read from the request body or query.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.platform",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "async def require_principal(request: Request, authorization: Annotated[str | None, Header()] = None) -> Principal",
+     "returns": "Principal"
+    }
+   ],
+   "record": [
+    {
+     "name": "tenant_id",
+     "type": "UUID",
+     "null": false
+    },
+    {
+     "name": "owner_user_id",
+     "type": "UUID",
+     "null": false
+    },
+    {
+     "name": "scopes",
+     "type": "frozenset[str]",
+     "null": false,
+     "semantics": "scopes from the verified token; empty when the claim is absent"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "auth_jwt_public_key",
+     "kind": "value"
+    },
+    {
+     "path": "auth_jwt_issuer",
+     "kind": "value"
+    },
+    {
+     "path": "auth_jwt_audience",
+     "kind": "value"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-004",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-004",
+   "T0-001",
+   "T0-007",
+   "T2-001"
+  ],
+  "kind": "code",
+  "path": "app/platform/principal_gate.py",
+  "export": "require_principal",
+  "intent": "require_principal is the admission dependency for every addressed surface. It reads the bearer credential, verifies signature, issuer and audience with pyjwt against the settings auth_jwt_public_key, auth_jwt_issuer and auth_jwt_audience, and returns a frozen Principal built only from the verified claims tenant_id, owner_user_id and scopes. Missing or invalid credentials are refused before any handler runs and no principal is built. Settings come from request.app.state.settings.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.platform",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "async def require_principal(request: Request, authorization: Annotated[str | None, Header()] = None) -> Principal",
+     "returns": "Principal"
+    }
+   ],
+   "record": [
+    {
+     "name": "tenant_id",
+     "type": "UUID",
+     "null": false
+    },
+    {
+     "name": "owner_user_id",
+     "type": "UUID",
+     "null": false
+    },
+    {
+     "name": "scopes",
+     "type": "frozenset[str]",
+     "null": false,
+     "semantics": "scopes from the verified token; empty when the claim is absent"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "auth_jwt_public_key",
+     "kind": "value"
+    },
+    {
+     "path": "auth_jwt_issuer",
+     "kind": "value"
+    },
+    {
+     "path": "auth_jwt_audience",
+     "kind": "value"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-004",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-004"
+  ],
+  "kind": "refactor",
+  "path": "app/platform/principal_gate.py",
+  "export": "require_principal",
+  "intent": "Refactor require_principal: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-005",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-007",
+   "T1-001",
+   "T1-002",
+   "T1-003",
+   "T1-004"
+  ],
+  "kind": "test",
+  "path": "tests/test_app_boot.py",
+  "export": "test_app_boot",
+  "intent": "test_app_boot builds the application with create_app(test settings) on the embedded substitute and proves: exactly one FastAPI instance and one lifespan; RequestIdMiddleware installed once; the lifespan configures logging, stores settings on app.state and disposes the async engine on shutdown; every composition-root route is registered once; the app boots offline with no live model or tool endpoint.",
+  "layer": "root",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "Settings",
+     "task_id": "T2-001"
+    },
+    {
+     "type": "RequestIdMiddleware",
+     "task_id": "T2-002"
+    },
+    {
+     "type": "configure_logging",
+     "task_id": "T2-003"
+    },
+    {
+     "type": "require_principal",
+     "task_id": "T2-004"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def create_app(settings: Settings | None = None) -> FastAPI",
+     "returns": "FastAPI"
+    }
+   ],
+   "meters": [],
+   "routes": [
+    {
+     "method": "POST",
+     "path": "/chat/sessions",
+     "duty": "uses"
+    },
+    {
+     "method": "GET",
+     "path": "/chat/sessions/{session_id}",
+     "duty": "uses"
+    },
+    {
+     "method": "POST",
+     "path": "/chat/sessions/{session_id}/messages",
+     "duty": "uses"
+    },
+    {
+     "method": "POST",
+     "path": "/chat/sessions/{session_id}/turns/{turn_id}/cancel",
+     "duty": "uses"
+    }
+   ],
+   "config": []
+  }
+ },
+ {
+  "id": "T2-005",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-005",
+   "T0-001",
+   "T0-007",
+   "T2-001",
+   "T2-002",
+   "T2-003",
+   "T2-004"
+  ],
+  "kind": "code",
+  "path": "app/main.py",
+  "export": "app",
+  "intent": "app is the ONE composition root. create_app(settings) builds one FastAPI instance with one lifespan, installs RequestIdMiddleware once, calls configure_logging, stores settings on app.state, registers every composition-root route with require_principal as its admission dependency, and disposes the async engine on shutdown. Wiring keeps the module graph acyclic: ownership is queried one way, events return through injected ports. The lifespan never runs DDL. Module-level app = create_app(Settings()) serves uvicorn app.main:app.",
+  "layer": "root",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "Settings",
+     "task_id": "T2-001"
+    },
+    {
+     "type": "RequestIdMiddleware",
+     "task_id": "T2-002"
+    },
+    {
+     "type": "configure_logging",
+     "task_id": "T2-003"
+    },
+    {
+     "type": "require_principal",
+     "task_id": "T2-004"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def create_app(settings: Settings | None = None) -> FastAPI",
+     "returns": "FastAPI"
+    }
+   ],
+   "meters": [],
+   "routes": [
+    {
+     "method": "POST",
+     "path": "/chat/sessions",
+     "duty": "uses"
+    },
+    {
+     "method": "GET",
+     "path": "/chat/sessions/{session_id}",
+     "duty": "uses"
+    },
+    {
+     "method": "POST",
+     "path": "/chat/sessions/{session_id}/messages",
+     "duty": "uses"
+    },
+    {
+     "method": "POST",
+     "path": "/chat/sessions/{session_id}/turns/{turn_id}/cancel",
+     "duty": "uses"
+    }
+   ],
+   "config": []
+  },
+  "root_gate": true
+ },
+ {
+  "id": "T3-005",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-005"
+  ],
+  "kind": "refactor",
+  "path": "app/main.py",
+  "export": "app",
+  "intent": "Refactor app: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "root",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ }
+]

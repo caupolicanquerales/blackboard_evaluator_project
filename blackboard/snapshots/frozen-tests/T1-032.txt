@@ -1,0 +1,71 @@
+from uuid import UUID
+
+import pytest
+
+from app.orchestration.domain import TurnFailed
+
+SESSION_ID = UUID("11111111-1111-4111-8111-111111111111")
+TURN_ID = UUID("22222222-2222-4222-8222-222222222222")
+
+
+def test_construct_validFields_roundTripsEveryField():
+    event = TurnFailed(
+        session_id=SESSION_ID,
+        turn_id=TURN_ID,
+        reason_code="PROVIDER_TIMEOUT",
+        token_count=42,
+    )
+
+    assert event.session_id == SESSION_ID
+    assert event.turn_id == TURN_ID
+    assert event.reason_code == "PROVIDER_TIMEOUT"
+    assert event.token_count == 42
+
+
+def test_construct_zeroTokenCount_accepted():
+    event = TurnFailed(
+        session_id=SESSION_ID,
+        turn_id=TURN_ID,
+        reason_code="PROVIDER_TIMEOUT",
+        token_count=0,
+    )
+
+    assert event.token_count == 0
+
+
+def test_construct_negativeTokenCount_refused():
+    with pytest.raises(Exception):
+        TurnFailed(
+            session_id=SESSION_ID,
+            turn_id=TURN_ID,
+            reason_code="PROVIDER_TIMEOUT",
+            token_count=-1,
+        )
+
+
+def test_reasonCode_reassigned_refused():
+    event = TurnFailed(
+        session_id=SESSION_ID,
+        turn_id=TURN_ID,
+        reason_code="PROVIDER_TIMEOUT",
+        token_count=7,
+    )
+
+    with pytest.raises(Exception):
+        event.reason_code = "OTHER"
+
+    assert event.reason_code == "PROVIDER_TIMEOUT"
+
+
+def test_tokenCount_reassigned_refused():
+    event = TurnFailed(
+        session_id=SESSION_ID,
+        turn_id=TURN_ID,
+        reason_code="PROVIDER_TIMEOUT",
+        token_count=7,
+    )
+
+    with pytest.raises(Exception):
+        event.token_count = 99
+
+    assert event.token_count == 7

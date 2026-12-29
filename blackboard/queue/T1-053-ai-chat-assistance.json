@@ -1,0 +1,42 @@
+{
+  "id": "T1-053",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-004",
+    "T0-006",
+    "T1-051"
+  ],
+  "kind": "test",
+  "path": "tests/memory/test_running_summary_store.py",
+  "export": "test_running_summary_store",
+  "intent": "Real-substrate integration slice on the migrated schema (alembic head on aiosqlite). First save with expected_version 0 inserts version 1; a save with a stale expected_version returns None and leaves the row unchanged; the stored summary_ciphertext differs from the plaintext. Isolation: unique session id per case.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.memory",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "SummaryCipher",
+        "task_id": "T2-047"
+      },
+      {
+        "type": "RunningSummaryState",
+        "task_id": "T2-051"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def save(session_id: UUID, expected_version: int, summary_text: str, covers_through_sequence: int, token_count: int) -> int | None",
+        "returns": "int | None",
+        "semantics": "None when the stored version no longer equals expected_version"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

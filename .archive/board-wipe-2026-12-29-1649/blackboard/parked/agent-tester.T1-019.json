@@ -1,0 +1,15 @@
+{
+ "parked_at": 1798571103.7305298,
+ "facts": {
+  "contract": "absent",
+  "board": "ff00ef9de42ac9ddc96201fd0b3afae5cb61152bcb009498aefdebfa59571e07",
+  "artifacts": "ecfadefb5d01c703eb69a0407e38f2f4604d7538b688d903d32b145cca68c1a6"
+ },
+ "await": [
+  "T1-019 quarantined in error/: agent finished but tests/turn_orchestration/test_turn_completed.py was not created"
+ ],
+ "reason": "T1-019 quarantined: agent finished but tests/turn_orchestration/test_turn_completed.py was not created [blocked until: T1-019 quarantined in error/: agent finished but tests/turn_orchestration/test_turn_completed.py was not created]",
+ "law_fp": "08860d2b0ea9d6aa64c1b67f000334670364fc435971c0016dce4ce2242c9080",
+ "released": 0,
+ "max_attempts": 1
+}

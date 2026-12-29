@@ -1,0 +1,56 @@
+{
+  "id": "T1-008",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-007"
+  ],
+  "kind": "test",
+  "path": "tests/chat/domain/test_chat_turn.py",
+  "export": "test_chat_turn",
+  "intent": "test_chat_turn asserts the record round-trips, a status outside the four tabled statuses is refused, version starts at 0 and a negative version is refused.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.chat.domain",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "record": [
+      {
+        "name": "id",
+        "type": "UUID",
+        "null": false
+      },
+      {
+        "name": "session_id",
+        "type": "UUID",
+        "null": false
+      },
+      {
+        "name": "client_message_id",
+        "type": "str",
+        "null": false,
+        "semantics": "unique per session_id: the dedup identity"
+      },
+      {
+        "name": "status",
+        "type": "str",
+        "null": false,
+        "semantics": "one of running, completed, failed, cancelled"
+      },
+      {
+        "name": "version",
+        "type": "int",
+        "null": false,
+        "semantics": "starts at 0; at least 0"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  },
+  "error": "agent finished but tests/chat/domain/test_chat_turn.py was not created"
+}

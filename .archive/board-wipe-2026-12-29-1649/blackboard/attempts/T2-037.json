@@ -1,0 +1,11 @@
+{
+  "bounces": 2,
+  "consumed": 3,
+  "contract": "6720f8e19b3fe668",
+  "fed": "weave-reject: code-weaver gate_failed: /tmp/ast-weaver-python-d#i_fjy/tool_call_validator.py:#:#: f# undefined name `toolcallrequest`; /tmp/ast-weaver-python-d#i_fjy/tool_call_validator.py:#:#: f# undefined name `toolcallrequest`",
+  "grants": 1,
+  "id": "T2-037",
+  "reason": "weave-reject: code-weaver GATE_FAILED: /tmp/ast-weaver-python-m9dcu2b1/tool_call_validator.py:2:51: F821 Undefined name `ToolCallRequest`; /tmp/ast-weaver-python-m9dcu2b1/tool_call_validator.py:11:12: F821 Undefined name `ToolCallRequest`",
+  "signature": "weave-reject: code-weaver gate_failed: /tmp/ast-weaver-python-m#dcu#b#/tool_call_validator.py:#:#: f# undefined name `toolcallrequest`; /tmp/ast-weaver-python-m#dcu#b#/tool_call_validator.py:#:#: f# undefined name `toolcallrequest`",
+  "updated": 1798571334
+}

@@ -326,7 +326,7 @@ def call_budget(target_agent, units=1):
 # A session streaming past this multiple of its budget is KILLED mid-run: every extra turn
 # re-sends the whole transcript, so an overshooting agent is not a warning, it is the burn.
 # Degrades to the after-the-fact warning when the CLI stream exposes no tool events.
-BUDGET_HARD_KILL_FACTOR = 2.0
+BUDGET_HARD_KILL_FACTOR = 1.6
 BUDGET_HARD_KILL_SLACK = 4
 
 REQUIRED_KEYS = (
@@ -363,6 +363,10 @@ AST_HINT_OPTIONAL_KEYS = ("meters", "routes", "config",
                           # and the gates read it FIRST, the prose regex second, logging
                           # `[legacy-prose]` when only the prose answers):
                           "test_rows",   # [{ref, case}]  a security row a test asserts (case below)
+                          "record",      # [{name, type?, null?, default?, semantics?}] the declared
+                                         #   SHAPE of a data-only unit (domain event, value object,
+                                         #   DTO, immutable record) - the interface a test asserts
+                                         #   when the unit has no boundary methods (stack-neutral)
                           "files",       # [path]         file artifacts this unit's duties name
                           "security",    # [{ref, capability}]  the duties this unit claims
                           "installs")    # [token]        mechanisms this unit installs
@@ -374,7 +378,10 @@ OBSERVABILITY_SURFACES = ("correlation_key", "step_logs", "audit_trail", "metric
 # requires the surfaces under exactly these spellings, and the batch-tier claim law reads the
 # same tuple. A surface written under a near-miss name is an absent surface, and only phase 1 may
 # write it - so it is refused where the key is authored, never billed to a planner repair round.
-TEST_ROW_CASES = ("cross-owner",)   # the closed vocabulary of a typed test row's `case`
+TEST_ROW_CASES = ("cross-owner", "asserts")   # closed vocabulary of a typed test row's `case`:
+   #   cross-owner = a valid identifier owned by another principal, refused (IDOR);
+   #   asserts     = the test proves the duty's own observable effect (redaction, cipher !=
+   #                 plaintext, typed-deserialization refusal, egress scope, ...). Stack-neutral.
 UNOWNED_ACCESS_RULES = ("none", "public")   # `ownership_rule` values with no foreign owner
 INGRESS_DELIVERIES = ("at-least-once", "at-most-once")
 INGRESS_CORRECTION_POLICIES = ("revision", "no-op", "reject")

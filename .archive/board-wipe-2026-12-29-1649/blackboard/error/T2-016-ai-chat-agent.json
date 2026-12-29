@@ -1,0 +1,73 @@
+{
+  "id": "T2-016",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-016",
+    "T0-001",
+    "T0-002",
+    "T2-003",
+    "T2-004",
+    "T2-006",
+    "T2-007",
+    "T2-012",
+    "T2-014"
+  ],
+  "kind": "code",
+  "path": "app/chat_session_access/open_chat_session.py",
+  "export": "OpenChatSession",
+  "intent": "OpenChatSession.open_session (process: open a Chat Session, consistency immediate): builds a ChatSession owned by principal user_id and tenant_id with an id from OpaqueReferenceGenerator, persists via add, appends audit session opened, counts chat_sessions_opened_total once. After commit announces ChatSessionOpened eventually to downstream subscribers, carrying request_id and session_id.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_session_access",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "OpaqueReferenceGenerator",
+        "task_id": "T2-007"
+      },
+      {
+        "type": "SqlChatSessionRepository",
+        "task_id": "T2-014"
+      },
+      {
+        "type": "AuditPort",
+        "task_id": "T2-012"
+      },
+      {
+        "type": "PrincipalContext",
+        "task_id": "T2-003"
+      },
+      {
+        "type": "ChatSessionId",
+        "task_id": "T2-004"
+      },
+      {
+        "type": "ChatSession",
+        "task_id": "T2-006"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def open_session(principal: PrincipalContext) -> ChatSessionId",
+        "returns": "ChatSessionId"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat_sessions_opened_total",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": []
+  },
+  "observability": {
+    "step_logs": [
+      "session opened"
+    ]
+  },
+  "error": "dependsOn T2-003 not resolvable in queue or complete"
+}

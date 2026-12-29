@@ -5,10 +5,12 @@ open it ONLY for shapes this map does not summarize. `DECISIONS.md` = history, n
 read.
 
 **What the gate refuses:** record schema, unsafe paths, duplicate ids, unresolvable
-`dependsOn`, cycles, and at the batch emit a sibling anchor no export answers and an owned
-authorization row with no typed cross-owner `test_rows` entry. Everything else below
-(including any "refused" wording) is drafting guidance that the engine reports as `[advice]`
-or does not check, so coverage of your slice is your responsibility.
+`dependsOn`, cycles; and at batch emit a sibling anchor no export answers, an owned
+authorization row with no typed cross-owner `test_rows` entry, a security duty realized by a
+stage-2 unit but proven by no stage-1 `test_rows`, a data-only unit whose `methods` and `record`
+are both empty, and a `test_rows`/`record`/`kind` entry outside the closed vocabulary. Everything
+else below (including any "refused" wording) is drafting guidance that the engine reports as
+`[advice]` or does not check, so coverage of your slice is your responsibility.
 
 ## Draft record - what you write
 
@@ -72,6 +74,13 @@ reality. You type: `package`, `implements`, `dependencies` [{type, task_id}],
 `methods` [{signature, returns, semantics?}] - EVERY boundary method, `returns` ""
 when none, `semantics` REQUIRED when the intent rejects null or bounds an argument; a
 signal's on_true/on_false behavior lives in the CONSUMER's intent (m).
+A unit whose interface is DATA, not behavior - a domain event, value object, immutable record,
+DTO, or a constructor that enforces an invariant - carries `record` [{name, type?, null?,
+default?, semantics?}] (the field shape + nullability + defaults + the invariant `semantics`
+states). `methods` and `record` are the two halves of ONE interface table: a unit may have
+either, both, or (a port) methods only - but a unit with NEITHER and no `config`/`meters`/
+`routes`/`security` is a plan hole: the test twin would have no oracle to fail on. Like
+`methods`, `record` lives on the code side and the engine mirrors it onto the stage-1 twin.
 You REFERENCE what other units own; the engine tables the canonical entry at claim -
 `uses_meters`: [names] -> `ast_hints.meters` {name, duty: uses} (z);
 `uses_routes`: ["METHOD /path"] -> `ast_hints.routes` {method, path, duty: uses};
@@ -82,6 +91,12 @@ the root's whole address list into its routes (y4). The join (z) stays the batch
 defense. A published `returns` type needs its consumer's pin or an out-of-process
 boundary (k); the engine closes guarded-surface wiring (z6) and budget pair-tests (z7). A BOARD-object draft carries the same reference
 keys directly on the stage-2 record - hydration is identical for both shapes.
+
+The `ast_hints` key set is CLOSED: the four above, the shared-literal tables and the typed
+fields below. A spec family is never a key - there is no `ast_hints.ai`, `.performance` or
+`.uses_config`. A performance or AI duty is spelled as its ref, capability token and
+mechanism in `intent`, its keys in `config` and its meters in `meters`; `uses_*` references
+sit beside `ast_hints`, not inside it.
 
 ## Digest slice & claims (the planning input you are graded on)
 
@@ -157,11 +172,18 @@ slice: the request-path and real-DDL demands read the mark, not your wording).
 `ast_hints` level (beside `package`/`implements`/`dependencies`/`methods`):
 - `meters` [{name, duty: owns|uses}], `routes` [{method, path, duty}], `config` [{path, kind,
   fields?, value?}] - the shared-literal tables above (rule z).
+- `record` [{name, type?, null?, default?, semantics?}] - the field shape a data-only unit
+  (event / value object / DTO / record) exposes when it declares no boundary methods; mirrors
+  to the test twin like `methods`. The tester asserts construction + each field's nullability/
+  default + the invariant `semantics` states, and it is the oracle when `methods` is empty.
 - `files` [path] - every file artifact this unit's duties name; each must be OWNED by some
   task `path` (normalized equality) - replaces scanning your intent for file names.
-- `test_rows` [{ref, case}] - a security row the unit's test asserts; `case` is `cross-owner`
-  (a valid identifier owned by someone else, refused). REQUIRED for every authorization row
-  whose `ownership_rule` is not `none`/`public`: the batch refuses without it. Compact form:
+- `test_rows` [{ref, case}] - a security row/duty the unit's test asserts; `case` is `cross-owner`
+  (a valid identifier owned by someone else, refused) or `asserts` (the test proves the duty's own
+  observable effect - redaction, ciphertext != plaintext, typed-deserialization refusal, egress
+  scope). REQUIRED for every authorization row whose `ownership_rule` is not `none`/`public`, AND
+  for every security duty a stage-2 unit realizes - a duty claimed by code but carried by no test
+  ships unverified, so the batch refuses it (symmetric with the IDOR rule). Compact form:
   type it in `code.ast_hints`.
 - `security` [{ref, capability}] - on a T2: the duty ref + the spec's capability token it
   enforces - replaces pasting both tokens into the intent.

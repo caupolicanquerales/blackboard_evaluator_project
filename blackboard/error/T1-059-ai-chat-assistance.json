@@ -1,0 +1,77 @@
+{
+  "id": "T1-059",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-003",
+    "T0-004",
+    "T0-006",
+    "T1-050",
+    "T1-051",
+    "T1-052",
+    "T1-058"
+  ],
+  "kind": "test",
+  "path": "tests/memory/test_context_window_assembler.py",
+  "export": "test_context_window_assembler",
+  "intent": "Real-substrate integration slice on the migrated schema. A stub history of any length yields a ContextWindow of exactly the last context_recent_messages entries verbatim, with a token count at or under context_window_max_tokens (PB-07 payload-limit, PI-06 measurement). A foreign owner gets no window content. Counts chat.context_window.built once per build. Isolation: unique session ids per case.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.memory",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "OwnedHistoryLookup",
+        "task_id": "T2-052"
+      },
+      {
+        "type": "RunningSummaryState",
+        "task_id": "T2-051"
+      },
+      {
+        "type": "HistoryEntryView",
+        "task_id": "T2-050"
+      },
+      {
+        "type": "ContextWindow",
+        "task_id": "T2-058"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def build(session_id: UUID, tenant_id: UUID, owner_user_id: UUID) -> ContextWindow",
+        "returns": "ContextWindow"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.context_window.built",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": [
+      {
+        "path": "context_recent_messages",
+        "kind": "value",
+        "value": 12
+      },
+      {
+        "path": "context_window_max_tokens",
+        "kind": "value",
+        "value": 16000
+      }
+    ],
+    "security": [],
+    "test_rows": []
+  },
+  "observability": {
+    "step_logs": [
+      "context window built"
+    ]
+  },
+  "error": "dependsOn T1-052 not resolvable in queue or complete"
+}

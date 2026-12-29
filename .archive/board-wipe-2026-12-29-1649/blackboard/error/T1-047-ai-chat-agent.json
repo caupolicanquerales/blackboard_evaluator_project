@@ -1,0 +1,59 @@
+{
+  "id": "T1-047",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-044",
+    "T1-048"
+  ],
+  "kind": "test",
+  "path": "tests/conversation_memory/test_offline_summary_port.py",
+  "export": "test_offline_summary_port",
+  "intent": "test_offline_summary_port proves the offline stand-in wins over the production adapter: resolve with the offline runtime.profile value returns the stub even when a production SummaryPort fake is supplied, and the fake is never called. The stub returns queued structured answers in order, counts its calls, and runs with no provider credential set.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.conversation_memory",
+    "implements": [
+      "SummaryPort"
+    ],
+    "dependencies": [
+      {
+        "type": "ChatHistoryEntry",
+        "task_id": "T2-048"
+      },
+      {
+        "type": "SummaryPort",
+        "task_id": "T2-044"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def queue_answer(answer: str)",
+        "returns": "None"
+      },
+      {
+        "signature": "async def summarize(previous_summary: str, entries: list[ChatHistoryEntry])",
+        "returns": "str"
+      },
+      {
+        "signature": "def resolve(profile: str, production: SummaryPort)",
+        "returns": "SummaryPort"
+      }
+    ],
+    "config": [
+      {
+        "path": "runtime.profile",
+        "kind": "value",
+        "value": "production"
+      },
+      {
+        "path": "llm.model_credential_ref",
+        "kind": "value"
+      }
+    ]
+  },
+  "error": "dependsOn T1-048 not resolvable in queue or complete"
+}

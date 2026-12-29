@@ -1,0 +1,1 @@
+no_contract: extractor could not read the production source; contract extracted from the unit's own test (tests/interface/test_turn_error_handler.py) instead [blocked until: T1-029 extractor no_contract: extractor could not read the production source; contract extracted from the unit's own test (tests/interface/test_turn_error_handler.py) instead]

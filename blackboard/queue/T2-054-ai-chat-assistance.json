@@ -1,0 +1,59 @@
+{
+  "id": "T2-054",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-054",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/memory/summary_prompt_contract.py",
+  "export": "SummaryPromptContract",
+  "intent": "AC-10 prompt-contract: one versioned PromptContract for the AR-02 summary call holding role, input placeholders, output-schema reference naming the summary envelope, refusal text, and the exact render(prior_summary, messages) surface. Adapters consume it through SummaryChatPort; no ad-hoc prompt string.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.memory",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "def render(prior_summary: str | None, messages: tuple[str, ...]) -> str",
+        "returns": "str"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "record": [
+      {
+        "name": "version",
+        "type": "str",
+        "null": false
+      },
+      {
+        "name": "role",
+        "type": "str",
+        "null": false
+      },
+      {
+        "name": "input_placeholders",
+        "type": "tuple[str, ...]",
+        "null": false,
+        "semantics": "prior_summary and messages"
+      },
+      {
+        "name": "output_schema_ref",
+        "type": "str",
+        "null": false,
+        "semantics": "names the summary envelope"
+      },
+      {
+        "name": "refusal",
+        "type": "str",
+        "null": false
+      }
+    ]
+  }
+}

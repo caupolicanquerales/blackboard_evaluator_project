@@ -256,6 +256,11 @@ def load_task_context(root: Path, task_id: str, builder: AstBuilder,
         "target_class": target_class,
         "target_method": _target_method(red, producer or queue, builder, project_root, queue),
         "test_path": queue.get("path") if queue.get("stage") == 1 else None,
+        # the plan's shared T1/T2 executable intent (README: ast_hints is the joined contract).
+        # Carried so the dispatcher can hand the coder a real surface when the test exercises the
+        # unit INDIRECTLY (through the composition root / a route) and no AST - production or test
+        # - names the type. This is board DATA the planner already authored, never source parsing.
+        "ast_hints": (producer or {}).get("ast_hints") or (queue or {}).get("ast_hints"),
         "sources": {"queue": bool(queue), "red_phase": bool(red), "producer": bool(producer)},
     }
 
@@ -312,19 +317,60 @@ class Options:
     builders_dir: Path
 
 
+def _hints_contract(ctx: dict) -> dict | None:
+    """A contract lifted straight from the task's shared `ast_hints`, when no AST exists to read.
+
+    Some units are specified by the test only indirectly - a root gate or a redaction adapter is
+    exercised through the composition root or an HTTP route, so neither the (greenfield, absent)
+    production source nor the test file names the type, and the language builders correctly find
+    nothing. That is NOT a plan hole: the planner already tabled the unit's surface in `ast_hints`
+    (methods, routes, dependencies, package) - the very executable contract T1 and T2 share. Hand
+    the coder that contract instead of parking the unit on a tool limit. Returns None (so the real
+    no_contract park still stands) when the plan itself carries nothing nameable.
+    """
+    hints = ctx.get("ast_hints")
+    if not isinstance(hints, dict):
+        return None
+    methods = hints.get("methods") or []
+    routes = hints.get("routes") or []
+    deps = hints.get("dependencies") or []
+    if not (methods or routes or deps):
+        return None
+    simple = str(ctx.get("target_class") or "").split(".")[-1] or "unit"
+    return {
+        "type": simple,
+        "package": hints.get("package"),
+        "methods": methods,
+        "routes": routes,
+        "dependencies": deps,
+        "implements": hints.get("implements") or [],
+        "config": hints.get("config") or [],
+        "meters": hints.get("meters") or [],
+        "security": hints.get("security") or [],
+        "constructors": [], "static_calls": [], "calls": [], "verified": [], "usage_lines": [],
+        "derived_from": "plan_ast_hints",
+    }
+
+
 def _apply_contract(result: dict, root: Path, task_id: str, ctx: dict, builder, reason: str) -> bool:
     """Write the test-derived contract into result + blackboard/ast-context; False if none exists.
 
     The test IS the executable specification when the extractor has nothing (or nothing
     valid) to read: each language builder reads its own syntax from it (the base offers a
-    neutral fallback), so the stage-2 coder never codes from bare symbol names.
+    neutral fallback). When even that finds no symbol - because the unit is specified only
+    indirectly - the plan's own `ast_hints` carries the surface, so the stage-2 coder still
+    never codes from bare symbol names.
     """
     contract = builder.test_contract(Path(result["project_root"]), ctx)
+    status = "test_contract"
+    if contract is None:
+        contract = _hints_contract(ctx)
+        status = "plan_contract"
     if contract is None:
         return False
-    synth = {"status": "test_contract", "exit_code": 0,
+    synth = {"status": status, "exit_code": 0,
              "stdout": json.dumps(contract, ensure_ascii=False), "stderr": ""}
-    result["status"] = "test_contract"
+    result["status"] = status
     result.pop("fault", None)          # the contract exists: a tool fault no longer blocks anyone
     result["reason"] = reason
     result["context"] = contract

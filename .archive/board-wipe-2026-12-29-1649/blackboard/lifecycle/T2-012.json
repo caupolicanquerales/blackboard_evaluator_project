@@ -1,0 +1,21 @@
+{
+  "bounces": 2,
+  "charged": 4,
+  "extra": {
+    "reopens": 2,
+    "restores": 2,
+    "sessions": 8
+  },
+  "grants": 1,
+  "id": "T2-012",
+  "overrides": 1,
+  "reason": "",
+  "reopens": 0,
+  "restores": 1,
+  "sessions_billed": 3,
+  "state": "active",
+  "tool_failures": {
+    "weaver:49bf0ef9610ce82b:48d756bd267fd1cf": 1
+  },
+  "updated": 1798571334
+}

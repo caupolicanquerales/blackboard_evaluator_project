@@ -1,0 +1,62 @@
+{
+  "id": "T2-003",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-003",
+    "T0-001",
+    "T2-001",
+    "T2-002"
+  ],
+  "kind": "code",
+  "path": "app/platform/logging_setup.py",
+  "export": "configure_logging",
+  "intent": "configure_logging(settings) installs one structured JSON rotating-file handler on the root logger using settings log_file_path, log_file_max_bytes and log_file_backup_count. A filter stamps every record with request_id_var and a schema_version field. The sink is append-only. Repeated calls are idempotent and never add a second handler.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.platform",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "Settings",
+        "task_id": "T2-001"
+      },
+      {
+        "type": "RequestIdMiddleware",
+        "task_id": "T2-002"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def configure_logging(settings: Settings) -> None",
+        "returns": "None"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "log_file_path",
+        "kind": "value",
+        "value": "logs/app.log"
+      },
+      {
+        "path": "log_file_format",
+        "kind": "value",
+        "value": "json"
+      },
+      {
+        "path": "log_file_max_bytes",
+        "kind": "value",
+        "value": 10485760
+      },
+      {
+        "path": "log_file_backup_count",
+        "kind": "value",
+        "value": 5
+      }
+    ]
+  }
+}

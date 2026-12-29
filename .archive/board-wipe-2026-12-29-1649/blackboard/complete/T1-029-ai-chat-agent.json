@@ -1,0 +1,36 @@
+{
+  "id": "T1-029",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-003"
+  ],
+  "kind": "test",
+  "path": "tests/interface/test_turn_error_handler.py",
+  "export": "test_turn_error_handler",
+  "intent": "test_turn_error_handler proves an unhandled turn exception yields a body with exactly a reason code, a human-safe message and a correlation key; stack, claims, SQL and provider detail never appear in the body.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.interface",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "async def handle_turn_error(request: Request, exc: Exception) -> JSONResponse",
+        "returns": "JSONResponse"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-09",
+        "capability": "error-code-only"
+      }
+    ]
+  }
+}

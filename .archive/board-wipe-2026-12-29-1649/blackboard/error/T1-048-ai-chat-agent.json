@@ -1,0 +1,26 @@
+{
+  "id": "T1-048",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-003"
+  ],
+  "kind": "test",
+  "path": "tests/chat_history/domain/test_chat_history_entry.py",
+  "export": "test_chat_history_entry",
+  "intent": "test_chat_history_entry: ChatHistoryEntry keeps session_id, turn_id, sequence, kind, payload and token_count; sequence below 1, token_count below 0 and a kind outside ChatHistoryKind are refused with ValueError; assigning any field of a stored entry raises (immutable rows).",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_history.domain",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "meters": [],
+    "routes": [],
+    "config": []
+  },
+  "error": "agent finished but tests/chat_history/domain/test_chat_history_entry.py was not created"
+}

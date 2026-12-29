@@ -1,0 +1,53 @@
+{
+  "id": "T1-043",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-042",
+    "T1-037",
+    "T1-058"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/infrastructure/test_offline_chat_stub.py",
+  "export": "test_offline_chat_stub",
+  "intent": "test_offline_chat_stub asserts queued replies stream word by word, calls() counts every invocation, the stub holds no provider credential, and the composition root resolves this stub rather than OpenAIChatAdapter when running offline (AM-01 precedence asserted through the root's wiring).",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.infrastructure",
+    "implements": [
+      "ChatPort"
+    ],
+    "dependencies": [
+      {
+        "type": "ChatPort",
+        "task_id": "T2-042"
+      },
+      {
+        "type": "PromptContract",
+        "task_id": "T2-037"
+      },
+      {
+        "type": "ContextWindow",
+        "task_id": "T2-058"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def __init__(self, queued_replies: Sequence[str]) -> None",
+        "returns": "None"
+      },
+      {
+        "signature": "def stream_reply(self, context: ContextWindow, prompt: PromptContract) -> AsyncIterator[str]",
+        "returns": "AsyncIterator[str]",
+        "semantics": "yields the next queued reply word by word and increments the call count"
+      },
+      {
+        "signature": "def calls(self) -> int",
+        "returns": "int"
+      }
+    ]
+  }
+}

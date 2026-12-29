@@ -1,0 +1,136 @@
+{
+  "id": "T2-028",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-028",
+    "T0-001",
+    "T2-031",
+    "T2-032",
+    "T2-033",
+    "T2-037",
+    "T2-038",
+    "T2-039",
+    "T2-040",
+    "T2-041",
+    "T2-042",
+    "T2-024",
+    "T2-025",
+    "T2-026",
+    "T2-058"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/application/turn_orchestrator.py",
+  "export": "TurnOrchestrator",
+  "intent": "TurnOrchestrator runs one turn in order: turn requested, ownership checked through TurnOwnershipGate, user message appended via the synchronous AppendUserMessage command of Chat Conversation before any model call (a failed append fails the turn), context window requested from Context Memory, model call started, tool requests validated then admitted by LoopGovernor before ToolCallGuard runs, all under TurnTimeoutBudget and the SessionTurnGate. Publishes exactly one TurnCompleted, TurnFailed or TurnCancelled; TurnCompleted also reaches Context Memory.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.application",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatPort",
+        "task_id": "T2-042"
+      },
+      {
+        "type": "TurnOwnershipGate",
+        "task_id": "T2-039"
+      },
+      {
+        "type": "SessionTurnGate",
+        "task_id": "T2-024"
+      },
+      {
+        "type": "TurnTimeoutBudget",
+        "task_id": "T2-025"
+      },
+      {
+        "type": "LoopGovernor",
+        "task_id": "T2-026"
+      },
+      {
+        "type": "ToolCallValidator",
+        "task_id": "T2-038"
+      },
+      {
+        "type": "ToolCallGuard",
+        "task_id": "T2-040"
+      },
+      {
+        "type": "FallbackPolicy",
+        "task_id": "T2-041"
+      },
+      {
+        "type": "PromptContract",
+        "task_id": "T2-037"
+      },
+      {
+        "type": "TurnCompleted",
+        "task_id": "T2-031"
+      },
+      {
+        "type": "TurnFailed",
+        "task_id": "T2-032"
+      },
+      {
+        "type": "TurnCancelled",
+        "task_id": "T2-033"
+      },
+      {
+        "type": "ContextWindow",
+        "task_id": "T2-058"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def __init__(self, chat: ChatPort, ownership: TurnOwnershipGate, gate: SessionTurnGate, budget: TurnTimeoutBudget, governor: LoopGovernor, validator: ToolCallValidator, guard: ToolCallGuard, fallback: FallbackPolicy, prompt: PromptContract) -> None",
+        "returns": "None"
+      },
+      {
+        "signature": "async def run_turn(self, principal: Principal, session_id: UUID, turn_id: UUID, client_message_id: str, text: str, cancelled: asyncio.Event) -> AsyncIterator[str]",
+        "returns": "AsyncIterator[str]",
+        "semantics": "yields reply text chunks; registers the cancelled event for turn_id; holds the session gate for the whole turn"
+      },
+      {
+        "signature": "def cancel_turn(self, session_id: UUID, turn_id: UUID) -> None",
+        "returns": "None",
+        "semantics": "sets the registered cancelled event of a running turn of the session; no-op for an unknown turn"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.turn.requested",
+        "duty": "owns"
+      },
+      {
+        "name": "chat.model.call",
+        "duty": "owns"
+      },
+      {
+        "name": "chat.turn.completed",
+        "duty": "owns"
+      },
+      {
+        "name": "chat.turn.failed",
+        "duty": "owns"
+      },
+      {
+        "name": "chat.turn.cancelled",
+        "duty": "owns"
+      }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "turn requested",
+      "user message appended",
+      "model call started",
+      "turn completed",
+      "turn failed",
+      "turn cancelled"
+    ]
+  },
+  "error": "dependsOn T2-039 not resolvable in queue or complete"
+}

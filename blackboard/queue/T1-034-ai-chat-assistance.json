@@ -1,0 +1,42 @@
+{
+  "id": "T1-034",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-007"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/domain/test_tool_call_executed.py",
+  "export": "test_tool_call_executed",
+  "intent": "test_tool_call_executed builds ToolCallExecuted with session_id, turn_id, tool_name and result_token_count and asserts the fields round-trip. A negative result_token_count is refused and the record is immutable. Chat Conversation consumes this event to append the tool_call history entry with its token count.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.domain",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "record": [
+      {
+        "name": "session_id",
+        "type": "UUID"
+      },
+      {
+        "name": "turn_id",
+        "type": "UUID"
+      },
+      {
+        "name": "tool_name",
+        "type": "str",
+        "semantics": "allow-listed tool name"
+      },
+      {
+        "name": "result_token_count",
+        "type": "int",
+        "semantics": "non-negative; token count of the tool output"
+      }
+    ]
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "id": "T2-039",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-039",
+    "T0-001",
+    "T2-016"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/infrastructure/turn_ownership_gate.py",
+  "export": "TurnOwnershipGate",
+  "intent": "TurnOwnershipGate runs the ownership check at turn start and on cancel, recording the ownership checked step. SI-12 deny-by-default: the decision is the sibling ChatSessionOwnershipCheck; if it is unavailable or raises, the turn is denied, never allowed. A mismatch yields 403 Forbidden and no turn starts. Counts chat.ownership.denied on each denial.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.infrastructure",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatSessionOwnershipCheck",
+        "task_id": "T2-016"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def __init__(self, ownership: ChatSessionOwnershipCheck) -> None",
+        "returns": "None"
+      },
+      {
+        "signature": "async def require_owner(self, principal: Principal, session_id: UUID) -> None",
+        "returns": "None",
+        "semantics": "returns only when the owning user and tenant match; raises ChatAccessDenied on mismatch and when the ownership decision is unavailable"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.ownership.denied",
+        "duty": "owns"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "SI-12",
+        "case": "asserts"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-12",
+        "capability": "deny-by-default"
+      }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "ownership checked"
+    ]
+  },
+  "error": "dependsOn T2-016 not resolvable in queue or complete"
+}

@@ -1,0 +1,70 @@
+{
+  "task_id": "T1-028",
+  "status": "test_contract",
+  "exit_code": 0,
+  "context": {
+    "type": "resolve_credential",
+    "constructors": [
+      [
+        "\"llm.model_credential_ref\""
+      ],
+      [
+        "\"tools.backend_credential_ref\""
+      ],
+      [
+        "\"credential-reference-that-does-not-exist\""
+      ],
+      [
+        "missing"
+      ]
+    ],
+    "static_calls": [],
+    "calls": [],
+    "verified": [],
+    "usage_lines": [
+      "secret = resolve_credential(\"llm.model_credential_ref\")",
+      "assert isinstance(secret, SecretStr)",
+      "secret = resolve_credential(\"tools.backend_credential_ref\")",
+      "assert \"**********\" in str(secret)",
+      "with pytest.raises(Exception): resolve_credential(\"credential-reference-that-does-not-exist\")",
+      "with pytest.raises(Exception) as exc_info: resolve_credential(missing)",
+      "resolve_credential(\"credential-reference-that-does-not-exist\")",
+      "resolve_credential(missing)"
+    ]
+  },
+  "test_contract": {
+    "type": "resolve_credential",
+    "constructors": [
+      [
+        "\"llm.model_credential_ref\""
+      ],
+      [
+        "\"tools.backend_credential_ref\""
+      ],
+      [
+        "\"credential-reference-that-does-not-exist\""
+      ],
+      [
+        "missing"
+      ]
+    ],
+    "static_calls": [],
+    "calls": [],
+    "verified": [],
+    "usage_lines": [
+      "secret = resolve_credential(\"llm.model_credential_ref\")",
+      "assert isinstance(secret, SecretStr)",
+      "secret = resolve_credential(\"tools.backend_credential_ref\")",
+      "assert \"**********\" in str(secret)",
+      "with pytest.raises(Exception): resolve_credential(\"credential-reference-that-does-not-exist\")",
+      "with pytest.raises(Exception) as exc_info: resolve_credential(missing)",
+      "resolve_credential(\"credential-reference-that-does-not-exist\")",
+      "resolve_credential(missing)"
+    ]
+  },
+  "stderr": "",
+  "executed": true,
+  "inputs_sha": "53341a3d7cee2dcf117934d8c9a9474c24b0ba45b8c5790779177392b117eb6c",
+  "tool_sha": "6dc5957acda4a641",
+  "extracted_at": 1798571333
+}

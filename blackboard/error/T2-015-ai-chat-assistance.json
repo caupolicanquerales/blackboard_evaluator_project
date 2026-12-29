@@ -1,0 +1,58 @@
+{
+  "id": "T2-015",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-015",
+    "T0-001",
+    "T2-004",
+    "T2-013"
+  ],
+  "kind": "code",
+  "path": "app/chat/api/require_role.py",
+  "export": "RequireRole",
+  "intent": "RequireRole is the authorization dependency (permits_role check, AZ-01 role-check, covers AZ-02): allows only the organization-member role over the verified Principal; any other role is refused 403 Forbidden and the denial is audited via ChatAuditTrail. Attached to the create-session route; a missing credential is refused earlier by require_principal.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.chat.api",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "require_principal",
+        "task_id": "T2-004"
+      },
+      {
+        "type": "ChatAuditTrail",
+        "task_id": "T2-013"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def __call__(self, principal: Principal) -> Principal",
+        "returns": "Principal"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "AZ-01",
+        "capability": "role-check"
+      },
+      {
+        "ref": "AZ-02",
+        "capability": "role-check"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "AZ-01",
+        "case": "asserts"
+      }
+    ]
+  },
+  "error": "dependsOn T2-013 not resolvable in queue or complete"
+}

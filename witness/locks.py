@@ -197,6 +197,46 @@ def release(lock):
         pass
 
 
+# --- cooperative tree-lock priority for the fast deterministic tools -------------------------
+# The tree lock (`stage-project.<project>`) is shared by the long LLM stage roles and the
+# sub-second tool watchers (weave, green run, extract). A stage role that holds the lock and
+# releases it immediately re-claims for its next unit, so the tool can starve and NO CODE is ever
+# woven in a live run - a scheduling problem, stack-neutral (no language or framework is named).
+# A waiting tool raises a short-lived "awaiting" marker; a stage role that wants the same project
+# yields for a BOUNDED time while the marker is FRESH, giving the quick tool its window. The
+# marker self-expires if a tool dies, and the yield is capped, so this can never deadlock.
+AWAIT_FRESH = 20.0      # a marker older than this is treated as an abandoned tool (ignore it)
+
+
+def _await_path(role, key):
+    return locks_dir() / f"{role}.{key}.awaiting"
+
+
+def mark_await(role, key):
+    """Raise the 'a tool is waiting for this tree lock' flag (refresh the timestamp)."""
+    try:
+        _await_path(role, key).write_text(
+            json.dumps({"pid": os.getpid(), "at": time.time()}), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def clear_await(role, key):
+    try:
+        _await_path(role, key).unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
+def is_awaited(role, key, max_age=AWAIT_FRESH):
+    """True while some live tool has a FRESH awaiting marker for this tree lock."""
+    try:
+        rec = json.loads(_await_path(role, key).read_text(encoding="utf-8"))
+        return (time.time() - float(rec.get("at", 0))) <= max_age
+    except (OSError, ValueError, TypeError):
+        return False
+
+
 @contextlib.contextmanager
 def claimed(pairs, ttl):
     """Claim every (role, key) pair or none: yields None on success, else the name of

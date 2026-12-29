@@ -1,0 +1,78 @@
+{
+  "id": "T2-059",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-059",
+    "T0-001",
+    "T0-003",
+    "T0-004",
+    "T0-006",
+    "T2-050",
+    "T2-051",
+    "T2-052",
+    "T2-058"
+  ],
+  "kind": "code",
+  "path": "app/memory/context_window_assembler.py",
+  "export": "ContextWindowAssembler",
+  "intent": "Synchronous query serving ContextWindow: build(session, tenant, owner) takes the last context_recent_messages entries verbatim from OwnedHistoryLookup.last_entries and the running summary from running_summary. AC-07 context-budget-cap: the summary is the only truncatable field and the total is capped at context_window_max_tokens, enforcing PB-07 payload-limit and PI-06. PB-06 bounded-window has no mapped row and is reported, not claimed. Counts chat.context_window.built; step 'context window built'.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.memory",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "OwnedHistoryLookup",
+        "task_id": "T2-052"
+      },
+      {
+        "type": "RunningSummaryState",
+        "task_id": "T2-051"
+      },
+      {
+        "type": "HistoryEntryView",
+        "task_id": "T2-050"
+      },
+      {
+        "type": "ContextWindow",
+        "task_id": "T2-058"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def build(session_id: UUID, tenant_id: UUID, owner_user_id: UUID) -> ContextWindow",
+        "returns": "ContextWindow"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.context_window.built",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": [
+      {
+        "path": "context_recent_messages",
+        "kind": "value",
+        "value": 12
+      },
+      {
+        "path": "context_window_max_tokens",
+        "kind": "value",
+        "value": 16000
+      }
+    ],
+    "security": [],
+    "test_rows": []
+  },
+  "observability": {
+    "step_logs": [
+      "context window built"
+    ]
+  },
+  "error": "dependsOn T2-052 not resolvable in queue or complete"
+}

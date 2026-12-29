@@ -1,0 +1,50 @@
+{
+  "id": "T1-058",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-007"
+  ],
+  "kind": "test",
+  "path": "tests/memory/test_context_window.py",
+  "export": "test_context_window",
+  "intent": "test_context_window proves the fields are exposed verbatim, summary_text may be null for a session without a summary, recent_messages keeps order, and a negative token_count is refused. Data-only record test; this is the published ContextWindow product.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.memory",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "record": [
+      {
+        "name": "session_id",
+        "type": "UUID",
+        "null": false
+      },
+      {
+        "name": "summary_text",
+        "type": "str",
+        "null": true,
+        "semantics": "null when the session has no running summary"
+      },
+      {
+        "name": "recent_messages",
+        "type": "tuple[str, ...]",
+        "null": false,
+        "semantics": "verbatim texts of the newest kept entries, oldest first"
+      },
+      {
+        "name": "token_count",
+        "type": "int",
+        "null": false,
+        "semantics": "non-negative; the summary plus recent token counts, at most context_window_max_tokens"
+      }
+    ]
+  }
+}

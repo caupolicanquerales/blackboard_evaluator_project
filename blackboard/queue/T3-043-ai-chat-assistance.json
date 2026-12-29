@@ -1,0 +1,15 @@
+{
+  "id": "T3-043",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+    "T2-043"
+  ],
+  "kind": "refactor",
+  "path": "app/orchestration/infrastructure/offline_chat_stub.py",
+  "export": "OfflineChatStub",
+  "intent": "Refactor OfflineChatStub: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance"
+}

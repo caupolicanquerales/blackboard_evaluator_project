@@ -1,0 +1,15 @@
+{
+ "parked_at": 1798574876.2393806,
+ "facts": {
+  "contract": "absent",
+  "board": "cca4b74693e6a668b420de1ef329a1070303bf28c125c85870f79df05ff742ed",
+  "artifacts": "643839f5c3230a3b7efed57e95cebb49e15fa31cd1e3e896f175fd94d90d06e1"
+ },
+ "await": [
+  "T1-009 quarantined in error/: agent finished but tests/chat/infrastructure/test_content_cipher.py was not created"
+ ],
+ "reason": "T1-009 quarantined: agent finished but tests/chat/infrastructure/test_content_cipher.py was not created [blocked until: T1-009 quarantined in error/: agent finished but tests/chat/infrastructure/test_content_cipher.py was not created]",
+ "law_fp": "4f5b5127401c5e0adb59fdcd99a35ca3692c494791bf3850eb5c21f1639cd98f",
+ "released": 0,
+ "max_attempts": 1
+}

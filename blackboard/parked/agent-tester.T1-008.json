@@ -1,0 +1,15 @@
+{
+ "parked_at": 1798574861.166157,
+ "facts": {
+  "contract": "absent",
+  "board": "c121a86b35e22735a47b2c47f0e8bb7119d0056aae05ff731cbdb499b85f5895",
+  "artifacts": "643839f5c3230a3b7efed57e95cebb49e15fa31cd1e3e896f175fd94d90d06e1"
+ },
+ "await": [
+  "T1-008 quarantined in error/: agent finished but tests/chat/domain/test_chat_turn.py was not created"
+ ],
+ "reason": "T1-008 quarantined: agent finished but tests/chat/domain/test_chat_turn.py was not created [blocked until: T1-008 quarantined in error/: agent finished but tests/chat/domain/test_chat_turn.py was not created]",
+ "law_fp": "4f5b5127401c5e0adb59fdcd99a35ca3692c494791bf3850eb5c21f1639cd98f",
+ "released": 0,
+ "max_attempts": 1
+}

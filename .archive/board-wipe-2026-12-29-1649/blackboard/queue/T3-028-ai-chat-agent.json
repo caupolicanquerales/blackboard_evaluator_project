@@ -1,0 +1,15 @@
+{
+  "id": "T3-028",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+    "T2-028"
+  ],
+  "kind": "refactor",
+  "path": "app/turn_orchestration/credential_ref.py",
+  "export": "resolve_credential",
+  "intent": "Refactor resolve_credential: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent"
+}

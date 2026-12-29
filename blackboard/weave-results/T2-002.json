@@ -1,0 +1,45 @@
+{
+  "task_id": "T2-002",
+  "status": "error",
+  "target_file": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/ai-chat-assistance/app/platform/request_id.py",
+  "language": "python",
+  "framework": "fastapi",
+  "command": [
+    "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/ast_weaver_tools/ast_weaver_python/.venv/bin/python",
+    "-m",
+    "ast_weaver_python.cli",
+    "--root",
+    "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/ai-chat-assistance",
+    "--changes-json",
+    "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard/coder-changes/T2-002.json",
+    "--python-executable",
+    "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/ai-chat-assistance/.venv/bin/python"
+  ],
+  "exit_code": 5,
+  "stdout": "{\"status\":\"error\",\"changed\":false,\"errorCode\":\"GATE_FAILED\",\"diagnostics\":[\"/tmp/ast-weaver-python-vs3xj4e0/request_id.py:1:25: F401 `contextvars.ContextVar` imported but unused\",\"/tmp/ast-weaver-python-vs3xj4e0/request_id.py:19:89: E501 Line too long (103 > 88)\",\"/tmp/ast-weaver-python-vs3xj4e0/request_id.py:27:89: E501 Line too long (101 > 88)\",\"/tmp/ast-weaver-python-vs3xj4e0/request_id.py:32:17: F821 Undefined name `request_id_var`\",\"/tmp/ast-weaver-python-vs3xj4e0/request_id.py:36:13: F821 Undefined name `request_id_var`\"],\"targetFile\":\"/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/ai-chat-assistance/app/platform/request_id.py\",\"warnings\":[],\"category\":\"payload\",\"changedMembers\":[],\"appliedFixups\":[],\"hints\":[],\"wholeFileReprint\":false}",
+  "stderr": "",
+  "reason": "weave-reject: code-weaver GATE_FAILED: /tmp/ast-weaver-python-vs3xj4e0/request_id.py:1:25: F401 `contextvars.ContextVar` imported but unused; /tmp/ast-weaver-python-vs3xj4e0/request_id.py:19:89: E501 Line too long (103 > 88); /tmp/ast-weaver-python-vs3xj4e0/request_id.py:27:89: E501 Line too long (101 > 88); /tmp/ast-weaver-python-vs3xj4e0/request_id.py:32:17: F821 Undefined name `request_id_var`; /tmp/ast-weaver-python-vs3xj4e0/reques",
+  "fault": null,
+  "weave": {
+    "status": "error",
+    "errorCode": "GATE_FAILED",
+    "category": "payload",
+    "diagnostics": [
+      "/tmp/ast-weaver-python-vs3xj4e0/request_id.py:1:25: F401 `contextvars.ContextVar` imported but unused",
+      "/tmp/ast-weaver-python-vs3xj4e0/request_id.py:19:89: E501 Line too long (103 > 88)",
+      "/tmp/ast-weaver-python-vs3xj4e0/request_id.py:27:89: E501 Line too long (101 > 88)",
+      "/tmp/ast-weaver-python-vs3xj4e0/request_id.py:32:17: F821 Undefined name `request_id_var`",
+      "/tmp/ast-weaver-python-vs3xj4e0/request_id.py:36:13: F821 Undefined name `request_id_var`"
+    ],
+    "warnings": [],
+    "changed": false
+  },
+  "executed": true,
+  "payload_sha": "634209ac133764c2a057e870b0051b59e91fe715f0382bc01543e38bd2651754",
+  "tree_before": "2b692e7fc55978bf",
+  "tree_after": "2b692e7fc55978bf",
+  "outcome": "payload_invalid",
+  "weaver_sha": "d227f519c38e5a90",
+  "attempt_key": "1914b58353b0ce1597b2bbf5c4e734a2f5245006acbb14de152996d764ccb03b",
+  "woven_at": 1798576008
+}

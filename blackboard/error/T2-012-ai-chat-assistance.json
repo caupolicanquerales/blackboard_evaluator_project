@@ -1,0 +1,95 @@
+{
+  "id": "T2-012",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-012",
+    "T0-001",
+    "T0-006",
+    "T2-006"
+  ],
+  "kind": "code",
+  "path": "app/chat/infrastructure/chat_session_store.py",
+  "export": "ChatSessionStore",
+  "intent": "Async SQLAlchemy session store (AZ-03 owner-scoped-query, SI-02 tenant-scoped-query; covers AZ-01, AZ-02, AZ-04, SI-01). get_for_owner binds tenant_id and owner_user_id as parameters, never concatenated; foreign or missing sessions return None. insert writes in the caller's transaction. Pool bounded by the configured keys, no implicit global pool.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.chat.infrastructure",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatSession",
+        "task_id": "T2-006"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def get_for_owner(self, tenant_id: UUID, owner_user_id: UUID, session_id: UUID) -> ChatSession | None",
+        "returns": "ChatSession | None"
+      },
+      {
+        "signature": "async def insert(self, session: ChatSession) -> None",
+        "returns": "None"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "database_pool_size",
+        "kind": "value"
+      },
+      {
+        "path": "database_pool_max_overflow",
+        "kind": "value"
+      },
+      {
+        "path": "database_pool_timeout_seconds",
+        "kind": "value"
+      }
+    ],
+    "security": [
+      {
+        "ref": "AZ-03",
+        "capability": "owner-scoped-query"
+      },
+      {
+        "ref": "SI-02",
+        "capability": "tenant-scoped-query"
+      },
+      {
+        "ref": "AZ-01",
+        "capability": "tenant-scoped-query"
+      },
+      {
+        "ref": "AZ-02",
+        "capability": "tenant-scoped-query"
+      },
+      {
+        "ref": "AZ-03",
+        "capability": "tenant-scoped-query"
+      },
+      {
+        "ref": "AZ-04",
+        "capability": "owner-scoped-query"
+      },
+      {
+        "ref": "AZ-04",
+        "capability": "tenant-scoped-query"
+      },
+      {
+        "ref": "SI-01",
+        "capability": "owner-scoped-query"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "AZ-03",
+        "case": "cross-owner"
+      }
+    ]
+  },
+  "error": "dependsOn T2-006 not resolvable in queue or complete"
+}

@@ -1,0 +1,63 @@
+{
+  "id": "T2-004",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-004",
+    "T0-001",
+    "T0-007",
+    "T2-001"
+  ],
+  "kind": "code",
+  "path": "app/platform/principal_gate.py",
+  "export": "require_principal",
+  "intent": "require_principal is the admission dependency for every addressed surface. It reads the bearer credential, verifies signature, issuer and audience with pyjwt against the settings auth_jwt_public_key, auth_jwt_issuer and auth_jwt_audience, and returns a frozen Principal built only from the verified claims tenant_id, owner_user_id and scopes. Missing or invalid credentials are refused before any handler runs and no principal is built. Settings come from request.app.state.settings.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.platform",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "async def require_principal(request: Request, authorization: Annotated[str | None, Header()] = None) -> Principal",
+        "returns": "Principal"
+      }
+    ],
+    "record": [
+      {
+        "name": "tenant_id",
+        "type": "UUID",
+        "null": false
+      },
+      {
+        "name": "owner_user_id",
+        "type": "UUID",
+        "null": false
+      },
+      {
+        "name": "scopes",
+        "type": "frozenset[str]",
+        "null": false,
+        "semantics": "scopes from the verified token; empty when the claim is absent"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "auth_jwt_public_key",
+        "kind": "value"
+      },
+      {
+        "path": "auth_jwt_issuer",
+        "kind": "value"
+      },
+      {
+        "path": "auth_jwt_audience",
+        "kind": "value"
+      }
+    ]
+  }
+}

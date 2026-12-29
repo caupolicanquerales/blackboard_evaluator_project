@@ -1,0 +1,37 @@
+{
+  "id": "T2-026",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-026",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/turn_orchestration/metric_tags.py",
+  "export": "MetricTagGuard",
+  "intent": "Unit IS the tag-refusal adapter for Turn Orchestration meters (SI-11 capability metric-tag-bound, classification-rule). check_tags refuses any tag key or value outside the closed set for chat_tool_calls_total tool, chat_model_calls_total outcome and chat_turn_outcome_total outcome. Tenant, token and request identity are never labels. Refusal raises ValueError before any emit.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.turn_orchestration",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "def check_tags(meter: str, tags: Mapping[str, str]) -> None",
+        "returns": "None",
+        "semantics": "raises ValueError when a tag key or value is outside the closed set of the named meter"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-11",
+        "capability": "metric-tag-bound"
+      }
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "id": "T1-021",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-003"
+  ],
+  "kind": "test",
+  "path": "tests/turn_orchestration/test_turn_failed.py",
+  "export": "test_turn_failed",
+  "intent": "test_turn_failed proves the event carries request_id, session_id, turn_id and a friendly reason code, and that no provider detail is stored in the record.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.turn_orchestration",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

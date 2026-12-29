@@ -1,0 +1,9 @@
+{
+  "task_id": "T1-029",
+  "kind": "no_contract",
+  "status": "error",
+  "reason": "tool-rerun cap: ast already failed 2 time(s) on this exact input (MAX_TOOL_RERUNS=1); an identical rerun cannot differ - change the input",
+  "inputs_sha": "92ac1da542859efa302455db956066cf74c63bf26772ff3834311d8d52093e35",
+  "tool_sha": "6dc5957acda4a641",
+  "at": 1798571008
+}

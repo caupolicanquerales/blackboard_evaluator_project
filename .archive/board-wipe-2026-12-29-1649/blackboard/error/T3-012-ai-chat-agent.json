@@ -1,0 +1,16 @@
+{
+  "id": "T3-012",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+    "T2-012"
+  ],
+  "kind": "refactor",
+  "path": "app/chat_session_access/audit_port.py",
+  "export": "AuditPort",
+  "intent": "Refactor AuditPort: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "error": "dependsOn T2-012 not resolvable in queue or complete"
+}

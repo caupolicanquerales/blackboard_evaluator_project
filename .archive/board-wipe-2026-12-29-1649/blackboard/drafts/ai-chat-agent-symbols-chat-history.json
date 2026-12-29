@@ -1,0 +1,119 @@
+{
+ "slug": "ai-chat-agent",
+ "drafted_contexts": [
+  "Root & Infrastructure"
+ ],
+ "next_free": {
+  "T1": "T1-003",
+  "T2": "T2-003",
+  "T3": "T3-003"
+ },
+ "scaffold": [],
+ "build_manifest": [],
+ "units": [
+  {
+   "id": "T1-001",
+   "stage": 1,
+   "context": "Root & Infrastructure",
+   "export": "test_settings",
+   "path": "tests/composition/test_settings.py",
+   "table_of": "T2-001"
+  },
+  {
+   "id": "T2-001",
+   "stage": 2,
+   "context": "Root & Infrastructure",
+   "export": "load_settings",
+   "path": "app/composition/settings.py",
+   "layer": "infrastructure",
+   "package": "app.composition",
+   "methods": [
+    "def load_settings() -> Settings"
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    "turn.max_tool_calls",
+    "turn.timeout_seconds",
+    "turn.max_in_flight_per_session",
+    "memory.context_recent_messages",
+    "memory.context_token_limit",
+    "memory.summary_batch_size",
+    "persistence.history_page_size",
+    "persistence.pool_max_size",
+    "persistence.database_url",
+    "chat.max_message_bytes",
+    "chat.rate_per_member",
+    "chat.max_sessions_per_member",
+    "turn.event_queue_max",
+    "turn.token_buffer_max_chunks",
+    "runtime.profile",
+    "llm.model_credential_ref",
+    "tools.backend_credential_ref",
+    "observability.log_sink.format",
+    "observability.log_sink.path",
+    "observability.log_sink.rotation",
+    "migrations.script_location",
+    "migrations.version_locations"
+   ],
+   "steps": []
+  },
+  {
+   "id": "T3-001",
+   "stage": 3,
+   "context": "Root & Infrastructure",
+   "export": "load_settings",
+   "path": "app/composition/settings.py",
+   "layer": "infrastructure",
+   "package": null,
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "steps": []
+  },
+  {
+   "id": "T1-002",
+   "stage": 1,
+   "context": "Root & Infrastructure",
+   "export": "test_app_factory",
+   "path": "tests/composition/test_app_factory.py",
+   "table_of": "T2-002"
+  },
+  {
+   "id": "T2-002",
+   "stage": 2,
+   "context": "Root & Infrastructure",
+   "export": "create_app",
+   "path": "app/composition/app_factory.py",
+   "layer": "interface",
+   "package": "app.composition",
+   "methods": [
+    "def create_app() -> FastAPI"
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    "runtime.profile",
+    "observability.log_sink.format",
+    "observability.log_sink.path",
+    "observability.log_sink.rotation"
+   ],
+   "steps": []
+  },
+  {
+   "id": "T3-002",
+   "stage": 3,
+   "context": "Root & Infrastructure",
+   "export": "create_app",
+   "path": "app/composition/app_factory.py",
+   "layer": "interface",
+   "package": null,
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "steps": []
+  }
+ ]
+}

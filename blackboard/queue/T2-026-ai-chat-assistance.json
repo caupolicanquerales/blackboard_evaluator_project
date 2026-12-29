@@ -1,0 +1,51 @@
+{
+  "id": "T2-026",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-026",
+    "T0-001",
+    "T0-007",
+    "T2-001"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/application/loop_governor.py",
+  "export": "LoopGovernor",
+  "intent": "AM-02 loop-budget-cap with PB-02 bounded-attempts: a plan-owned turn counter admits at most max_tool_calls_per_message Tool Calls per message. The next invocation raises ToolBudgetExhausted, a named cycle-break outcome that never executes the tool and ends the turn with a user notice. The LangGraph recursion_limit is bound from the same key.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.application",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "Settings",
+        "task_id": "T2-001"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def __init__(self, settings: Settings) -> None",
+        "returns": "None"
+      },
+      {
+        "signature": "def admit_tool_invocation(self, invocations_so_far: int) -> None",
+        "returns": "None",
+        "semantics": "raises ToolBudgetExhausted when invocations_so_far is at least max_tool_calls_per_message, before any tool executes"
+      },
+      {
+        "signature": "def recursion_limit(self) -> int",
+        "returns": "int",
+        "semantics": "returns max_tool_calls_per_message for the LangGraph recursion_limit"
+      }
+    ],
+    "config": [
+      {
+        "path": "max_tool_calls_per_message",
+        "kind": "value",
+        "value": 5
+      }
+    ]
+  }
+}

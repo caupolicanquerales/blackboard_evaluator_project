@@ -1,0 +1,371 @@
+{
+  "slug": "ai-chat-agent",
+  "tech_stack": {
+    "language": "Python 3.11+",
+    "framework": "FastAPI >=0.115"
+  },
+  "modules": [
+    "chat_session_access",
+    "turn_orchestration",
+    "conversation_memory",
+    "chat_history"
+  ],
+  "layers": [
+    "domain",
+    "application",
+    "infrastructure",
+    "interface"
+  ],
+  "build_order": [
+    "chat_session_access",
+    "chat_history",
+    "conversation_memory",
+    "turn_orchestration"
+  ],
+  "bounded_contexts": [
+    "Chat Session Access",
+    "Turn Orchestration",
+    "Conversation Memory",
+    "Chat History"
+  ],
+  "surfaces": [
+    {
+      "name": "open chat session",
+      "kind": "http",
+      "context": "Chat Session Access",
+      "method": "POST",
+      "path": "/chat/sessions",
+      "operations": [
+        "open a Chat Session owned by the signed-in member's user and tenant"
+      ],
+      "traced_from": "People Sign In Before They Chat; Keep Users Separated"
+    },
+    {
+      "name": "send chat message",
+      "kind": "http",
+      "context": "Turn Orchestration",
+      "method": "POST",
+      "path": "/chat/sessions/{session_id}/messages",
+      "operations": [
+        "run one Turn for a message and stream the Token Stream over SSE with status updates"
+      ],
+      "traced_from": "Core Experience; Don't Let the Agent Loop Forever; Handle Errors and Cancellations Gracefully"
+    },
+    {
+      "name": "reload chat history",
+      "kind": "http",
+      "context": "Chat History",
+      "method": "GET",
+      "path": "/chat/sessions/{session_id}/messages",
+      "operations": [
+        "return the stored entries of one Chat Session in order, after the Chat Session Access decision allows the read"
+      ],
+      "traced_from": "Save the Chat History"
+    },
+    {
+      "name": "append turn events",
+      "kind": "internal-call",
+      "context": "Chat History",
+      "operations": [
+        "append user messages, tool calls, assistant replies and partial replies from TurnCompleted, TurnCancelled, TurnFailed and ToolCallExecuted"
+      ],
+      "traced_from": "Save the Chat History"
+    }
+  ],
+  "contexts_without_inbound": [
+    {
+      "context": "Conversation Memory",
+      "reason": "No external ingress: it builds the Context Window by query from Turn Orchestration and refreshes the Running Summary from the TurnCompleted event."
+    }
+  ],
+  "ingress": {
+    "delivery": "at-most-once"
+  },
+  "rules": [
+    {
+      "context": "Chat Session Access",
+      "statement": "Every chat session belongs to a specific user and tenant; nobody can read or send messages into someone else's conversation, and the attempt returns 403 Forbidden."
+    },
+    {
+      "context": "Chat Session Access",
+      "statement": "Identity and organization come from the already-trusted signed-in principal; if the identity lookup fails, access is denied."
+    },
+    {
+      "context": "Turn Orchestration",
+      "statement": "At most 5 tool calls per message; on hitting 5 tool calls, stop cleanly and tell the user."
+    },
+    {
+      "context": "Turn Orchestration",
+      "statement": "30-second timeout per message; on hitting 30 seconds, stop cleanly and tell the user."
+    },
+    {
+      "context": "Turn Orchestration",
+      "statement": "On AI service failure or a failure mid-reply, send a clear friendly error message."
+    },
+    {
+      "context": "Turn Orchestration",
+      "statement": "On user stop or closed tab, cancel generation immediately and keep the partial reply already written."
+    },
+    {
+      "context": "Turn Orchestration",
+      "statement": "Streaming, LLM waits and tool calls never block the event loop."
+    },
+    {
+      "context": "Turn Orchestration",
+      "statement": "Serialize Turns per Chat Session: the next Turn's Context Window read waits until the previous Turn's history append and Running Summary refresh have landed."
+    },
+    {
+      "context": "Conversation Memory",
+      "statement": "Keep the last 12 messages in full detail."
+    },
+    {
+      "context": "Conversation Memory",
+      "statement": "Fold messages older than the last 12 into the Running Summary so the Context Window never exceeds the 16,000-token context limit."
+    },
+    {
+      "context": "Conversation Memory",
+      "statement": "The Running Summary refresh is idempotent by session id and turn id."
+    },
+    {
+      "context": "Chat History",
+      "statement": "History is append-only: every user message, tool call and assistant reply is stored with its token counts; partial replies are stored on cancellation."
+    },
+    {
+      "context": "Chat History",
+      "statement": "A resend is a new fact: a retried send and a deliberately repeated message are each appended as a new entry; no deduplication is applied."
+    },
+    {
+      "context": "Chat History",
+      "statement": "Chat History never calls back into Turn Orchestration; it appends from TurnCompleted, TurnCancelled, TurnFailed and ToolCallExecuted."
+    }
+  ],
+  "risks": [
+    {
+      "context": "Chat Session Access",
+      "statement": "Sign-in is out of scope; identity and organization are assumed known and trusted when a chat begins."
+    },
+    {
+      "context": "Chat Session Access",
+      "statement": "Each Chat Session is assumed to have exactly one owner; tenant-level sharing is unstated and would change the ownership invariant."
+    },
+    {
+      "context": "Chat History",
+      "statement": "At-most-once ingress: a client retry after a dropped connection stores a duplicate user message and runs a duplicate Turn."
+    },
+    {
+      "context": "Chat History",
+      "statement": "Retention period, session count and message length are unbounded in the description; no limit is enforced by this strategy."
+    },
+    {
+      "context": "Chat History",
+      "statement": "Token counts are stored, but no usage-reporting consumer is defined; usage tracking may later need its own domain."
+    },
+    {
+      "context": "Turn Orchestration",
+      "statement": "In-process event delivery to Chat History and Conversation Memory can be lost on process crash, leaving that Turn's entries missing from history."
+    },
+    {
+      "context": "Turn Orchestration",
+      "statement": "Serializing Turns per session adds latency while a Running Summary refresh lands."
+    },
+    {
+      "context": "Turn Orchestration",
+      "statement": "The agent framework (LangChain, LangGraph or deep-agent workflow) is left to the architect; it is not a domain boundary."
+    },
+    {
+      "context": "Conversation Memory",
+      "statement": "Summary quality depends on the model service; a failed summarization must not drop messages from the Context Window."
+    }
+  ],
+  "assumptions_resolved": [
+    {
+      "id": "AMBIGUITY:delivery-identity",
+      "spec": "ai-chat-agent",
+      "was": "Message delivery is at-least-once and no client-supplied key or natural identity separates a retried send from a deliberately repeated message; is message text part of the identity?",
+      "decision": "At-most-once ingress. Each accepted message is a new Turn and a new user entry. The description gives no resend identity, so no dedup key is named. Retried and repeated messages are indistinguishable and both are stored; exactly-once is excluded. Chat History owns the append-only invariant. Engineer's reversible default: the operator may add a client-supplied message key later."
+    },
+    {
+      "id": "OPEN:ChatSessionOpened",
+      "spec": "ai-chat-agent",
+      "was": "Does any context consume ChatSessionOpened (register the session in Chat History, or not)?",
+      "decision": "No subscriber. ChatSessionOpened is not published. Chat History keys entries by ChatSessionId without registration; session identity is queried from Chat Session Access. Engineer's reversible default: the operator may override to add a Chat History subscriber."
+    },
+    {
+      "id": "OPEN:RunningSummaryUpdated",
+      "spec": "ai-chat-agent",
+      "was": "Does Turn Orchestration subscribe to RunningSummaryUpdated to cache the Context Window?",
+      "decision": "No subscriber. RunningSummaryUpdated is not published. Turn Orchestration reads the Context Window synchronously through Conversation Memory's query port. Engineer's reversible default: the operator may override to add a cache with a staleness posture."
+    }
+  ],
+  "persistence": {
+    "drivers": [
+      "async SQL driver behind the persistence port (tech-stack default: async SQLAlchemy 2.x)"
+    ],
+    "storage_paradigm": {
+      "primary": "relational: one consistency boundary per aggregate; ordered append-only log per session",
+      "derived": "none"
+    },
+    "data_model": {
+      "concepts": [
+        {
+          "name": "ChatSession",
+          "owner_context": "Chat Session Access",
+          "keys": "id",
+          "fields": [
+            "owner_user_id",
+            "tenant_id"
+          ],
+          "invariants": [
+            "exactly one owner user and tenant per session"
+          ],
+          "versioning": "none; ownership is immutable after open",
+          "sensitivity": "tenant-scoped identifiers; every lookup filters by tenant"
+        },
+        {
+          "name": "ChatHistoryEntry",
+          "owner_context": "Chat History",
+          "keys": "id; unique (session_id, sequence)",
+          "fields": [
+            "session_id",
+            "turn_id",
+            "sequence",
+            "kind (user_message | tool_call | assistant_reply | partial_reply)",
+            "payload",
+            "token_count"
+          ],
+          "invariants": [
+            "append-only: no update and no delete",
+            "sequence is strictly increasing per session"
+          ],
+          "versioning": "immutable rows; a resend is a new row",
+          "sensitivity": "confidential user content; encrypted at rest on the owning driver; readable only after the Chat Session Access decision"
+        },
+        {
+          "name": "RunningSummary",
+          "owner_context": "Conversation Memory",
+          "keys": "session_id; idempotency key (session_id, turn_id)",
+          "fields": [
+            "text",
+            "covers_through_sequence",
+            "token_count",
+            "version"
+          ],
+          "invariants": [
+            "covers only entries older than the last 12 messages",
+            "one row per session"
+          ],
+          "versioning": "optimistic version; refresh is idempotent by (session_id, turn_id)",
+          "sensitivity": "confidential; same classification as ChatHistoryEntry payload"
+        }
+      ],
+      "relationships": [
+        "ChatSession 1..n ChatHistoryEntry by session_id (ID reference, no cross-aggregate foreign ownership)",
+        "ChatSession 1..1 RunningSummary by session_id (ID reference)"
+      ],
+      "turn_state": "Turn lifecycle is process-local while in flight; its terminal outcome is persisted only through the ChatHistoryEntry rows and the turn_id they carry"
+    },
+    "queries": [
+      {
+        "name": "session ownership lookup",
+        "caller": "Chat Session Access",
+        "access_path": "ChatSession by id, filtered by tenant_id",
+        "frequency": "every open and every message send",
+        "staleness": "strong"
+      },
+      {
+        "name": "context window recent entries",
+        "caller": "Conversation Memory",
+        "access_path": "ChatHistoryEntry by (session_id) ordered by sequence descending, limit 12",
+        "frequency": "every Turn",
+        "staleness": "strong; the previous Turn's append must have landed"
+      },
+      {
+        "name": "summarization batch",
+        "caller": "Conversation Memory",
+        "access_path": "ChatHistoryEntry by (session_id) with sequence below the cutoff, keyset-paged by sequence",
+        "frequency": "after each TurnCompleted",
+        "staleness": "strong"
+      },
+      {
+        "name": "history reload",
+        "caller": "Chat History",
+        "access_path": "ChatHistoryEntry by (session_id) ordered by sequence, keyset-paged after the last sequence received",
+        "frequency": "on chat reload",
+        "staleness": "strong"
+      }
+    ],
+    "performance": "Every access path is served by the (session_id, sequence) key. Page sizes are bounded; no offset paging and no unbounded scans. Shard only on measured volume.",
+    "migration_plan": "Expand-only, ordered and recorded. Alembic revision scripts land in migrations/versions as <rev>_<slug>.py; alembic.ini script_location is migrations and version_locations is migrations/versions. First revision creates ChatSession, ChatHistoryEntry (unique session_id and sequence) and RunningSummary. Request code never runs migrations. Verification: a post-migration check confirms the unique constraint and the absence of update and delete grants on ChatHistoryEntry. Rollback: revert the deploy and drop only objects added by the failed revision.",
+    "backup_recovery": "Store backup and point-in-time restore are owned by platform operations; a restore drill is required before go-live. Backup cadence and retention are open questions.",
+    "open_questions": [
+      "Backup cadence and retention window for ChatHistoryEntry and RunningSummary.",
+      "Retention period for chat history (unbounded in the description).",
+      "Maximum session count per member and maximum message length (unbounded in the description).",
+      "Definition of the token-count usage report and its consumer.",
+      "Owner of the list-my-past-chats query: the description implies it, but no surface names it."
+    ]
+  },
+  "observability": {
+    "correlation_key": {
+      "key": "request_id",
+      "correlation": {
+        "mechanism": "request_id middleware sets a contextvar; the turn event envelope carries request_id, session_id and turn_id across the in-process event boundary"
+      }
+    },
+    "step_logs": {
+      "Chat Session Access": [
+        "session opened",
+        "access decided"
+      ],
+      "Turn Orchestration": [
+        "message received",
+        "model call started",
+        "tool call executed",
+        "turn completed",
+        "turn cancelled",
+        "turn failed"
+      ],
+      "Conversation Memory": [
+        "context window built",
+        "summary refreshed"
+      ],
+      "Chat History": [
+        "history appended",
+        "history reloaded"
+      ]
+    },
+    "audit_trail": {
+      "fields": [
+        "actor",
+        "action",
+        "outcome",
+        "timestamp"
+      ],
+      "events": [
+        "session opened",
+        "access decided (allow or 403)",
+        "turn completed, cancelled or failed",
+        "history appended"
+      ],
+      "store": "append-only table on the owning driver"
+    },
+    "metrics": [
+      "chat_sessions_opened_total",
+      "chat_access_decisions_total{decision=allow|forbidden}",
+      "chat_messages_received_total",
+      "chat_model_calls_total{outcome=ok|error}",
+      "chat_tool_calls_total{tool=order_status|account_details|help_documents}",
+      "chat_turn_outcome_total{outcome=completed|cancelled|failed|tool_limit|timeout}",
+      "chat_context_window_built_total",
+      "chat_summary_refresh_total{outcome=ok|error}",
+      "chat_history_appended_total{kind=user_message|tool_call|assistant_reply|partial_reply}",
+      "chat_history_reloaded_total"
+    ],
+    "uncounted_steps": {},
+    "export": {
+      "schema": "JSON Lines record: ts, level, request_id, session_id, turn_id, context, step, outcome",
+      "sink": "local append-only JSONL file with size rotation",
+      "readers": "external tools read the sink file; the application never reads it"
+    }
+  }
+}

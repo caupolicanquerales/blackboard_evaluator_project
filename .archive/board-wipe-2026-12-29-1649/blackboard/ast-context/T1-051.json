@@ -1,0 +1,117 @@
+{
+  "task_id": "T1-051",
+  "status": "plan_contract",
+  "exit_code": 0,
+  "context": {
+    "type": "HistoryPayloadCipher",
+    "package": "app.chat_history.infrastructure",
+    "methods": [
+      {
+        "signature": "def seal(plaintext: bytes) -> str",
+        "returns": "str",
+        "semantics": "output never contains the plaintext bytes"
+      },
+      {
+        "signature": "def unseal(sealed: str) -> bytes",
+        "returns": "bytes",
+        "semantics": "raises ValueError when authentication fails"
+      }
+    ],
+    "routes": [],
+    "dependencies": [
+      {
+        "type": "load_settings",
+        "task_id": "T2-001"
+      }
+    ],
+    "implements": [],
+    "config": [
+      {
+        "path": "security.data_encryption_key_ref",
+        "kind": "value"
+      }
+    ],
+    "meters": [],
+    "security": [
+      {
+        "ref": "SI-14",
+        "capability": "key-separation"
+      },
+      {
+        "ref": "SI-15",
+        "capability": "envelope-encryption"
+      },
+      {
+        "ref": "DC-02",
+        "capability": "envelope-encryption"
+      },
+      {
+        "ref": "DC-03",
+        "capability": "envelope-encryption"
+      }
+    ],
+    "constructors": [],
+    "static_calls": [],
+    "calls": [],
+    "verified": [],
+    "usage_lines": [],
+    "derived_from": "plan_ast_hints"
+  },
+  "test_contract": {
+    "type": "HistoryPayloadCipher",
+    "package": "app.chat_history.infrastructure",
+    "methods": [
+      {
+        "signature": "def seal(plaintext: bytes) -> str",
+        "returns": "str",
+        "semantics": "output never contains the plaintext bytes"
+      },
+      {
+        "signature": "def unseal(sealed: str) -> bytes",
+        "returns": "bytes",
+        "semantics": "raises ValueError when authentication fails"
+      }
+    ],
+    "routes": [],
+    "dependencies": [
+      {
+        "type": "load_settings",
+        "task_id": "T2-001"
+      }
+    ],
+    "implements": [],
+    "config": [
+      {
+        "path": "security.data_encryption_key_ref",
+        "kind": "value"
+      }
+    ],
+    "meters": [],
+    "security": [
+      {
+        "ref": "SI-14",
+        "capability": "key-separation"
+      },
+      {
+        "ref": "SI-15",
+        "capability": "envelope-encryption"
+      },
+      {
+        "ref": "DC-02",
+        "capability": "envelope-encryption"
+      },
+      {
+        "ref": "DC-03",
+        "capability": "envelope-encryption"
+      }
+    ],
+    "constructors": [],
+    "static_calls": [],
+    "calls": [],
+    "verified": [],
+    "usage_lines": [],
+    "derived_from": "plan_ast_hints"
+  },
+  "stderr": "",
+  "executed": true
+}

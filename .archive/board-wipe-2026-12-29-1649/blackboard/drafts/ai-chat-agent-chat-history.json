@@ -1,0 +1,1142 @@
+[
+ {
+  "id": "T1-048",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/chat_history/domain/test_chat_history_entry.py",
+  "export": "test_chat_history_entry",
+  "intent": "test_chat_history_entry: ChatHistoryEntry keeps session_id, turn_id, sequence, kind, payload and token_count; sequence below 1, token_count below 0 and a kind outside ChatHistoryKind are refused with ValueError; assigning any field of a stored entry raises (immutable rows).",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_history.domain",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T2-048",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-048",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/chat_history/domain/chat_history_entry.py",
+  "export": "ChatHistoryEntry",
+  "intent": "ChatHistoryEntry: frozen dataclass published to Conversation Memory. Module also exports the ChatHistoryKind Literal alias (user_message, tool_call, assistant_reply, partial_reply). __post_init__ validates sequence >= 1 and token_count >= 0, raising ValueError. No update or delete path; rows are immutable.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_history.domain",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T3-048",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-048"
+  ],
+  "kind": "refactor",
+  "path": "app/chat_history/domain/chat_history_entry.py",
+  "export": "ChatHistoryEntry",
+  "intent": "Refactor ChatHistoryEntry: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-049",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-048"
+  ],
+  "kind": "test",
+  "path": "tests/chat_history/application/test_chat_history_store.py",
+  "export": "test_chat_history_store",
+  "intent": "test_chat_history_store: the ChatHistoryStore Protocol declares exactly append_owned and list_owned_page; no update, delete or remove member exists (append-only-history, SI-04 at port level).",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_history.application",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatHistoryEntry",
+     "task_id": "T2-048"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def append_owned(session_id: UUID, owner_user_id: str, tenant_id: str, turn_id: UUID, kind: ChatHistoryKind, payload: Mapping[str, Any], token_count: int) -> ChatHistoryEntry | None",
+     "returns": "ChatHistoryEntry | None",
+     "semantics": "token_count >= 0; returns None when the session is not owned by owner_user_id in tenant_id and nothing is written"
+    },
+    {
+     "signature": "async def list_owned_page(session_id: UUID, owner_user_id: str, tenant_id: str, after_sequence: int, limit: int) -> list[ChatHistoryEntry] | None",
+     "returns": "list[ChatHistoryEntry] | None",
+     "semantics": "after_sequence >= 0; limit >= 1; returns None when the session is not owned"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T2-049",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-049",
+   "T0-001",
+   "T2-048"
+  ],
+  "kind": "code",
+  "path": "app/chat_history/application/chat_history_store.py",
+  "export": "ChatHistoryStore",
+  "intent": "ChatHistoryStore: application Protocol, the insert-only store port (SI-04 append-only-history). Exactly two members. append_owned writes an entry for a session owned by owner_user_id in tenant_id and returns None when the session is not owned (nothing written). list_owned_page returns one keyset page after after_sequence and returns None when not owned. No update or delete member.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_history.application",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatHistoryEntry",
+     "task_id": "T2-048"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def append_owned(session_id: UUID, owner_user_id: str, tenant_id: str, turn_id: UUID, kind: ChatHistoryKind, payload: Mapping[str, Any], token_count: int) -> ChatHistoryEntry | None",
+     "returns": "ChatHistoryEntry | None",
+     "semantics": "token_count >= 0; returns None when the session is not owned by owner_user_id in tenant_id and nothing is written"
+    },
+    {
+     "signature": "async def list_owned_page(session_id: UUID, owner_user_id: str, tenant_id: str, after_sequence: int, limit: int) -> list[ChatHistoryEntry] | None",
+     "returns": "list[ChatHistoryEntry] | None",
+     "semantics": "after_sequence >= 0; limit >= 1; returns None when the session is not owned"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T3-049",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-049"
+  ],
+  "kind": "refactor",
+  "path": "app/chat_history/application/chat_history_store.py",
+  "export": "ChatHistoryStore",
+  "intent": "Refactor ChatHistoryStore: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-050",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-001"
+  ],
+  "kind": "test",
+  "path": "tests/chat_history/infrastructure/test_history_sessionmaker.py",
+  "export": "test_history_sessionmaker",
+  "intent": "test_history_sessionmaker: the sessionmaker's engine pool_size equals persistence.pool_max_size from loaded settings and pool_size plus max_overflow never exceeds it (pool-limit, WB-04 configured bound); the engine URL is persistence.database_url.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_history.infrastructure",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "load_settings",
+     "task_id": "T2-001"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def create_history_sessionmaker(settings: Settings) -> async_sessionmaker[AsyncSession]",
+     "returns": "async_sessionmaker[AsyncSession]",
+     "semantics": "engine pool maximum is settings persistence.pool_max_size"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "persistence.pool_max_size",
+     "kind": "value"
+    },
+    {
+     "path": "persistence.database_url",
+     "kind": "value"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-050",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-050",
+   "T0-001",
+   "T2-001"
+  ],
+  "kind": "code",
+  "path": "app/chat_history/infrastructure/history_sessionmaker.py",
+  "export": "create_history_sessionmaker",
+  "intent": "create_history_sessionmaker(settings): builds the AsyncEngine from persistence.database_url and returns an async_sessionmaker. Spells PB-10 pool-limit (resource-ceiling), covers WB-04: pool capacity comes only from persistence.pool_max_size, overflow counts inside that bound, no implicit global pool. Config-key measurement.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_history.infrastructure",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "load_settings",
+     "task_id": "T2-001"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def create_history_sessionmaker(settings: Settings) -> async_sessionmaker[AsyncSession]",
+     "returns": "async_sessionmaker[AsyncSession]",
+     "semantics": "engine pool maximum is settings persistence.pool_max_size"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "persistence.pool_max_size",
+     "kind": "value"
+    },
+    {
+     "path": "persistence.database_url",
+     "kind": "value"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-050",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-050"
+  ],
+  "kind": "refactor",
+  "path": "app/chat_history/infrastructure/history_sessionmaker.py",
+  "export": "create_history_sessionmaker",
+  "intent": "Refactor create_history_sessionmaker: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-051",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-003",
+   "T1-001"
+  ],
+  "kind": "test",
+  "path": "tests/chat_history/infrastructure/test_payload_cipher.py",
+  "export": "test_payload_cipher",
+  "intent": "test_payload_cipher: seal output never contains the plaintext bytes; sealing the same plaintext twice yields different values (fresh nonce per seal); unseal reverses seal; a tampered sealed value raises ValueError. Paired test for envelope-encryption over DC-02 and DC-03.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_history.infrastructure",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "load_settings",
+     "task_id": "T2-001"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def seal(plaintext: bytes) -> str",
+     "returns": "str",
+     "semantics": "output never contains the plaintext bytes"
+    },
+    {
+     "signature": "def unseal(sealed: str) -> bytes",
+     "returns": "bytes",
+     "semantics": "raises ValueError when authentication fails"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "security.data_encryption_key_ref",
+     "kind": "value"
+    }
+   ],
+   "security": [
+    {
+     "ref": "SI-14",
+     "capability": "key-separation"
+    },
+    {
+     "ref": "SI-15",
+     "capability": "envelope-encryption"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-051",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-051",
+   "T0-001",
+   "T0-003",
+   "T2-001"
+  ],
+  "kind": "code",
+  "path": "app/chat_history/infrastructure/payload_cipher.py",
+  "export": "HistoryPayloadCipher",
+  "intent": "HistoryPayloadCipher: store-boundary AEAD envelope cipher. Spells SI-14 key-separation and SI-15 envelope-encryption (covers DC-02, DC-03): the data-encryption key comes only from security.data_encryption_key_ref, never from the service or token credentials; a DEK is wrapped by a KEK; a fresh nonce per seal. seal and unseal raise ValueError on authentication failure.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_history.infrastructure",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "load_settings",
+     "task_id": "T2-001"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def seal(plaintext: bytes) -> str",
+     "returns": "str",
+     "semantics": "output never contains the plaintext bytes"
+    },
+    {
+     "signature": "def unseal(sealed: str) -> bytes",
+     "returns": "bytes",
+     "semantics": "raises ValueError when authentication fails"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "security.data_encryption_key_ref",
+     "kind": "value"
+    }
+   ],
+   "security": [
+    {
+     "ref": "SI-14",
+     "capability": "key-separation"
+    },
+    {
+     "ref": "SI-15",
+     "capability": "envelope-encryption"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-051",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-051"
+  ],
+  "kind": "refactor",
+  "path": "app/chat_history/infrastructure/payload_cipher.py",
+  "export": "HistoryPayloadCipher",
+  "intent": "Refactor HistoryPayloadCipher: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-052",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-001"
+  ],
+  "kind": "test",
+  "path": "tests/chat_history/infrastructure/test_configured_redactor.py",
+  "export": "test_configured_redactor",
+  "intent": "test_configured_redactor: values under each observability.redaction.field_names key are replaced by one fixed placeholder at any nesting depth; other fields pass unchanged; message content and summary text never appear in the redact output (log-redaction over DC-02, DC-03).",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_history.infrastructure",
+   "implements": [
+    "RedactionPort"
+   ],
+   "dependencies": [
+    {
+     "type": "load_settings",
+     "task_id": "T2-001"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def redact(fields: Mapping[str, Any]) -> dict[str, Any]",
+     "returns": "dict[str, Any]",
+     "semantics": "returns a new dict; the input mapping is not mutated"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "observability.redaction.field_names",
+     "kind": "list"
+    }
+   ],
+   "security": [
+    {
+     "ref": "SI-07",
+     "capability": "log-redaction"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-052",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-052",
+   "T0-001",
+   "T2-001"
+  ],
+  "kind": "code",
+  "path": "app/chat_history/infrastructure/configured_redactor.py",
+  "export": "ConfiguredFieldRedactor",
+  "intent": "ConfiguredFieldRedactor implements the RedactionPort Protocol declared in this module. Spells SI-07 log-redaction (covers DC-02, DC-03): redact(fields) runs before any log, metric or error; replaces only values whose keys appear in observability.redaction.field_names, at any depth; no field name is hard-coded.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_history.infrastructure",
+   "implements": [
+    "RedactionPort"
+   ],
+   "dependencies": [
+    {
+     "type": "load_settings",
+     "task_id": "T2-001"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def redact(fields: Mapping[str, Any]) -> dict[str, Any]",
+     "returns": "dict[str, Any]",
+     "semantics": "returns a new dict; the input mapping is not mutated"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "observability.redaction.field_names",
+     "kind": "list"
+    }
+   ],
+   "security": [
+    {
+     "ref": "SI-07",
+     "capability": "log-redaction"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-052",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-052"
+  ],
+  "kind": "refactor",
+  "path": "app/chat_history/infrastructure/configured_redactor.py",
+  "export": "ConfiguredFieldRedactor",
+  "intent": "Refactor ConfiguredFieldRedactor: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-053",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-003",
+   "T1-001"
+  ],
+  "kind": "test",
+  "path": "tests/chat_history/infrastructure/test_service_credential.py",
+  "export": "test_service_credential",
+  "intent": "test_service_credential: the configured service credential is accepted and yields the scoped service principal id; a member credential, an unknown string and an empty string raise ServiceCredentialRejected (service-credential-proof, P-02).",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_history.infrastructure",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "load_settings",
+     "task_id": "T2-001"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def verify(presented_credential: str) -> str",
+     "returns": "str",
+     "semantics": "returns the scoped service principal id; raises ServiceCredentialRejected for any other credential"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "security.service_credential_ref",
+     "kind": "value"
+    }
+   ],
+   "security": [
+    {
+     "ref": "P-02",
+     "capability": "service-credential-proof"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-053",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-053",
+   "T0-001",
+   "T0-003",
+   "T2-001"
+  ],
+  "kind": "code",
+  "path": "app/chat_history/infrastructure/service_credential.py",
+  "export": "ServiceCredentialVerifier",
+  "intent": "ServiceCredentialVerifier: spells P-02 service-credential-proof. verify compares the presented credential against the argon2-cffi hash loaded from security.service_credential_ref and returns the scoped service principal id. Any other credential, member credentials included, raises ServiceCredentialRejected; no member PrincipalContext is ever produced.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_history.infrastructure",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "load_settings",
+     "task_id": "T2-001"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def verify(presented_credential: str) -> str",
+     "returns": "str",
+     "semantics": "returns the scoped service principal id; raises ServiceCredentialRejected for any other credential"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "security.service_credential_ref",
+     "kind": "value"
+    }
+   ],
+   "security": [
+    {
+     "ref": "P-02",
+     "capability": "service-credential-proof"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-053",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-053"
+  ],
+  "kind": "refactor",
+  "path": "app/chat_history/infrastructure/service_credential.py",
+  "export": "ServiceCredentialVerifier",
+  "intent": "Refactor ServiceCredentialVerifier: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-054",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-002",
+   "T1-048",
+   "T1-049",
+   "T1-050",
+   "T1-051"
+  ],
+  "kind": "test",
+  "path": "tests/chat_history/infrastructure/test_sql_chat_history_store.py",
+  "export": "test_sql_chat_history_store",
+  "intent": "test_sql_chat_history_store: on Alembic revision 0001 in the in-process substitute: an owner's appends get sequences 1 then 2; a foreign tenant or foreign owner append returns None and writes no row (owner-scoped-query, AZ-04); stored payload bytes exclude plaintext; list_owned_page returns at most the page bound after the cursor (page-size-limit, PI-07, WB-03); a foreign owner's list returns None (retrieval-scope-guard, AC-09). Isolation: UNIQUE session uuid4 per case.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_history.infrastructure",
+   "implements": [
+    "ChatHistoryStore"
+   ],
+   "dependencies": [
+    {
+     "type": "ChatHistoryEntry",
+     "task_id": "T2-048"
+    },
+    {
+     "type": "ChatHistoryStore",
+     "task_id": "T2-049"
+    },
+    {
+     "type": "create_history_sessionmaker",
+     "task_id": "T2-050"
+    },
+    {
+     "type": "HistoryPayloadCipher",
+     "task_id": "T2-051"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def append_owned(session_id: UUID, owner_user_id: str, tenant_id: str, turn_id: UUID, kind: ChatHistoryKind, payload: Mapping[str, Any], token_count: int) -> ChatHistoryEntry | None",
+     "returns": "ChatHistoryEntry | None",
+     "semantics": "token_count >= 0; returns None when the session is not owned by owner_user_id in tenant_id and nothing is written"
+    },
+    {
+     "signature": "async def list_owned_page(session_id: UUID, owner_user_id: str, tenant_id: str, after_sequence: int, limit: int) -> list[ChatHistoryEntry] | None",
+     "returns": "list[ChatHistoryEntry] | None",
+     "semantics": "after_sequence >= 0; limit >= 1 and bounded to persistence.history_page_size; returns None when the session is not owned"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "persistence.history_page_size",
+     "kind": "value"
+    }
+   ],
+   "security": [
+    {
+     "ref": "AZ-04",
+     "capability": "owner-scoped-query"
+    },
+    {
+     "ref": "SI-04",
+     "capability": "append-only-history"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "AZ-04",
+     "case": "cross-owner"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-054",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-054",
+   "T0-001",
+   "T0-002",
+   "T2-048",
+   "T2-049",
+   "T2-050",
+   "T2-051"
+  ],
+  "kind": "code",
+  "path": "app/chat_history/infrastructure/sql_chat_history_store.py",
+  "export": "SqlAlchemyChatHistoryStore",
+  "intent": "SqlAlchemyChatHistoryStore implements ChatHistoryStore on the owning driver. AZ-04 owner-scoped-query (by_id_and_owner): one transaction selects chat_sessions by id AND owner_user_id AND tenant_id FOR UPDATE; no match returns None before any insert; next sequence is max plus one under that lock. SI-04 append-only-history: INSERT only, no UPDATE or DELETE. Payload sealed by HistoryPayloadCipher. PB-06 page-size-limit (covers PI-07, WB-03): keyset query binds min(limit, persistence.history_page_size). AC-09 retrieval-scope-guard: owner filter runs before hydration.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_history.infrastructure",
+   "implements": [
+    "ChatHistoryStore"
+   ],
+   "dependencies": [
+    {
+     "type": "ChatHistoryEntry",
+     "task_id": "T2-048"
+    },
+    {
+     "type": "ChatHistoryStore",
+     "task_id": "T2-049"
+    },
+    {
+     "type": "create_history_sessionmaker",
+     "task_id": "T2-050"
+    },
+    {
+     "type": "HistoryPayloadCipher",
+     "task_id": "T2-051"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def append_owned(session_id: UUID, owner_user_id: str, tenant_id: str, turn_id: UUID, kind: ChatHistoryKind, payload: Mapping[str, Any], token_count: int) -> ChatHistoryEntry | None",
+     "returns": "ChatHistoryEntry | None",
+     "semantics": "token_count >= 0; returns None when the session is not owned by owner_user_id in tenant_id and nothing is written"
+    },
+    {
+     "signature": "async def list_owned_page(session_id: UUID, owner_user_id: str, tenant_id: str, after_sequence: int, limit: int) -> list[ChatHistoryEntry] | None",
+     "returns": "list[ChatHistoryEntry] | None",
+     "semantics": "after_sequence >= 0; limit >= 1 and bounded to persistence.history_page_size; returns None when the session is not owned"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "persistence.history_page_size",
+     "kind": "value"
+    }
+   ],
+   "security": [
+    {
+     "ref": "AZ-04",
+     "capability": "owner-scoped-query"
+    },
+    {
+     "ref": "SI-04",
+     "capability": "append-only-history"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "AZ-04",
+     "case": "cross-owner"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-054",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-054"
+  ],
+  "kind": "refactor",
+  "path": "app/chat_history/infrastructure/sql_chat_history_store.py",
+  "export": "SqlAlchemyChatHistoryStore",
+  "intent": "Refactor SqlAlchemyChatHistoryStore: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-055",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-002",
+   "T1-052",
+   "T1-053",
+   "T1-054",
+   "T1-019",
+   "T1-020",
+   "T1-021",
+   "T1-022"
+  ],
+  "kind": "test",
+  "path": "tests/chat_history/application/test_turn_event_recorder.py",
+  "export": "test_turn_event_recorder",
+  "intent": "end-to-end: test_turn_event_recorder drives record() with TurnCompleted, TurnCancelled (partial reply), TurnFailed and ToolCallExecuted through the real store on the migrated substrate: the owner's entries append in order and count chat_history_appended_total per kind; a foreign-session event is refused by owner-scoped-query (AZ-04) and never appended (reject-drop); a wrong service credential raises ServiceCredentialRejected. Isolation: UNIQUE session and turn uuid4 per case.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_history.application",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "TurnCompleted",
+     "task_id": "T2-019"
+    },
+    {
+     "type": "TurnCancelled",
+     "task_id": "T2-020"
+    },
+    {
+     "type": "TurnFailed",
+     "task_id": "T2-021"
+    },
+    {
+     "type": "ToolCallExecuted",
+     "task_id": "T2-022"
+    },
+    {
+     "type": "ChatHistoryStore",
+     "task_id": "T2-049"
+    },
+    {
+     "type": "SqlAlchemyChatHistoryStore",
+     "task_id": "T2-054"
+    },
+    {
+     "type": "create_history_sessionmaker",
+     "task_id": "T2-050"
+    },
+    {
+     "type": "ConfiguredFieldRedactor",
+     "task_id": "T2-052"
+    },
+    {
+     "type": "ServiceCredentialVerifier",
+     "task_id": "T2-053"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def record(event: TurnCompleted | TurnCancelled | TurnFailed | ToolCallExecuted, service_credential: str) -> None",
+     "returns": "None",
+     "semantics": "raises ServiceCredentialRejected before any append when the credential is refused"
+    }
+   ],
+   "meters": [
+    {
+     "name": "chat_history_appended_total",
+     "duty": "owns"
+    }
+   ],
+   "routes": [],
+   "config": [],
+   "test_rows": [
+    {
+     "ref": "AZ-04",
+     "case": "cross-owner"
+    }
+   ]
+  },
+  "observability": {
+   "step_logs": [
+    "history appended"
+   ]
+  }
+ },
+ {
+  "id": "T2-055",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-055",
+   "T0-001",
+   "T0-002",
+   "T2-049",
+   "T2-050",
+   "T2-052",
+   "T2-053",
+   "T2-054",
+   "T2-019",
+   "T2-020",
+   "T2-021",
+   "T2-022"
+  ],
+  "kind": "code",
+  "path": "app/chat_history/application/turn_event_recorder.py",
+  "export": "TurnEventRecorder",
+  "intent": "TurnEventRecorder: entry for surface 'append turn events' (internal-call). record(event, service_credential) verifies the credential first via ServiceCredentialVerifier (P-02), then appends the event's ordered entries through ChatHistoryStore.append_owned with the envelope session_id, owner_user_id, tenant_id and turn_id. A None result is reject-drop: nothing appended. Each append counts chat_history_appended_total{kind} and logs step 'history appended' through ConfiguredFieldRedactor. Pins the AZ-04 owner-scoped-query and WB-04 pool-limit enforcers. No deduplication: each append is a new row.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_history.application",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "TurnCompleted",
+     "task_id": "T2-019"
+    },
+    {
+     "type": "TurnCancelled",
+     "task_id": "T2-020"
+    },
+    {
+     "type": "TurnFailed",
+     "task_id": "T2-021"
+    },
+    {
+     "type": "ToolCallExecuted",
+     "task_id": "T2-022"
+    },
+    {
+     "type": "ChatHistoryStore",
+     "task_id": "T2-049"
+    },
+    {
+     "type": "SqlAlchemyChatHistoryStore",
+     "task_id": "T2-054"
+    },
+    {
+     "type": "create_history_sessionmaker",
+     "task_id": "T2-050"
+    },
+    {
+     "type": "ConfiguredFieldRedactor",
+     "task_id": "T2-052"
+    },
+    {
+     "type": "ServiceCredentialVerifier",
+     "task_id": "T2-053"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def record(event: TurnCompleted | TurnCancelled | TurnFailed | ToolCallExecuted, service_credential: str) -> None",
+     "returns": "None",
+     "semantics": "raises ServiceCredentialRejected before any append when the credential is refused"
+    }
+   ],
+   "meters": [
+    {
+     "name": "chat_history_appended_total",
+     "duty": "owns"
+    }
+   ],
+   "routes": [],
+   "config": [],
+   "test_rows": [
+    {
+     "ref": "AZ-04",
+     "case": "cross-owner"
+    }
+   ]
+  },
+  "observability": {
+   "step_logs": [
+    "history appended"
+   ]
+  }
+ },
+ {
+  "id": "T3-055",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-055"
+  ],
+  "kind": "refactor",
+  "path": "app/chat_history/application/turn_event_recorder.py",
+  "export": "TurnEventRecorder",
+  "intent": "Refactor TurnEventRecorder: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent"
+ },
+ {
+  "id": "T1-056",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-002",
+   "T1-054"
+  ],
+  "kind": "test",
+  "path": "tests/chat_history/interface/test_history_router.py",
+  "export": "test_history_router",
+  "intent": "end-to-end: test_history_router drives GET /chat/sessions/{session_id}/messages over httpx ASGI against the migrated substrate: the owner's reload returns entries in sequence order and advances with the after_sequence keyset cursor; a cross-owner reload answers 403 Forbidden with zero ChatHistoryEntry items (retrieval-scope-guard, AC-09); chat_history_reloaded_total counts each reload. Isolation: UNIQUE session uuid4 per case.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_history.interface",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatHistoryStore",
+     "task_id": "T2-049"
+    },
+    {
+     "type": "SqlAlchemyChatHistoryStore",
+     "task_id": "T2-054"
+    },
+    {
+     "type": "ConfiguredFieldRedactor",
+     "task_id": "T2-052"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def reload_history(session_id: UUID, after_sequence: int, limit: int | None, principal: PrincipalContext) -> HistoryPageResponse",
+     "returns": "HistoryPageResponse",
+     "semantics": "after_sequence >= 0; limit None uses the page default; raises 403 Forbidden when the session is not owned by the principal"
+    }
+   ],
+   "meters": [
+    {
+     "name": "chat_history_reloaded_total",
+     "duty": "owns"
+    }
+   ],
+   "routes": [
+    {
+     "method": "GET",
+     "path": "/chat/sessions/{session_id}/messages",
+     "duty": "serves"
+    }
+   ],
+   "config": []
+  },
+  "observability": {
+   "step_logs": [
+    "history reloaded"
+   ]
+  }
+ },
+ {
+  "id": "T2-056",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-056",
+   "T0-001",
+   "T0-002",
+   "T2-049",
+   "T2-052",
+   "T2-054"
+  ],
+  "kind": "code",
+  "path": "app/chat_history/interface/history_router.py",
+  "export": "history_router",
+  "intent": "history_router: entry for surface 'reload chat history' (http GET). reload_history maps the path session_id, after_sequence cursor and limit query parameters to ChatHistoryStore.list_owned_page with the principal's owner_user_id and tenant_id; None maps to 403 Forbidden with no items. Returns HistoryPageResponse, a Pydantic DTO declared in this module. Counts chat_history_reloaded_total and logs step 'history reloaded' through ConfiguredFieldRedactor. Pins SqlAlchemyChatHistoryStore, the PB-06 page-size-limit and AC-09 retrieval-scope-guard enforcer.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+   "package": "app.chat_history.interface",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatHistoryStore",
+     "task_id": "T2-049"
+    },
+    {
+     "type": "SqlAlchemyChatHistoryStore",
+     "task_id": "T2-054"
+    },
+    {
+     "type": "ConfiguredFieldRedactor",
+     "task_id": "T2-052"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def reload_history(session_id: UUID, after_sequence: int, limit: int | None, principal: PrincipalContext) -> HistoryPageResponse",
+     "returns": "HistoryPageResponse",
+     "semantics": "after_sequence >= 0; limit None uses the page default; raises 403 Forbidden when the session is not owned by the principal"
+    }
+   ],
+   "meters": [
+    {
+     "name": "chat_history_reloaded_total",
+     "duty": "owns"
+    }
+   ],
+   "routes": [
+    {
+     "method": "GET",
+     "path": "/chat/sessions/{session_id}/messages",
+     "duty": "serves"
+    }
+   ],
+   "config": []
+  },
+  "observability": {
+   "step_logs": [
+    "history reloaded"
+   ]
+  }
+ },
+ {
+  "id": "T3-056",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-056"
+  ],
+  "kind": "refactor",
+  "path": "app/chat_history/interface/history_router.py",
+  "export": "history_router",
+  "intent": "Refactor history_router: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent"
+ }
+]

@@ -1,0 +1,63 @@
+{
+  "id": "T2-044",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-044",
+    "T0-001",
+    "T0-007",
+    "T2-037",
+    "T2-042",
+    "T2-058"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/infrastructure/openai_chat_adapter.py",
+  "export": "OpenAIChatAdapter",
+  "intent": "SI-09 external-key-store: the model credential is held as a SecretStr resolved from the named secret-provider reference at construction, never a literal; the production artifact carries references only. OpenAIChatAdapter is the single provider adapter behind ChatPort (langchain-openai). It renders PromptContract and never builds an ad-hoc prompt string.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.infrastructure",
+    "implements": [
+      "ChatPort"
+    ],
+    "dependencies": [
+      {
+        "type": "ChatPort",
+        "task_id": "T2-042"
+      },
+      {
+        "type": "PromptContract",
+        "task_id": "T2-037"
+      },
+      {
+        "type": "ContextWindow",
+        "task_id": "T2-058"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def __init__(self, credential: SecretStr) -> None",
+        "returns": "None"
+      },
+      {
+        "signature": "def stream_reply(self, context: ContextWindow, prompt: PromptContract) -> AsyncIterator[str]",
+        "returns": "AsyncIterator[str]",
+        "semantics": "renders prompt through its rendering surface and streams chunks via langchain-openai; a failure mid-reply raises"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "SI-09",
+        "case": "asserts"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-09",
+        "capability": "external-key-store"
+      }
+    ]
+  }
+}

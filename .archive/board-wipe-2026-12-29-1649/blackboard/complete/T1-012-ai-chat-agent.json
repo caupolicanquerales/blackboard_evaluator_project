@@ -1,0 +1,30 @@
+{
+  "id": "T1-012",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-003"
+  ],
+  "kind": "test",
+  "path": "tests/chat_session_access/test_audit_port.py",
+  "export": "test_audit_port",
+  "intent": "AuditPort contract against a recording fake: append captures actor, action, outcome and timestamp in call order and returns None.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_session_access",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "async def append(actor: str, action: str, outcome: str, timestamp: datetime) -> None",
+        "returns": "None"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "id": "T2-008",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-008",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/chat/domain/chat_turn.py",
+  "export": "ChatTurn",
+  "intent": "ChatTurn is the Turn record. Its id is the turn identifier Agent Orchestration references; (session_id, client_message_id) is unique; status is one of running, completed, failed, cancelled; version is optimistic and bumps on each status transition.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.chat.domain",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "record": [
+      {
+        "name": "id",
+        "type": "UUID",
+        "null": false
+      },
+      {
+        "name": "session_id",
+        "type": "UUID",
+        "null": false
+      },
+      {
+        "name": "client_message_id",
+        "type": "str",
+        "null": false,
+        "semantics": "unique per session_id: the dedup identity"
+      },
+      {
+        "name": "status",
+        "type": "str",
+        "null": false,
+        "semantics": "one of running, completed, failed, cancelled"
+      },
+      {
+        "name": "version",
+        "type": "int",
+        "null": false,
+        "semantics": "starts at 0; at least 0"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  },
+  "error": "dependsOn T1-008 not resolvable in queue or complete"
+}

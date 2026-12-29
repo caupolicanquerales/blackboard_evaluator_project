@@ -1,0 +1,59 @@
+{
+  "id": "T2-032",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-032",
+    "T0-001",
+    "T2-005",
+    "T2-004"
+  ],
+  "kind": "code",
+  "path": "app/turn_orchestration/session_access_guard.py",
+  "export": "require_session_access",
+  "intent": "Unit IS the policy-port plus wiring duty for surface send chat message (SI-06 capability deny-by-default, mechanism policy-port + wiring duty), covering AZ-02. It consumes SessionAccessDecision and ChatSessionId before any Turn; an allow passes, while missing identity, an unavailable decision or a foreign owner denies with identical 403. Registered explicitly as the route security dependency.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.turn_orchestration",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "SessionAccessDecision",
+        "task_id": "T2-005"
+      },
+      {
+        "type": "ChatSessionId",
+        "task_id": "T2-004"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def require_session_access(session_id: UUID, user_id: str, tenant_id: str) -> None",
+        "returns": "None",
+        "semantics": "raises 403 Forbidden when the decision is deny or unavailable"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-06",
+        "capability": "deny-by-default"
+      },
+      {
+        "ref": "AZ-02",
+        "capability": "deny-by-default"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "AZ-02",
+        "case": "cross-owner"
+      }
+    ]
+  },
+  "error": "dependsOn T2-004 not resolvable in queue or complete"
+}

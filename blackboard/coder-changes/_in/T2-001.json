@@ -1,0 +1,40 @@
+{
+  "id": "T2-001",
+  "project": "ai-chat-assistance",
+  "targetFile": "app/settings.py",
+  "export": "Settings",
+  "method": "_require_boot_secrets_outside_test_profile",
+  "language": "python",
+  "framework": "fastapi",
+  "skill": "python-fastapi",
+  "kind": "class",
+  "implements": ["BaseSettings"],
+  "signature": "_require_boot_secrets_outside_test_profile(self) -> \"Settings\"",
+  "returns": "Settings",
+  "imports": [
+    "from pydantic import model_validator",
+    "from pydantic_settings import BaseSettings"
+  ],
+  "members": [
+    "app_profile: str = \"local\"",
+    "turn_timeout_seconds: int = 30",
+    "max_tool_calls_per_message: int = 5",
+    "stream_chunk_buffer_limit: int = 256",
+    "history_page_size_max: int = 50",
+    "context_recent_messages: int = 12",
+    "context_window_max_tokens: int = 16000",
+    "session_retention_days: int = 365",
+    "log_file_path: str = \"logs/app.log\"",
+    "log_file_format: str = \"json\"",
+    "log_file_max_bytes: int = 10485760",
+    "log_file_backup_count: int = 5",
+    "migrations_version_locations: str = \"migrations/versions\"",
+    "database_url: str | None = None",
+    "auth_jwt_issuer: str | None = None",
+    "auth_jwt_audience: str | None = None",
+    "auth_jwt_public_key: str | None = None",
+    "@model_validator(mode=\"after\")\ndef _require_boot_secrets_outside_test_profile(self) -> \"Settings\":\n    if self.app_profile == \"test\":\n        return self\n    required_values = {\n        \"database_url\": self.database_url,\n        \"auth_jwt_issuer\": self.auth_jwt_issuer,\n        \"auth_jwt_audience\": self.auth_jwt_audience,\n        \"auth_jwt_public_key\": self.auth_jwt_public_key,\n    }\n    missing_names = [name for name, value in required_values.items() if value is None]\n    if missing_names:\n        raise ValueError(f\"missing required settings: {', '.join(missing_names)}\")\n    return self"
+  ],
+  "body": "if self.app_profile == \"test\":\n    return self\nrequired_values = {\n    \"database_url\": self.database_url,\n    \"auth_jwt_issuer\": self.auth_jwt_issuer,\n    \"auth_jwt_audience\": self.auth_jwt_audience,\n    \"auth_jwt_public_key\": self.auth_jwt_public_key,\n}\nmissing_names = [name for name, value in required_values.items() if value is None]\nif missing_names:\n    raise ValueError(f\"missing required settings: {', '.join(missing_names)}\")\nreturn self",
+  "missing": []
+}

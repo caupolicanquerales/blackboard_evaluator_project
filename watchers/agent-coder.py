@@ -33,6 +33,10 @@ class Coder(StageAgent):
     target_agent = settings.STAGE_AGENTS[2]
     stage = 2
 
+    PROJECT_LOCK = False         # a coder session writes only blackboard/coder-changes/<id>.json;
+                                 # it never mutates the project tree (the weaver/gate own that
+                                 # lock), so it must not queue behind the tester on the tree lock
+
     backend = "github"           # INDICATION: .github/agents/<agent-id>.agent.md
                                  # (SWARM_BACKEND=opencode or --backend switches the tree)
 

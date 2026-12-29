@@ -1,0 +1,38 @@
+{
+  "id": "T1-027",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-003"
+  ],
+  "kind": "test",
+  "path": "tests/turn_orchestration/test_redaction_port.py",
+  "export": "test_redaction_port",
+  "intent": "test_redaction_port proves a credential value in a configured field is replaced before a log record is emitted, and a field outside the configured categories passes through unchanged (DC-04).",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.turn_orchestration",
+    "implements": [
+      "Protocol"
+    ],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "def redact(fields: Mapping[str, object]) -> dict[str, object]",
+        "returns": "dict[str, object]"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-05",
+        "capability": "log-redaction"
+      }
+    ]
+  }
+}

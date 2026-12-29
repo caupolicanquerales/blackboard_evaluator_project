@@ -1,0 +1,30 @@
+{
+  "id": "T2-055",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-055",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/memory/summary_chat_port.py",
+  "export": "SummaryChatPort",
+  "intent": "AM-01 offline-model-port, ChatPort surface: the application Protocol SummaryChatPort for the AR-02 summarization call. summarize(prompt, prior_summary, messages) returns the summary text. Every model call of Context Memory goes through this port; no provider SDK is imported here.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.memory",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "async def summarize(prompt: SummaryPromptContract, prior_summary: str | None, messages: tuple[str, ...]) -> str",
+        "returns": "str"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

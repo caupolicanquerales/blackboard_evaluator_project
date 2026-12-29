@@ -1,0 +1,1734 @@
+[
+ {
+  "id": "T1-047",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-007"
+  ],
+  "kind": "test",
+  "path": "tests/memory/test_summary_cipher.py",
+  "export": "test_summary_cipher",
+  "intent": "test_summary_cipher proves SummaryCipher round-trips running-summary plaintext through seal and unseal; stored bytes differ from the plaintext; sealing the same plaintext twice yields different ciphertext (fresh nonce per seal); unseal with a different key bundle or tampered bytes is refused. Covers SI-06 and the DC-03 covers id. Pure unit test, no database.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.memory",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "def seal(plaintext: bytes) -> bytes",
+     "returns": "bytes"
+    },
+    {
+     "signature": "def unseal(ciphertext: bytes) -> bytes",
+     "returns": "bytes"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "summary_encryption_key_bundle",
+     "kind": "value"
+    }
+   ],
+   "security": [
+    {
+     "ref": "SI-06",
+     "capability": "envelope-encryption"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "SI-06",
+     "case": "asserts"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-047",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-047",
+   "T0-001",
+   "T0-007"
+  ],
+  "kind": "code",
+  "path": "app/memory/summary_cipher.py",
+  "export": "SummaryCipher",
+  "intent": "SI-06 envelope-encryption, covers DC-03: the plan-owned store-boundary cipher adapter for running-summary bytes. AEAD (cryptography AESGCM) with a fresh nonce on every seal; envelope mode wraps a per-seal DEK with the KEK taken from summary_encryption_key_bundle. unseal refuses tampered or foreign-key bytes.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.memory",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "def seal(plaintext: bytes) -> bytes",
+     "returns": "bytes"
+    },
+    {
+     "signature": "def unseal(ciphertext: bytes) -> bytes",
+     "returns": "bytes"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "summary_encryption_key_bundle",
+     "kind": "value"
+    }
+   ],
+   "security": [
+    {
+     "ref": "SI-06",
+     "capability": "envelope-encryption"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "SI-06",
+     "case": "asserts"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-047",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-047"
+  ],
+  "kind": "refactor",
+  "path": "app/memory/summary_cipher.py",
+  "export": "SummaryCipher",
+  "intent": "Refactor SummaryCipher: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-048",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/memory/test_redaction_port.py",
+  "export": "test_redaction_port",
+  "intent": "test_redaction_port proves a fake implementing RedactionPort.redact satisfies the Protocol and that the redacted result is a new mapping while the input mapping is unchanged. Covers the DC-03 log-redaction port shape; no adapter logic here.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.memory",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "def redact(fields: Mapping[str, object]) -> dict[str, object]",
+     "returns": "dict[str, object]"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T2-048",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-048",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/memory/redaction_port.py",
+  "export": "RedactionPort",
+  "intent": "DC-03 log-redaction: the application port RedactionPort (Protocol), applied before logs, errors and export. redact returns a copy in which values under configured sensitive field names are replaced; running-summary text is restricted class and never passes through unredacted.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.memory",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "def redact(fields: Mapping[str, object]) -> dict[str, object]",
+     "returns": "dict[str, object]"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T3-048",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-048"
+  ],
+  "kind": "refactor",
+  "path": "app/memory/redaction_port.py",
+  "export": "RedactionPort",
+  "intent": "Refactor RedactionPort: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-049",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-048"
+  ],
+  "kind": "test",
+  "path": "tests/memory/test_summary_redactor.py",
+  "export": "test_summary_redactor",
+  "intent": "test_summary_redactor proves redact masks exactly the field names listed in redaction_field_names, returns a copy, and that a summary_text value never appears in the returned mapping. Covers DC-03 log-redaction; pure unit test.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.memory",
+   "implements": [
+    "RedactionPort"
+   ],
+   "dependencies": [
+    {
+     "type": "RedactionPort",
+     "task_id": "T2-048"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def redact(fields: Mapping[str, object]) -> dict[str, object]",
+     "returns": "dict[str, object]"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "redaction_field_names",
+     "kind": "list"
+    }
+   ],
+   "security": [
+    {
+     "ref": "DC-03",
+     "capability": "log-redaction"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "DC-03",
+     "case": "asserts"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-049",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-049",
+   "T0-001",
+   "T2-048"
+  ],
+  "kind": "code",
+  "path": "app/memory/summary_redactor.py",
+  "export": "SummaryRedactor",
+  "intent": "DC-03 log-redaction, restricted class: the infrastructure adapter of RedactionPort. redact returns a copy in which every key named in redaction_field_names (configured names only, no hard-coded list) is replaced with a fixed mask; the input mapping is not mutated.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.memory",
+   "implements": [
+    "RedactionPort"
+   ],
+   "dependencies": [
+    {
+     "type": "RedactionPort",
+     "task_id": "T2-048"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "def redact(fields: Mapping[str, object]) -> dict[str, object]",
+     "returns": "dict[str, object]"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "redaction_field_names",
+     "kind": "list"
+    }
+   ],
+   "security": [
+    {
+     "ref": "DC-03",
+     "capability": "log-redaction"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "DC-03",
+     "case": "asserts"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-049",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-049"
+  ],
+  "kind": "refactor",
+  "path": "app/memory/summary_redactor.py",
+  "export": "SummaryRedactor",
+  "intent": "Refactor SummaryRedactor: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-050",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/memory/test_history_entry_view.py",
+  "export": "test_history_entry_view",
+  "intent": "test_history_entry_view proves a constructed view exposes sequence, kind, text and token_count verbatim, and that a negative token_count is refused. Data-only record test; no database.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.memory",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "record": [
+    {
+     "name": "sequence",
+     "type": "int",
+     "null": false,
+     "semantics": "position of the entry in its session; unique per session"
+    },
+    {
+     "name": "kind",
+     "type": "str",
+     "null": false,
+     "semantics": "one of user_message, tool_call, assistant_reply"
+    },
+    {
+     "name": "text",
+     "type": "str",
+     "null": false,
+     "semantics": "verbatim decrypted content"
+    },
+    {
+     "name": "token_count",
+     "type": "int",
+     "null": false,
+     "semantics": "non-negative; refused otherwise"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-050",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-050",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/memory/history_entry_view.py",
+  "export": "HistoryEntryView",
+  "intent": "Read-model value of one stored history entry as Context Memory reads it: sequence, kind, decrypted text and token count. Immutable; kind is one of the tabled kinds user_message, tool_call, assistant_reply.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.memory",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "record": [
+    {
+     "name": "sequence",
+     "type": "int",
+     "null": false,
+     "semantics": "position of the entry in its session; unique per session"
+    },
+    {
+     "name": "kind",
+     "type": "str",
+     "null": false,
+     "semantics": "one of user_message, tool_call, assistant_reply"
+    },
+    {
+     "name": "text",
+     "type": "str",
+     "null": false,
+     "semantics": "verbatim decrypted content"
+    },
+    {
+     "name": "token_count",
+     "type": "int",
+     "null": false,
+     "semantics": "non-negative; refused otherwise"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-050",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-050"
+  ],
+  "kind": "refactor",
+  "path": "app/memory/history_entry_view.py",
+  "export": "HistoryEntryView",
+  "intent": "Refactor HistoryEntryView: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-051",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/memory/test_running_summary_state.py",
+  "export": "test_running_summary_state",
+  "intent": "test_running_summary_state proves a constructed state exposes its fields verbatim, that summary_text may be null for a session with no summary, and that negative covers_through_sequence, token_count or version is refused. Data-only record test.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.memory",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "record": [
+    {
+     "name": "session_id",
+     "type": "UUID",
+     "null": false
+    },
+    {
+     "name": "summary_text",
+     "type": "str",
+     "null": true,
+     "semantics": "null when no summary has been produced yet"
+    },
+    {
+     "name": "covers_through_sequence",
+     "type": "int",
+     "null": false,
+     "default": "0",
+     "semantics": "non-negative; the newest sequence folded into the summary"
+    },
+    {
+     "name": "token_count",
+     "type": "int",
+     "null": false,
+     "default": "0",
+     "semantics": "non-negative"
+    },
+    {
+     "name": "version",
+     "type": "int",
+     "null": false,
+     "default": "0",
+     "semantics": "non-negative optimistic version"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-051",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-051",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/memory/running_summary_state.py",
+  "export": "RunningSummaryState",
+  "intent": "Read model of the derived RunningSummary for one session: plaintext summary, the sequence it covers, its token count and optimistic version. It covers only messages older than the entries kept in full.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.memory",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "record": [
+    {
+     "name": "session_id",
+     "type": "UUID",
+     "null": false
+    },
+    {
+     "name": "summary_text",
+     "type": "str",
+     "null": true,
+     "semantics": "null when no summary has been produced yet"
+    },
+    {
+     "name": "covers_through_sequence",
+     "type": "int",
+     "null": false,
+     "default": "0",
+     "semantics": "non-negative; the newest sequence folded into the summary"
+    },
+    {
+     "name": "token_count",
+     "type": "int",
+     "null": false,
+     "default": "0",
+     "semantics": "non-negative"
+    },
+    {
+     "name": "version",
+     "type": "int",
+     "null": false,
+     "default": "0",
+     "semantics": "non-negative optimistic version"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-051",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-051"
+  ],
+  "kind": "refactor",
+  "path": "app/memory/running_summary_state.py",
+  "export": "RunningSummaryState",
+  "intent": "Refactor RunningSummaryState: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-052",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-003",
+   "T0-004",
+   "T0-006",
+   "T1-047",
+   "T1-050",
+   "T1-051",
+   "T1-010"
+  ],
+  "kind": "test",
+  "path": "tests/memory/test_owned_history_lookup.py",
+  "export": "test_owned_history_lookup",
+  "intent": "Real-substrate integration slice on the migrated schema (alembic head on aiosqlite). An owner within its tenant reads last_entries descending by sequence, bounded by limit, and running_summary. A foreign owner id and a foreign tenant id each return zero rows and None (cross-owner, SI-07 and AC-08 retrieval-scope-guard). Isolation: unique session ids per case.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.memory",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "AppendOnlyHistory",
+     "task_id": "T2-010"
+    },
+    {
+     "type": "SummaryCipher",
+     "task_id": "T2-047"
+    },
+    {
+     "type": "HistoryEntryView",
+     "task_id": "T2-050"
+    },
+    {
+     "type": "RunningSummaryState",
+     "task_id": "T2-051"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def last_entries(session_id: UUID, tenant_id: UUID, owner_user_id: UUID, limit: int) -> list[HistoryEntryView]",
+     "returns": "list[HistoryEntryView]",
+     "semantics": "descending by sequence, at most limit entries; empty for a foreign owner or tenant"
+    },
+    {
+     "signature": "async def entries_in_range(session_id: UUID, tenant_id: UUID, owner_user_id: UUID, after_sequence: int, through_sequence: int) -> list[HistoryEntryView]",
+     "returns": "list[HistoryEntryView]",
+     "semantics": "sequences strictly greater than after_sequence and at most through_sequence, ascending"
+    },
+    {
+     "signature": "async def running_summary(session_id: UUID, tenant_id: UUID, owner_user_id: UUID) -> RunningSummaryState | None",
+     "returns": "RunningSummaryState | None",
+     "semantics": "None when the session is not owned by owner_user_id within tenant_id"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "security": [
+    {
+     "ref": "SI-07",
+     "capability": "owner-scoped-query"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "SI-07",
+     "case": "cross-owner"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-052",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-052",
+   "T0-001",
+   "T0-003",
+   "T0-004",
+   "T0-006",
+   "T2-047",
+   "T2-050",
+   "T2-051",
+   "T2-010"
+  ],
+  "kind": "code",
+  "path": "app/memory/owned_history_lookup.py",
+  "export": "OwnedHistoryLookup",
+  "intent": "SI-07 owner-scoped-query and AC-08 retrieval-scope-guard: read-only lookup over chat_history_entries joined to chat_sessions. Every query binds session, tenant and owner through by_id_and_owner(...) in SQL before any row is hydrated; a foreign owner or tenant yields zero rows. Entry text and summary are opened through SummaryCipher.unseal. Reads only, never writes.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.memory",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "AppendOnlyHistory",
+     "task_id": "T2-010"
+    },
+    {
+     "type": "SummaryCipher",
+     "task_id": "T2-047"
+    },
+    {
+     "type": "HistoryEntryView",
+     "task_id": "T2-050"
+    },
+    {
+     "type": "RunningSummaryState",
+     "task_id": "T2-051"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def last_entries(session_id: UUID, tenant_id: UUID, owner_user_id: UUID, limit: int) -> list[HistoryEntryView]",
+     "returns": "list[HistoryEntryView]",
+     "semantics": "descending by sequence, at most limit entries; empty for a foreign owner or tenant"
+    },
+    {
+     "signature": "async def entries_in_range(session_id: UUID, tenant_id: UUID, owner_user_id: UUID, after_sequence: int, through_sequence: int) -> list[HistoryEntryView]",
+     "returns": "list[HistoryEntryView]",
+     "semantics": "sequences strictly greater than after_sequence and at most through_sequence, ascending"
+    },
+    {
+     "signature": "async def running_summary(session_id: UUID, tenant_id: UUID, owner_user_id: UUID) -> RunningSummaryState | None",
+     "returns": "RunningSummaryState | None",
+     "semantics": "None when the session is not owned by owner_user_id within tenant_id"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "security": [
+    {
+     "ref": "SI-07",
+     "capability": "owner-scoped-query"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "SI-07",
+     "case": "cross-owner"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-052",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-052"
+  ],
+  "kind": "refactor",
+  "path": "app/memory/owned_history_lookup.py",
+  "export": "OwnedHistoryLookup",
+  "intent": "Refactor OwnedHistoryLookup: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-053",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-004",
+   "T0-006",
+   "T1-051"
+  ],
+  "kind": "test",
+  "path": "tests/memory/test_running_summary_store.py",
+  "export": "test_running_summary_store",
+  "intent": "Real-substrate integration slice on the migrated schema (alembic head on aiosqlite). First save with expected_version 0 inserts version 1; a save with a stale expected_version returns None and leaves the row unchanged; the stored summary_ciphertext differs from the plaintext. Isolation: unique session id per case.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.memory",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "SummaryCipher",
+     "task_id": "T2-047"
+    },
+    {
+     "type": "RunningSummaryState",
+     "task_id": "T2-051"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def save(session_id: UUID, expected_version: int, summary_text: str, covers_through_sequence: int, token_count: int) -> int | None",
+     "returns": "int | None",
+     "semantics": "None when the stored version no longer equals expected_version"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T2-053",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-053",
+   "T0-001",
+   "T0-004",
+   "T0-006",
+   "T2-047",
+   "T2-051"
+  ],
+  "kind": "code",
+  "path": "app/memory/running_summary_store.py",
+  "export": "RunningSummaryStore",
+  "intent": "Writer of the derived running_summaries row. save seals the summary through SummaryCipher.seal; with expected_version 0 and no row it inserts, otherwise it updates only where version equals expected_version and increments it. Returns the new version, or None on a version conflict. Never touches chat_history_entries.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.memory",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "SummaryCipher",
+     "task_id": "T2-047"
+    },
+    {
+     "type": "RunningSummaryState",
+     "task_id": "T2-051"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def save(session_id: UUID, expected_version: int, summary_text: str, covers_through_sequence: int, token_count: int) -> int | None",
+     "returns": "int | None",
+     "semantics": "None when the stored version no longer equals expected_version"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T3-053",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-053"
+  ],
+  "kind": "refactor",
+  "path": "app/memory/running_summary_store.py",
+  "export": "RunningSummaryStore",
+  "intent": "Refactor RunningSummaryStore: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-054",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/memory/test_summary_prompt_contract.py",
+  "export": "test_summary_prompt_contract",
+  "intent": "test_summary_prompt_contract proves the five members are present (role, input placeholders for prior_summary and messages, output-schema reference, refusal, render), that render substitutes prior_summary and messages exactly, and that the output-schema reference names the summary envelope the offline stub answers with. Covers AC-10.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.memory",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "def render(prior_summary: str | None, messages: tuple[str, ...]) -> str",
+     "returns": "str"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "record": [
+    {
+     "name": "version",
+     "type": "str",
+     "null": false
+    },
+    {
+     "name": "role",
+     "type": "str",
+     "null": false
+    },
+    {
+     "name": "input_placeholders",
+     "type": "tuple[str, ...]",
+     "null": false,
+     "semantics": "prior_summary and messages"
+    },
+    {
+     "name": "output_schema_ref",
+     "type": "str",
+     "null": false,
+     "semantics": "names the summary envelope"
+    },
+    {
+     "name": "refusal",
+     "type": "str",
+     "null": false
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-054",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-054",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/memory/summary_prompt_contract.py",
+  "export": "SummaryPromptContract",
+  "intent": "AC-10 prompt-contract: one versioned PromptContract for the AR-02 summary call holding role, input placeholders, output-schema reference naming the summary envelope, refusal text, and the exact render(prior_summary, messages) surface. Adapters consume it through SummaryChatPort; no ad-hoc prompt string.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.memory",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "def render(prior_summary: str | None, messages: tuple[str, ...]) -> str",
+     "returns": "str"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "record": [
+    {
+     "name": "version",
+     "type": "str",
+     "null": false
+    },
+    {
+     "name": "role",
+     "type": "str",
+     "null": false
+    },
+    {
+     "name": "input_placeholders",
+     "type": "tuple[str, ...]",
+     "null": false,
+     "semantics": "prior_summary and messages"
+    },
+    {
+     "name": "output_schema_ref",
+     "type": "str",
+     "null": false,
+     "semantics": "names the summary envelope"
+    },
+    {
+     "name": "refusal",
+     "type": "str",
+     "null": false
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-054",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-054"
+  ],
+  "kind": "refactor",
+  "path": "app/memory/summary_prompt_contract.py",
+  "export": "SummaryPromptContract",
+  "intent": "Refactor SummaryPromptContract: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-055",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/memory/test_summary_chat_port.py",
+  "export": "test_summary_chat_port",
+  "intent": "test_summary_chat_port proves a conforming fake satisfies the SummaryChatPort Protocol and that summarize returns the text it was given for a prompt contract, prior summary and messages. Protocol shape only; no provider import.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.memory",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "async def summarize(prompt: SummaryPromptContract, prior_summary: str | None, messages: tuple[str, ...]) -> str",
+     "returns": "str"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T2-055",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-055",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/memory/summary_chat_port.py",
+  "export": "SummaryChatPort",
+  "intent": "AM-01 offline-model-port, ChatPort surface: the application Protocol SummaryChatPort for the AR-02 summarization call. summarize(prompt, prior_summary, messages) returns the summary text. Every model call of Context Memory goes through this port; no provider SDK is imported here.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.memory",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "async def summarize(prompt: SummaryPromptContract, prior_summary: str | None, messages: tuple[str, ...]) -> str",
+     "returns": "str"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T3-055",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-055"
+  ],
+  "kind": "refactor",
+  "path": "app/memory/summary_chat_port.py",
+  "export": "SummaryChatPort",
+  "intent": "Refactor SummaryChatPort: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-056",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-007",
+   "T1-055"
+  ],
+  "kind": "test",
+  "path": "tests/memory/test_openai_summary_chat.py",
+  "export": "test_openai_summary_chat",
+  "intent": "test_openai_summary_chat proves summarize sends the rendered SummaryPromptContract through an injected fake chat model and returns its text. No network and no credentials: the fake stands in for the langchain-openai client. Covers the production binding of AM-01.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.memory",
+   "implements": [
+    "SummaryChatPort"
+   ],
+   "dependencies": [
+    {
+     "type": "SummaryChatPort",
+     "task_id": "T2-055"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def summarize(prompt: SummaryPromptContract, prior_summary: str | None, messages: tuple[str, ...]) -> str",
+     "returns": "str"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "summary_model_provider",
+     "kind": "value"
+    },
+    {
+     "path": "summary_model_api_key",
+     "kind": "value"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-056",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-056",
+   "T0-001",
+   "T0-007",
+   "T2-055"
+  ],
+  "kind": "code",
+  "path": "app/memory/openai_summary_chat.py",
+  "export": "OpenAISummaryChat",
+  "intent": "AM-01 offline-model-port, production binding: the one provider adapter of SummaryChatPort on langchain-openai ChatOpenAI. Renders prompt.render through the chat model selected by summary_model_provider with credentials from summary_model_api_key and returns the summary text. Not bound under the test profile; OfflineSummaryChat wins there.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.memory",
+   "implements": [
+    "SummaryChatPort"
+   ],
+   "dependencies": [
+    {
+     "type": "SummaryChatPort",
+     "task_id": "T2-055"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def summarize(prompt: SummaryPromptContract, prior_summary: str | None, messages: tuple[str, ...]) -> str",
+     "returns": "str"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "summary_model_provider",
+     "kind": "value"
+    },
+    {
+     "path": "summary_model_api_key",
+     "kind": "value"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-056",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-056"
+  ],
+  "kind": "refactor",
+  "path": "app/memory/openai_summary_chat.py",
+  "export": "OpenAISummaryChat",
+  "intent": "Refactor OpenAISummaryChat: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-057",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-005",
+   "T1-055"
+  ],
+  "kind": "test",
+  "path": "tests/memory/test_offline_summary_chat.py",
+  "export": "test_offline_summary_chat",
+  "intent": "test_offline_summary_chat proves queued answers return in order, call_count increments once per summarize, no provider credential is read, and create_app under the test profile resolves OfflineSummaryChat as the SummaryChatPort with summary_model_api_key unset. Covers AM-01 offline-model-port precedence.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.memory",
+   "implements": [
+    "SummaryChatPort"
+   ],
+   "dependencies": [
+    {
+     "type": "SummaryChatPort",
+     "task_id": "T2-055"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def summarize(prompt: SummaryPromptContract, prior_summary: str | None, messages: tuple[str, ...]) -> str",
+     "returns": "str"
+    },
+    {
+     "signature": "def enqueue(answer: str) -> None",
+     "returns": "None"
+    },
+    {
+     "signature": "def call_count() -> int",
+     "returns": "int"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "summary_model_provider",
+     "kind": "value"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-057",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-057",
+   "T0-001",
+   "T2-055"
+  ],
+  "kind": "code",
+  "path": "app/memory/offline_summary_chat.py",
+  "export": "OfflineSummaryChat",
+  "intent": "AM-01 offline-model-port, offline-stub: explicit offline stand-in for SummaryChatPort. enqueue queues structured summary answers; summarize returns the next queued answer and counts the call; needs no provider credentials. Wins over OpenAISummaryChat when summary_model_provider selects offline in the test profile, resolved by the composition root.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.memory",
+   "implements": [
+    "SummaryChatPort"
+   ],
+   "dependencies": [
+    {
+     "type": "SummaryChatPort",
+     "task_id": "T2-055"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def summarize(prompt: SummaryPromptContract, prior_summary: str | None, messages: tuple[str, ...]) -> str",
+     "returns": "str"
+    },
+    {
+     "signature": "def enqueue(answer: str) -> None",
+     "returns": "None"
+    },
+    {
+     "signature": "def call_count() -> int",
+     "returns": "int"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "summary_model_provider",
+     "kind": "value"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-057",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-057"
+  ],
+  "kind": "refactor",
+  "path": "app/memory/offline_summary_chat.py",
+  "export": "OfflineSummaryChat",
+  "intent": "Refactor OfflineSummaryChat: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-058",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/memory/test_context_window.py",
+  "export": "test_context_window",
+  "intent": "test_context_window proves the fields are exposed verbatim, summary_text may be null for a session without a summary, recent_messages keeps order, and a negative token_count is refused. Data-only record test; this is the published ContextWindow product.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.memory",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "record": [
+    {
+     "name": "session_id",
+     "type": "UUID",
+     "null": false
+    },
+    {
+     "name": "summary_text",
+     "type": "str",
+     "null": true,
+     "semantics": "null when the session has no running summary"
+    },
+    {
+     "name": "recent_messages",
+     "type": "tuple[str, ...]",
+     "null": false,
+     "semantics": "verbatim texts of the newest kept entries, oldest first"
+    },
+    {
+     "name": "token_count",
+     "type": "int",
+     "null": false,
+     "semantics": "non-negative; the summary plus recent token counts, at most context_window_max_tokens"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-058",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-058",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/memory/context_window.py",
+  "export": "ContextWindow",
+  "intent": "AR-01 Context Window, the published product consumed by Agent Orchestration for each model call: session, optional running summary, the verbatim recent messages oldest first, and the assembled token count.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.memory",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "record": [
+    {
+     "name": "session_id",
+     "type": "UUID",
+     "null": false
+    },
+    {
+     "name": "summary_text",
+     "type": "str",
+     "null": true,
+     "semantics": "null when the session has no running summary"
+    },
+    {
+     "name": "recent_messages",
+     "type": "tuple[str, ...]",
+     "null": false,
+     "semantics": "verbatim texts of the newest kept entries, oldest first"
+    },
+    {
+     "name": "token_count",
+     "type": "int",
+     "null": false,
+     "semantics": "non-negative; the summary plus recent token counts, at most context_window_max_tokens"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-058",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-058"
+  ],
+  "kind": "refactor",
+  "path": "app/memory/context_window.py",
+  "export": "ContextWindow",
+  "intent": "Refactor ContextWindow: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-059",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-003",
+   "T0-004",
+   "T0-006",
+   "T1-050",
+   "T1-051",
+   "T1-052",
+   "T1-058"
+  ],
+  "kind": "test",
+  "path": "tests/memory/test_context_window_assembler.py",
+  "export": "test_context_window_assembler",
+  "intent": "Real-substrate integration slice on the migrated schema. A stub history of any length yields a ContextWindow of exactly the last context_recent_messages entries verbatim, with a token count at or under context_window_max_tokens (PB-07 payload-limit, PI-06 measurement). A foreign owner gets no window content. Counts chat.context_window.built once per build. Isolation: unique session ids per case.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.memory",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "OwnedHistoryLookup",
+     "task_id": "T2-052"
+    },
+    {
+     "type": "RunningSummaryState",
+     "task_id": "T2-051"
+    },
+    {
+     "type": "HistoryEntryView",
+     "task_id": "T2-050"
+    },
+    {
+     "type": "ContextWindow",
+     "task_id": "T2-058"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def build(session_id: UUID, tenant_id: UUID, owner_user_id: UUID) -> ContextWindow",
+     "returns": "ContextWindow"
+    }
+   ],
+   "meters": [
+    {
+     "name": "chat.context_window.built",
+     "duty": "owns"
+    }
+   ],
+   "routes": [],
+   "config": [
+    {
+     "path": "context_recent_messages",
+     "kind": "value",
+     "value": 12
+    },
+    {
+     "path": "context_window_max_tokens",
+     "kind": "value",
+     "value": 16000
+    }
+   ],
+   "security": [],
+   "test_rows": []
+  },
+  "observability": {
+   "step_logs": [
+    "context window built"
+   ]
+  }
+ },
+ {
+  "id": "T2-059",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-059",
+   "T0-001",
+   "T0-003",
+   "T0-004",
+   "T0-006",
+   "T2-050",
+   "T2-051",
+   "T2-052",
+   "T2-058"
+  ],
+  "kind": "code",
+  "path": "app/memory/context_window_assembler.py",
+  "export": "ContextWindowAssembler",
+  "intent": "Synchronous query serving ContextWindow: build(session, tenant, owner) takes the last context_recent_messages entries verbatim from OwnedHistoryLookup.last_entries and the running summary from running_summary. AC-07 context-budget-cap: the summary is the only truncatable field and the total is capped at context_window_max_tokens, enforcing PB-07 payload-limit and PI-06. PB-06 bounded-window has no mapped row and is reported, not claimed. Counts chat.context_window.built; step 'context window built'.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.memory",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "OwnedHistoryLookup",
+     "task_id": "T2-052"
+    },
+    {
+     "type": "RunningSummaryState",
+     "task_id": "T2-051"
+    },
+    {
+     "type": "HistoryEntryView",
+     "task_id": "T2-050"
+    },
+    {
+     "type": "ContextWindow",
+     "task_id": "T2-058"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def build(session_id: UUID, tenant_id: UUID, owner_user_id: UUID) -> ContextWindow",
+     "returns": "ContextWindow"
+    }
+   ],
+   "meters": [
+    {
+     "name": "chat.context_window.built",
+     "duty": "owns"
+    }
+   ],
+   "routes": [],
+   "config": [
+    {
+     "path": "context_recent_messages",
+     "kind": "value",
+     "value": 12
+    },
+    {
+     "path": "context_window_max_tokens",
+     "kind": "value",
+     "value": 16000
+    }
+   ],
+   "security": [],
+   "test_rows": []
+  },
+  "observability": {
+   "step_logs": [
+    "context window built"
+   ]
+  }
+ },
+ {
+  "id": "T3-059",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-059"
+  ],
+  "kind": "refactor",
+  "path": "app/memory/context_window_assembler.py",
+  "export": "ContextWindowAssembler",
+  "intent": "Refactor ContextWindowAssembler: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-060",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-003",
+   "T0-004",
+   "T0-006",
+   "T1-001",
+   "T1-051",
+   "T1-052",
+   "T1-053",
+   "T1-054",
+   "T1-055",
+   "T1-031"
+  ],
+  "kind": "test",
+  "path": "tests/memory/test_running_summary_refresher.py",
+  "export": "test_running_summary_refresher",
+  "intent": "Real-substrate integration slice on the migrated schema with a fake SummaryChatPort and a fake RedactionPort. With history longer than the context_recent_messages window the refresh runs once and stores covers_through_sequence at the newest sequence leaving the window; a history within the window does not call the model. A repeated event for the same turn is a no-op. Isolation: unique session id per case.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.memory",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "TurnCompleted",
+     "task_id": "T2-031"
+    },
+    {
+     "type": "RedactionPort",
+     "task_id": "T2-048"
+    },
+    {
+     "type": "RunningSummaryState",
+     "task_id": "T2-051"
+    },
+    {
+     "type": "OwnedHistoryLookup",
+     "task_id": "T2-052"
+    },
+    {
+     "type": "RunningSummaryStore",
+     "task_id": "T2-053"
+    },
+    {
+     "type": "SummaryPromptContract",
+     "task_id": "T2-054"
+    },
+    {
+     "type": "SummaryChatPort",
+     "task_id": "T2-055"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def on_turn_completed(event: TurnCompleted) -> None",
+     "returns": "None"
+    }
+   ],
+   "meters": [
+    {
+     "name": "chat.summary.refreshed",
+     "duty": "owns"
+    }
+   ],
+   "routes": [],
+   "config": [
+    {
+     "path": "context_recent_messages",
+     "kind": "value",
+     "value": 12
+    }
+   ]
+  },
+  "observability": {
+   "step_logs": [
+    "summary refreshed"
+   ]
+  }
+ },
+ {
+  "id": "T2-060",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-060",
+   "T0-001",
+   "T0-003",
+   "T0-004",
+   "T0-006",
+   "T2-048",
+   "T2-051",
+   "T2-052",
+   "T2-053",
+   "T2-054",
+   "T2-055",
+   "T2-031"
+  ],
+  "kind": "code",
+  "path": "app/memory/running_summary_refresher.py",
+  "export": "RunningSummaryRefresher",
+  "intent": "AC-09 memory-boundary, rolling-summary: on_turn_completed reads session, tenant, owner and turn_id from TurnCompleted (turn_id is the log correlation key). It refreshes only when a message left the window, using OwnedHistoryLookup, SummaryPromptContract and SummaryChatPort, saving through RunningSummaryStore with optimistic version. Logs pass through RedactionPort (DC-03). The refresh is awaited on this path and gates the same session's next turn. Counts chat.summary.refreshed; step 'summary refreshed'.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.memory",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "TurnCompleted",
+     "task_id": "T2-031"
+    },
+    {
+     "type": "RedactionPort",
+     "task_id": "T2-048"
+    },
+    {
+     "type": "RunningSummaryState",
+     "task_id": "T2-051"
+    },
+    {
+     "type": "OwnedHistoryLookup",
+     "task_id": "T2-052"
+    },
+    {
+     "type": "RunningSummaryStore",
+     "task_id": "T2-053"
+    },
+    {
+     "type": "SummaryPromptContract",
+     "task_id": "T2-054"
+    },
+    {
+     "type": "SummaryChatPort",
+     "task_id": "T2-055"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def on_turn_completed(event: TurnCompleted) -> None",
+     "returns": "None"
+    }
+   ],
+   "meters": [
+    {
+     "name": "chat.summary.refreshed",
+     "duty": "owns"
+    }
+   ],
+   "routes": [],
+   "config": [
+    {
+     "path": "context_recent_messages",
+     "kind": "value",
+     "value": 12
+    }
+   ]
+  },
+  "observability": {
+   "step_logs": [
+    "summary refreshed"
+   ]
+  }
+ },
+ {
+  "id": "T3-060",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-060"
+  ],
+  "kind": "refactor",
+  "path": "app/memory/running_summary_refresher.py",
+  "export": "RunningSummaryRefresher",
+  "intent": "Refactor RunningSummaryRefresher: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ }
+]

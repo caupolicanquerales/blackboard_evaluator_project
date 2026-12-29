@@ -15,7 +15,23 @@ description: "Coder rules for Python 3.11+ and FastAPI. Method-body generation, 
 # Payload shaping
 - One payload creates or updates one callable/member. Keep `export` as the unit's declared symbol and `method` as its callable name.
 - For a missing class, use `kind: "class"` plus complete constructor and method declarations in `members`; fields belong in the class body, not in invented globals.
+- For a DATA unit (a domain event, value object, record, or Pydantic model — the plan tables its
+  shape in `ast_hints.record`): EVERY class-level statement — fields, defaults, `model_config`/
+  `__slots__`, validators, helper methods — goes in `members`; do NOT put content in `body`
+  (`body` is only the single method of a behavioral unit). Pick the kind the stack realizes:
+  frozen dataclass → `kind: "dataclass"` with `@dataclass(frozen=True)` in `annotations`; a Pydantic
+  frozen model → `kind: "pydantic_model"`/`"record"` with `extends: "BaseModel"`. A neutral DDD kind
+  (`record`/`event`/`value_object`) is accepted and maps to the same class construct — but an import
+  you name must then be USED by a member, or the structural gate bounces it (`F401`).
 - `implements`/`extends` carry declared base classes or Protocols; do not duplicate them in `members`.
+- The unit `kind` you emit must come from the SHARED payload floor defined in
+  `.opencode/skills/code-weaver-dispatcher/builders/base_weaver.py` (`class`, `dataclass`,
+  `pydantic_model`, `interface`/`protocol`/`port` for Protocols, `function`/`method`,
+  `router_endpoint`, `exception`); spell supertypes in `extends`. The plan's `ast_hints.record`
+  (for an event/value object/DTO with no methods) is the field shape to materialize in the class
+  body; `ast_hints.methods` is the callable to implement. Emit what the tables state - the dispatcher
+  and the weaver validate against this same floor, so a shape outside it is a payload bounce, never
+  silent code loss.
 - Pydantic request/response models are boundary types. Never expose ORM instances from a route.
 - Use `kind: "exception"` for a contract-defined domain error; raise that exact tested type, not a generic `Exception`.
 

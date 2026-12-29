@@ -1,0 +1,41 @@
+{
+  "task_id": "T2-031",
+  "status": "error",
+  "target_file": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/ai-chat-assistance/app/orchestration/domain/turn_completed.py",
+  "language": "python",
+  "framework": "fastapi",
+  "command": [
+    "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/ast_weaver_tools/ast_weaver_python/.venv/bin/python",
+    "-m",
+    "ast_weaver_python.cli",
+    "--root",
+    "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/ai-chat-assistance",
+    "--changes-json",
+    "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard/coder-changes/T2-031.json",
+    "--python-executable",
+    "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/ai-chat-assistance/.venv/bin/python"
+  ],
+  "exit_code": 3,
+  "stdout": "{\"status\":\"error\",\"changed\":false,\"errorCode\":\"PAYLOAD_INVALID\",\"diagnostics\":[\"invalid Python declaration: Syntax Error @ 1:6.\\nparser error: Simple statements must be separated by newlines or semicolons at byte range 5..15\\n\\nUUID session_id\\n     ^\"],\"targetFile\":\"/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/ai-chat-assistance/app/orchestration/domain/turn_completed.py\",\"warnings\":[],\"category\":\"payload\",\"changedMembers\":[],\"appliedFixups\":[],\"hints\":[],\"wholeFileReprint\":false}",
+  "stderr": "",
+  "reason": "weave-reject: code-weaver PAYLOAD_INVALID: invalid Python declaration: Syntax Error @ 1:6.\nparser error: Simple statements must be separated by newlines or semicolons at byte range 5..15\n\nUUID session_id\n     ^",
+  "fault": null,
+  "weave": {
+    "status": "error",
+    "errorCode": "PAYLOAD_INVALID",
+    "category": "payload",
+    "diagnostics": [
+      "invalid Python declaration: Syntax Error @ 1:6.\nparser error: Simple statements must be separated by newlines or semicolons at byte range 5..15\n\nUUID session_id\n     ^"
+    ],
+    "warnings": [],
+    "changed": false
+  },
+  "executed": true,
+  "payload_sha": "307379dedb4499c93bf635b8c1c9fe92b6a6bc7523fc10c721336d82fbf38225",
+  "tree_before": "2b692e7fc55978bf",
+  "tree_after": "2b692e7fc55978bf",
+  "outcome": "payload_invalid",
+  "weaver_sha": "d227f519c38e5a90",
+  "attempt_key": "f1d23135a6d3cff4737b6d4bb19ae3f48abdfa402d99d38f4adfb0f7c32de0bf",
+  "woven_at": 1798576007
+}

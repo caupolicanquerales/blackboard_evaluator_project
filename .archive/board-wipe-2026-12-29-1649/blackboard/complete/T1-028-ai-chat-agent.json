@@ -1,0 +1,46 @@
+{
+  "id": "T1-028",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-003"
+  ],
+  "kind": "test",
+  "path": "tests/turn_orchestration/test_credential_ref.py",
+  "export": "test_credential_ref",
+  "intent": "test_credential_ref proves a configured reference resolves through the named secret provider, and a missing reference raises without echoing any value; the configured setting holds only a reference, never a literal.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.turn_orchestration",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "def resolve_credential(ref: str) -> SecretStr",
+        "returns": "SecretStr",
+        "semantics": "raises when the reference is absent from the named provider"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "llm.model_credential_ref",
+        "kind": "value"
+      },
+      {
+        "path": "tools.backend_credential_ref",
+        "kind": "value"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-13",
+        "capability": "external-key-store"
+      }
+    ]
+  }
+}

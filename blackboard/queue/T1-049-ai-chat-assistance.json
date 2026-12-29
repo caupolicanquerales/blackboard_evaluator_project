@@ -1,0 +1,54 @@
+{
+  "id": "T1-049",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-048"
+  ],
+  "kind": "test",
+  "path": "tests/memory/test_summary_redactor.py",
+  "export": "test_summary_redactor",
+  "intent": "test_summary_redactor proves redact masks exactly the field names listed in redaction_field_names, returns a copy, and that a summary_text value never appears in the returned mapping. Covers DC-03 log-redaction; pure unit test.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.memory",
+    "implements": [
+      "RedactionPort"
+    ],
+    "dependencies": [
+      {
+        "type": "RedactionPort",
+        "task_id": "T2-048"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def redact(fields: Mapping[str, object]) -> dict[str, object]",
+        "returns": "dict[str, object]"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "redaction_field_names",
+        "kind": "list"
+      }
+    ],
+    "security": [
+      {
+        "ref": "DC-03",
+        "capability": "log-redaction"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "DC-03",
+        "case": "asserts"
+      }
+    ]
+  }
+}

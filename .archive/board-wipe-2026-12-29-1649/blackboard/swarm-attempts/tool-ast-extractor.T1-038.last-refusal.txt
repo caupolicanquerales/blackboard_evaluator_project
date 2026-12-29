@@ -1,0 +1,1 @@
+no_contract: extractor could not read the production source; contract extracted from the unit's own test (tests/turn_orchestration/test_model_failure_route.py) instead [blocked until: T1-038 extractor no_contract: extractor could not read the production source; contract extracted from the unit's own test (tests/turn_orchestration/test_model_failure_route.py) instead]

@@ -1,0 +1,62 @@
+{
+  "id": "T2-045",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-045",
+    "T0-001",
+    "T0-002",
+    "T2-042",
+    "T2-044",
+    "T2-019"
+  ],
+  "kind": "code",
+  "path": "app/conversation_memory/summary_refresh.py",
+  "export": "SummaryRefresh",
+  "intent": "SummaryRefresh consumes TurnCompleted and refreshes the Running Summary eventually. PB-07 batch-load, batch-policy, covers PI-08: bounded keyset loader flushing on the configured memory.summary_batch_size with deterministic final flush and explicit failure policy. PB-11 idempotent-retry, retry-policy: bounded async retry over transient failures only, idempotent by session id and turn id, every attempt and exhaustion explicit. AC-10 fallback-model-route, fallback-policy: a summarization failure keeps all unfolded messages and does not advance the summary; explicit selector, no implicit fallback. Counts chat_summary_refresh_total by outcome; step log summary refreshed. Never blocks the event loop.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.conversation_memory",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "TurnCompleted",
+        "task_id": "T2-019"
+      },
+      {
+        "type": "MemoryStore",
+        "task_id": "T2-042"
+      },
+      {
+        "type": "SummaryPort",
+        "task_id": "T2-044"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def on_turn_completed(event: TurnCompleted)",
+        "returns": "None"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat_summary_refresh_total",
+        "duty": "owns"
+      }
+    ],
+    "config": [
+      {
+        "path": "memory.summary_batch_size",
+        "kind": "value"
+      }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "summary refreshed"
+    ]
+  },
+  "error": "dependsOn T2-019 not resolvable in queue or complete"
+}

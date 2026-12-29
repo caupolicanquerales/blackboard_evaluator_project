@@ -1,0 +1,26 @@
+{
+  "id": "T1-003",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-003"
+  ],
+  "kind": "test",
+  "path": "tests/chat_session_access/test_principal_context.py",
+  "export": "test_principal_context",
+  "intent": "PrincipalContext is an immutable value: user_id, tenant_id and roles read back unchanged; assigning any field raises FrozenInstanceError.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_session_access",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "meters": [],
+    "routes": [],
+    "config": []
+  },
+  "error": "agent killed by the session policy: write-red-phase.py called 3x, cap is 2 per unit (2 this session)"
+}

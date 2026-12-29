@@ -1,0 +1,62 @@
+{
+  "id": "T2-014",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-014",
+    "T0-001",
+    "T0-002",
+    "T2-004",
+    "T2-006"
+  ],
+  "kind": "code",
+  "path": "app/chat_session_access/sql_chat_session_repository.py",
+  "export": "SqlChatSessionRepository",
+  "intent": "SqlChatSessionRepository (AZ-02 owner-scoped-query, SI-02 tenant-scoped-query; table row ownership-predicate): by_id_and_owner selects chat_sessions by id AND owner_user_id AND tenant_id with bound SQLAlchemy parameters, never concatenated identity, never by session id alone. add persists a new immutable session. Covers SI-01.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_session_access",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatSession",
+        "task_id": "T2-006"
+      },
+      {
+        "type": "ChatSessionId",
+        "task_id": "T2-004"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def by_id_and_owner(session_id: ChatSessionId, owner_user_id: str, tenant_id: str) -> ChatSession | None",
+        "returns": "ChatSession | None",
+        "semantics": "returns None unless owner_user_id and tenant_id both match"
+      },
+      {
+        "signature": "async def add(session: ChatSession) -> None",
+        "returns": "None"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "AZ-02",
+        "capability": "owner-scoped-query"
+      },
+      {
+        "ref": "SI-02",
+        "capability": "tenant-scoped-query"
+      },
+      {
+        "ref": "SI-01",
+        "capability": "owner-scoped-query"
+      }
+    ]
+  },
+  "error": "dependsOn T2-004 not resolvable in queue or complete"
+}

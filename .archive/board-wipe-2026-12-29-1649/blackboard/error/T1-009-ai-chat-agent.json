@@ -1,0 +1,73 @@
+{
+  "id": "T1-009",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-003",
+    "T1-008",
+    "T1-012"
+  ],
+  "kind": "test",
+  "path": "tests/chat_session_access/test_member_role_policy.py",
+  "export": "test_member_role_policy",
+  "intent": "Role dependency driven through the ASGI app with offline tokens: a member token yields PrincipalContext, one audit access decided event and one chat_access_decisions_total decision=allow. Missing header, unresolved identity or non-member role refuse and count decision=forbidden.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_session_access",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "BearerTokenVerifier",
+        "task_id": "T2-008"
+      },
+      {
+        "type": "PrincipalContext",
+        "task_id": "T2-003"
+      },
+      {
+        "type": "AuditPort",
+        "task_id": "T2-012"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def require_member_role(request: Request) -> PrincipalContext",
+        "returns": "PrincipalContext",
+        "semantics": "raises the unauthenticated or forbidden refusal unless the verified principal holds role member"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat_access_decisions_total",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "AZ-01",
+        "capability": "role-check"
+      },
+      {
+        "ref": "SI-03",
+        "capability": "deny-by-default"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "AZ-03",
+        "case": "cross-owner"
+      }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "access decided"
+    ]
+  },
+  "error": "dependsOn T1-003 not resolvable in queue or complete"
+}

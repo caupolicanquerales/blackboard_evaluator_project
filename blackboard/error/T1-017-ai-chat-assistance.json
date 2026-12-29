@@ -1,0 +1,57 @@
+{
+  "id": "T1-017",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-004",
+    "T1-006",
+    "T1-012",
+    "T1-013"
+  ],
+  "kind": "test",
+  "path": "tests/chat/application/test_create_chat_session.py",
+  "export": "test_create_chat_session",
+  "intent": "test_create_chat_session: the principal's tenant and owner are stored and the body identity is never read (AZ-01 cross-owner, covers AZ-02); creation issues at most 2 queries (PB-09 pool-limit, WB-01 query-count); a session created audit row is written in the same transaction.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.chat.application",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "require_principal",
+        "task_id": "T2-004"
+      },
+      {
+        "type": "ChatSession",
+        "task_id": "T2-006"
+      },
+      {
+        "type": "ChatSessionStore",
+        "task_id": "T2-012"
+      },
+      {
+        "type": "ChatAuditTrail",
+        "task_id": "T2-013"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def create(self, principal: Principal) -> ChatSession",
+        "returns": "ChatSession"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "test_rows": [
+      {
+        "ref": "AZ-02",
+        "case": "cross-owner"
+      }
+    ]
+  },
+  "error": "dependsOn T1-006 not resolvable in queue or complete"
+}

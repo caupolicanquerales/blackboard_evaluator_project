@@ -1,0 +1,13 @@
+{
+ "parked_at": 1798571163.4263136,
+ "facts": {
+  "inputs": "00ca4dbe17786ccc39b3ae24c2a74789e0da31ca84a0c44bc20fd8870500783e"
+ },
+ "await": [
+  "T1-038 extractor no_contract: extractor could not read the production source; contract extracted from the unit's own test (tests/turn_orchestration/test_model_failure_route.py) instead"
+ ],
+ "reason": "no_contract: extractor could not read the production source; contract extracted from the unit's own test (tests/turn_orchestration/test_model_failure_route.py) instead [blocked until: T1-038 extractor no_contract: extractor could not read the production source; contract extracted from the unit's own test (tests/turn_orchestration/test_model_failure_route.py) instead]",
+ "law_fp": "08860d2b0ea9d6aa64c1b67f000334670364fc435971c0016dce4ce2242c9080",
+ "released": 0,
+ "max_attempts": 2
+}

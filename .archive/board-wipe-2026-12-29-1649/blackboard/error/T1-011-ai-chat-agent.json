@@ -1,0 +1,49 @@
+{
+  "id": "T1-011",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-010"
+  ],
+  "kind": "test",
+  "path": "tests/chat_session_access/test_field_redactor.py",
+  "export": "test_field_redactor",
+  "intent": "FieldRedactor masks owner_user_id and tenant_id when named in observability.redaction.fields (test profile), leaves other fields unchanged, and never mutates the input mapping.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_session_access",
+    "implements": [
+      "RedactionPort"
+    ],
+    "dependencies": [
+      {
+        "type": "RedactionPort",
+        "task_id": "T2-010"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def redact(fields: Mapping[str, object]) -> dict[str, object]",
+        "returns": "dict[str, object]"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "observability.redaction.fields",
+        "kind": "list"
+      }
+    ],
+    "security": [
+      {
+        "ref": "DC-01",
+        "capability": "log-redaction"
+      }
+    ]
+  },
+  "error": "agent killed by the session policy: run-test-tool.py called 3x, cap is 2 per unit (2 this session)"
+}

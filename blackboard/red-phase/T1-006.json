@@ -1,0 +1,9 @@
+{
+  "verdict_version": 2,
+  "status": "not_run",
+  "reason": "EXEC_ERROR: [Errno 2] No such file or directory: 'projects/ai-chat-agent-service/projects/ai-chat-assistance/.venv/bin/python'",
+  "command": "python3 -m pytest tests/chat/domain/test_chat_session.py",
+  "task_id": "T1-006",
+  "executed": true,
+  "recorded_at": "2026-12-29T20:06:52.225451+00:00"
+}

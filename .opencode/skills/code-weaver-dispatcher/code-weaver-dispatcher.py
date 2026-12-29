@@ -32,14 +32,14 @@ from dataclasses import dataclass
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "builders"))
-from base_weaver import CodeWeaver, load_project_env  # noqa: E402
+from base_weaver import (CodeWeaver, load_project_env, payload_shape_problem)  # noqa: E402
 
 load_project_env(Path(__file__))  # WEAVER_TOOL_ROOT and WEAVER_JAR_NAME come from the project .env
 
 BUILDERS_DIR = Path(__file__).resolve().parent / "builders"
 NON_BUILDER_MODULES = {"base_weaver"}
 DEFAULT_TIMEOUT_SECONDS = 600
-REQUIRED_STR_KEYS = ("targetFile", "export", "method", "body")
+REQUIRED_STR_KEYS = ("targetFile", "export")
 
 
 def _bb(root: Path) -> Path:
@@ -120,17 +120,33 @@ def load_coder_changes(root: Path, task_id: str) -> tuple[dict | None, str | Non
     if not isinstance(payload, dict) or not payload:
         return None, "coder-changes file is empty or not an object"
     missing = [key for key in REQUIRED_STR_KEYS
-               if not isinstance(payload.get(key), str) or not payload[key].strip()]
-    members = payload.get("members") or []
-    if missing and not (missing == ["body"] and isinstance(members, list) and members):
+               if not isinstance(payload.get(key), str)
+               or (key == "targetFile" and not payload[key].strip())]
+    if missing:
         return None, f"coder-changes missing or empty keys: {missing}"
+    members = payload.get("members") or []
+    declarations = payload.get("declarations") or []
+    operations = payload.get("operations") or []
+    imports = payload.get("imports") or []
+    decorators = payload.get("decorators") or []
+    bases = payload.get("bases") or []
+    legacy = [payload.get(key) for key in ("method", "body")
+              if isinstance(payload.get(key), str) and payload[key].strip()]
+    if not any((members, declarations, operations, imports, decorators, bases, legacy)):
+        return None, "coder-changes has no content channel"
     if not isinstance(members, list):
         return None, "members must be an array of strings"
+    for key in ("declarations", "operations"):
+        if payload.get(key) is not None and not isinstance(payload[key], list):
+            return None, f"{key} must be an array"
     for key in ("annotations", "methodAnnotations"):
         entries = payload.get(key)
         if entries is not None and (not isinstance(entries, list)
                                     or not all(isinstance(a, str) and a.strip() for a in entries)):
             return None, f"{key} must be an array of annotation strings"
+    shape = payload_shape_problem(payload)
+    if shape:
+        return None, f"payload violates the shared coder contract: {shape}"
     return payload, None
 
 
@@ -249,6 +265,18 @@ def dispatch(options: Options) -> dict:
         result["reason"] = reason
         return result
     result["target_file"] = str(target_file)
+    # A greenfield unit may open a NEW package directory (app/<ctx>/<layer>/unit.py); the source
+    # weaver creates the file but not the intermediate package folders, so without this the tool
+    # fails IO_ERROR on a missing directory - an environment defect routed as a unit blocker that
+    # starves every unit under it. Create the parent chain here (a no-op when the target already
+    # exists, and already known to sit inside the project root by resolve_target_file). This is
+    # the production-side mirror of the test-side parent the stage-1 resume guard creates, and the
+    # same step the document branch already performs - the stack-neutral place for it is the
+    # dispatcher, not any one language tool.
+    try:
+        target_file.parent.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        pass
 
     changes_path = (_bb(root) / "coder-changes" / f"{task_id}.json").resolve()
     previous = _cached_success(root, task_id, project_root, changes, changes_path)

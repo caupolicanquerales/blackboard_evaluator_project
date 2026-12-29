@@ -1,0 +1,340 @@
+{
+  "schema_version": "1.0",
+  "report_type": "ai-spec",
+  "slug": "ai-chat-agent",
+  "metadata": {
+    "generated_at": "2026-12-29T18:37:00Z",
+    "agent": "agent-ai-architect",
+    "inputs": [
+      "blackboard/complete/execution-strategy-ai-chat-agent.json",
+      "blackboard/domain/domain-boundary-ai-chat-agent.json",
+      "blackboard/context-map/context-map-ai-chat-agent.json"
+    ],
+    "confidence": "medium"
+  },
+  "assumptions": [
+    {
+      "id": "AA-01",
+      "text": "The generation role keeps no in-process memory between Turns; continuity is supplied only by the Context Window read from Conversation Memory.",
+      "source": "Conversation Memory"
+    },
+    {
+      "id": "AA-02",
+      "text": "The agent may invoke only the three enumerated backend tools, order status, account details and internal help documents.",
+      "source": "Backend tools"
+    },
+    {
+      "id": "AA-03",
+      "text": "Answers are delivered as incremental word-level events followed by one terminal completion event.",
+      "source": "Token Stream"
+    },
+    {
+      "id": "AA-04",
+      "text": "Summarization of older messages is requested one batch per completed Turn and holds no state between batches.",
+      "source": "Running Summary"
+    },
+    {
+      "id": "AA-05",
+      "text": "Ingress is at-most-once with no dedup key, so a retried send and a repeated message are each stored as a new entry.",
+      "source": "Chat History"
+    }
+  ],
+  "model_roles": [
+    {
+      "id": "AR-01",
+      "role": "generation",
+      "statefulness": "durable",
+      "memory_technique": "rolling-summary",
+      "data_classes": [
+        "ChatHistoryEntry",
+        "RunningSummary"
+      ]
+    },
+    {
+      "id": "AR-02",
+      "role": "summarization",
+      "statefulness": "none",
+      "data_classes": [
+        "ChatHistoryEntry",
+        "RunningSummary"
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "AC-01",
+      "surface_or_flow": "send chat message",
+      "requirement": "Every prompt sent by the generation role is a versioned prompt-contract artifact carrying version, role identity, input placeholders, output-schema reference and refusal text for out-of-scope asks.",
+      "capability": "prompt-contract",
+      "roles": [
+        "AR-01"
+      ],
+      "measurement": {
+        "kind": "deterministic-count",
+        "assertion": "The prompt-contract artifact exposes exactly five required members, each present once, checked against the stub port."
+      }
+    },
+    {
+      "id": "AC-02",
+      "surface_or_flow": "send chat message",
+      "requirement": "Every tool-call request emitted by the generation role is schema-validated before any backend tool is executed, and a violation is refused, never coerced.",
+      "capability": "structured-output-guard",
+      "roles": [
+        "AR-01"
+      ],
+      "measurement": {
+        "kind": "schema-validation",
+        "assertion": "A stub tool-call request that violates the output schema is rejected and no backend tool is invoked."
+      }
+    },
+    {
+      "id": "AC-03",
+      "surface_or_flow": "send chat message",
+      "requirement": "The assembled Context Window keeps the last 12 messages in full and never exceeds the 16,000-token limit, folding older messages into the Running Summary.",
+      "capability": "context-budget-cap",
+      "measurement": {
+        "kind": "payload-size",
+        "assertion": "A stub history longer than 12 messages yields a Context Window of at most 16,000 tokens containing exactly 12 full messages plus the summary."
+      }
+    },
+    {
+      "id": "AC-04",
+      "surface_or_flow": "send chat message",
+      "requirement": "On failure of the model service or a failure mid-reply, the turn ends with one friendly error event and a TurnFailed outcome, never an unhandled error.",
+      "capability": "fallback-model-route",
+      "roles": [
+        "AR-01"
+      ],
+      "measurement": {
+        "kind": "deterministic-count",
+        "assertion": "A stub model port that fails yields exactly one friendly error event and one TurnFailed outcome."
+      }
+    },
+    {
+      "id": "AC-05",
+      "surface_or_flow": "send chat message",
+      "requirement": "Every backend tool requested by the generation role passes the same ownership admission as the human path and is limited to the enumerated operations.",
+      "capability": "tool-call-guard",
+      "roles": [
+        "AR-01"
+      ],
+      "measurement": {
+        "kind": "stub-call-count",
+        "assertion": "A stub tool request naming an operation outside the enumerated set invokes zero backend tools."
+      }
+    },
+    {
+      "id": "AC-06",
+      "surface_or_flow": "send chat message",
+      "requirement": "The tool-calling cycle of the generation role stops after at most 5 tool calls per message and ends with a named tool-limit outcome that tells the user.",
+      "capability": "loop-budget-cap",
+      "roles": [
+        "AR-01"
+      ],
+      "measurement": {
+        "kind": "stub-call-count",
+        "assertion": "A stub model that requests tools without end invokes at most 5 backend tools and the turn ends with the tool_limit outcome."
+      }
+    },
+    {
+      "id": "AC-07",
+      "surface_or_flow": "send chat message",
+      "requirement": "The answer of the generation role is streamed as incremental word events over a non-blocking channel and terminated by exactly one completion event.",
+      "capability": "incremental-progress-stream",
+      "roles": [
+        "AR-01"
+      ],
+      "measurement": {
+        "kind": "deterministic-count",
+        "assertion": "A stub answer of N words yields exactly N word events followed by one terminal completion event, and no test waits for full completion first."
+      }
+    },
+    {
+      "id": "AC-08",
+      "surface_or_flow": "send chat message",
+      "requirement": "The generation role may remember only through the persisted Running Summary and Chat History entries, bounded by the 12-message window and the 16,000-token limit.",
+      "capability": "memory-boundary",
+      "roles": [
+        "AR-01"
+      ],
+      "measurement": {
+        "kind": "config-key",
+        "assertion": "The window configuration reads a full-message count of 12 and a token limit of 16,000 before any model call."
+      }
+    },
+    {
+      "id": "AC-09",
+      "surface_or_flow": "reload chat history",
+      "requirement": "A history reload returns only entries of a Chat Session the caller owns and returns 403 Forbidden with no entries for any other session.",
+      "capability": "retrieval-scope-guard",
+      "measurement": {
+        "kind": "status-code",
+        "assertion": "A reload of another owner's session answers 403 and its response carries zero ChatHistoryEntry items."
+      }
+    },
+    {
+      "id": "AC-10",
+      "surface_or_flow": "Refresh the Running Summary after a Turn",
+      "requirement": "When summarization fails, the Context Window keeps every message not yet folded into the Running Summary, so no message is dropped from the model context.",
+      "capability": "fallback-model-route",
+      "roles": [
+        "AR-02"
+      ],
+      "measurement": {
+        "kind": "deterministic-count",
+        "assertion": "A stub summarization failure leaves the count of unfolded messages in the Context Window unchanged."
+      }
+    }
+  ],
+  "invariants": [
+    {
+      "id": "AM-01",
+      "rule": "Every model port of the generation and summarization roles has an offline stand-in that wins over the production adapter through the test-profile override, and no unit test, slice or boot path reaches a live model endpoint.",
+      "capability": "offline-model-port",
+      "roles": [
+        "AR-01",
+        "AR-02"
+      ]
+    },
+    {
+      "id": "AM-02",
+      "rule": "Every autonomous tool-calling cycle of the generation role ends by a max-turns bound of 5 tool calls or a 30-second turn budget, each with a named cycle-break outcome.",
+      "capability": "loop-budget-cap",
+      "roles": [
+        "AR-01"
+      ]
+    }
+  ],
+  "duties": [
+    {
+      "spec_ref": "AC-01",
+      "obligation": "The generation prompt is a versioned prompt-contract artifact holding the five required members for the generation role AR-01.",
+      "capability": "prompt-contract",
+      "unit_kind": "prompt-contract",
+      "owner_context": "Turn Orchestration"
+    },
+    {
+      "spec_ref": "AC-02",
+      "obligation": "Tool-call requests from the generation role AR-01 are schema-validated and rejected on violation before any backend tool runs.",
+      "capability": "structured-output-guard",
+      "unit_kind": "output-validator",
+      "owner_context": "Turn Orchestration"
+    },
+    {
+      "spec_ref": "AC-03",
+      "obligation": "The Context Window assembly enforces the 12-message full-detail window and the 16,000-token limit before any model call.",
+      "capability": "context-budget-cap",
+      "unit_kind": "context-budget",
+      "owner_context": "Conversation Memory"
+    },
+    {
+      "spec_ref": "AC-04",
+      "obligation": "A failure of the model port for the generation role AR-01 yields one friendly error event and a TurnFailed outcome.",
+      "capability": "fallback-model-route",
+      "unit_kind": "fallback-policy",
+      "owner_context": "Turn Orchestration"
+    },
+    {
+      "spec_ref": "AC-05",
+      "obligation": "Each backend tool requested by the generation role AR-01 passes the ownership admission and is restricted to the enumerated operations.",
+      "capability": "tool-call-guard",
+      "unit_kind": "tool-guard",
+      "owner_context": "Turn Orchestration"
+    },
+    {
+      "spec_ref": "AC-06",
+      "obligation": "The tool-calling cycle of the generation role AR-01 counts tool calls and stops at 5 with the tool_limit outcome.",
+      "capability": "loop-budget-cap",
+      "unit_kind": "loop-governor",
+      "owner_context": "Turn Orchestration"
+    },
+    {
+      "spec_ref": "AC-07",
+      "obligation": "The answer of the generation role AR-01 is emitted as incremental word events and one terminal completion event on a non-blocking channel.",
+      "capability": "incremental-progress-stream",
+      "unit_kind": "stream-delivery",
+      "owner_context": "Turn Orchestration"
+    },
+    {
+      "spec_ref": "AC-08",
+      "obligation": "The memory adapter of the generation role AR-01 reads and writes only the persisted Running Summary and Chat History entries, keyed idempotently by session id and turn id.",
+      "capability": "memory-boundary",
+      "unit_kind": "memory-adapter",
+      "owner_context": "Conversation Memory"
+    },
+    {
+      "spec_ref": "AC-09",
+      "obligation": "The history reload query filters entries by the owner decision of Chat Session Access and returns 403 Forbidden for any other owner.",
+      "capability": "retrieval-scope-guard",
+      "unit_kind": "retrieval-adapter",
+      "owner_context": "Chat History"
+    },
+    {
+      "spec_ref": "AC-10",
+      "obligation": "A summarization failure of the summarization role AR-02 leaves all unfolded messages in the Context Window and does not advance the Running Summary.",
+      "capability": "fallback-model-route",
+      "unit_kind": "fallback-policy",
+      "owner_context": "Conversation Memory"
+    },
+    {
+      "spec_ref": "AM-01",
+      "obligation": "The generation role AR-01 port is served by an offline stand-in that the Turn Orchestration support contract proves wins over the production adapter.",
+      "capability": "offline-model-port",
+      "unit_kind": "offline-stub",
+      "owner_context": "Turn Orchestration"
+    },
+    {
+      "spec_ref": "AM-01",
+      "obligation": "The summarization role AR-02 port is served by an offline stand-in that the Conversation Memory support contract proves wins over the production adapter.",
+      "capability": "offline-model-port",
+      "unit_kind": "offline-stub",
+      "owner_context": "Conversation Memory"
+    },
+    {
+      "spec_ref": "AM-02",
+      "obligation": "The loop governor of the generation role AR-01 enforces the 5-tool-call max-turns bound and the 30-second turn budget, each ending with a named cycle-break outcome.",
+      "capability": "loop-budget-cap",
+      "unit_kind": "loop-governor",
+      "owner_context": "Turn Orchestration"
+    }
+  ],
+  "risks": [
+    {
+      "id": "R-01",
+      "risk": "At-most-once ingress lets a client retry after a dropped connection store a duplicate user message and run a duplicate Turn.",
+      "mitigation": "accepted: at-most-once ingress with no dedup key, each retried send stored as a new entry",
+      "residual": "Duplicate user entries and duplicate Turns after a dropped connection remain exposed."
+    },
+    {
+      "id": "R-02",
+      "risk": "In-process event delivery to Chat History and Conversation Memory can be lost on a process crash.",
+      "mitigation": "accepted: in-process event delivery with no outbox",
+      "residual": "A crashed Turn may leave its history entries or summary refresh missing."
+    },
+    {
+      "id": "R-03",
+      "risk": "A tool loop or a slow model call can hold a turn open indefinitely.",
+      "mitigation": "AM-02",
+      "residual": "A turn may still run up to the 30-second budget before its cycle-break outcome."
+    },
+    {
+      "id": "R-04",
+      "risk": "A tool request could reach another owner's data if admission is skipped.",
+      "mitigation": "AC-05",
+      "residual": "Tool results are trusted only after the ownership admission passes."
+    },
+    {
+      "id": "R-05",
+      "risk": "The description leaves single message length unbounded, so one message may exceed the context budget before the window cap applies.",
+      "mitigation": "AC-03",
+      "residual": "A single oversized message is folded or truncated only at window assembly time."
+    },
+    {
+      "id": "R-06",
+      "risk": "Summary quality depends on the model service, and a failed summarization could drop messages from the model context.",
+      "mitigation": "AC-10",
+      "residual": "The Running Summary lags one or more Turns until a later refresh succeeds."
+    }
+  ],
+  "open_questions": []
+}

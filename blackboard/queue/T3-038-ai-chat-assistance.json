@@ -1,0 +1,15 @@
+{
+  "id": "T3-038",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+    "T2-038"
+  ],
+  "kind": "refactor",
+  "path": "app/orchestration/infrastructure/tool_call_validator.py",
+  "export": "ToolCallValidator",
+  "intent": "Refactor ToolCallValidator: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance"
+}

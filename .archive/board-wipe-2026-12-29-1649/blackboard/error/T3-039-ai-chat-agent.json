@@ -1,0 +1,16 @@
+{
+  "id": "T3-039",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+    "T2-039"
+  ],
+  "kind": "refactor",
+  "path": "app/turn_orchestration/tool_call_guard.py",
+  "export": "guard_tool_call",
+  "intent": "Refactor guard_tool_call: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "error": "dependsOn T2-039 not resolvable in queue or complete"
+}

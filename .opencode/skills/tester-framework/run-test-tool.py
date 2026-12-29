@@ -27,6 +27,7 @@ Output JSON:
   for a green gate.
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -38,6 +39,19 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 MAX_EXCERPT_LINES = 40
+
+# The interpreter this tool runs a test on is a STACK-SHAPE fact, not a task fact, and this
+# carrier is the one execution seam every caller shares (the tester's own argv, the green
+# gate's frozen rerun, the evaluator). A generated Python project carries its dependencies in
+# its OWN manifest; a bare `python3` is the machine interpreter, which holds none of them.
+# Reading `python3 -m pytest` literally makes every unit red with a toolchain error that is
+# about NOTHING the unit owns - and that one false red cascades every dependsOn descendant of
+# the whole graph into error/. So the carrier resolves the project to the environment its own
+# manifest describes, exactly as the JVM path resolves to a project wrapper that self-fetches
+# its dependencies. Nothing here names a project, a seed or a package: it reads the tree's
+# markers and the tree's manifest, and it fails soft to the given command when it cannot.
+PYTHON_MARKERS = ("requirements.txt", "pyproject.toml", "setup.py", "setup.cfg")
+_PY_LAUNCHERS = ("python", "python3", "py")
 # (O1 2026-11-25 verdict contract) The schema this tool's output speaks. The engine
 # binds EVERY decision to typed fields; a verdict without this stamp is a contract
 # violation: caches refuse to replay it and fresh runs carry it. Bump on any field
@@ -266,7 +280,25 @@ def _guard_error(found):
     return ("--cmd runs argv without a shell; no bare &&, ;, |, redirects or $ expansion: %s" % found)
 
 
+def _abs(path):
+    """Absolute, expanded form of a directory for interpreter/program resolution.
+
+    A relative `--cwd` (or a relative root handed by a module caller) leaves a resolved
+    interpreter like `<rel>/.venv/bin/python` relative: `is_file()` still passes against the
+    TOOL's own cwd, but `subprocess.run(cwd=...)` chdirs first and the relative program then
+    does not exist -> a spurious EXEC_ERROR that reads as `not_run`. Stack-neutral: it names no
+    language; it also fixes a relative `./mvnw`. Never raises: an unresolvable path is returned
+    untouched so a genuinely missing dir still reports honestly."""
+    if not path:
+        return path
+    try:
+        return str(Path(path).expanduser().resolve())
+    except (OSError, RuntimeError):
+        return path
+
+
 def run(cmd, cwd, timeout):
+    cwd = _abs(cwd)
     try:
         proc = subprocess.run(
             shlex.split(cmd), cwd=cwd, capture_output=True, text=True, timeout=timeout
@@ -731,12 +763,135 @@ def classify(exit_code, compile_hit, missing, failures, counts, output):
     return "not_run"
 
 
+def _is_python_project(cwd):
+    """True when this tree declares a Python manifest of its own."""
+    try:
+        return any((Path(cwd) / m).is_file() for m in PYTHON_MARKERS)
+    except OSError:
+        return False
+
+
+def _manifest_fingerprint(cwd):
+    """Identity of the project's declared dependencies: a changed manifest re-provisions."""
+    digest = hashlib.sha256()
+    for marker in PYTHON_MARKERS:
+        path = Path(cwd) / marker
+        try:
+            if path.is_file():
+                digest.update(marker.encode())
+                digest.update(path.read_bytes())
+        except OSError:
+            digest.update(b"<unreadable>")
+    return digest.hexdigest()[:16]
+
+
+def _venv_python(venv):
+    """The interpreter of a virtualenv on either POSIX or Windows layout, or None."""
+    for rel in (("bin", "python"), ("Scripts", "python.exe")):
+        candidate = venv.joinpath(*rel)
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def _provision_python_env(cwd, timeout):
+    """Ensure the project's own virtualenv exists and holds its declared dependencies.
+
+    Returns the interpreter path to run on, or None to leave the command untouched. Every
+    failure - no venv module, no network, an unresolvable manifest - returns None so the run
+    degrades to exactly the previous behaviour; a broken environment must never be turned into
+    a wrong VERDICT, and a tool must not fabricate a green. Idempotent: an existing venv whose
+    manifest is unchanged is reused without a second install.
+    """
+    venv = Path(cwd) / ".venv"
+    py = _venv_python(venv)
+    fingerprint = _manifest_fingerprint(cwd)
+    stamp = venv / ".swarm-provisioned"
+    if py is not None and stamp.is_file():
+        try:
+            if stamp.read_text(encoding="utf-8").strip() == fingerprint:
+                return str(py)
+        except OSError:
+            pass
+    if py is None:
+        try:
+            subprocess.run([sys.executable, "-m", "venv", str(venv)],
+                           capture_output=True, text=True, timeout=timeout)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        py = _venv_python(venv)
+        if py is None:
+            return None
+    requirements = Path(cwd) / "requirements.txt"
+    try:
+        if requirements.is_file():
+            install = subprocess.run([str(py), "-m", "pip", "install", "-r", str(requirements)],
+                                     capture_output=True, text=True, timeout=timeout)
+        elif any((Path(cwd) / m).is_file() for m in ("pyproject.toml", "setup.py", "setup.cfg")):
+            install = subprocess.run([str(py), "-m", "pip", "install", "."],
+                                     cwd=str(cwd), capture_output=True, text=True, timeout=timeout)
+        else:
+            install = None
+        if install is not None and install.returncode != 0:
+            return None
+    except (OSError, subprocess.SubprocessError):
+        return None
+    try:
+        stamp.write_text(fingerprint, encoding="utf-8")
+    except OSError:
+        pass
+    return str(py)
+
+
+def _normalize_python_cmd(cmd, interpreter):
+    """Point a pytest invocation at the project interpreter; leave every other command alone.
+
+    Only `python[3] -m pytest ...` and a bare `pytest ...` are rewritten: a `python -c` probe or
+    any other runner keeps its argv so the tool never changes what a caller actually asked to run.
+    """
+    try:
+        toks = shlex.split(cmd)
+    except ValueError:
+        return cmd
+    if not toks:
+        return cmd
+    head = os.path.basename(toks[0]).lower()
+    if head in _PY_LAUNCHERS:
+        if len(toks) >= 3 and toks[1] == "-m" and toks[2] == "pytest":
+            toks[0] = interpreter
+            return " ".join(shlex.quote(token) for token in toks)
+        return cmd
+    if head == "pytest":
+        return " ".join([shlex.quote(interpreter), "-m", "pytest"]
+                        + [shlex.quote(token) for token in toks[1:]])
+    return cmd
+
+
+def resolve_python_interpreter(cwd, cmd, timeout):
+    """The command to actually run: a Python project's tests run on the project interpreter.
+
+    Gated by markers and a kill-switch (`SWARM_PY_PROVISION=0`) so hermetic suites that only
+    build command STRINGS, never execute them, are unaffected. Fail-soft in every direction.
+    `cwd` is absolutized so the resolved interpreter is an absolute path (a relative one breaks
+    once `run` chdirs)."""
+    if os.environ.get("SWARM_PY_PROVISION", "1") == "0":
+        return cmd
+    cwd = _abs(cwd)
+    if not _is_python_project(cwd):
+        return cmd
+    interpreter = _provision_python_env(cwd, max(60, timeout))
+    if not interpreter:
+        return cmd
+    return _normalize_python_cmd(cmd, interpreter)
+
+
 def main():
     ap = argparse.ArgumentParser(description="Run one test command and emit structured JSON.")
     ap.add_argument("--cwd", required=True, help="Project root where the command runs")
     ap.add_argument("--cmd", required=True, help="Test command as argv, e.g. './mvnw -Dtest=Foo test' (must print its test summary)")
     ap.add_argument("--timeout", type=int, default=300, help="Seconds before abort")
     args = ap.parse_args()
+    args.cwd = _abs(args.cwd)   # absolutize once: interpreter, ./mvnw, parse, surefire all agree
 
     blocked = shell_guard(args.cmd)
     if blocked:
@@ -745,7 +900,8 @@ def main():
         return 1
 
     started = time.time()
-    exit_code, output = run(args.cmd, args.cwd, args.timeout)
+    cmd = resolve_python_interpreter(args.cwd, args.cmd, args.timeout)
+    exit_code, output = run(cmd, args.cwd, args.timeout)
     if exit_code is None:
         result = {"verdict_version": VERDICT_VERSION, "status": "not_run", "reason": output}
         print(json.dumps(result, indent=2))
@@ -779,7 +935,7 @@ def main():
     }
     if pkg_demands:
         result["package_symbol_demands"] = pkg_demands
-    match = unit_match(args.cmd, classes)
+    match = unit_match(cmd, classes)
     if match:
         result["unit_match"] = match
     frames = stack_frame_files(output.splitlines())

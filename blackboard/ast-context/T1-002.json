@@ -1,0 +1,50 @@
+{
+  "task_id": "T1-002",
+  "status": "test_contract",
+  "exit_code": 0,
+  "context": {
+    "type": "RequestIdMiddleware",
+    "constructors": [
+      [
+        "app"
+      ]
+    ],
+    "static_calls": [],
+    "calls": [],
+    "verified": [],
+    "usage_lines": [
+      "await middleware(scope, _noop_receive, send)",
+      "middleware = RequestIdMiddleware(app)",
+      "messages = await _run(middleware, _scope([(HEADER, b\"abc-123\")]))",
+      "await _run(middleware, _scope([(HEADER, b\"abc-123\")]))",
+      "messages = await _run(middleware, _scope())",
+      "await _run(middleware, _scope([(HEADER, b\"first-id\")]))",
+      "second_messages = await _run(middleware, _scope())"
+    ]
+  },
+  "test_contract": {
+    "type": "RequestIdMiddleware",
+    "constructors": [
+      [
+        "app"
+      ]
+    ],
+    "static_calls": [],
+    "calls": [],
+    "verified": [],
+    "usage_lines": [
+      "await middleware(scope, _noop_receive, send)",
+      "middleware = RequestIdMiddleware(app)",
+      "messages = await _run(middleware, _scope([(HEADER, b\"abc-123\")]))",
+      "await _run(middleware, _scope([(HEADER, b\"abc-123\")]))",
+      "messages = await _run(middleware, _scope())",
+      "await _run(middleware, _scope([(HEADER, b\"first-id\")]))",
+      "second_messages = await _run(middleware, _scope())"
+    ]
+  },
+  "stderr": "",
+  "executed": true,
+  "inputs_sha": "c4b8bb0787a91ea2488c64bc3cb60dc1cf83361a953e5badab92fd9a6e720fe0",
+  "tool_sha": "6dc5957acda4a641",
+  "extracted_at": 1798574791
+}

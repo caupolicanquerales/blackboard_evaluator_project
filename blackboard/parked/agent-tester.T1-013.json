@@ -1,0 +1,15 @@
+{
+ "parked_at": 1798574893.0734963,
+ "facts": {
+  "contract": "absent",
+  "board": "33b0b37c7abde564eb7e636ff08fb9e81a5c7bbe391549262f8b68cd70cbf0eb",
+  "artifacts": "643839f5c3230a3b7efed57e95cebb49e15fa31cd1e3e896f175fd94d90d06e1"
+ },
+ "await": [
+  "T1-013 quarantined in error/: agent finished but tests/chat/infrastructure/test_chat_audit_trail.py was not created"
+ ],
+ "reason": "T1-013 quarantined: agent finished but tests/chat/infrastructure/test_chat_audit_trail.py was not created [blocked until: T1-013 quarantined in error/: agent finished but tests/chat/infrastructure/test_chat_audit_trail.py was not created]",
+ "law_fp": "4f5b5127401c5e0adb59fdcd99a35ca3692c494791bf3850eb5c21f1639cd98f",
+ "released": 0,
+ "max_attempts": 1
+}

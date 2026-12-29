@@ -1,0 +1,15 @@
+{
+ "parked_at": 1798574935.9016838,
+ "facts": {
+  "contract": "absent",
+  "board": "dbf45c305b3a02aa685d193a17659fc2be52983986a60d0e8e0e103bd724c556",
+  "artifacts": "643839f5c3230a3b7efed57e95cebb49e15fa31cd1e3e896f175fd94d90d06e1"
+ },
+ "await": [
+  "T1-027 quarantined in error/: agent finished but tests/orchestration/interface/test_turn_stream_delivery.py was not created"
+ ],
+ "reason": "T1-027 quarantined: agent finished but tests/orchestration/interface/test_turn_stream_delivery.py was not created [blocked until: T1-027 quarantined in error/: agent finished but tests/orchestration/interface/test_turn_stream_delivery.py was not created]",
+ "law_fp": "4f5b5127401c5e0adb59fdcd99a35ca3692c494791bf3850eb5c21f1639cd98f",
+ "released": 0,
+ "max_attempts": 1
+}

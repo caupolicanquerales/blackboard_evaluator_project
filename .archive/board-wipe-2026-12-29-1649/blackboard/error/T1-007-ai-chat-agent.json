@@ -1,0 +1,42 @@
+{
+  "id": "T1-007",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-004"
+  ],
+  "kind": "test",
+  "path": "tests/chat_session_access/test_opaque_reference_generator.py",
+  "export": "test_opaque_reference_generator",
+  "intent": "OpaqueReferenceGenerator mints ChatSessionId values that are version-4 UUIDs and distinct across repeated calls; it takes no owner or tenant input.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_session_access",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatSessionId",
+        "task_id": "T2-004"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def new_session_id() -> ChatSessionId",
+        "returns": "ChatSessionId"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-08",
+        "capability": "opaque-reference"
+      }
+    ]
+  },
+  "error": "dependsOn T1-004 not resolvable in queue or complete"
+}

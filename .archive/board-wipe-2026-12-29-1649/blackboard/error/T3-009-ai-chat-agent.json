@@ -1,0 +1,16 @@
+{
+  "id": "T3-009",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+    "T2-009"
+  ],
+  "kind": "refactor",
+  "path": "app/chat_session_access/member_role_policy.py",
+  "export": "require_member_role",
+  "intent": "Refactor require_member_role: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "error": "dependsOn T2-009 not resolvable in queue or complete"
+}

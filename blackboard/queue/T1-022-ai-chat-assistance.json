@@ -1,0 +1,38 @@
+{
+  "id": "T1-022",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-002"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/interface/test_error_handlers.py",
+  "export": "test_error_handlers",
+  "intent": "test_error_handlers asserts a raised ChatAccessDenied returns a code-only body carrying the correlation id, and that the body holds no stack, claims, SQL text or provider detail (SI-11 error-code-only asserted). ToolCallRefused and unexpected errors map to their safe codes.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.interface",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "RequestIdMiddleware",
+        "task_id": "T2-002"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def register_error_handlers(app: FastAPI) -> None",
+        "returns": "None"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "SI-11",
+        "case": "asserts"
+      }
+    ]
+  }
+}

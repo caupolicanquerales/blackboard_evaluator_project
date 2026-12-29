@@ -1,0 +1,34 @@
+{
+  "id": "T2-041",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-041",
+    "T0-001",
+    "T2-032"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/infrastructure/fallback_policy.py",
+  "export": "FallbackPolicy",
+  "intent": "AC-05 fallback-model-route: FallbackPolicy is the explicit route selector for timeout, provider failure and invalid output. Each converts into one friendly TurnFailed terminal event with a safe reason code and the turn is recorded failed. No implicit framework fallback and no 500. Message-limit expiry from the turn budget also lands here.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.infrastructure",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "TurnFailed",
+        "task_id": "T2-032"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def settle_failure(self, session_id: UUID, turn_id: UUID, error: BaseException, token_count: int) -> TurnFailed",
+        "returns": "TurnFailed",
+        "semantics": "maps timeout, provider failure and invalid output to one TurnFailed with a safe reason_code; never re-raises"
+      }
+    ]
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "id": "T1-040",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-003",
+    "T1-026",
+    "T1-028",
+    "T1-036"
+  ],
+  "kind": "test",
+  "path": "tests/turn_orchestration/test_chat_port.py",
+  "export": "test_chat_port",
+  "intent": "test_chat_port (stub-call-count) proves the offline stub takes precedence over the production adapter under the test runtime profile, returns queued answers in order, counts each call, and runs with no provider credentials.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.turn_orchestration",
+    "implements": [
+      "Protocol"
+    ],
+    "dependencies": [
+      {
+        "type": "MetricTagGuard",
+        "task_id": "T2-026"
+      },
+      {
+        "type": "resolve_credential",
+        "task_id": "T2-028"
+      },
+      {
+        "type": "PromptContract",
+        "task_id": "T2-036"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def stream_completion(self, prompt: str) -> AsyncIterator[str]",
+        "returns": "AsyncIterator[str]"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat_model_calls_total",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": [
+      {
+        "path": "runtime.profile",
+        "kind": "value",
+        "value": "production"
+      },
+      {
+        "path": "llm.model_credential_ref",
+        "kind": "value"
+      }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "model call started"
+    ]
+  }
+}

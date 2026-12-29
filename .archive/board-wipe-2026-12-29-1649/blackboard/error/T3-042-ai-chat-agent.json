@@ -1,0 +1,16 @@
+{
+  "id": "T3-042",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+    "T2-042"
+  ],
+  "kind": "refactor",
+  "path": "app/conversation_memory/memory_store.py",
+  "export": "MemoryStore",
+  "intent": "Refactor MemoryStore: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "error": "dependsOn T2-042 not resolvable in queue or complete"
+}

@@ -1,0 +1,249 @@
+{
+  "schema_version": "1.0",
+  "report_type": "execution-strategy",
+  "slug": "ai-chat-assistance",
+  "metadata": {
+    "agent": "agent-strategy-architect",
+    "source_domain": "blackboard/domain/domain-boundary-ai-chat-assistance.json",
+    "source_context_map": "blackboard/context-map/context-map-ai-chat-assistance.json",
+    "source_description": "seed/004_description.md"
+  },
+  "tech_stack": {
+    "language": "python",
+    "framework": "fastapi",
+    "versions": {
+      "python": "3.11+",
+      "fastapi": ">=0.115",
+      "pydantic": "v2",
+      "uvicorn": "standard extras"
+    }
+  },
+  "modules": [
+    {"name": "chat_conversation", "context": "Chat Conversation", "layers": ["domain", "application", "infrastructure", "interface"]},
+    {"name": "context_memory", "context": "Context Memory", "layers": ["domain", "application", "infrastructure"]},
+    {"name": "agent_orchestration", "context": "Agent Orchestration", "layers": ["domain", "application", "infrastructure", "interface"]},
+    {"name": "composition_root", "context": "root", "layers": ["root"]}
+  ],
+  "layers": ["domain", "application", "infrastructure", "interface", "root"],
+  "build_order": [
+    "project_scaffold",
+    "chat_conversation",
+    "context_memory",
+    "agent_orchestration",
+    "composition_root"
+  ],
+  "bounded_contexts": [
+    "Chat Conversation",
+    "Agent Orchestration",
+    "Context Memory"
+  ],
+  "rules": [
+    {"context": "Chat Conversation", "statement": "Every chat session belongs to exactly one user and one tenant."},
+    {"context": "Chat Conversation", "statement": "Only the owning user within that tenant may read or send messages in a session; anyone else receives 403 Forbidden."},
+    {"context": "Chat Conversation", "statement": "Every user message, tool call and assistant reply is appended to the history with its token counts and is never rewritten."},
+    {"context": "Chat Conversation", "statement": "The user message is appended by a synchronous AppendUserMessage command issued by Agent Orchestration after the ownership check and before the model call; if the append fails, the turn fails before any model call."},
+    {"context": "Chat Conversation", "statement": "A cancelled turn is recorded as a Turn with status cancelled; its partial text is kept and its token counts are the counts reported up to the cut-off."},
+    {"context": "Agent Orchestration", "statement": "At most 5 Tool Calls per message."},
+    {"context": "Agent Orchestration", "statement": "Each message is bounded by a 30-second timeout; on either limit the turn stops cleanly and the user is told."},
+    {"context": "Agent Orchestration", "statement": "If the AI service is unavailable or fails mid-reply, the user receives a clear, friendly error message instead of a blank screen."},
+    {"context": "Agent Orchestration", "statement": "When the user stops the reply or closes the tab mid-stream, generation is cancelled immediately and the text already written is kept."},
+    {"context": "Agent Orchestration", "statement": "A turn for a session starts only after the previous turn's terminal events are applied to the history and the running summary (per-session serialization)."},
+    {"context": "Context Memory", "statement": "The most recent 12 messages are kept in full."},
+    {"context": "Context Memory", "statement": "Messages older than the 12 are represented only through the running summary."},
+    {"context": "Context Memory", "statement": "The Context Window sent to the model never exceeds 16,000 tokens."},
+    {"context": "Context Memory", "statement": "The running summary is refreshed only when a message leaves the 12-message window."}
+  ],
+  "risks": [
+    {"context": "Agent Orchestration", "statement": "Backend tools (order status, account details, internal help document search) are served by domains outside this description and are only invoked here; if any tool is owned by this service, Agent Orchestration gains an owned tool-data context."},
+    {"context": "Context Memory", "statement": "The running summary is produced by a model call; its latency sits on the refresh path that gates the next turn of the same session."},
+    {"context": "Chat Conversation", "statement": "The Turn term is shared by Chat Conversation (Turn record) and Agent Orchestration (Turn execution); both must reference one turn identifier."},
+    {"context": "Chat Conversation", "statement": "Coupling cycle Chat Conversation <-> Agent Orchestration: ownership is queried one way, events flow the other way; the cycle is kept acyclic at the module level by the composition root."}
+  ],
+  "surfaces": [
+    {
+      "name": "create chat session",
+      "kind": "http",
+      "context": "Chat Conversation",
+      "method": "POST",
+      "path": "/chat/sessions",
+      "operations": ["create session owned by the signed-in user within the tenant"],
+      "traced_from": "Let a signed-in organization member hold chat sessions"
+    },
+    {
+      "name": "reload chat session",
+      "kind": "http",
+      "context": "Chat Conversation",
+      "method": "GET",
+      "path": "/chat/sessions/{session_id}",
+      "operations": ["read owned session history, keyset paginated"],
+      "traced_from": "Reloading past chats"
+    },
+    {
+      "name": "send message stream reply",
+      "kind": "http",
+      "context": "Agent Orchestration",
+      "method": "POST",
+      "path": "/chat/sessions/{session_id}/messages",
+      "operations": ["ownership check", "append user message", "run turn", "stream Token Stream as SSE"],
+      "traced_from": "Users send messages in a conversation ... streams its answer back word by word in real time"
+    },
+    {
+      "name": "cancel turn",
+      "kind": "http",
+      "context": "Agent Orchestration",
+      "method": "POST",
+      "path": "/chat/sessions/{session_id}/turns/{turn_id}/cancel",
+      "operations": ["cancel generation, keep written text"],
+      "traced_from": "When the user stops the reply"
+    }
+  ],
+  "contexts_without_inbound": [
+    {"context": "Context Memory", "reason": "No inbound surface; the Context Window is requested only by Agent Orchestration through an internal call, and the summary is refreshed from the Turn Completed event."}
+  ],
+  "ingress": {
+    "delivery": "at-least-once",
+    "dedup_key": "client_message_id",
+    "correction_policy": "reject"
+  },
+  "persistence": {
+    "drivers": ["async relational access port (declared driver supplied by the database technology selection)"],
+    "storage_paradigm": {
+      "primary": "relational",
+      "derived": ["running summary is a derived read model of the append-only history, rebuildable from it"]
+    },
+    "data_model": {
+      "concepts": [
+        {
+          "name": "ChatSession",
+          "keys": ["id", "tenant_id", "owner_user_id"],
+          "invariants": ["exactly one owner user and one tenant"],
+          "versioning": "none; ownership is immutable",
+          "sensitivity": "tenant and owner identifiers; access only by owner within tenant"
+        },
+        {
+          "name": "Turn",
+          "keys": ["id", "session_id", "client_message_id"],
+          "status": ["running", "completed", "failed", "cancelled"],
+          "invariants": ["unique (session_id, client_message_id)"],
+          "versioning": "optimistic version on status transitions",
+          "sensitivity": "status and timestamps"
+        },
+        {
+          "name": "HistoryEntry",
+          "keys": ["id", "session_id", "turn_id", "sequence"],
+          "kinds": ["user_message", "tool_call", "assistant_reply"],
+          "invariants": ["unique (session_id, sequence)", "append-only, never updated or deleted", "carries token_count"],
+          "versioning": "none; append-only",
+          "sensitivity": "end-user message content; encrypted at rest, readable only by owner within tenant"
+        },
+        {
+          "name": "RunningSummary",
+          "keys": ["session_id"],
+          "fields": ["summary_text", "covers_through_sequence", "token_count", "version"],
+          "invariants": ["covers only messages older than the 12 kept in full"],
+          "versioning": "optimistic version",
+          "sensitivity": "derived from end-user content; same protection as HistoryEntry"
+        }
+      ],
+      "relationships": ["ChatSession 1..n Turn", "Turn 1..n HistoryEntry", "ChatSession 1..1 RunningSummary"]
+    },
+    "queries": [
+      {"name": "owned sessions", "caller": "Chat Conversation", "access": "keyset by (owner_user_id, id), tenant filter always applied", "staleness": "strong"},
+      {"name": "session history page", "caller": "Chat Conversation", "access": "keyset by (session_id, sequence)", "staleness": "strong"},
+      {"name": "last 12 entries", "caller": "Context Memory", "access": "descending by sequence, limit 12, after the user message append", "staleness": "strong"}
+    ],
+    "performance": {
+      "bounds": "all reads bounded by keyset pages; no unbounded scans or offsets"
+    },
+    "migration_plan": {
+      "tool": "alembic",
+      "style": "expand-only ordered revisions",
+      "location": "migrations/versions",
+      "runner_location": "alembic.ini script_location and version_locations point at migrations/versions",
+      "rollback": "revision downgrade per expand step; request code never runs DDL"
+    },
+    "backup_recovery": {
+      "owner": "platform operations",
+      "posture": "point-in-time backup of the primary store; restore verified in staging"
+    },
+    "open_questions": []
+  },
+  "observability": {
+    "correlation_key": {
+      "key": "turn_id",
+      "correlation": {"mechanism": "contextvars request_id middleware carried across the SSE stream and the per-session turn task"}
+    },
+    "step_logs": [
+      "turn requested",
+      "ownership checked",
+      "user message appended",
+      "context window built",
+      "model call started",
+      "tool call executed",
+      "turn completed",
+      "turn failed",
+      "turn cancelled",
+      "summary refreshed"
+    ],
+    "uncounted_steps": [],
+    "audit_trail": {
+      "fields": ["actor", "action", "outcome", "timestamp"],
+      "actions": ["session created", "message appended", "turn completed", "turn failed", "turn cancelled", "access denied"],
+      "posture": "append-only, written in the same transaction as the history append"
+    },
+    "metrics": [
+      {"name": "chat.turn.requested", "tags": ["outcome"], "step": "turn requested"},
+      {"name": "chat.ownership.denied", "tags": ["context"], "step": "ownership checked"},
+      {"name": "chat.history.appended", "tags": ["kind"], "step": "user message appended"},
+      {"name": "chat.context_window.built", "tags": ["context"], "step": "context window built"},
+      {"name": "chat.model.call", "tags": ["outcome"], "step": "model call started"},
+      {"name": "chat.tool_call.executed", "tags": ["outcome"], "step": "tool call executed"},
+      {"name": "chat.turn.completed", "tags": ["outcome"], "step": "turn completed"},
+      {"name": "chat.turn.failed", "tags": ["outcome"], "step": "turn failed"},
+      {"name": "chat.turn.cancelled", "tags": ["outcome"], "step": "turn cancelled"},
+      {"name": "chat.summary.refreshed", "tags": ["outcome"], "step": "summary refreshed"}
+    ],
+    "export": {
+      "schema": "structured log and audit record schema, versioned",
+      "sink": "local append-only file sink with rotation settings owned by the settings module"
+    }
+  },
+  "assumptions_resolved": [
+    {
+      "id": "DEC-01",
+      "spec": "ai-chat-assistance",
+      "was": "Retried inbound user messages have no stated dedup identity (is message text part of identity?)",
+      "decision": "Identity is a client-supplied client_message_id on the message POST. A resend with the same key is a no-op. A resend with the same key and a different body is refused with 409 Conflict. Identical text under a new key is a new message. Excludes content-based dedup, which would merge deliberate re-sends. Engineering default, reversible by the operator."
+    },
+    {
+      "id": "DEC-02",
+      "spec": "ai-chat-assistance",
+      "was": "When is the user's own message written, relative to the model call?",
+      "decision": "Agent Orchestration issues a synchronous AppendUserMessage to Chat Conversation after the ownership check and before the model call. Terminal events then record replies, tool calls and turn status. A dying turn therefore never loses the user message. Engineering default, reversible by the operator."
+    },
+    {
+      "id": "DEC-03",
+      "spec": "ai-chat-assistance",
+      "was": "Read-after-event staleness between Turn Completed, history and running summary",
+      "decision": "Per-session serialization: the next turn of the same session waits until the prior turn's terminal events are applied to the history and the running summary. Chosen over bounded lag (answers on stale context) and refresh-before-ack (adds latency to every turn). Latency cost falls only on a second message sent before the first's summary refresh completes."
+    },
+    {
+      "id": "DEC-04",
+      "spec": "ai-chat-assistance",
+      "was": "When is the running summary refreshed (every turn or only on 12-message overflow)?",
+      "decision": "Only when a message leaves the 12-message window, so the summary model call is not paid on every turn."
+    },
+    {
+      "id": "DEC-05",
+      "spec": "ai-chat-assistance",
+      "was": "Is a cut-off reply recorded, and how are partial tokens totalled?",
+      "decision": "Recorded as a Turn with status cancelled. Partial text is kept. Token counts are those reported up to the cut-off."
+    },
+    {
+      "id": "DEC-06",
+      "spec": "ai-chat-assistance",
+      "was": "Which AI orchestration mechanism is used (LangChain, LangGraph, or deep-agent)?",
+      "decision": "Left to the architect inside Agent Orchestration; the boundaries here do not change. Python 3.11+ and FastAPI are stated by the description."
+    }
+  ]
+}

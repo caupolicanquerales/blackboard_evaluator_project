@@ -107,6 +107,31 @@ def _typed_hint_problem(hints):
             if e["case"] not in settings.TEST_ROW_CASES:
                 return (f"ast_hints.test_rows case {e['case']!r} must be one of "
                         f"{list(settings.TEST_ROW_CASES)}")
+    if "record" in hints:
+        rec = hints["record"]
+        if not isinstance(rec, list) or not rec:
+            return ("ast_hints.record must be a non-empty list of "
+                    "{name[, type, null, default, semantics]}")
+        for entry in rec:
+            valid = (isinstance(entry, dict)
+                     and "name" in entry
+                     and set(entry) <= {"name", "type", "null", "default", "semantics"}
+                     and isinstance(entry["name"], str) and entry["name"].strip())
+            if valid:
+                # `type`/`semantics` are names/text (strings); `null` is a boolean; `default` is a
+                # VALUE of any JSON type (0, "", true, [], {}, null) - never force it to a string.
+                for k in ("type", "semantics"):
+                    if k in entry and not isinstance(entry[k], str):
+                        valid = False
+                        break
+                if "semantics" in entry and not entry["semantics"].strip():
+                    valid = False
+                if "null" in entry and not isinstance(entry["null"], bool):
+                    valid = False
+            if not valid:
+                return ("each ast_hints.record entry must be {name} plus optional string "
+                        "`type`/`semantics`, optional boolean `null`, and an optional `default` "
+                        "of any JSON value (the declared field shape of a data-only unit)")
     if "security" in hints:
         bad = _rows("security", ("ref", "capability"))
         if bad:
@@ -133,7 +158,10 @@ def validate_ast_hints(hints):
         return f"ast_hints keys must contain {list(settings.AST_HINT_KEYS)}"
     extra = sorted(set(hints) - set(settings.AST_HINT_KEYS) - set(settings.AST_HINT_OPTIONAL_KEYS))
     if extra:
-        problems.append(f"ast_hints keys must be from {list(settings.AST_HINT_KEYS) + list(settings.AST_HINT_OPTIONAL_KEYS)}, got {extra}")
+        problems.append(f"ast_hints keys must be from {list(settings.AST_HINT_KEYS) + list(settings.AST_HINT_OPTIONAL_KEYS)}, got {extra} - "
+                        "the set is closed (a spec family is never a key): delete them and spell "
+                        "the duty's ref, capability and mechanism in `intent`, its keys in "
+                        "`config`, its meters in `meters`")
     if not (isinstance(hints["package"], str) and hints["package"].strip()):
         problems.append("ast_hints.package must be a non-empty string")
     if not isinstance(hints["implements"], list) \

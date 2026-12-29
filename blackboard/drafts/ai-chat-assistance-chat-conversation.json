@@ -1,0 +1,2268 @@
+[
+ {
+  "id": "T1-006",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/chat/domain/test_chat_session.py",
+  "export": "test_chat_session",
+  "intent": "test_chat_session builds a session from id, tenant_id and owner_user_id, asserts each field round-trips unchanged, asserts assignment after construction raises, and asserts a null tenant or owner is refused.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.chat.domain",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "record": [
+    {
+     "name": "id",
+     "type": "UUID",
+     "null": false
+    },
+    {
+     "name": "tenant_id",
+     "type": "UUID",
+     "null": false
+    },
+    {
+     "name": "owner_user_id",
+     "type": "UUID",
+     "null": false,
+     "semantics": "exactly one owner; immutable after construction"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T2-006",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-006",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/chat/domain/chat_session.py",
+  "export": "ChatSession",
+  "intent": "ChatSession is an immutable value of id, tenant_id and owner_user_id: exactly one owner and one tenant, ownership never reassigned. Chat Conversation rule: every session belongs to exactly one user and one tenant.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.chat.domain",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "record": [
+    {
+     "name": "id",
+     "type": "UUID",
+     "null": false
+    },
+    {
+     "name": "tenant_id",
+     "type": "UUID",
+     "null": false
+    },
+    {
+     "name": "owner_user_id",
+     "type": "UUID",
+     "null": false,
+     "semantics": "exactly one owner; immutable after construction"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T3-006",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-006"
+  ],
+  "kind": "refactor",
+  "path": "app/chat/domain/chat_session.py",
+  "export": "ChatSession",
+  "intent": "Refactor ChatSession: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-007",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/chat/domain/test_history_entry.py",
+  "export": "test_history_entry",
+  "intent": "test_history_entry asserts each field round-trips, assignment after construction raises (history is never updated), a negative token_count is refused, and a kind outside the three tabled kinds is refused.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.chat.domain",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "record": [
+    {
+     "name": "id",
+     "type": "UUID",
+     "null": false
+    },
+    {
+     "name": "session_id",
+     "type": "UUID",
+     "null": false
+    },
+    {
+     "name": "turn_id",
+     "type": "UUID",
+     "null": false
+    },
+    {
+     "name": "sequence",
+     "type": "int",
+     "null": false,
+     "semantics": "at least 1; unique per session"
+    },
+    {
+     "name": "kind",
+     "type": "str",
+     "null": false,
+     "semantics": "one of user_message, tool_call, assistant_reply"
+    },
+    {
+     "name": "content",
+     "type": "str",
+     "null": false
+    },
+    {
+     "name": "token_count",
+     "type": "int",
+     "null": false,
+     "semantics": "at least 0"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T2-007",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-007",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/chat/domain/history_entry.py",
+  "export": "HistoryEntry",
+  "intent": "HistoryEntry is an immutable append-only history row: sequence unique per session; kind is one of user_message, tool_call, assistant_reply; token_count carried. Content is plaintext in memory and sealed only at the store boundary.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.chat.domain",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "record": [
+    {
+     "name": "id",
+     "type": "UUID",
+     "null": false
+    },
+    {
+     "name": "session_id",
+     "type": "UUID",
+     "null": false
+    },
+    {
+     "name": "turn_id",
+     "type": "UUID",
+     "null": false
+    },
+    {
+     "name": "sequence",
+     "type": "int",
+     "null": false,
+     "semantics": "at least 1; unique per session"
+    },
+    {
+     "name": "kind",
+     "type": "str",
+     "null": false,
+     "semantics": "one of user_message, tool_call, assistant_reply"
+    },
+    {
+     "name": "content",
+     "type": "str",
+     "null": false
+    },
+    {
+     "name": "token_count",
+     "type": "int",
+     "null": false,
+     "semantics": "at least 0"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T3-007",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-007"
+  ],
+  "kind": "refactor",
+  "path": "app/chat/domain/history_entry.py",
+  "export": "HistoryEntry",
+  "intent": "Refactor HistoryEntry: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-008",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/chat/domain/test_chat_turn.py",
+  "export": "test_chat_turn",
+  "intent": "test_chat_turn asserts the record round-trips, a status outside the four tabled statuses is refused, version starts at 0 and a negative version is refused.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.chat.domain",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "record": [
+    {
+     "name": "id",
+     "type": "UUID",
+     "null": false
+    },
+    {
+     "name": "session_id",
+     "type": "UUID",
+     "null": false
+    },
+    {
+     "name": "client_message_id",
+     "type": "str",
+     "null": false,
+     "semantics": "unique per session_id: the dedup identity"
+    },
+    {
+     "name": "status",
+     "type": "str",
+     "null": false,
+     "semantics": "one of running, completed, failed, cancelled"
+    },
+    {
+     "name": "version",
+     "type": "int",
+     "null": false,
+     "semantics": "starts at 0; at least 0"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T2-008",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-008",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/chat/domain/chat_turn.py",
+  "export": "ChatTurn",
+  "intent": "ChatTurn is the Turn record. Its id is the turn identifier Agent Orchestration references; (session_id, client_message_id) is unique; status is one of running, completed, failed, cancelled; version is optimistic and bumps on each status transition.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.chat.domain",
+   "implements": [],
+   "dependencies": [],
+   "methods": [],
+   "record": [
+    {
+     "name": "id",
+     "type": "UUID",
+     "null": false
+    },
+    {
+     "name": "session_id",
+     "type": "UUID",
+     "null": false
+    },
+    {
+     "name": "client_message_id",
+     "type": "str",
+     "null": false,
+     "semantics": "unique per session_id: the dedup identity"
+    },
+    {
+     "name": "status",
+     "type": "str",
+     "null": false,
+     "semantics": "one of running, completed, failed, cancelled"
+    },
+    {
+     "name": "version",
+     "type": "int",
+     "null": false,
+     "semantics": "starts at 0; at least 0"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T3-008",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-008"
+  ],
+  "kind": "refactor",
+  "path": "app/chat/domain/chat_turn.py",
+  "export": "ChatTurn",
+  "intent": "Refactor ChatTurn: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-009",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-007"
+  ],
+  "kind": "test",
+  "path": "tests/chat/infrastructure/test_content_cipher.py",
+  "export": "test_content_cipher",
+  "intent": "test_content_cipher asserts the stored bytes differ from the plaintext, two seals of one plaintext differ (fresh nonce), open round-trips, and open refuses bytes altered or sealed for another session_id (SI-05 envelope-encryption asserts).",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.chat.infrastructure",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "def seal(self, plaintext: str, session_id: UUID) -> bytes",
+     "returns": "bytes",
+     "semantics": "fresh nonce per call"
+    },
+    {
+     "signature": "def open(self, ciphertext: bytes, session_id: UUID) -> str",
+     "returns": "str",
+     "semantics": "raises when authentication fails"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "content_encryption_key_uri",
+     "kind": "value"
+    },
+    {
+     "path": "content_encryption_algorithm",
+     "kind": "value"
+    }
+   ],
+   "security": [
+    {
+     "ref": "SI-05",
+     "capability": "envelope-encryption"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "SI-05",
+     "case": "asserts"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-009",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-009",
+   "T0-001",
+   "T0-007"
+  ],
+  "kind": "code",
+  "path": "app/chat/infrastructure/content_cipher.py",
+  "export": "ContentCipher",
+  "intent": "Store-boundary envelope cipher (SI-05 envelope-encryption): a DEK per content encrypts with a fresh AEAD nonce per seal, the DEK is wrapped by the KEK from the key provider, session_id is bound as associated data, key kept separate from data. open refuses tampered bytes.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.chat.infrastructure",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "def seal(self, plaintext: str, session_id: UUID) -> bytes",
+     "returns": "bytes",
+     "semantics": "fresh nonce per call"
+    },
+    {
+     "signature": "def open(self, ciphertext: bytes, session_id: UUID) -> str",
+     "returns": "str",
+     "semantics": "raises when authentication fails"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "content_encryption_key_uri",
+     "kind": "value"
+    },
+    {
+     "path": "content_encryption_algorithm",
+     "kind": "value"
+    }
+   ],
+   "security": [
+    {
+     "ref": "SI-05",
+     "capability": "envelope-encryption"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "SI-05",
+     "case": "asserts"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-009",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-009"
+  ],
+  "kind": "refactor",
+  "path": "app/chat/infrastructure/content_cipher.py",
+  "export": "ContentCipher",
+  "intent": "Refactor ContentCipher: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-010",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-002",
+   "T0-003",
+   "T1-007",
+   "T1-009"
+  ],
+  "kind": "test",
+  "path": "tests/chat/infrastructure/test_append_only_history.py",
+  "export": "test_append_only_history",
+  "intent": "Integration slice over the real migrated schema (0002 and 0003 DDL on the embeddable substitute): append assigns the next sequence, page_after returns ascending keyset entries, last_entries returns newest first, UPDATE and DELETE are refused (SI-03 asserts), another tenant reads no rows (SI-02 cross-owner). Isolation: unique session id per case.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.chat.infrastructure",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "HistoryEntry",
+     "task_id": "T2-007"
+    },
+    {
+     "type": "ContentCipher",
+     "task_id": "T2-009"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def append(self, session_id: UUID, turn_id: UUID, kind: str, content: str, token_count: int) -> HistoryEntry",
+     "returns": "HistoryEntry",
+     "semantics": "token_count at least 0; kind one of the three tabled kinds"
+    },
+    {
+     "signature": "async def page_after(self, tenant_id: UUID, session_id: UUID, after_sequence: int, limit: int) -> list[HistoryEntry]",
+     "returns": "list[HistoryEntry]",
+     "semantics": "ascending by sequence; limit bounded by the caller"
+    },
+    {
+     "signature": "async def last_entries(self, tenant_id: UUID, session_id: UUID, limit: int) -> list[HistoryEntry]",
+     "returns": "list[HistoryEntry]",
+     "semantics": "newest first; limit 12 for Context Memory"
+    },
+    {
+     "signature": "async def find_user_message(self, tenant_id: UUID, turn_id: UUID) -> HistoryEntry | None",
+     "returns": "HistoryEntry | None"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "security": [
+    {
+     "ref": "SI-03",
+     "capability": "append-only-history"
+    },
+    {
+     "ref": "SI-02",
+     "capability": "tenant-scoped-query"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "SI-03",
+     "case": "asserts"
+    },
+    {
+     "ref": "SI-02",
+     "case": "cross-owner"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-010",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-010",
+   "T0-001",
+   "T0-002",
+   "T0-003",
+   "T2-007",
+   "T2-009"
+  ],
+  "kind": "code",
+  "path": "app/chat/infrastructure/append_only_history.py",
+  "export": "AppendOnlyHistory",
+  "intent": "Insert-only history port and adapter (SI-03 append-only-history): no update or delete member. append allocates the next sequence per session under the session row lock and seals content via ContentCipher. page_after is keyset by (session_id, sequence); last_entries returns newest first for Context Memory. Every query binds tenant_id (SI-02 tenant-scoped-query).",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.chat.infrastructure",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "HistoryEntry",
+     "task_id": "T2-007"
+    },
+    {
+     "type": "ContentCipher",
+     "task_id": "T2-009"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def append(self, session_id: UUID, turn_id: UUID, kind: str, content: str, token_count: int) -> HistoryEntry",
+     "returns": "HistoryEntry",
+     "semantics": "token_count at least 0; kind one of the three tabled kinds"
+    },
+    {
+     "signature": "async def page_after(self, tenant_id: UUID, session_id: UUID, after_sequence: int, limit: int) -> list[HistoryEntry]",
+     "returns": "list[HistoryEntry]",
+     "semantics": "ascending by sequence; limit bounded by the caller"
+    },
+    {
+     "signature": "async def last_entries(self, tenant_id: UUID, session_id: UUID, limit: int) -> list[HistoryEntry]",
+     "returns": "list[HistoryEntry]",
+     "semantics": "newest first; limit 12 for Context Memory"
+    },
+    {
+     "signature": "async def find_user_message(self, tenant_id: UUID, turn_id: UUID) -> HistoryEntry | None",
+     "returns": "HistoryEntry | None"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "security": [
+    {
+     "ref": "SI-03",
+     "capability": "append-only-history"
+    },
+    {
+     "ref": "SI-02",
+     "capability": "tenant-scoped-query"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "SI-03",
+     "case": "asserts"
+    },
+    {
+     "ref": "SI-02",
+     "case": "cross-owner"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-010",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-010"
+  ],
+  "kind": "refactor",
+  "path": "app/chat/infrastructure/append_only_history.py",
+  "export": "AppendOnlyHistory",
+  "intent": "Refactor AppendOnlyHistory: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-011",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-002",
+   "T1-008"
+  ],
+  "kind": "test",
+  "path": "tests/chat/infrastructure/test_chat_turn_store.py",
+  "export": "test_chat_turn_store",
+  "intent": "test_chat_turn_store against the migrated chat_turns table: a duplicate (session_id, client_message_id) is refused, lookup returns the stored turn, a stale expected_version raises and leaves status unchanged, a valid transition bumps version by one.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.chat.infrastructure",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatTurn",
+     "task_id": "T2-008"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def insert_running(self, turn: ChatTurn) -> None",
+     "returns": "None"
+    },
+    {
+     "signature": "async def get_by_client_message(self, session_id: UUID, client_message_id: str) -> ChatTurn | None",
+     "returns": "ChatTurn | None"
+    },
+    {
+     "signature": "async def transition(self, turn_id: UUID, expected_version: int, status: str) -> ChatTurn",
+     "returns": "ChatTurn",
+     "semantics": "raises on version mismatch; status one of the four tabled statuses"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T2-011",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-011",
+   "T0-001",
+   "T0-002",
+   "T2-008"
+  ],
+  "kind": "code",
+  "path": "app/chat/infrastructure/chat_turn_store.py",
+  "export": "ChatTurnStore",
+  "intent": "Turn persistence adapter: insert_running stores a turn; get_by_client_message resolves the dedup identity (session_id, client_message_id); transition is optimistic, updating only when the stored version equals expected_version, bumping it, and raising otherwise. Status values are the four tabled statuses.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.chat.infrastructure",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatTurn",
+     "task_id": "T2-008"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def insert_running(self, turn: ChatTurn) -> None",
+     "returns": "None"
+    },
+    {
+     "signature": "async def get_by_client_message(self, session_id: UUID, client_message_id: str) -> ChatTurn | None",
+     "returns": "ChatTurn | None"
+    },
+    {
+     "signature": "async def transition(self, turn_id: UUID, expected_version: int, status: str) -> ChatTurn",
+     "returns": "ChatTurn",
+     "semantics": "raises on version mismatch; status one of the four tabled statuses"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T3-011",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-011"
+  ],
+  "kind": "refactor",
+  "path": "app/chat/infrastructure/chat_turn_store.py",
+  "export": "ChatTurnStore",
+  "intent": "Refactor ChatTurnStore: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-012",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-006",
+   "T1-006"
+  ],
+  "kind": "test",
+  "path": "tests/chat/infrastructure/test_chat_session_store.py",
+  "export": "test_chat_session_store",
+  "intent": "test_chat_session_store against the migrated chat_sessions table: the owner within its tenant reads its session; the same owner in another tenant, another owner in the same tenant, and an unknown id each return None (AZ-03 and SI-02 cross-owner); insert persists the row.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.chat.infrastructure",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatSession",
+     "task_id": "T2-006"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def get_for_owner(self, tenant_id: UUID, owner_user_id: UUID, session_id: UUID) -> ChatSession | None",
+     "returns": "ChatSession | None"
+    },
+    {
+     "signature": "async def insert(self, session: ChatSession) -> None",
+     "returns": "None"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "database_pool_size",
+     "kind": "value"
+    },
+    {
+     "path": "database_pool_max_overflow",
+     "kind": "value"
+    },
+    {
+     "path": "database_pool_timeout_seconds",
+     "kind": "value"
+    }
+   ],
+   "security": [
+    {
+     "ref": "AZ-03",
+     "capability": "owner-scoped-query"
+    },
+    {
+     "ref": "SI-02",
+     "capability": "tenant-scoped-query"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "AZ-03",
+     "case": "cross-owner"
+    },
+    {
+     "ref": "SI-02",
+     "case": "cross-owner"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-012",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-012",
+   "T0-001",
+   "T0-006",
+   "T2-006"
+  ],
+  "kind": "code",
+  "path": "app/chat/infrastructure/chat_session_store.py",
+  "export": "ChatSessionStore",
+  "intent": "Async SQLAlchemy session store (AZ-03 owner-scoped-query, SI-02 tenant-scoped-query; covers AZ-01, AZ-02, AZ-04, SI-01). get_for_owner binds tenant_id and owner_user_id as parameters, never concatenated; foreign or missing sessions return None. insert writes in the caller's transaction. Pool bounded by the configured keys, no implicit global pool.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.chat.infrastructure",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatSession",
+     "task_id": "T2-006"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def get_for_owner(self, tenant_id: UUID, owner_user_id: UUID, session_id: UUID) -> ChatSession | None",
+     "returns": "ChatSession | None"
+    },
+    {
+     "signature": "async def insert(self, session: ChatSession) -> None",
+     "returns": "None"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "database_pool_size",
+     "kind": "value"
+    },
+    {
+     "path": "database_pool_max_overflow",
+     "kind": "value"
+    },
+    {
+     "path": "database_pool_timeout_seconds",
+     "kind": "value"
+    }
+   ],
+   "security": [
+    {
+     "ref": "AZ-03",
+     "capability": "owner-scoped-query"
+    },
+    {
+     "ref": "SI-02",
+     "capability": "tenant-scoped-query"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "AZ-03",
+     "case": "cross-owner"
+    },
+    {
+     "ref": "SI-02",
+     "case": "cross-owner"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-012",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-012"
+  ],
+  "kind": "refactor",
+  "path": "app/chat/infrastructure/chat_session_store.py",
+  "export": "ChatSessionStore",
+  "intent": "Refactor ChatSessionStore: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-013",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-003",
+   "T0-005"
+  ],
+  "kind": "test",
+  "path": "tests/chat/infrastructure/test_chat_audit_trail.py",
+  "export": "test_chat_audit_trail",
+  "intent": "test_chat_audit_trail against the real migrated schema: record inserts one row in the caller's transaction and rolls back with it; an action outside the six tabled actions is refused; an access denied record carries that action (AZ-01 deny-by-default asserts).",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.chat.infrastructure",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "async def record(self, actor: str, action: str, outcome: str) -> None",
+     "returns": "None",
+     "semantics": "action one of the six tabled audit actions"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "security": [
+    {
+     "ref": "AZ-01",
+     "capability": "deny-by-default"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "AZ-01",
+     "case": "asserts"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-013",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-013",
+   "T0-001",
+   "T0-003",
+   "T0-005"
+  ],
+  "kind": "code",
+  "path": "app/chat/infrastructure/chat_audit_trail.py",
+  "export": "ChatAuditTrail",
+  "intent": "Append-only audit adapter for chat_audit_events (AZ-01 deny-by-default, covers AZ-02, AZ-03, AZ-04): record(actor, action, outcome) inserts a timestamped row in the caller's transaction, action among the six tabled audit actions, including access denied. No update or delete member.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.chat.infrastructure",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "async def record(self, actor: str, action: str, outcome: str) -> None",
+     "returns": "None",
+     "semantics": "action one of the six tabled audit actions"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "security": [
+    {
+     "ref": "AZ-01",
+     "capability": "deny-by-default"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "AZ-01",
+     "case": "asserts"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-013",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-013"
+  ],
+  "kind": "refactor",
+  "path": "app/chat/infrastructure/chat_audit_trail.py",
+  "export": "ChatAuditTrail",
+  "intent": "Refactor ChatAuditTrail: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-014",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001"
+  ],
+  "kind": "test",
+  "path": "tests/chat/application/test_redaction.py",
+  "export": "test_redaction",
+  "intent": "test_redaction asserts configured field names are masked, non-configured fields pass unchanged, and message content never appears in the returned mapping (DC-02 log-redaction asserts).",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.chat.application",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "def redact(self, fields: Mapping[str, object]) -> dict[str, object]",
+     "returns": "dict[str, object]"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "redaction_field_names",
+     "kind": "list"
+    }
+   ],
+   "security": [
+    {
+     "ref": "DC-02",
+     "capability": "log-redaction"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "DC-02",
+     "case": "asserts"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-014",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-014",
+   "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/chat/application/redaction.py",
+  "export": "RedactionPort",
+  "intent": "Tabled RedactionPort (DC-02 log-redaction, covers DC-01): applied before logs, audit and export. Masks configured field names only, message content and identifiers included; the adapter in this module consumes the same field posture for egress.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.chat.application",
+   "implements": [],
+   "dependencies": [],
+   "methods": [
+    {
+     "signature": "def redact(self, fields: Mapping[str, object]) -> dict[str, object]",
+     "returns": "dict[str, object]"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "redaction_field_names",
+     "kind": "list"
+    }
+   ],
+   "security": [
+    {
+     "ref": "DC-02",
+     "capability": "log-redaction"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "DC-02",
+     "case": "asserts"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-014",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-014"
+  ],
+  "kind": "refactor",
+  "path": "app/chat/application/redaction.py",
+  "export": "RedactionPort",
+  "intent": "Refactor RedactionPort: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-015",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-004",
+   "T1-013"
+  ],
+  "kind": "test",
+  "path": "tests/chat/api/test_require_role.py",
+  "export": "test_require_role",
+  "intent": "test_require_role: an organization-member principal is returned unchanged; a wrong-role principal is refused 403 Forbidden and an access denied audit row is recorded through ChatAuditTrail (AZ-01 role-check asserts).",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.chat.api",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "require_principal",
+     "task_id": "T2-004"
+    },
+    {
+     "type": "ChatAuditTrail",
+     "task_id": "T2-013"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def __call__(self, principal: Principal) -> Principal",
+     "returns": "Principal"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "security": [
+    {
+     "ref": "AZ-01",
+     "capability": "role-check"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "AZ-01",
+     "case": "asserts"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-015",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-015",
+   "T0-001",
+   "T2-004",
+   "T2-013"
+  ],
+  "kind": "code",
+  "path": "app/chat/api/require_role.py",
+  "export": "RequireRole",
+  "intent": "RequireRole is the authorization dependency (permits_role check, AZ-01 role-check, covers AZ-02): allows only the organization-member role over the verified Principal; any other role is refused 403 Forbidden and the denial is audited via ChatAuditTrail. Attached to the create-session route; a missing credential is refused earlier by require_principal.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.chat.api",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "require_principal",
+     "task_id": "T2-004"
+    },
+    {
+     "type": "ChatAuditTrail",
+     "task_id": "T2-013"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def __call__(self, principal: Principal) -> Principal",
+     "returns": "Principal"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "security": [
+    {
+     "ref": "AZ-01",
+     "capability": "role-check"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "AZ-01",
+     "case": "asserts"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-015",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-015"
+  ],
+  "kind": "refactor",
+  "path": "app/chat/api/require_role.py",
+  "export": "RequireRole",
+  "intent": "Refactor RequireRole: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-016",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-004",
+   "T1-006",
+   "T1-012",
+   "T1-013"
+  ],
+  "kind": "test",
+  "path": "tests/chat/application/test_ownership.py",
+  "export": "test_ownership",
+  "intent": "test_ownership: the owner within its tenant gets the session back; a foreign owner, a foreign tenant and an unknown id are each refused 403 Forbidden before any model call (SI-04 asserts, AZ-03 cross-owner); a denial increments chat.ownership.denied and writes an access denied audit row.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.chat.application",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "require_principal",
+     "task_id": "T2-004"
+    },
+    {
+     "type": "ChatSession",
+     "task_id": "T2-006"
+    },
+    {
+     "type": "ChatSessionStore",
+     "task_id": "T2-012"
+    },
+    {
+     "type": "ChatAuditTrail",
+     "task_id": "T2-013"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def require_owner(self, session_id: UUID, principal: Principal) -> ChatSession",
+     "returns": "ChatSession"
+    }
+   ],
+   "meters": [
+    {
+     "name": "chat.ownership.denied",
+     "duty": "owns"
+    }
+   ],
+   "routes": [],
+   "config": [],
+   "security": [
+    {
+     "ref": "SI-04",
+     "capability": "deny-by-default"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "SI-04",
+     "case": "asserts"
+    }
+   ]
+  },
+  "observability": {
+   "step_logs": [
+    "ownership checked"
+   ]
+  }
+ },
+ {
+  "id": "T2-016",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-016",
+   "T0-001",
+   "T2-004",
+   "T2-006",
+   "T2-012",
+   "T2-013"
+  ],
+  "kind": "code",
+  "path": "app/chat/application/ownership.py",
+  "export": "ChatSessionOwnershipCheck",
+  "intent": "Ownership predicate for every read, write and turn (AZ-03 owner-scoped-query via ChatSessionStore.get_for_owner; covers AZ-04, SI-01). require_owner returns the session only when tenant and owner match the verified principal; otherwise 403 Forbidden before any turn or model call (SI-04 deny-by-default). Denial counts chat.ownership.denied and writes an access denied audit.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.chat.application",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "require_principal",
+     "task_id": "T2-004"
+    },
+    {
+     "type": "ChatSession",
+     "task_id": "T2-006"
+    },
+    {
+     "type": "ChatSessionStore",
+     "task_id": "T2-012"
+    },
+    {
+     "type": "ChatAuditTrail",
+     "task_id": "T2-013"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def require_owner(self, session_id: UUID, principal: Principal) -> ChatSession",
+     "returns": "ChatSession"
+    }
+   ],
+   "meters": [
+    {
+     "name": "chat.ownership.denied",
+     "duty": "owns"
+    }
+   ],
+   "routes": [],
+   "config": [],
+   "security": [
+    {
+     "ref": "SI-04",
+     "capability": "deny-by-default"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "SI-04",
+     "case": "asserts"
+    },
+    {
+     "ref": "AZ-04",
+     "case": "cross-owner"
+    }
+   ]
+  },
+  "observability": {
+   "step_logs": [
+    "ownership checked"
+   ]
+  }
+ },
+ {
+  "id": "T3-016",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-016"
+  ],
+  "kind": "refactor",
+  "path": "app/chat/application/ownership.py",
+  "export": "ChatSessionOwnershipCheck",
+  "intent": "Refactor ChatSessionOwnershipCheck: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-017",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-004",
+   "T1-006",
+   "T1-012",
+   "T1-013"
+  ],
+  "kind": "test",
+  "path": "tests/chat/application/test_create_chat_session.py",
+  "export": "test_create_chat_session",
+  "intent": "test_create_chat_session: the principal's tenant and owner are stored and the body identity is never read (AZ-01 cross-owner, covers AZ-02); creation issues at most 2 queries (PB-09 pool-limit, WB-01 query-count); a session created audit row is written in the same transaction.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.chat.application",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "require_principal",
+     "task_id": "T2-004"
+    },
+    {
+     "type": "ChatSession",
+     "task_id": "T2-006"
+    },
+    {
+     "type": "ChatSessionStore",
+     "task_id": "T2-012"
+    },
+    {
+     "type": "ChatAuditTrail",
+     "task_id": "T2-013"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def create(self, principal: Principal) -> ChatSession",
+     "returns": "ChatSession"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [],
+   "test_rows": [
+    {
+     "ref": "AZ-02",
+     "case": "cross-owner"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-017",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-017",
+   "T0-001",
+   "T2-004",
+   "T2-006",
+   "T2-012",
+   "T2-013"
+  ],
+  "kind": "code",
+  "path": "app/chat/application/create_chat_session.py",
+  "export": "CreateChatSession",
+  "intent": "Creates a ChatSession whose tenant_id and owner_user_id come only from the verified principal (AZ-01 role-check target; covers AZ-02). Session insert and the session created audit share one transaction; the creation path issues at most 2 queries (PB-09 pool-limit, covers WB-01).",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.chat.application",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "require_principal",
+     "task_id": "T2-004"
+    },
+    {
+     "type": "ChatSession",
+     "task_id": "T2-006"
+    },
+    {
+     "type": "ChatSessionStore",
+     "task_id": "T2-012"
+    },
+    {
+     "type": "ChatAuditTrail",
+     "task_id": "T2-013"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def create(self, principal: Principal) -> ChatSession",
+     "returns": "ChatSession"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": []
+  }
+ },
+ {
+  "id": "T3-017",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-017"
+  ],
+  "kind": "refactor",
+  "path": "app/chat/application/create_chat_session.py",
+  "export": "CreateChatSession",
+  "intent": "Refactor CreateChatSession: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-018",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T1-004",
+   "T1-010",
+   "T1-016"
+  ],
+  "kind": "test",
+  "path": "tests/chat/application/test_chat_history_reader.py",
+  "export": "test_chat_history_reader",
+  "intent": "test_chat_history_reader: a limit above history_page_size_max returns at most 50 entries (PB-05 page-size-limit, PI-04 deterministic-count); a foreign session is refused 403 before any history read; the after_sequence keyset returns the next page.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.chat.application",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "require_principal",
+     "task_id": "T2-004"
+    },
+    {
+     "type": "ChatSessionOwnershipCheck",
+     "task_id": "T2-016"
+    },
+    {
+     "type": "AppendOnlyHistory",
+     "task_id": "T2-010"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def page(self, session_id: UUID, principal: Principal, after_sequence: int, limit: int | None) -> list[HistoryEntry]",
+     "returns": "list[HistoryEntry]",
+     "semantics": "limit None uses the configured default; any limit clamped to history_page_size_max"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "history_page_size_max",
+     "kind": "value",
+     "value": 50
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-018",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-018",
+   "T0-001",
+   "T2-004",
+   "T2-010",
+   "T2-016"
+  ],
+  "kind": "code",
+  "path": "app/chat/application/chat_history_reader.py",
+  "export": "ChatHistoryReader",
+  "intent": "Serves session history after ChatSessionOwnershipCheck (AZ-03 owner-scoped-query). Keyset pages by after_sequence; limit clamped to history_page_size_max (PB-05 page-size-limit, covers PI-04, WB-02): at most 50 entries per request, further pages need the cursor. No unbounded find_all.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.chat.application",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "require_principal",
+     "task_id": "T2-004"
+    },
+    {
+     "type": "ChatSessionOwnershipCheck",
+     "task_id": "T2-016"
+    },
+    {
+     "type": "AppendOnlyHistory",
+     "task_id": "T2-010"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def page(self, session_id: UUID, principal: Principal, after_sequence: int, limit: int | None) -> list[HistoryEntry]",
+     "returns": "list[HistoryEntry]",
+     "semantics": "limit None uses the configured default; any limit clamped to history_page_size_max"
+    }
+   ],
+   "meters": [],
+   "routes": [],
+   "config": [
+    {
+     "path": "history_page_size_max",
+     "kind": "value",
+     "value": 50
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-018",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-018"
+  ],
+  "kind": "refactor",
+  "path": "app/chat/application/chat_history_reader.py",
+  "export": "ChatHistoryReader",
+  "intent": "Refactor ChatHistoryReader: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-019",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-002",
+   "T0-003",
+   "T1-004",
+   "T1-008",
+   "T1-010",
+   "T1-011",
+   "T1-013",
+   "T1-016"
+  ],
+  "kind": "test",
+  "path": "tests/chat/application/test_append_user_message.py",
+  "export": "test_append_user_message",
+  "intent": "test_append_user_message: the first append writes the user_message entry and a running turn in one transaction; the same client_message_id with the same body is a no-op returning the stored turn; the same key with a different body is refused as a conflict (status not tabled: assert refusal, not a number); a store failure raises before any model call; transient failures retry within bounds (PB-08 idempotent-retry, PI-07).",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.chat.application",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "require_principal",
+     "task_id": "T2-004"
+    },
+    {
+     "type": "ChatSessionOwnershipCheck",
+     "task_id": "T2-016"
+    },
+    {
+     "type": "ChatTurn",
+     "task_id": "T2-008"
+    },
+    {
+     "type": "ChatTurnStore",
+     "task_id": "T2-011"
+    },
+    {
+     "type": "AppendOnlyHistory",
+     "task_id": "T2-010"
+    },
+    {
+     "type": "ChatAuditTrail",
+     "task_id": "T2-013"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def append(self, session_id: UUID, principal: Principal, client_message_id: str, content: str) -> ChatTurn",
+     "returns": "ChatTurn",
+     "semantics": "same key different body raises conflict; content must be non-empty"
+    }
+   ],
+   "meters": [
+    {
+     "name": "chat.history.appended",
+     "duty": "owns"
+    }
+   ],
+   "routes": [],
+   "config": [
+    {
+     "path": "append_retry_max_attempts",
+     "kind": "value"
+    },
+    {
+     "path": "append_retry_base_backoff_seconds",
+     "kind": "value"
+    },
+    {
+     "path": "append_retry_max_backoff_seconds",
+     "kind": "value"
+    }
+   ]
+  },
+  "observability": {
+   "step_logs": [
+    "user message appended"
+   ]
+  }
+ },
+ {
+  "id": "T2-019",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-019",
+   "T0-001",
+   "T0-002",
+   "T0-003",
+   "T2-004",
+   "T2-008",
+   "T2-010",
+   "T2-011",
+   "T2-013",
+   "T2-016"
+  ],
+  "kind": "code",
+  "path": "app/chat/application/append_user_message.py",
+  "export": "AppendUserMessage",
+  "intent": "Synchronous AppendUserMessage, run after the ownership check and before any model call (PB-08 idempotent-retry, covers PI-07; dedup identity (session_id, client_message_id)). Same key and same decrypted body returns the stored turn as a no-op; same key different body raises conflict. Retry only transient store failures, each attempt, backoff and exhaustion explicit. An append failure raises, so the turn fails before the model call.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.chat.application",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "require_principal",
+     "task_id": "T2-004"
+    },
+    {
+     "type": "ChatSessionOwnershipCheck",
+     "task_id": "T2-016"
+    },
+    {
+     "type": "ChatTurn",
+     "task_id": "T2-008"
+    },
+    {
+     "type": "ChatTurnStore",
+     "task_id": "T2-011"
+    },
+    {
+     "type": "AppendOnlyHistory",
+     "task_id": "T2-010"
+    },
+    {
+     "type": "ChatAuditTrail",
+     "task_id": "T2-013"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def append(self, session_id: UUID, principal: Principal, client_message_id: str, content: str) -> ChatTurn",
+     "returns": "ChatTurn",
+     "semantics": "same key different body raises conflict; content must be non-empty"
+    }
+   ],
+   "meters": [
+    {
+     "name": "chat.history.appended",
+     "duty": "owns"
+    }
+   ],
+   "routes": [],
+   "config": [
+    {
+     "path": "append_retry_max_attempts",
+     "kind": "value"
+    },
+    {
+     "path": "append_retry_base_backoff_seconds",
+     "kind": "value"
+    },
+    {
+     "path": "append_retry_max_backoff_seconds",
+     "kind": "value"
+    }
+   ]
+  },
+  "observability": {
+   "step_logs": [
+    "user message appended"
+   ]
+  }
+ },
+ {
+  "id": "T3-019",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-019"
+  ],
+  "kind": "refactor",
+  "path": "app/chat/application/append_user_message.py",
+  "export": "AppendUserMessage",
+  "intent": "Refactor AppendUserMessage: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-020",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-002",
+   "T0-003",
+   "T1-008",
+   "T1-010",
+   "T1-011",
+   "T1-013",
+   "T1-031",
+   "T1-032",
+   "T1-033",
+   "T1-034"
+  ],
+  "kind": "test",
+  "path": "tests/chat/application/test_turn_outcome_appender.py",
+  "export": "test_turn_outcome_appender",
+  "intent": "test_turn_outcome_appender: Completed appends assistant_reply with token_count and moves the turn to completed; Failed and Cancelled move the turn to failed or cancelled; a cancelled turn keeps partial text and counts up to the cut-off; Tool Call Executed appends tool_call; a stale turn version raises; each outcome counts its chat.turn meter and writes its audit action.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.chat.application",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatTurn",
+     "task_id": "T2-008"
+    },
+    {
+     "type": "AppendOnlyHistory",
+     "task_id": "T2-010"
+    },
+    {
+     "type": "ChatTurnStore",
+     "task_id": "T2-011"
+    },
+    {
+     "type": "ChatAuditTrail",
+     "task_id": "T2-013"
+    },
+    {
+     "type": "TurnCompleted",
+     "task_id": "T2-031"
+    },
+    {
+     "type": "TurnFailed",
+     "task_id": "T2-032"
+    },
+    {
+     "type": "TurnCancelled",
+     "task_id": "T2-033"
+    },
+    {
+     "type": "ToolCallExecuted",
+     "task_id": "T2-034"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def apply(self, event: TurnCompleted | TurnFailed | TurnCancelled | ToolCallExecuted) -> None",
+     "returns": "None"
+    }
+   ],
+   "meters": [
+    {
+     "name": "chat.turn.completed",
+     "duty": "owns"
+    },
+    {
+     "name": "chat.turn.failed",
+     "duty": "owns"
+    },
+    {
+     "name": "chat.turn.cancelled",
+     "duty": "owns"
+    },
+    {
+     "name": "chat.history.appended",
+     "duty": "uses"
+    }
+   ],
+   "routes": [],
+   "config": []
+  },
+  "observability": {
+   "step_logs": [
+    "turn completed",
+    "turn failed",
+    "turn cancelled"
+   ]
+  }
+ },
+ {
+  "id": "T2-020",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-020",
+   "T0-001",
+   "T0-002",
+   "T0-003",
+   "T2-008",
+   "T2-010",
+   "T2-011",
+   "T2-013",
+   "T2-031",
+   "T2-032",
+   "T2-033",
+   "T2-034"
+  ],
+  "kind": "code",
+  "path": "app/chat/application/turn_outcome_appender.py",
+  "export": "TurnOutcomeAppender",
+  "intent": "Applies Agent Orchestration events to the history: TurnCompleted appends assistant_reply, ToolCallExecuted appends tool_call, each with token_count; TurnFailed and TurnCancelled keep the partial text and counts up to the cut-off. Transitions ChatTurn via ChatTurnStore.transition (optimistic version) and writes the matching audit action in the same transaction.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.chat.application",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "ChatTurn",
+     "task_id": "T2-008"
+    },
+    {
+     "type": "AppendOnlyHistory",
+     "task_id": "T2-010"
+    },
+    {
+     "type": "ChatTurnStore",
+     "task_id": "T2-011"
+    },
+    {
+     "type": "ChatAuditTrail",
+     "task_id": "T2-013"
+    },
+    {
+     "type": "TurnCompleted",
+     "task_id": "T2-031"
+    },
+    {
+     "type": "TurnFailed",
+     "task_id": "T2-032"
+    },
+    {
+     "type": "TurnCancelled",
+     "task_id": "T2-033"
+    },
+    {
+     "type": "ToolCallExecuted",
+     "task_id": "T2-034"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def apply(self, event: TurnCompleted | TurnFailed | TurnCancelled | ToolCallExecuted) -> None",
+     "returns": "None"
+    }
+   ],
+   "meters": [
+    {
+     "name": "chat.turn.completed",
+     "duty": "owns"
+    },
+    {
+     "name": "chat.turn.failed",
+     "duty": "owns"
+    },
+    {
+     "name": "chat.turn.cancelled",
+     "duty": "owns"
+    },
+    {
+     "name": "chat.history.appended",
+     "duty": "uses"
+    }
+   ],
+   "routes": [],
+   "config": []
+  },
+  "observability": {
+   "step_logs": [
+    "turn completed",
+    "turn failed",
+    "turn cancelled"
+   ]
+  }
+ },
+ {
+  "id": "T3-020",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-020"
+  ],
+  "kind": "refactor",
+  "path": "app/chat/application/turn_outcome_appender.py",
+  "export": "TurnOutcomeAppender",
+  "intent": "Refactor TurnOutcomeAppender: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ },
+ {
+  "id": "T1-021",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+   "T0-001",
+   "T0-002",
+   "T0-003",
+   "T0-005",
+   "T0-006",
+   "T1-004",
+   "T1-015",
+   "T1-017",
+   "T1-018"
+  ],
+  "kind": "test",
+  "path": "tests/chat/api/test_session_router.py",
+  "export": "test_session_router",
+  "intent": "End-to-end request-path slice over the migrated schema: POST /chat/sessions creates for a member (AZ-01 permitted); missing credential refused (P-01 bearer-jwt-proof asserts); foreign owner or tenant in the body ignored and a foreign session refused 403 (AZ-01 and AZ-03 cross-owner); GET /chat/sessions/{session_id} returns at most the page size. Isolation: fresh session uuid per case, no shared rows.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.chat.api",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "require_principal",
+     "task_id": "T2-004"
+    },
+    {
+     "type": "RequireRole",
+     "task_id": "T2-015"
+    },
+    {
+     "type": "CreateChatSession",
+     "task_id": "T2-017"
+    },
+    {
+     "type": "ChatHistoryReader",
+     "task_id": "T2-018"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def create_chat_session(principal: Principal) -> ChatSessionResponse",
+     "returns": "ChatSessionResponse"
+    },
+    {
+     "signature": "async def reload_chat_session(session_id: UUID, principal: Principal, after_sequence: int = 0, limit: int | None = None) -> ChatHistoryPageResponse",
+     "returns": "ChatHistoryPageResponse",
+     "semantics": "limit bounded by history_page_size_max; None uses the configured default"
+    }
+   ],
+   "meters": [],
+   "routes": [
+    {
+     "method": "POST",
+     "path": "/chat/sessions",
+     "duty": "serves"
+    },
+    {
+     "method": "GET",
+     "path": "/chat/sessions/{session_id}",
+     "duty": "serves"
+    }
+   ],
+   "config": [],
+   "security": [
+    {
+     "ref": "P-01",
+     "capability": "bearer-jwt-proof"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "P-01",
+     "case": "asserts"
+    },
+    {
+     "ref": "AZ-01",
+     "case": "cross-owner"
+    },
+    {
+     "ref": "AZ-03",
+     "case": "cross-owner"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T2-021",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+   "T1-021",
+   "T0-001",
+   "T0-002",
+   "T0-003",
+   "T0-005",
+   "T0-006",
+   "T2-004",
+   "T2-015",
+   "T2-017",
+   "T2-018"
+  ],
+  "kind": "code",
+  "path": "app/chat/api/session_router.py",
+  "export": "chat_session_router",
+  "intent": "Entry unit for surfaces 'create chat session' and 'reload chat session'. POST /chat/sessions attaches RequireRole after require_principal (P-01 bearer-jwt-proof: the BearerTokenVerifier dependency, require_principal, verifies before any session decision). GET delegates ownership to ChatHistoryReader. Routers map HTTP only: no queries, body identity ignored, Pydantic response models, never domain records.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+   "package": "app.chat.api",
+   "implements": [],
+   "dependencies": [
+    {
+     "type": "require_principal",
+     "task_id": "T2-004"
+    },
+    {
+     "type": "RequireRole",
+     "task_id": "T2-015"
+    },
+    {
+     "type": "CreateChatSession",
+     "task_id": "T2-017"
+    },
+    {
+     "type": "ChatHistoryReader",
+     "task_id": "T2-018"
+    }
+   ],
+   "methods": [
+    {
+     "signature": "async def create_chat_session(principal: Principal) -> ChatSessionResponse",
+     "returns": "ChatSessionResponse"
+    },
+    {
+     "signature": "async def reload_chat_session(session_id: UUID, principal: Principal, after_sequence: int = 0, limit: int | None = None) -> ChatHistoryPageResponse",
+     "returns": "ChatHistoryPageResponse",
+     "semantics": "limit bounded by history_page_size_max; None uses the configured default"
+    }
+   ],
+   "meters": [],
+   "routes": [
+    {
+     "method": "POST",
+     "path": "/chat/sessions",
+     "duty": "serves"
+    },
+    {
+     "method": "GET",
+     "path": "/chat/sessions/{session_id}",
+     "duty": "serves"
+    }
+   ],
+   "config": [],
+   "security": [
+    {
+     "ref": "P-01",
+     "capability": "bearer-jwt-proof"
+    }
+   ],
+   "test_rows": [
+    {
+     "ref": "P-01",
+     "case": "asserts"
+    },
+    {
+     "ref": "AZ-01",
+     "case": "cross-owner"
+    },
+    {
+     "ref": "AZ-03",
+     "case": "cross-owner"
+    }
+   ]
+  }
+ },
+ {
+  "id": "T3-021",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+   "T2-021"
+  ],
+  "kind": "refactor",
+  "path": "app/chat/api/session_router.py",
+  "export": "chat_session_router",
+  "intent": "Refactor chat_session_router: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance"
+ }
+]

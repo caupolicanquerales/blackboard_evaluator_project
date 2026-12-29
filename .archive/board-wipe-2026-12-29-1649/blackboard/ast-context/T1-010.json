@@ -1,0 +1,50 @@
+{
+  "task_id": "T1-010",
+  "status": "test_contract",
+  "exit_code": 0,
+  "context": {
+    "type": "RedactionPort",
+    "constructors": [],
+    "static_calls": [],
+    "calls": [
+      {
+        "receiver": "port",
+        "method": "redact",
+        "args": [
+          "fields"
+        ]
+      }
+    ],
+    "verified": [],
+    "usage_lines": [
+      "port: RedactionPort = ConformingRedactionFake()",
+      "result = port.redact(fields)",
+      "port.redact(fields)"
+    ]
+  },
+  "test_contract": {
+    "type": "RedactionPort",
+    "constructors": [],
+    "static_calls": [],
+    "calls": [
+      {
+        "receiver": "port",
+        "method": "redact",
+        "args": [
+          "fields"
+        ]
+      }
+    ],
+    "verified": [],
+    "usage_lines": [
+      "port: RedactionPort = ConformingRedactionFake()",
+      "result = port.redact(fields)",
+      "port.redact(fields)"
+    ]
+  },
+  "stderr": "",
+  "executed": true,
+  "inputs_sha": "ac8e44951bf7fde03e9c343d785ea503824bd62549df7b1fbeb6ad63817bf1d4",
+  "tool_sha": "6dc5957acda4a641",
+  "extracted_at": 1798571332
+}

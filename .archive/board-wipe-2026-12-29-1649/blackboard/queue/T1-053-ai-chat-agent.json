@@ -1,0 +1,48 @@
+{
+  "id": "T1-053",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-003",
+    "T1-001"
+  ],
+  "kind": "test",
+  "path": "tests/chat_history/infrastructure/test_service_credential.py",
+  "export": "test_service_credential",
+  "intent": "test_service_credential: the configured service credential is accepted and yields the scoped service principal id; a member credential, an unknown string and an empty string raise ServiceCredentialRejected (service-credential-proof, P-02).",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_history.infrastructure",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "load_settings",
+        "task_id": "T2-001"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def verify(presented_credential: str) -> str",
+        "returns": "str",
+        "semantics": "returns the scoped service principal id; raises ServiceCredentialRejected for any other credential"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "security.service_credential_ref",
+        "kind": "value"
+      }
+    ],
+    "security": [
+      {
+        "ref": "P-02",
+        "capability": "service-credential-proof"
+      }
+    ]
+  }
+}

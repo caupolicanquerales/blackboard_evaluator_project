@@ -1,0 +1,77 @@
+{
+  "id": "T1-039",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-003",
+    "T1-026",
+    "T1-028",
+    "T1-032",
+    "T1-037"
+  ],
+  "kind": "test",
+  "path": "tests/turn_orchestration/test_tool_call_guard.py",
+  "export": "test_tool_call_guard",
+  "intent": "test_tool_call_guard (stub-call-count) proves a stub tool request naming an operation outside the enumerated set invokes zero backend tools; an allowed operation invokes exactly one backend call and counts chat_tool_calls_total once.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.turn_orchestration",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "MetricTagGuard",
+        "task_id": "T2-026"
+      },
+      {
+        "type": "resolve_credential",
+        "task_id": "T2-028"
+      },
+      {
+        "type": "require_session_access",
+        "task_id": "T2-032"
+      },
+      {
+        "type": "parse_tool_call",
+        "task_id": "T2-037"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def guard_tool_call(session_id: UUID, request: ToolCallRequest) -> ToolCallResult",
+        "returns": "ToolCallResult",
+        "semantics": "refuses any operation outside tools.allowed_operations without invoking a backend tool"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat_tool_calls_total",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": [
+      {
+        "path": "tools.allowed_operations",
+        "kind": "list",
+        "value": [
+          "order_status",
+          "account_details",
+          "help_documents"
+        ]
+      },
+      {
+        "path": "tools.backend_credential_ref",
+        "kind": "value"
+      }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "tool call executed"
+    ]
+  },
+  "error": "dependsOn T1-032 not resolvable in queue or complete"
+}

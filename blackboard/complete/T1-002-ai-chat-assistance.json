@@ -1,0 +1,34 @@
+{
+  "id": "T1-002",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-007"
+  ],
+  "kind": "test",
+  "path": "tests/platform/test_request_id.py",
+  "export": "test_request_id_middleware",
+  "intent": "test_request_id_middleware drives a stub ASGI app through RequestIdMiddleware: an incoming X-Request-ID is echoed on the response and visible in request_id_var inside the handler; without the header a uuid4 is generated; the downstream app is called exactly once per request; the variable is reset after each request so a second request never sees the first id.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.platform",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "def __init__(self, app: ASGIApp) -> None",
+        "returns": "None"
+      },
+      {
+        "signature": "async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None",
+        "returns": "None"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

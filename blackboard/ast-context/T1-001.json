@@ -1,0 +1,44 @@
+{
+  "task_id": "T1-001",
+  "status": "test_contract",
+  "exit_code": 0,
+  "context": {
+    "type": "Settings",
+    "constructors": [
+      [
+        "_env_file=None"
+      ]
+    ],
+    "static_calls": [],
+    "calls": [],
+    "verified": [],
+    "usage_lines": [
+      "settings = Settings(_env_file=None)",
+      "assert settings.turn_timeout_seconds == 30",
+      "with pytest.raises(ValidationError): Settings(_env_file=None)",
+      "Settings(_env_file=None)"
+    ]
+  },
+  "test_contract": {
+    "type": "Settings",
+    "constructors": [
+      [
+        "_env_file=None"
+      ]
+    ],
+    "static_calls": [],
+    "calls": [],
+    "verified": [],
+    "usage_lines": [
+      "settings = Settings(_env_file=None)",
+      "assert settings.turn_timeout_seconds == 30",
+      "with pytest.raises(ValidationError): Settings(_env_file=None)",
+      "Settings(_env_file=None)"
+    ]
+  },
+  "stderr": "",
+  "executed": true,
+  "inputs_sha": "454d4d711510afb0ef4d8cf0e1b04d8eb0905184c977e1781abd331141baab21",
+  "tool_sha": "6dc5957acda4a641",
+  "extracted_at": 1798574770
+}

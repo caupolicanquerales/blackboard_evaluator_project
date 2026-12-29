@@ -1,0 +1,15 @@
+{
+ "parked_at": 1798571035.5668738,
+ "facts": {
+  "contract": "absent",
+  "board": "8068e680de437a02bcbf820b1d4814dc465e2f409503c1ca5641b7452a2ca212",
+  "artifacts": "6770cc18f35cc2fff111ba2d93a57d7955b0a41d2b8e8b5d4119e56f872b3092"
+ },
+ "await": [
+  "T1-003 quarantined in error/: agent killed by the session policy: write-red-phase.py called 3x, cap is 2 per unit (2 this session)"
+ ],
+ "reason": "T1-003 quarantined: agent killed by the session policy: write-red-phase.py called 3x, cap is 2 per unit (2 this session) [blocked until: T1-003 quarantined in error/: agent killed by the session policy: write-red-phase.py called 3x, cap is 2 per unit (2 this session)]",
+ "law_fp": "08860d2b0ea9d6aa64c1b67f000334670364fc435971c0016dce4ce2242c9080",
+ "released": 0,
+ "max_attempts": 1
+}

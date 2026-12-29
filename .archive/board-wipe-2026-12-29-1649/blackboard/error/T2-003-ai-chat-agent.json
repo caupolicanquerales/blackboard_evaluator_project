@@ -1,0 +1,26 @@
+{
+  "id": "T2-003",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-003",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/chat_session_access/principal_context.py",
+  "export": "PrincipalContext",
+  "intent": "Frozen dataclass PrincipalContext(user_id: str, tenant_id: str, roles: tuple[str, ...]) built only from the verified identity boundary; carries no token material. Owner and tenant of every Chat Session are bound from these fields, never from request bodies.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_session_access",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "meters": [],
+    "routes": [],
+    "config": []
+  },
+  "error": "dependsOn T1-003 not resolvable in queue or complete"
+}

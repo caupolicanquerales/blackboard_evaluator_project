@@ -1,0 +1,47 @@
+{
+  "id": "T1-046",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-003",
+    "T1-044",
+    "T1-048"
+  ],
+  "kind": "test",
+  "path": "tests/conversation_memory/test_openai_summary_port.py",
+  "export": "test_openai_summary_port",
+  "intent": "test_openai_summary_port drives summarize through an injected fake chat model, with no network and no provider credential read. The previous summary and the folded entries reach the model in order and the returned text equals the model answer. A model exception propagates unchanged so the SummaryRefresh fallback applies.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.conversation_memory",
+    "implements": [
+      "SummaryPort"
+    ],
+    "dependencies": [
+      {
+        "type": "ChatHistoryEntry",
+        "task_id": "T2-048"
+      },
+      {
+        "type": "SummaryPort",
+        "task_id": "T2-044"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def summarize(previous_summary: str, entries: list[ChatHistoryEntry])",
+        "returns": "str"
+      }
+    ],
+    "config": [
+      {
+        "path": "llm.model_credential_ref",
+        "kind": "value"
+      }
+    ]
+  },
+  "error": "dependsOn T1-048 not resolvable in queue or complete"
+}

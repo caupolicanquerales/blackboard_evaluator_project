@@ -1,0 +1,43 @@
+{
+  "id": "T1-023",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-004"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/infrastructure/test_require_role.py",
+  "export": "test_require_role",
+  "intent": "test_require_role asserts the principal holding the organization-member role passes; a wrong or missing role is denied; a cross-owner principal from another tenant is refused (AZ-03 cross-owner asserted) and no model call is made. Principals come from the require_principal fixture, never an unverified token.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.infrastructure",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "require_principal",
+        "task_id": "T2-004"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def __init__(self, role: str) -> None",
+        "returns": "None"
+      },
+      {
+        "signature": "def __call__(self, principal: Principal) -> Principal",
+        "returns": "Principal",
+        "semantics": "returns the principal only when it holds the required role; otherwise raises ChatAccessDenied"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "AZ-03",
+        "case": "cross-owner"
+      }
+    ]
+  }
+}

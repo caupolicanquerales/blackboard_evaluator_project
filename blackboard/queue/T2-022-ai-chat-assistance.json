@@ -1,0 +1,45 @@
+{
+  "id": "T2-022",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-022",
+    "T0-001",
+    "T2-002"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/interface/error_handlers.py",
+  "export": "register_error_handlers",
+  "intent": "SI-11 error-code-only: register_error_handlers installs one FastAPI exception handler that returns the safe reason code, a human-safe message and the correlation id from RequestIdMiddleware. Stack traces, claims, SQL text, row existence and provider detail never appear in the body. ChatAccessDenied maps to 403.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.interface",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "RequestIdMiddleware",
+        "task_id": "T2-002"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def register_error_handlers(app: FastAPI) -> None",
+        "returns": "None"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "SI-11",
+        "case": "asserts"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-11",
+        "capability": "error-code-only"
+      }
+    ]
+  }
+}

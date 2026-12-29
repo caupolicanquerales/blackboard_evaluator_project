@@ -1,0 +1,60 @@
+{
+  "id": "T1-002",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-003",
+    "T1-001"
+  ],
+  "kind": "test",
+  "path": "tests/composition/test_app_factory.py",
+  "export": "test_app_factory",
+  "intent": "test_app_factory boots create_app() on the test profile with an in-memory aiosqlite substrate and no live model endpoint. It asserts one app factory answers, a request_id set by the middleware is in the contextvar and echoed on the response, the JSONL sink is wired from settings, and a missing fail-fast key aborts boot before any route is served.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.composition",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "Settings",
+        "task_id": "T2-001"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def create_app() -> FastAPI",
+        "returns": "FastAPI"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "runtime.profile",
+        "kind": "value",
+        "value": "production"
+      },
+      {
+        "path": "observability.log_sink.format",
+        "kind": "value",
+        "value": "jsonl"
+      },
+      {
+        "path": "observability.log_sink.path",
+        "kind": "value"
+      },
+      {
+        "path": "observability.log_sink.rotation",
+        "kind": "map",
+        "fields": [
+          "max_bytes",
+          "backup_count"
+        ]
+      }
+    ]
+  },
+  "error": "red-phase compile_error is not about the unit under test: missing ['Settings', 'app', 'cannot', 'composition', 'from'], the unit owns ['create_app']"
+}

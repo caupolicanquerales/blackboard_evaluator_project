@@ -1,0 +1,73 @@
+{
+  "id": "T1-025",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-030",
+    "T1-032",
+    "T1-035",
+    "T1-024"
+  ],
+  "kind": "test",
+  "path": "tests/interface/test_send_chat_message_slice.py",
+  "export": "test_send_chat_message_slice",
+  "intent": "test_send_chat_message_slice is an end-to-end request-path slice over the real ASGI app: the owner's message streams N word events then one terminal completion event (AC-07 deterministic-count); a foreign tenant's session is refused with 403 Forbidden (AZ-02 cross-owner); an oversized or invalid body starts no Turn. Isolation: UNIQUE session and turn identity per case.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.interface",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "SendMessageRequest",
+        "task_id": "T2-030"
+      },
+      {
+        "type": "require_session_access",
+        "task_id": "T2-032"
+      },
+      {
+        "type": "TokenStreamBuffer",
+        "task_id": "T2-035"
+      },
+      {
+        "type": "TurnRunner",
+        "task_id": "T2-024"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def send_chat_message(session_id: UUID, body: SendMessageRequest) -> StreamingResponse",
+        "returns": "StreamingResponse"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat_messages_received_total",
+        "duty": "owns"
+      }
+    ],
+    "routes": [
+      {
+        "method": "POST",
+        "path": "/chat/sessions/{session_id}/messages",
+        "duty": "serves"
+      }
+    ],
+    "config": [],
+    "test_rows": [
+      {
+        "ref": "AZ-02",
+        "case": "cross-owner"
+      }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "message received"
+    ]
+  },
+  "error": "dependsOn T1-032 not resolvable in queue or complete"
+}

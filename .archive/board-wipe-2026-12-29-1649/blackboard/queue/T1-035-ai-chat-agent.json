@@ -1,0 +1,39 @@
+{
+  "id": "T1-035",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-003"
+  ],
+  "kind": "test",
+  "path": "tests/turn_orchestration/test_token_stream_buffer.py",
+  "export": "test_token_stream_buffer",
+  "intent": "test_token_stream_buffer (queue-depth) proves under producer surplus the depth never exceeds turn.token_buffer_max_chunks, the producer pauses when the buffer is full, and no chunk is lost or reordered.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.turn_orchestration",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "async def put(self, chunk: str) -> None",
+        "returns": "None"
+      },
+      {
+        "signature": "async def get(self) -> str",
+        "returns": "str"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "turn.token_buffer_max_chunks",
+        "kind": "value"
+      }
+    ]
+  }
+}

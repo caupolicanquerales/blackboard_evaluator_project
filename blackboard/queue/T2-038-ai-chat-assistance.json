@@ -1,0 +1,34 @@
+{
+  "id": "T2-038",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-038",
+    "T0-001",
+    "T2-035"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/infrastructure/tool_call_validator.py",
+  "export": "ToolCallValidator",
+  "intent": "AC-03 structured-output-guard: ToolCallValidator schema-validates every Tool Call request in the model reply through a tabled Pydantic output schema via the LangChain structured-output adapter. It validates before trust; a malformed request raises ToolCallInvalid and no tool runs. Stateless.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.infrastructure",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ToolCallRequest",
+        "task_id": "T2-035"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def validate(self, raw: Mapping[str, object], session_id: UUID, turn_id: UUID, sequence: int) -> ToolCallRequest",
+        "returns": "ToolCallRequest",
+        "semantics": "raises ToolCallInvalid on schema failure before any tool executes; never coerces unknown fields"
+      }
+    ]
+  }
+}

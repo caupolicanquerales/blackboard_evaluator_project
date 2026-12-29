@@ -1,0 +1,16 @@
+{
+  "id": "T3-010",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+    "T2-010"
+  ],
+  "kind": "refactor",
+  "path": "app/chat/infrastructure/append_only_history.py",
+  "export": "AppendOnlyHistory",
+  "intent": "Refactor AppendOnlyHistory: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "error": "dependsOn T2-010 not resolvable in queue or complete"
+}

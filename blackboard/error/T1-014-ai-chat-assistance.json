@@ -1,0 +1,48 @@
+{
+  "id": "T1-014",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-007"
+  ],
+  "kind": "test",
+  "path": "tests/chat/application/test_redaction.py",
+  "export": "test_redaction",
+  "intent": "test_redaction asserts configured field names are masked, non-configured fields pass unchanged, and message content never appears in the returned mapping (DC-02 log-redaction asserts).",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.chat.application",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "def redact(self, fields: Mapping[str, object]) -> dict[str, object]",
+        "returns": "dict[str, object]"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "redaction_field_names",
+        "kind": "list"
+      }
+    ],
+    "security": [
+      {
+        "ref": "DC-02",
+        "capability": "log-redaction"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "DC-02",
+        "case": "asserts"
+      }
+    ]
+  },
+  "error": "agent finished but tests/chat/application/test_redaction.py was not created"
+}

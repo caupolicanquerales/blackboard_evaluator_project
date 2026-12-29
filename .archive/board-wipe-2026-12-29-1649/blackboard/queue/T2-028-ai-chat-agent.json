@@ -1,0 +1,58 @@
+{
+  "id": "T2-028",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-028",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/turn_orchestration/credential_ref.py",
+  "export": "resolve_credential",
+  "intent": "Unit IS the external-key-store adapter (SI-13 capability external-key-store, mechanism key-custody) covering DC-04, SD-01 and SD-02. resolve_credential maps a configured reference to a SecretStr through named secret-provider, environment or mounted-path resolution. The artifact carries references only; a missing reference raises. Rotation schedule is owned by platform operations.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.turn_orchestration",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "def resolve_credential(ref: str) -> SecretStr",
+        "returns": "SecretStr",
+        "semantics": "raises when the reference is absent from the named provider"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "llm.model_credential_ref",
+        "kind": "value"
+      },
+      {
+        "path": "tools.backend_credential_ref",
+        "kind": "value"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-13",
+        "capability": "external-key-store"
+      },
+      {
+        "ref": "DC-04",
+        "capability": "external-key-store"
+      },
+      {
+        "ref": "SD-01",
+        "capability": "external-key-store"
+      },
+      {
+        "ref": "SD-02",
+        "capability": "external-key-store"
+      }
+    ]
+  }
+}

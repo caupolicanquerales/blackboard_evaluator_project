@@ -1,0 +1,419 @@
+{"ts": "2026-12-29T15:29:51", "event": "launch", "role": "domain-boundary-discovery-specialist", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project"}
+{"ts": "2026-12-29T15:29:51", "event": "claim", "role": "domain-boundary-discovery-specialist", "key": "boot", "attempt": 1}
+{"ts": "2026-12-29T15:29:51", "event": "launch", "role": "agent-database-architect", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project"}
+{"ts": "2026-12-29T15:29:51", "event": "launch", "role": "domain-context-mapping-specialist", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project"}
+{"ts": "2026-12-29T15:29:51", "event": "launch", "role": "agent-ai-architect", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project"}
+{"ts": "2026-12-29T15:29:51", "event": "launch", "role": "agent-performance-architect", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project"}
+{"ts": "2026-12-29T15:29:51", "event": "launch", "role": "agent-container", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project"}
+{"ts": "2026-12-29T15:29:51", "event": "launch", "role": "agent-security-architect", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project"}
+{"ts": "2026-12-29T15:29:51", "event": "launch", "role": "agent-strategy-architect", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project"}
+{"ts": "2026-12-29T15:29:51", "event": "launch", "role": "domain-boundary-discovery-specialist", "key": "boot", "backend": "github", "agent": "domain-boundary-discovery-specialist", "profile": ".github/agents/domain-boundary-discovery-specialist.agent.md"}
+{"ts": "2026-12-29T15:29:51", "event": "launch", "role": "agent-planner-architect", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project"}
+{"ts": "2026-12-29T15:29:52", "event": "launch", "role": "tool-code-weaver", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project"}
+{"ts": "2026-12-29T15:29:52", "event": "launch", "role": "agent-tester", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project"}
+{"ts": "2026-12-29T15:29:52", "event": "launch", "role": "agent-assembly", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project"}
+{"ts": "2026-12-29T15:29:52", "event": "launch", "role": "tool-green-gate", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project"}
+{"ts": "2026-12-29T15:29:52", "event": "launch", "role": "tool-ast-extractor", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project"}
+{"ts": "2026-12-29T15:29:52", "event": "launch", "role": "agent-evaluator", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project"}
+{"ts": "2026-12-29T15:29:52", "event": "launch", "role": "agent-coder", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project"}
+{"ts": "2026-12-29T15:30:20", "event": "done", "role": "domain-boundary-discovery-specialist", "key": "boot", "attempt": 1}
+{"ts": "2026-12-29T15:30:21", "event": "claim", "role": "domain-context-mapping-specialist", "key": "maps", "attempt": 1}
+{"ts": "2026-12-29T15:30:21", "event": "launch", "role": "domain-context-mapping-specialist", "key": "maps", "backend": "github", "agent": "domain-context-mapping-specialist", "profile": ".github/agents/domain-context-mapping-specialist.agent.md"}
+{"ts": "2026-12-29T15:31:01", "event": "claim", "role": "agent-strategy-architect", "key": "strategies", "attempt": 1}
+{"ts": "2026-12-29T15:31:01", "event": "launch", "role": "agent-strategy-architect", "key": "strategies", "backend": "github", "agent": "agent-strategy-architect", "profile": ".github/agents/agent-strategy-architect.agent.md"}
+{"ts": "2026-12-29T15:31:02", "event": "done", "role": "domain-context-mapping-specialist", "key": "maps", "attempt": 1}
+{"ts": "2026-12-29T15:34:45", "event": "launch", "role": "agent-database-architect", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service"}
+{"ts": "2026-12-29T15:34:45", "event": "launch", "role": "agent-strategy-architect", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service"}
+{"ts": "2026-12-29T15:34:45", "event": "launch", "role": "agent-ai-architect", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service"}
+{"ts": "2026-12-29T15:34:45", "event": "launch", "role": "agent-container", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service"}
+{"ts": "2026-12-29T15:34:45", "event": "launch", "role": "domain-boundary-discovery-specialist", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service"}
+{"ts": "2026-12-29T15:34:45", "event": "launch", "role": "domain-context-mapping-specialist", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service"}
+{"ts": "2026-12-29T15:34:45", "event": "launch", "role": "agent-coder", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service"}
+{"ts": "2026-12-29T15:34:45", "event": "launch", "role": "tool-green-gate", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service"}
+{"ts": "2026-12-29T15:34:45", "event": "launch", "role": "agent-security-architect", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service"}
+{"ts": "2026-12-29T15:34:45", "event": "launch", "role": "agent-performance-architect", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service"}
+{"ts": "2026-12-29T15:34:45", "event": "launch", "role": "agent-planner-architect", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service"}
+{"ts": "2026-12-29T15:34:45", "event": "claim", "role": "agent-strategy-architect", "key": "strategies", "attempt": 1}
+{"ts": "2026-12-29T15:34:45", "event": "launch", "role": "agent-strategy-architect", "key": "strategies", "backend": "github", "agent": "agent-strategy-architect", "profile": ".github/agents/agent-strategy-architect.agent.md"}
+{"ts": "2026-12-29T15:34:45", "event": "launch", "role": "tool-ast-extractor", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service"}
+{"ts": "2026-12-29T15:34:45", "event": "launch", "role": "agent-evaluator", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service"}
+{"ts": "2026-12-29T15:34:45", "event": "launch", "role": "agent-assembly", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service"}
+{"ts": "2026-12-29T15:34:45", "event": "launch", "role": "agent-tester", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service"}
+{"ts": "2026-12-29T15:34:45", "event": "launch", "role": "tool-code-weaver", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service"}
+{"ts": "2026-12-29T15:36:55", "event": "claim", "role": "agent-ai-architect", "key": "ai-chat-agent", "attempt": 1}
+{"ts": "2026-12-29T15:36:55", "event": "launch", "role": "agent-ai-architect", "key": "ai-chat-agent", "backend": "github", "agent": "agent-ai-architect", "profile": ".github/agents/agent-ai-architect.agent.md"}
+{"ts": "2026-12-29T15:36:55", "event": "claim", "role": "agent-performance-architect", "key": "ai-chat-agent", "attempt": 1}
+{"ts": "2026-12-29T15:36:55", "event": "launch", "role": "agent-performance-architect", "key": "ai-chat-agent", "backend": "github", "agent": "agent-performance-architect", "profile": ".github/agents/agent-performance-architect.agent.md"}
+{"ts": "2026-12-29T15:36:55", "event": "claim", "role": "agent-security-architect", "key": "ai-chat-agent", "attempt": 1}
+{"ts": "2026-12-29T15:36:55", "event": "launch", "role": "agent-security-architect", "key": "ai-chat-agent", "backend": "github", "agent": "agent-security-architect", "profile": ".github/agents/agent-security-architect.agent.md"}
+{"ts": "2026-12-29T15:36:56", "event": "claim", "role": "agent-database-architect", "key": "ai-chat-agent", "attempt": 1}
+{"ts": "2026-12-29T15:36:56", "event": "launch", "role": "agent-database-architect", "key": "ai-chat-agent", "backend": "github", "agent": "agent-database-architect", "profile": ".github/agents/agent-database-architect.agent.md"}
+{"ts": "2026-12-29T15:37:05", "event": "claim", "role": "agent-container", "key": "ai-chat-agent", "attempt": 1}
+{"ts": "2026-12-29T15:37:05", "event": "launch", "role": "agent-container", "key": "ai-chat-agent", "backend": "github", "agent": "agent-container", "profile": ".github/agents/agent-container.agent.md"}
+{"ts": "2026-12-29T15:37:10", "event": "done", "role": "agent-strategy-architect", "key": "strategies", "attempt": 1}
+{"ts": "2026-12-29T15:38:08", "event": "done", "role": "agent-ai-architect", "key": "ai-chat-agent", "attempt": 1}
+{"ts": "2026-12-29T15:38:23", "event": "done", "role": "agent-database-architect", "key": "ai-chat-agent", "attempt": 1}
+{"ts": "2026-12-29T15:38:23", "event": "done", "role": "agent-performance-architect", "key": "ai-chat-agent", "attempt": 1}
+{"ts": "2026-12-29T15:39:36", "event": "claim", "role": "agent-planner-architect", "key": "ai-chat-agent", "attempt": 1}
+{"ts": "2026-12-29T15:39:36", "event": "launch", "role": "agent-planner-architect", "key": "ai-chat-agent", "backend": "github", "agent": "agent-planner-architect", "profile": ".github/agents/agent-planner-architect.agent.md"}
+{"ts": "2026-12-29T15:39:37", "event": "done", "role": "agent-security-architect", "key": "ai-chat-agent", "attempt": 1}
+{"ts": "2026-12-29T15:40:24", "event": "done", "role": "agent-container", "key": "ai-chat-agent", "attempt": 1}
+{"ts": "2026-12-29T15:40:34", "event": "claim", "role": "agent-container", "key": "ai-chat-agent", "attempt": 1}
+{"ts": "2026-12-29T15:40:34", "event": "launch", "role": "agent-container", "key": "ai-chat-agent", "backend": "github", "agent": "agent-container", "profile": ".github/agents/agent-container.agent.md"}
+{"ts": "2026-12-29T15:40:54", "event": "refused", "role": "agent-container", "key": "ai-chat-agent", "attempt": 1, "note": "T0-003: the promised build coordinates are not all in the build file (/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/ai-chat-agent/requirements.txt) - the session reported success without delivering it"}
+{"ts": "2026-12-29T15:41:04", "event": "claim", "role": "agent-container", "key": "ai-chat-agent", "attempt": 2}
+{"ts": "2026-12-29T15:41:04", "event": "launch", "role": "agent-container", "key": "ai-chat-agent", "backend": "github", "agent": "agent-container", "profile": ".github/agents/agent-container.agent.md"}
+{"ts": "2026-12-29T15:41:29", "event": "parked", "role": "agent-container", "key": "ai-chat-agent", "attempt": 2, "note": "T0-003: the promised build coordinates are not all in the build file (/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service/projects/ai-chat-agent/requirements.txt) - the session reported success without delivering it"}
+{"ts": "2026-12-29T15:43:27", "event": "plan-refusal", "role": null, "key": "ai-chat-agent", "context": "conversation-memory", "tier": "lint", "rule": "validate", "note": "ERR [T1-003]: dependsOn T1-004 not resolvable in queue or complete"}
+{"ts": "2026-12-29T15:43:27", "event": "plan-refusal", "role": null, "key": "ai-chat-agent", "context": "conversation-memory", "tier": "lint", "rule": "validate", "note": "ERR [T2-003]: dependsOn T2-004 not resolvable in queue or complete"}
+{"ts": "2026-12-29T15:43:27", "event": "plan-refusal", "role": null, "key": "ai-chat-agent", "context": "conversation-memory", "tier": "lint", "rule": "validate", "note": "ERR [T1-005]: dependsOn T1-006 not resolvable in queue or complete"}
+{"ts": "2026-12-29T15:43:27", "event": "plan-refusal", "role": null, "key": "ai-chat-agent", "context": "conversation-memory", "tier": "lint", "rule": "validate", "note": "ERR [T2-005]: dependsOn T2-006 not resolvable in queue or complete"}
+{"ts": "2026-12-29T15:45:02", "event": "plan-refusal", "role": null, "key": "ai-chat-agent", "context": "chat-session-access", "tier": "lint", "rule": "validate", "note": "ERR [T1-009]: dependsOn T1-012 not resolvable in queue or complete"}
+{"ts": "2026-12-29T15:45:02", "event": "plan-refusal", "role": null, "key": "ai-chat-agent", "context": "chat-session-access", "tier": "lint", "rule": "validate", "note": "ERR [T2-009]: dependsOn T2-012 not resolvable in queue or complete"}
+{"ts": "2026-12-29T15:45:46", "event": "plan-refusal", "role": null, "key": "ai-chat-agent", "tier": "batch", "rule": "unclassified", "note": "ERR [ai-chat-agent]: authorization row AZ-03 has an owner but no test unit carries its cross-owner case - add `ast_hints.test_rows` [{\"ref\": \"AZ-03\", \"case\": \"cross-owner\"}] to the unit that enforces the row (compact form: in `code.ast_hints`)"}
+{"ts": "2026-12-29T15:46:28", "event": "plan-refusal", "role": null, "key": "ai-chat-agent", "tier": "batch", "repair_round": 1, "rule": "unclassified", "note": "ERR [ai-chat-agent]: authorization row AZ-03 has an owner but no test unit carries its cross-owner case - add `ast_hints.test_rows` [{\"ref\": \"AZ-03\", \"case\": \"cross-owner\"}] to the unit that enforces the row (compact form: in `code.ast_hints`)"}
+{"ts": "2026-12-29T15:46:51", "event": "plan-refusal", "role": null, "key": "ai-chat-agent", "tier": "batch", "repair_round": 2, "rule": "unclassified", "note": "ERR [ai-chat-agent]: authorization row AZ-03 has an owner but no test unit carries its cross-owner case - add `ast_hints.test_rows` [{\"ref\": \"AZ-03\", \"case\": \"cross-owner\"}] to the unit that enforces the row (compact form: in `code.ast_hints`)"}
+{"ts": "2026-12-29T15:46:51", "event": "refused", "role": "agent-planner-architect", "key": "ai-chat-agent", "attempt": 1, "note": "the batch still refuses after 2 repair round(s); relaunch with --replan ai-chat-agent - ERR [ai-chat-agent]: authorization row AZ-03 has an owner but no test unit carries its cross-owner case - add `ast_hints.test_rows` [{\"ref\": \"AZ-03\", \"case\": \"cross-owner\"}] to the unit that enforces the row (compact form: in `code.ast_hints`) | Fix EVERY error above by EDITING the named task objects in the draft file that holds them - never re-emit an unchanged file, never regenerate the whole plan (a rewrite of a domain plan costs far more than the same fix as an edit) - then re-emit the same files in ONE command."}
+{"ts": "2026-12-29T15:47:01", "event": "claim", "role": "agent-planner-architect", "key": "ai-chat-agent", "attempt": 2}
+{"ts": "2026-12-29T15:47:01", "event": "launch", "role": "agent-planner-architect", "key": "ai-chat-agent", "backend": "github", "agent": "agent-planner-architect", "profile": ".github/agents/agent-planner-architect.agent.md"}
+{"ts": "2026-12-29T15:47:02", "event": "plan-refusal", "role": null, "key": "ai-chat-agent", "tier": "batch", "rule": "unclassified", "note": "ERR [ai-chat-agent]: authorization row AZ-03 has an owner but no test unit carries its cross-owner case - add `ast_hints.test_rows` [{\"ref\": \"AZ-03\", \"case\": \"cross-owner\"}] to the unit that enforces the row (compact form: in `code.ast_hints`)"}
+{"ts": "2026-12-29T15:47:31", "event": "done", "role": "agent-planner-architect", "key": "ai-chat-agent", "attempt": 2}
+{"ts": "2026-12-29T15:47:36", "event": "claim", "role": "agent-tester", "key": "T1-001", "attempt": 1}
+{"ts": "2026-12-29T15:47:36", "event": "launch", "role": "agent-tester", "key": "T1-001", "backend": "github", "agent": "agent-tester", "profile": ".github/agents/agent-tester.agent.md"}
+{"ts": "2026-12-29T15:48:36", "event": "done", "role": "agent-tester", "key": "T1-001", "attempt": 1}
+{"ts": "2026-12-29T15:48:36", "event": "claim", "role": "agent-tester", "key": "T1-003", "attempt": 1}
+{"ts": "2026-12-29T15:48:36", "event": "launch", "role": "agent-tester", "key": "T1-003", "backend": "github", "agent": "agent-tester", "profile": ".github/agents/agent-tester.agent.md"}
+{"ts": "2026-12-29T15:48:45", "event": "claim", "role": "tool-ast-extractor", "key": "T1-001", "attempt": 1}
+{"ts": "2026-12-29T15:48:46", "event": "parked", "role": "agent-tester", "key": "T1-003", "attempt": 1, "note": "T1-003 quarantined: agent finished but tests/chat_session_access/test_principal_context.py was not created [blocked until: T1-003 quarantined in error/: agent finished but tests/chat_session_access/test_principal_context.py was not created]"}
+{"ts": "2026-12-29T15:48:46", "event": "claim", "role": "agent-tester", "key": "T1-004", "attempt": 1}
+{"ts": "2026-12-29T15:48:46", "event": "launch", "role": "agent-tester", "key": "T1-004", "backend": "github", "agent": "agent-tester", "profile": ".github/agents/agent-tester.agent.md"}
+{"ts": "2026-12-29T15:48:46", "event": "tool-run", "role": "tool-ast-extractor", "key": "T1-001", "tool": "ast-extractor", "ok": true, "seconds": 0.51, "note": "test_contract", "input_sha": "aed6c20c581089b9", "tool_sha": "6dc5957acda4a641"}
+{"ts": "2026-12-29T15:48:46", "event": "done", "role": "tool-ast-extractor", "key": "T1-001", "attempt": 1}
+{"ts": "2026-12-29T15:48:56", "event": "claim", "role": "agent-coder", "key": "T2-001", "attempt": 1}
+{"ts": "2026-12-29T15:48:56", "event": "launch", "role": "agent-coder", "key": "T2-001", "backend": "github", "agent": "agent-coder", "profile": ".github/agents/agent-coder.agent.md"}
+{"ts": "2026-12-29T15:49:00", "event": "parked", "role": "agent-tester", "key": "T1-004", "attempt": 1, "note": "T1-004 quarantined: agent finished but tests/chat_session_access/test_chat_session_id.py was not created [blocked until: T1-004 quarantined in error/: agent finished but tests/chat_session_access/test_chat_session_id.py was not created]"}
+{"ts": "2026-12-29T15:49:00", "event": "claim", "role": "agent-tester", "key": "T1-010", "attempt": 1}
+{"ts": "2026-12-29T15:49:00", "event": "launch", "role": "agent-tester", "key": "T1-010", "backend": "github", "agent": "agent-tester", "profile": ".github/agents/agent-tester.agent.md"}
+{"ts": "2026-12-29T15:49:16", "event": "claim", "role": "tool-code-weaver", "key": "T2-001", "attempt": 1}
+{"ts": "2026-12-29T15:49:16", "event": "done", "role": "agent-coder", "key": "T2-001", "attempt": 1}
+{"ts": "2026-12-29T15:49:40", "event": "done", "role": "agent-tester", "key": "T1-010", "attempt": 1}
+{"ts": "2026-12-29T15:49:40", "event": "claim", "role": "agent-tester", "key": "T1-012", "attempt": 1}
+{"ts": "2026-12-29T15:49:40", "event": "launch", "role": "agent-tester", "key": "T1-012", "backend": "github", "agent": "agent-tester", "profile": ".github/agents/agent-tester.agent.md"}
+{"ts": "2026-12-29T15:49:47", "event": "claim", "role": "tool-ast-extractor", "key": "T1-010", "attempt": 1}
+{"ts": "2026-12-29T15:49:48", "event": "tool-run", "role": "tool-ast-extractor", "key": "T1-010", "tool": "ast-extractor", "ok": true, "seconds": 0.57, "note": "test_contract", "input_sha": "92b9416a97b4d7f2", "tool_sha": "6dc5957acda4a641"}
+{"ts": "2026-12-29T15:49:48", "event": "done", "role": "tool-ast-extractor", "key": "T1-010", "attempt": 1}
+{"ts": "2026-12-29T15:49:57", "event": "claim", "role": "agent-coder", "key": "T2-010", "attempt": 1}
+{"ts": "2026-12-29T15:49:57", "event": "launch", "role": "agent-coder", "key": "T2-010", "backend": "github", "agent": "agent-coder", "profile": ".github/agents/agent-coder.agent.md"}
+{"ts": "2026-12-29T15:50:11", "event": "done", "role": "agent-tester", "key": "T1-012", "attempt": 1}
+{"ts": "2026-12-29T15:50:11", "event": "claim", "role": "agent-tester", "key": "T1-019", "attempt": 1}
+{"ts": "2026-12-29T15:50:11", "event": "launch", "role": "agent-tester", "key": "T1-019", "backend": "github", "agent": "agent-tester", "profile": ".github/agents/agent-tester.agent.md"}
+{"ts": "2026-12-29T15:50:18", "event": "done", "role": "agent-coder", "key": "T2-010", "attempt": 1}
+{"ts": "2026-12-29T15:50:19", "event": "claim", "role": "tool-ast-extractor", "key": "T1-012", "attempt": 1}
+{"ts": "2026-12-29T15:50:20", "event": "tool-run", "role": "tool-ast-extractor", "key": "T1-012", "tool": "ast-extractor", "ok": true, "seconds": 0.62, "note": "test_contract", "input_sha": "68e3bbd779bb17bc", "tool_sha": "6dc5957acda4a641"}
+{"ts": "2026-12-29T15:50:20", "event": "done", "role": "tool-ast-extractor", "key": "T1-012", "attempt": 1}
+{"ts": "2026-12-29T15:50:21", "event": "parked", "role": "agent-tester", "key": "T1-019", "attempt": 1, "note": "T1-019 quarantined: agent finished but tests/turn_orchestration/test_turn_completed.py was not created [blocked until: T1-019 quarantined in error/: agent finished but tests/turn_orchestration/test_turn_completed.py was not created]"}
+{"ts": "2026-12-29T15:50:21", "event": "claim", "role": "agent-tester", "key": "T1-020", "attempt": 1}
+{"ts": "2026-12-29T15:50:21", "event": "launch", "role": "agent-tester", "key": "T1-020", "backend": "github", "agent": "agent-tester", "profile": ".github/agents/agent-tester.agent.md"}
+{"ts": "2026-12-29T15:50:29", "event": "claim", "role": "agent-coder", "key": "T2-012", "attempt": 1}
+{"ts": "2026-12-29T15:50:29", "event": "launch", "role": "agent-coder", "key": "T2-012", "backend": "github", "agent": "agent-coder", "profile": ".github/agents/agent-coder.agent.md"}
+{"ts": "2026-12-29T15:50:32", "event": "parked", "role": "agent-tester", "key": "T1-020", "attempt": 1, "note": "T1-020 quarantined: agent finished but tests/turn_orchestration/test_turn_cancelled.py was not created [blocked until: T1-020 quarantined in error/: agent finished but tests/turn_orchestration/test_turn_cancelled.py was not created]"}
+{"ts": "2026-12-29T15:50:32", "event": "claim", "role": "agent-tester", "key": "T1-021", "attempt": 1}
+{"ts": "2026-12-29T15:50:32", "event": "launch", "role": "agent-tester", "key": "T1-021", "backend": "github", "agent": "agent-tester", "profile": ".github/agents/agent-tester.agent.md"}
+{"ts": "2026-12-29T15:50:42", "event": "parked", "role": "agent-tester", "key": "T1-021", "attempt": 1, "note": "T1-021 quarantined: agent finished but tests/turn_orchestration/test_turn_failed.py was not created [blocked until: T1-021 quarantined in error/: agent finished but tests/turn_orchestration/test_turn_failed.py was not created]"}
+{"ts": "2026-12-29T15:50:42", "event": "claim", "role": "agent-tester", "key": "T1-022", "attempt": 1}
+{"ts": "2026-12-29T15:50:42", "event": "launch", "role": "agent-tester", "key": "T1-022", "backend": "github", "agent": "agent-tester", "profile": ".github/agents/agent-tester.agent.md"}
+{"ts": "2026-12-29T15:50:49", "event": "done", "role": "agent-coder", "key": "T2-012", "attempt": 1}
+{"ts": "2026-12-29T15:50:53", "event": "parked", "role": "agent-tester", "key": "T1-022", "attempt": 1, "note": "T1-022 quarantined: agent finished but tests/turn_orchestration/test_tool_call_executed.py was not created [blocked until: T1-022 quarantined in error/: agent finished but tests/turn_orchestration/test_tool_call_executed.py was not created]"}
+{"ts": "2026-12-29T15:50:53", "event": "claim", "role": "agent-tester", "key": "T1-026", "attempt": 1}
+{"ts": "2026-12-29T15:50:53", "event": "launch", "role": "agent-tester", "key": "T1-026", "backend": "github", "agent": "agent-tester", "profile": ".github/agents/agent-tester.agent.md"}
+{"ts": "2026-12-29T15:51:14", "event": "parked", "role": "agent-tester", "key": "T1-026", "attempt": 1, "note": "T1-026 quarantined: agent killed by the session policy: shell redirection/substitution is not allowed: python3 /home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/.opencode/skills/read-write-file-ddd/writer-red [blocked until: T1-026 quarantined in error/: agent killed by the session policy: shell redirection/substitution is not allowed: python3 /home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/.opencode/skills/read-write-file-d]"}
+{"ts": "2026-12-29T15:51:14", "event": "claim", "role": "agent-tester", "key": "T1-027", "attempt": 1}
+{"ts": "2026-12-29T15:51:14", "event": "launch", "role": "agent-tester", "key": "T1-027", "backend": "github", "agent": "agent-tester", "profile": ".github/agents/agent-tester.agent.md"}
+{"ts": "2026-12-29T15:51:31", "event": "parked", "role": "agent-tester", "key": "T1-027", "attempt": 1, "note": "T1-027 quarantined: agent finished but tests/turn_orchestration/test_redaction_port.py was not created [blocked until: T1-027 quarantined in error/: agent finished but tests/turn_orchestration/test_redaction_port.py was not created]"}
+{"ts": "2026-12-29T15:51:31", "event": "claim", "role": "agent-tester", "key": "T1-028", "attempt": 1}
+{"ts": "2026-12-29T15:51:31", "event": "launch", "role": "agent-tester", "key": "T1-028", "backend": "github", "agent": "agent-tester", "profile": ".github/agents/agent-tester.agent.md"}
+{"ts": "2026-12-29T15:52:01", "event": "done", "role": "agent-tester", "key": "T1-028", "attempt": 1}
+{"ts": "2026-12-29T15:52:01", "event": "claim", "role": "agent-tester", "key": "T1-029", "attempt": 1}
+{"ts": "2026-12-29T15:52:01", "event": "launch", "role": "agent-tester", "key": "T1-029", "backend": "github", "agent": "agent-tester", "profile": ".github/agents/agent-tester.agent.md"}
+{"ts": "2026-12-29T15:52:04", "event": "claim", "role": "tool-ast-extractor", "key": "T1-028", "attempt": 1}
+{"ts": "2026-12-29T15:52:05", "event": "tool-run", "role": "tool-ast-extractor", "key": "T1-028", "tool": "ast-extractor", "ok": true, "seconds": 0.53, "note": "test_contract", "input_sha": "860616fadf8a59dd", "tool_sha": "6dc5957acda4a641"}
+{"ts": "2026-12-29T15:52:05", "event": "done", "role": "tool-ast-extractor", "key": "T1-028", "attempt": 1}
+{"ts": "2026-12-29T15:52:13", "event": "claim", "role": "agent-coder", "key": "T2-028", "attempt": 1}
+{"ts": "2026-12-29T15:52:13", "event": "launch", "role": "agent-coder", "key": "T2-028", "backend": "github", "agent": "agent-coder", "profile": ".github/agents/agent-coder.agent.md"}
+{"ts": "2026-12-29T15:52:30", "event": "done", "role": "agent-tester", "key": "T1-029", "attempt": 1}
+{"ts": "2026-12-29T15:52:30", "event": "claim", "role": "agent-tester", "key": "T1-030", "attempt": 1}
+{"ts": "2026-12-29T15:52:30", "event": "launch", "role": "agent-tester", "key": "T1-030", "backend": "github", "agent": "agent-tester", "profile": ".github/agents/agent-tester.agent.md"}
+{"ts": "2026-12-29T15:52:35", "event": "done", "role": "agent-coder", "key": "T2-028", "attempt": 1}
+{"ts": "2026-12-29T15:52:36", "event": "claim", "role": "tool-ast-extractor", "key": "T1-029", "attempt": 1}
+{"ts": "2026-12-29T15:52:37", "event": "tool-run", "role": "tool-ast-extractor", "key": "T1-029", "tool": "ast-extractor", "ok": false, "seconds": 0.5, "note": "no_contract: extractor could not read the production source; contract extracted from the unit's own test (tests/interface/test_turn_error_handler.py) instead", "input_sha": "92ac1da542859efa", "tool_sha": "6dc5957acda4a641"}
+{"ts": "2026-12-29T15:52:37", "event": "refused", "role": "tool-ast-extractor", "key": "T1-029", "attempt": 1, "note": "no_contract: extractor could not read the production source; contract extracted from the unit's own test (tests/interface/test_turn_error_handler.py) instead [blocked until: T1-029 extractor no_contract: extractor could not read the production source; contract extracted from the unit's own test (tests/interface/test_turn_error_handler.py) instead]"}
+{"ts": "2026-12-29T15:52:45", "event": "parked", "role": "agent-tester", "key": "T1-030", "attempt": 1, "note": "T1-030 quarantined: agent finished but tests/interface/test_send_message_request.py was not created [blocked until: T1-030 quarantined in error/: agent finished but tests/interface/test_send_message_request.py was not created]"}
+{"ts": "2026-12-29T15:52:45", "event": "claim", "role": "agent-tester", "key": "T1-031", "attempt": 1}
+{"ts": "2026-12-29T15:52:45", "event": "launch", "role": "agent-tester", "key": "T1-031", "backend": "github", "agent": "agent-tester", "profile": ".github/agents/agent-tester.agent.md"}
+{"ts": "2026-12-29T15:52:48", "event": "claim", "role": "tool-ast-extractor", "key": "T1-029", "attempt": 2}
+{"ts": "2026-12-29T15:52:49", "event": "tool-run", "role": "tool-ast-extractor", "key": "T1-029", "tool": "ast-extractor", "ok": false, "seconds": 0.38, "note": "no_contract: extractor could not read the production source; contract extracted from the unit's own test (tests/interface/test_turn_error_handler.py) instead", "input_sha": "92ac1da542859efa", "tool_sha": "6dc5957acda4a641"}
+{"ts": "2026-12-29T15:52:49", "event": "parked", "role": "tool-ast-extractor", "key": "T1-029", "attempt": 2, "note": "no_contract: extractor could not read the production source; contract extracted from the unit's own test (tests/interface/test_turn_error_handler.py) instead [blocked until: T1-029 extractor no_contract: extractor could not read the production source; contract extracted from the unit's own test (tests/interface/test_turn_error_handler.py) instead]"}
+{"ts": "2026-12-29T15:53:00", "event": "parked", "role": "agent-tester", "key": "T1-031", "attempt": 1, "note": "T1-031 quarantined: agent finished but tests/interface/test_payload_limit_middleware.py was not created [blocked until: T1-031 quarantined in error/: agent finished but tests/interface/test_payload_limit_middleware.py was not created]"}
+{"ts": "2026-12-29T15:53:00", "event": "claim", "role": "agent-tester", "key": "T1-033", "attempt": 1}
+{"ts": "2026-12-29T15:53:00", "event": "launch", "role": "agent-tester", "key": "T1-033", "backend": "github", "agent": "agent-tester", "profile": ".github/agents/agent-tester.agent.md"}
+{"ts": "2026-12-29T15:53:17", "event": "parked", "role": "agent-tester", "key": "T1-033", "attempt": 1, "note": "T1-033 quarantined: agent finished but tests/turn_orchestration/test_turn_timeout_budget.py was not created [blocked until: T1-033 quarantined in error/: agent finished but tests/turn_orchestration/test_turn_timeout_budget.py was not created]"}
+{"ts": "2026-12-29T15:53:17", "event": "claim", "role": "agent-tester", "key": "T1-034", "attempt": 1}
+{"ts": "2026-12-29T15:53:17", "event": "launch", "role": "agent-tester", "key": "T1-034", "backend": "github", "agent": "agent-tester", "profile": ".github/agents/agent-tester.agent.md"}
+{"ts": "2026-12-29T15:53:31", "event": "parked", "role": "agent-tester", "key": "T1-034", "attempt": 1, "note": "T1-034 quarantined: agent finished but tests/turn_orchestration/test_turn_session_gate.py was not created [blocked until: T1-034 quarantined in error/: agent finished but tests/turn_orchestration/test_turn_session_gate.py was not created]"}
+{"ts": "2026-12-29T15:53:31", "event": "claim", "role": "agent-tester", "key": "T1-035", "attempt": 1}
+{"ts": "2026-12-29T15:53:31", "event": "launch", "role": "agent-tester", "key": "T1-035", "backend": "github", "agent": "agent-tester", "profile": ".github/agents/agent-tester.agent.md"}
+{"ts": "2026-12-29T15:53:48", "event": "parked", "role": "agent-tester", "key": "T1-035", "attempt": 1, "note": "T1-035 quarantined: agent finished but tests/turn_orchestration/test_token_stream_buffer.py was not created [blocked until: T1-035 quarantined in error/: agent finished but tests/turn_orchestration/test_token_stream_buffer.py was not created]"}
+{"ts": "2026-12-29T15:53:48", "event": "claim", "role": "agent-tester", "key": "T1-036", "attempt": 1}
+{"ts": "2026-12-29T15:53:48", "event": "launch", "role": "agent-tester", "key": "T1-036", "backend": "github", "agent": "agent-tester", "profile": ".github/agents/agent-tester.agent.md"}
+{"ts": "2026-12-29T15:54:01", "event": "parked", "role": "agent-tester", "key": "T1-036", "attempt": 1, "note": "T1-036 quarantined: agent finished but tests/turn_orchestration/test_prompt_contract.py was not created [blocked until: T1-036 quarantined in error/: agent finished but tests/turn_orchestration/test_prompt_contract.py was not created]"}
+{"ts": "2026-12-29T15:54:01", "event": "claim", "role": "agent-tester", "key": "T1-037", "attempt": 1}
+{"ts": "2026-12-29T15:54:01", "event": "launch", "role": "agent-tester", "key": "T1-037", "backend": "github", "agent": "agent-tester", "profile": ".github/agents/agent-tester.agent.md"}
+{"ts": "2026-12-29T15:54:29", "event": "done", "role": "agent-tester", "key": "T1-037", "attempt": 1}
+{"ts": "2026-12-29T15:54:29", "event": "claim", "role": "agent-tester", "key": "T1-038", "attempt": 1}
+{"ts": "2026-12-29T15:54:29", "event": "launch", "role": "agent-tester", "key": "T1-038", "backend": "github", "agent": "agent-tester", "profile": ".github/agents/agent-tester.agent.md"}
+{"ts": "2026-12-29T15:54:37", "event": "claim", "role": "tool-ast-extractor", "key": "T1-037", "attempt": 1}
+{"ts": "2026-12-29T15:54:37", "event": "tool-run", "role": "tool-ast-extractor", "key": "T1-037", "tool": "ast-extractor", "ok": true, "seconds": 0.46, "note": "test_contract", "input_sha": "ecafa71d4277656b", "tool_sha": "6dc5957acda4a641"}
+{"ts": "2026-12-29T15:54:37", "event": "done", "role": "tool-ast-extractor", "key": "T1-037", "attempt": 1}
+{"ts": "2026-12-29T15:54:42", "event": "claim", "role": "agent-coder", "key": "T2-037", "attempt": 1}
+{"ts": "2026-12-29T15:54:42", "event": "launch", "role": "agent-coder", "key": "T2-037", "backend": "github", "agent": "agent-coder", "profile": ".github/agents/agent-coder.agent.md"}
+{"ts": "2026-12-29T15:54:46", "event": "tool-run", "role": "tool-code-weaver", "key": "T2-001", "tool": "code-weaver", "ok": true, "seconds": 330.36, "note": "applied: ", "input_sha": "555b60385c8e3931", "tool_sha": "9ab72445a05f76e3"}
+{"ts": "2026-12-29T15:54:46", "event": "done", "role": "tool-code-weaver", "key": "T2-001", "attempt": 1}
+{"ts": "2026-12-29T15:54:48", "event": "claim", "role": "tool-ast-extractor", "key": "T1-001", "attempt": 1}
+{"ts": "2026-12-29T15:54:49", "event": "tool-run", "role": "tool-ast-extractor", "key": "T1-001", "tool": "ast-extractor", "ok": true, "seconds": 0.57, "note": "test_contract", "input_sha": "bbb12c4f9b7b46d1", "tool_sha": "6dc5957acda4a641"}
+{"ts": "2026-12-29T15:54:49", "event": "done", "role": "tool-ast-extractor", "key": "T1-001", "attempt": 1}
+{"ts": "2026-12-29T15:54:56", "event": "claim", "role": "tool-code-weaver", "key": "T2-012", "attempt": 1}
+{"ts": "2026-12-29T15:54:57", "event": "tool-run", "role": "tool-code-weaver", "key": "T2-012", "tool": "code-weaver", "ok": true, "seconds": 0.7, "note": "payload_invalid: weave-reject: code-weaver PAYLOAD_INVALID: kind is unsupported: 'interface'", "input_sha": "770ec63c17cb676d", "tool_sha": "9ab72445a05f76e3"}
+{"ts": "2026-12-29T15:54:57", "event": "done", "role": "tool-code-weaver", "key": "T2-012", "attempt": 1}
+{"ts": "2026-12-29T15:54:57", "event": "claim", "role": "tool-code-weaver", "key": "T2-010", "attempt": 1}
+{"ts": "2026-12-29T15:54:58", "event": "tool-run", "role": "tool-code-weaver", "key": "T2-010", "tool": "code-weaver", "ok": true, "seconds": 0.71, "note": "payload_invalid: weave-reject: code-weaver PAYLOAD_INVALID: kind is unsupported: 'interface'", "input_sha": "d224fbd220aca9e9", "tool_sha": "9ab72445a05f76e3"}
+{"ts": "2026-12-29T15:54:58", "event": "done", "role": "tool-code-weaver", "key": "T2-010", "attempt": 1}
+{"ts": "2026-12-29T15:54:58", "event": "claim", "role": "tool-code-weaver", "key": "T2-028", "attempt": 1}
+{"ts": "2026-12-29T15:54:59", "event": "tool-run", "role": "tool-code-weaver", "key": "T2-028", "tool": "code-weaver", "ok": true, "seconds": 0.77, "note": "payload_invalid: weave-reject: code-weaver GATE_FAILED: /tmp/ast-weaver-python-wp1qnh61/credential_ref.py:1:8: F401 `os` imported but unused; /tmp/ast-weaver-python-wp1qnh61/cre", "input_sha": "c93964a890a7075e", "tool_sha": "9ab72445a05f76e3"}
+{"ts": "2026-12-29T15:54:59", "event": "done", "role": "tool-code-weaver", "key": "T2-028", "attempt": 1}
+{"ts": "2026-12-29T15:55:08", "event": "done", "role": "agent-coder", "key": "T2-037", "attempt": 1}
+{"ts": "2026-12-29T15:55:10", "event": "claim", "role": "tool-code-weaver", "key": "T2-037", "attempt": 1}
+{"ts": "2026-12-29T15:55:10", "event": "tool-run", "role": "tool-code-weaver", "key": "T2-037", "tool": "code-weaver", "ok": true, "seconds": 0.67, "note": "payload_invalid: weave-reject: code-weaver GATE_FAILED: /tmp/ast-weaver-python-jgllnvmp/tool_call_validator.py:1:29: F401 `collections.abc.Mapping` imported but unused", "input_sha": "32195450c8ba4105", "tool_sha": "9ab72445a05f76e3"}
+{"ts": "2026-12-29T15:55:10", "event": "done", "role": "tool-code-weaver", "key": "T2-037", "attempt": 1}
+{"ts": "2026-12-29T15:55:11", "event": "claim", "role": "tool-ast-extractor", "key": "T1-001", "attempt": 1}
+{"ts": "2026-12-29T15:55:11", "event": "tool-run", "role": "tool-ast-extractor", "key": "T1-001", "tool": "ast-extractor", "ok": true, "seconds": 0.47, "note": "test_contract", "input_sha": "aed6c20c581089b9", "tool_sha": "6dc5957acda4a641"}
+{"ts": "2026-12-29T15:55:11", "event": "done", "role": "tool-ast-extractor", "key": "T1-001", "attempt": 1}
+{"ts": "2026-12-29T15:55:22", "event": "claim", "role": "agent-coder", "key": "T2-010", "attempt": 1}
+{"ts": "2026-12-29T15:55:23", "event": "launch", "role": "agent-coder", "key": "T2-010", "backend": "github", "agent": "agent-coder", "profile": ".github/agents/agent-coder.agent.md"}
+{"ts": "2026-12-29T15:55:51", "event": "done", "role": "agent-coder", "key": "T2-010", "attempt": 1}
+{"ts": "2026-12-29T15:55:51", "event": "claim", "role": "agent-coder", "key": "T2-012", "attempt": 1}
+{"ts": "2026-12-29T15:55:52", "event": "launch", "role": "agent-coder", "key": "T2-012", "backend": "github", "agent": "agent-coder", "profile": ".github/agents/agent-coder.agent.md"}
+{"ts": "2026-12-29T15:55:52", "event": "claim", "role": "tool-code-weaver", "key": "T2-010", "attempt": 1}
+{"ts": "2026-12-29T15:55:53", "event": "tool-run", "role": "tool-code-weaver", "key": "T2-010", "tool": "code-weaver", "ok": true, "seconds": 0.87, "note": "payload_invalid: weave-reject: code-weaver GATE_FAILED: /tmp/ast-weaver-python-o5_k8svs/redaction_port.py:2:20: F401 `typing.Protocol` imported but unused", "input_sha": "6bbe3dc3c6017aec", "tool_sha": "9ab72445a05f76e3"}
+{"ts": "2026-12-29T15:55:53", "event": "done", "role": "tool-code-weaver", "key": "T2-010", "attempt": 1}
+{"ts": "2026-12-29T15:56:12", "event": "done", "role": "agent-coder", "key": "T2-012", "attempt": 1}
+{"ts": "2026-12-29T15:56:12", "event": "claim", "role": "agent-coder", "key": "T2-028", "attempt": 1}
+{"ts": "2026-12-29T15:56:12", "event": "launch", "role": "agent-coder", "key": "T2-028", "backend": "github", "agent": "agent-coder", "profile": ".github/agents/agent-coder.agent.md"}
+{"ts": "2026-12-29T15:56:14", "event": "claim", "role": "tool-code-weaver", "key": "T2-012", "attempt": 1}
+{"ts": "2026-12-29T15:56:15", "event": "tool-run", "role": "tool-code-weaver", "key": "T2-012", "tool": "code-weaver", "ok": true, "seconds": 0.79, "note": "payload_invalid: weave-reject: code-weaver GATE_FAILED: /tmp/ast-weaver-python-51xtjqr6/audit_port.py:2:20: F401 `typing.Protocol` imported but unused", "input_sha": "fdebaedc7cb88f2c", "tool_sha": "9ab72445a05f76e3"}
+{"ts": "2026-12-29T15:56:15", "event": "done", "role": "tool-code-weaver", "key": "T2-012", "attempt": 1}
+{"ts": "2026-12-29T15:56:51", "event": "done", "role": "agent-coder", "key": "T2-028", "attempt": 1}
+{"ts": "2026-12-29T15:56:51", "event": "claim", "role": "agent-coder", "key": "T2-037", "attempt": 1}
+{"ts": "2026-12-29T15:56:51", "event": "launch", "role": "agent-coder", "key": "T2-037", "backend": "github", "agent": "agent-coder", "profile": ".github/agents/agent-coder.agent.md"}
+{"ts": "2026-12-29T15:56:57", "event": "claim", "role": "tool-code-weaver", "key": "T2-028", "attempt": 1}
+{"ts": "2026-12-29T15:56:58", "event": "tool-run", "role": "tool-code-weaver", "key": "T2-028", "tool": "code-weaver", "ok": true, "seconds": 0.92, "note": "payload_invalid: weave-reject: code-weaver GATE_FAILED: /tmp/ast-weaver-python-pj3z31p_/credential_ref.py:1:8: F401 `os` imported but unused; /tmp/ast-weaver-python-pj3z31p_/cre", "input_sha": "884ed7fea1d20a9d", "tool_sha": "9ab72445a05f76e3"}
+{"ts": "2026-12-29T15:56:58", "event": "done", "role": "tool-code-weaver", "key": "T2-028", "attempt": 1}
+{"ts": "2026-12-29T15:57:19", "event": "claim", "role": "tool-code-weaver", "key": "T2-037", "attempt": 1}
+{"ts": "2026-12-29T15:57:21", "event": "tool-run", "role": "tool-code-weaver", "key": "T2-037", "tool": "code-weaver", "ok": true, "seconds": 0.99, "note": "payload_invalid: weave-reject: code-weaver GATE_FAILED: /tmp/ast-weaver-python-qaju678d/tool_call_validator.py:1:29: F401 `collections.abc.Mapping` imported but unused", "input_sha": "fe25c1c1f3e08d4e", "tool_sha": "9ab72445a05f76e3"}
+{"ts": "2026-12-29T15:57:21", "event": "done", "role": "tool-code-weaver", "key": "T2-037", "attempt": 1}
+{"ts": "2026-12-29T15:57:25", "event": "done", "role": "agent-coder", "key": "T2-037", "attempt": 1}
+{"ts": "2026-12-29T15:57:31", "event": "claim", "role": "tool-code-weaver", "key": "T2-037", "attempt": 1}
+{"ts": "2026-12-29T15:57:32", "event": "tool-run", "role": "tool-code-weaver", "key": "T2-037", "tool": "code-weaver", "ok": true, "seconds": 0.74, "note": "rejected_charged: weave-reject: code-weaver GATE_FAILED: /tmp/ast-weaver-python-fxpfashx/tool_call_validator.py:1:29: F401 `collections.abc.Mapping` imported but unused", "input_sha": "fd00b656245da0c3", "tool_sha": "9ab72445a05f76e3"}
+{"ts": "2026-12-29T15:57:32", "event": "done", "role": "tool-code-weaver", "key": "T2-037", "attempt": 1}
+{"ts": "2026-12-29T15:57:37", "event": "claim", "role": "tool-green-gate", "key": "T2-037", "attempt": 1}
+{"ts": "2026-12-29T15:57:37", "event": "tool-run", "role": "tool-green-gate", "key": "T2-037", "tool": "green-gate", "ok": true, "seconds": 0.0, "note": "red", "input_sha": "fd00b656245da0c3"}
+{"ts": "2026-12-29T15:57:37", "event": "done", "role": "tool-green-gate", "key": "T2-037", "attempt": 1}
+{"ts": "2026-12-29T15:57:39", "event": "claim", "role": "agent-coder", "key": "T2-010", "attempt": 1}
+{"ts": "2026-12-29T15:57:39", "event": "launch", "role": "agent-coder", "key": "T2-010", "backend": "github", "agent": "agent-coder", "profile": ".github/agents/agent-coder.agent.md"}
+{"ts": "2026-12-29T15:57:53", "event": "claim", "role": "tool-code-weaver", "key": "T2-012", "attempt": 1}
+{"ts": "2026-12-29T15:57:54", "event": "tool-run", "role": "tool-code-weaver", "key": "T2-012", "tool": "code-weaver", "ok": true, "seconds": 0.94, "note": "rejected_charged: weave-reject: code-weaver GATE_FAILED: /tmp/ast-weaver-python-ag7z_i7u/audit_port.py:2:20: F401 `typing.Protocol` imported but unused", "input_sha": "fdebaedc7cb88f2c", "tool_sha": "7b74190ff44a2ab7"}
+{"ts": "2026-12-29T15:57:54", "event": "done", "role": "tool-code-weaver", "key": "T2-012", "attempt": 1}
+{"ts": "2026-12-29T15:57:54", "event": "claim", "role": "tool-code-weaver", "key": "T2-010", "attempt": 1}
+{"ts": "2026-12-29T15:57:55", "event": "tool-run", "role": "tool-code-weaver", "key": "T2-010", "tool": "code-weaver", "ok": true, "seconds": 0.98, "note": "rejected_charged: weave-reject: code-weaver GATE_FAILED: /tmp/ast-weaver-python-dgehsinh/redaction_port.py:2:20: F401 `typing.Protocol` imported but unused", "input_sha": "6bbe3dc3c6017aec", "tool_sha": "7b74190ff44a2ab7"}
+{"ts": "2026-12-29T15:57:55", "event": "done", "role": "tool-code-weaver", "key": "T2-010", "attempt": 1}
+{"ts": "2026-12-29T15:57:55", "event": "claim", "role": "tool-code-weaver", "key": "T2-028", "attempt": 1}
+{"ts": "2026-12-29T15:57:57", "event": "tool-run", "role": "tool-code-weaver", "key": "T2-028", "tool": "code-weaver", "ok": true, "seconds": 1.04, "note": "rejected_charged: weave-reject: code-weaver GATE_FAILED: /tmp/ast-weaver-python-t3lrgr5a/credential_ref.py:1:8: F401 `os` imported but unused; /tmp/ast-weaver-python-t3lrgr5a/cre", "input_sha": "884ed7fea1d20a9d", "tool_sha": "7b74190ff44a2ab7"}
+{"ts": "2026-12-29T15:57:57", "event": "done", "role": "tool-code-weaver", "key": "T2-028", "attempt": 1}
+{"ts": "2026-12-29T15:57:57", "event": "claim", "role": "tool-code-weaver", "key": "T2-037", "attempt": 1}
+{"ts": "2026-12-29T15:57:57", "event": "claim", "role": "tool-green-gate", "key": "T2-012", "attempt": 1}
+{"ts": "2026-12-29T15:57:58", "event": "tool-run", "role": "tool-code-weaver", "key": "T2-037", "tool": "code-weaver", "ok": true, "seconds": 0.99, "note": "rejected_charged: weave-reject: code-weaver GATE_FAILED: /tmp/ast-weaver-python-1gyugsnf/tool_call_validator.py:1:29: F401 `collections.abc.Mapping` imported but unused", "input_sha": "fd00b656245da0c3", "tool_sha": "7b74190ff44a2ab7"}
+{"ts": "2026-12-29T15:57:58", "event": "done", "role": "tool-code-weaver", "key": "T2-037", "attempt": 1}
+{"ts": "2026-12-29T15:58:02", "event": "tool-run", "role": "tool-green-gate", "key": "T2-012", "tool": "green-gate", "ok": true, "seconds": 5.0, "note": "red", "input_sha": "fdebaedc7cb88f2c"}
+{"ts": "2026-12-29T15:58:02", "event": "done", "role": "tool-green-gate", "key": "T2-012", "attempt": 1}
+{"ts": "2026-12-29T15:58:02", "event": "claim", "role": "tool-green-gate", "key": "T2-010", "attempt": 1}
+{"ts": "2026-12-29T15:58:02", "event": "tool-run", "role": "tool-green-gate", "key": "T2-010", "tool": "green-gate", "ok": true, "seconds": 0.0, "note": "red", "input_sha": "6bbe3dc3c6017aec"}
+{"ts": "2026-12-29T15:58:02", "event": "done", "role": "tool-green-gate", "key": "T2-010", "attempt": 1}
+{"ts": "2026-12-29T15:58:02", "event": "claim", "role": "tool-green-gate", "key": "T2-028", "attempt": 1}
+{"ts": "2026-12-29T15:58:02", "event": "tool-run", "role": "tool-green-gate", "key": "T2-028", "tool": "green-gate", "ok": true, "seconds": 0.0, "note": "red", "input_sha": "884ed7fea1d20a9d"}
+{"ts": "2026-12-29T15:58:02", "event": "done", "role": "tool-green-gate", "key": "T2-028", "attempt": 1}
+{"ts": "2026-12-29T15:58:06", "event": "done", "role": "agent-coder", "key": "T2-010", "attempt": 1}
+{"ts": "2026-12-29T15:58:06", "event": "claim", "role": "agent-coder", "key": "T2-012", "attempt": 1}
+{"ts": "2026-12-29T15:58:06", "event": "parked", "role": "agent-coder", "key": "T2-012", "attempt": 1, "note": "T2-012: nothing is owed to a coder any more"}
+{"ts": "2026-12-29T15:58:06", "event": "claim", "role": "agent-coder", "key": "T2-028", "attempt": 1}
+{"ts": "2026-12-29T15:58:06", "event": "parked", "role": "agent-coder", "key": "T2-028", "attempt": 1, "note": "T2-028: nothing is owed to a coder any more"}
+{"ts": "2026-12-29T15:58:08", "event": "claim", "role": "tool-code-weaver", "key": "T2-012", "attempt": 1}
+{"ts": "2026-12-29T15:58:09", "event": "tool-run", "role": "tool-code-weaver", "key": "T2-012", "tool": "code-weaver", "ok": true, "seconds": 0.77, "note": "rejected_charged: weave-reject: code-weaver GATE_FAILED: /tmp/ast-weaver-python-v92tn2t4/audit_port.py:2:20: F401 `typing.Protocol` imported but unused", "input_sha": "fdebaedc7cb88f2c", "tool_sha": "6a1cfcbbbe96712c"}
+{"ts": "2026-12-29T15:58:09", "event": "done", "role": "tool-code-weaver", "key": "T2-012", "attempt": 1}
+{"ts": "2026-12-29T15:58:10", "event": "claim", "role": "tool-code-weaver", "key": "T2-010", "attempt": 1}
+{"ts": "2026-12-29T15:58:11", "event": "tool-run", "role": "tool-code-weaver", "key": "T2-010", "tool": "code-weaver", "ok": true, "seconds": 0.86, "note": "rejected_charged: weave-reject: code-weaver GATE_FAILED: /tmp/ast-weaver-python-r4ei54bo/redaction_port.py:2:20: F401 `typing.Protocol` imported but unused", "input_sha": "ef6ec7f2cdb81c1a", "tool_sha": "6a1cfcbbbe96712c"}
+{"ts": "2026-12-29T15:58:11", "event": "done", "role": "tool-code-weaver", "key": "T2-010", "attempt": 1}
+{"ts": "2026-12-29T15:58:11", "event": "claim", "role": "tool-code-weaver", "key": "T2-028", "attempt": 1}
+{"ts": "2026-12-29T15:58:12", "event": "tool-run", "role": "tool-code-weaver", "key": "T2-028", "tool": "code-weaver", "ok": true, "seconds": 0.77, "note": "rejected_charged: weave-reject: code-weaver GATE_FAILED: /tmp/ast-weaver-python-4yne_tkr/credential_ref.py:13:89: E501 Line too long (91 > 88)", "input_sha": "884ed7fea1d20a9d", "tool_sha": "6a1cfcbbbe96712c"}
+{"ts": "2026-12-29T15:58:12", "event": "done", "role": "tool-code-weaver", "key": "T2-028", "attempt": 1}
+{"ts": "2026-12-29T15:58:12", "event": "claim", "role": "tool-green-gate", "key": "T2-012", "attempt": 1}
+{"ts": "2026-12-29T15:58:12", "event": "tool-run", "role": "tool-green-gate", "key": "T2-012", "tool": "green-gate", "ok": true, "seconds": 0.0, "note": "red", "input_sha": "fdebaedc7cb88f2c"}
+{"ts": "2026-12-29T15:58:12", "event": "done", "role": "tool-green-gate", "key": "T2-012", "attempt": 1}
+{"ts": "2026-12-29T15:58:12", "event": "claim", "role": "tool-green-gate", "key": "T2-010", "attempt": 1}
+{"ts": "2026-12-29T15:58:12", "event": "tool-run", "role": "tool-green-gate", "key": "T2-010", "tool": "green-gate", "ok": true, "seconds": 0.0, "note": "red", "input_sha": "ef6ec7f2cdb81c1a"}
+{"ts": "2026-12-29T15:58:12", "event": "done", "role": "tool-green-gate", "key": "T2-010", "attempt": 1}
+{"ts": "2026-12-29T15:58:12", "event": "claim", "role": "tool-green-gate", "key": "T2-028", "attempt": 1}
+{"ts": "2026-12-29T15:58:12", "event": "tool-run", "role": "tool-green-gate", "key": "T2-028", "tool": "green-gate", "ok": true, "seconds": 0.0, "note": "red", "input_sha": "884ed7fea1d20a9d"}
+{"ts": "2026-12-29T15:58:12", "event": "done", "role": "tool-green-gate", "key": "T2-028", "attempt": 1}
+{"ts": "2026-12-29T15:58:12", "event": "claim", "role": "tool-code-weaver", "key": "T2-037", "attempt": 1}
+{"ts": "2026-12-29T15:58:12", "event": "claim", "role": "tool-green-gate", "key": "T2-037", "attempt": 1}
+{"ts": "2026-12-29T15:58:13", "event": "tool-run", "role": "tool-code-weaver", "key": "T2-037", "tool": "code-weaver", "ok": true, "seconds": 0.77, "note": "rejected_charged: weave-reject: code-weaver GATE_FAILED: /tmp/ast-weaver-python-1angdmbz/tool_call_validator.py:2:51: F821 Undefined name `ToolCallRequest`; /tmp/ast-weaver-pytho", "input_sha": "fd00b656245da0c3", "tool_sha": "6a1cfcbbbe96712c"}
+{"ts": "2026-12-29T15:58:13", "event": "done", "role": "tool-code-weaver", "key": "T2-037", "attempt": 1}
+{"ts": "2026-12-29T15:58:17", "event": "tool-run", "role": "tool-green-gate", "key": "T2-037", "tool": "green-gate", "ok": true, "seconds": 5.0, "note": "red", "input_sha": "fd00b656245da0c3"}
+{"ts": "2026-12-29T15:58:17", "event": "done", "role": "tool-green-gate", "key": "T2-037", "attempt": 1}
+{"ts": "2026-12-29T15:58:21", "event": "claim", "role": "agent-coder", "key": "T2-010", "attempt": 1}
+{"ts": "2026-12-29T15:58:21", "event": "parked", "role": "agent-coder", "key": "T2-010", "attempt": 1, "note": "T2-010: nothing is owed to a coder any more"}
+{"ts": "2026-12-29T15:58:23", "event": "claim", "role": "tool-code-weaver", "key": "T2-012", "attempt": 1}
+{"ts": "2026-12-29T15:58:24", "event": "tool-run", "role": "tool-code-weaver", "key": "T2-012", "tool": "code-weaver", "ok": true, "seconds": 0.78, "note": "rejected_charged: code-weaver failed: Traceback (most recent call last):\n  File \"<frozen runpy>\", line 198, in _run_module_as_main\n  File \"<frozen runpy>\", line 88, in _run_code\n", "input_sha": "fdebaedc7cb88f2c", "tool_sha": "d09e29a8e1da73a9"}
+{"ts": "2026-12-29T15:58:24", "event": "parked", "role": "tool-code-weaver", "key": "T2-012", "attempt": 1, "note": "T2-012: payload fdebaedc7cb8 has no weave result"}
+{"ts": "2026-12-29T15:58:25", "event": "claim", "role": "tool-code-weaver", "key": "T2-010", "attempt": 1}
+{"ts": "2026-12-29T15:58:26", "event": "tool-run", "role": "tool-code-weaver", "key": "T2-010", "tool": "code-weaver", "ok": true, "seconds": 0.89, "note": "rejected_charged: weave-reject: code-weaver GATE_FAILED: /tmp/ast-weaver-python-b_51iiy5/redaction_port.py:2:20: F401 `typing.Protocol` imported but unused", "input_sha": "ef6ec7f2cdb81c1a", "tool_sha": "d09e29a8e1da73a9"}
+{"ts": "2026-12-29T15:58:26", "event": "done", "role": "tool-code-weaver", "key": "T2-010", "attempt": 1}
+{"ts": "2026-12-29T15:58:26", "event": "claim", "role": "tool-code-weaver", "key": "T2-028", "attempt": 1}
+{"ts": "2026-12-29T15:58:27", "event": "claim", "role": "tool-green-gate", "key": "T2-012", "attempt": 1}
+{"ts": "2026-12-29T15:58:27", "event": "tool-run", "role": "tool-green-gate", "key": "T2-012", "tool": "green-gate", "ok": true, "seconds": 0.03, "note": "T2-012 quarantined", "input_sha": ""}
+{"ts": "2026-12-29T15:58:27", "event": "done", "role": "tool-green-gate", "key": "T2-012", "attempt": 1}
+{"ts": "2026-12-29T15:58:27", "event": "tool-run", "role": "tool-code-weaver", "key": "T2-028", "tool": "code-weaver", "ok": true, "seconds": 1.0, "note": "rejected_charged: weave-reject: code-weaver GATE_FAILED: /tmp/ast-weaver-python-heieynmc/credential_ref.py:13:89: E501 Line too long (91 > 88)", "input_sha": "884ed7fea1d20a9d", "tool_sha": "d09e29a8e1da73a9"}
+{"ts": "2026-12-29T15:58:27", "event": "claim", "role": "tool-green-gate", "key": "T2-010", "attempt": 1}
+{"ts": "2026-12-29T15:58:27", "event": "tool-run", "role": "tool-green-gate", "key": "T2-010", "tool": "green-gate", "ok": true, "seconds": 0.03, "note": "T2-010 quarantined", "input_sha": ""}
+{"ts": "2026-12-29T15:58:27", "event": "done", "role": "tool-green-gate", "key": "T2-010", "attempt": 1}
+{"ts": "2026-12-29T15:58:27", "event": "claim", "role": "tool-green-gate", "key": "T2-028", "attempt": 1}
+{"ts": "2026-12-29T15:58:27", "event": "tool-run", "role": "tool-green-gate", "key": "T2-028", "tool": "green-gate", "ok": true, "seconds": 0.02, "note": "T2-028 quarantined", "input_sha": ""}
+{"ts": "2026-12-29T15:58:27", "event": "done", "role": "tool-green-gate", "key": "T2-028", "attempt": 1}
+{"ts": "2026-12-29T15:58:27", "event": "done", "role": "tool-code-weaver", "key": "T2-028", "attempt": 1}
+{"ts": "2026-12-29T15:58:27", "event": "claim", "role": "tool-code-weaver", "key": "T2-037", "attempt": 1}
+{"ts": "2026-12-29T15:58:28", "event": "tool-run", "role": "tool-code-weaver", "key": "T2-037", "tool": "code-weaver", "ok": true, "seconds": 0.93, "note": "rejected_charged: weave-reject: code-weaver GATE_FAILED: /tmp/ast-weaver-python-d33i_fjy/tool_call_validator.py:2:51: F821 Undefined name `ToolCallRequest`; /tmp/ast-weaver-pytho", "input_sha": "fd00b656245da0c3", "tool_sha": "d09e29a8e1da73a9"}
+{"ts": "2026-12-29T15:58:28", "event": "done", "role": "tool-code-weaver", "key": "T2-037", "attempt": 1}
+{"ts": "2026-12-29T15:58:37", "event": "claim", "role": "tool-green-gate", "key": "T2-037", "attempt": 1}
+{"ts": "2026-12-29T15:58:37", "event": "tool-run", "role": "tool-green-gate", "key": "T2-037", "tool": "green-gate", "ok": true, "seconds": 0.02, "note": "T2-037 quarantined", "input_sha": ""}
+{"ts": "2026-12-29T15:58:37", "event": "done", "role": "tool-green-gate", "key": "T2-037", "attempt": 1}
+{"ts": "2026-12-29T16:02:54", "event": "launch", "role": "agent-evaluator", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service"}
+{"ts": "2026-12-29T16:02:54", "event": "launch", "role": "agent-strategy-architect", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service"}
+{"ts": "2026-12-29T16:02:54", "event": "launch", "role": "agent-database-architect", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service"}
+{"ts": "2026-12-29T16:02:54", "event": "launch", "role": "domain-context-mapping-specialist", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service"}
+{"ts": "2026-12-29T16:02:54", "event": "launch", "role": "domain-boundary-discovery-specialist", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service"}
+{"ts": "2026-12-29T16:02:54", "event": "launch", "role": "agent-planner-architect", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service"}
+{"ts": "2026-12-29T16:02:54", "event": "launch", "role": "agent-container", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service"}
+{"ts": "2026-12-29T16:02:54", "event": "launch", "role": "agent-security-architect", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service"}
+{"ts": "2026-12-29T16:02:54", "event": "launch", "role": "agent-assembly", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service"}
+{"ts": "2026-12-29T16:02:54", "event": "launch", "role": "agent-performance-architect", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service"}
+{"ts": "2026-12-29T16:02:54", "event": "launch", "role": "agent-coder", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service"}
+{"ts": "2026-12-29T16:02:54", "event": "launch", "role": "agent-ai-architect", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service"}
+{"ts": "2026-12-29T16:02:54", "event": "launch", "role": "agent-tester", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service"}
+{"ts": "2026-12-29T16:02:54", "event": "launch", "role": "tool-code-weaver", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service"}
+{"ts": "2026-12-29T16:02:55", "event": "launch", "role": "tool-ast-extractor", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service"}
+{"ts": "2026-12-29T16:02:55", "event": "launch", "role": "tool-green-gate", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service"}
+{"ts": "2026-12-29T16:02:55", "event": "claim", "role": "agent-tester", "key": "T1-002", "attempt": 1}
+{"ts": "2026-12-29T16:02:55", "event": "launch", "role": "agent-tester", "key": "T1-002", "backend": "github", "agent": "agent-tester", "profile": ".github/agents/agent-tester.agent.md"}
+{"ts": "2026-12-29T16:03:28", "event": "claim", "role": "tool-ast-extractor", "key": "T1-029", "attempt": 3}
+{"ts": "2026-12-29T16:03:29", "event": "tool-run", "role": "tool-ast-extractor", "key": "T1-029", "tool": "ast-extractor", "ok": false, "seconds": 0.21, "note": "no_contract: tool-rerun cap: ast already failed 2 time(s) on this exact input (MAX_TOOL_RERUNS=1); an identical rerun cannot differ - change the input", "input_sha": "92ac1da542859efa", "tool_sha": "6dc5957acda4a641"}
+{"ts": "2026-12-29T16:03:29", "event": "parked", "role": "tool-ast-extractor", "key": "T1-029", "attempt": 3, "note": "no_contract: tool-rerun cap: ast already failed 2 time(s) on this exact input (MAX_TOOL_RERUNS=1); an identical rerun cannot differ - change the input [blocked until: T1-029 extractor no_contract: tool-rerun cap: ast already failed 2 time(s) on this exact input (MAX_TOOL_RERUNS=1); an identical rerun cannot differ - change the input]"}
+{"ts": "2026-12-29T16:03:30", "event": "parked", "role": "agent-tester", "key": "T1-002", "attempt": 1, "note": "T1-002 quarantined: red-phase compile_error is not about the unit under test: missing ['Settings', 'app', 'cannot', 'composition', 'from'], the unit owns ['create_app'] [blocked until: T1-002 quarantined in error/: red-phase compile_error is not about the unit under test: missing ['Settings', 'app', 'cannot', 'composition', 'from'], the unit owns ['create_app']]"}
+{"ts": "2026-12-29T16:03:30", "event": "claim", "role": "agent-tester", "key": "T1-003", "attempt": 2}
+{"ts": "2026-12-29T16:03:30", "event": "launch", "role": "agent-tester", "key": "T1-003", "backend": "github", "agent": "agent-tester", "profile": ".github/agents/agent-tester.agent.md"}
+{"ts": "2026-12-29T16:03:38", "event": "claim", "role": "agent-coder", "key": "T2-010", "attempt": 2}
+{"ts": "2026-12-29T16:03:38", "event": "launch", "role": "agent-coder", "key": "T2-010", "backend": "github", "agent": "agent-coder", "profile": ".github/agents/agent-coder.agent.md"}
+{"ts": "2026-12-29T16:03:55", "event": "parked", "role": "agent-tester", "key": "T1-003", "attempt": 2, "note": "T1-003 quarantined: agent killed by the session policy: write-red-phase.py called 3x, cap is 2 per unit (2 this session) [blocked until: T1-003 quarantined in error/: agent killed by the session policy: write-red-phase.py called 3x, cap is 2 per unit (2 this session)]"}
+{"ts": "2026-12-29T16:03:55", "event": "claim", "role": "agent-tester", "key": "T1-004", "attempt": 2}
+{"ts": "2026-12-29T16:03:55", "event": "launch", "role": "agent-tester", "key": "T1-004", "backend": "github", "agent": "agent-tester", "profile": ".github/agents/agent-tester.agent.md"}
+{"ts": "2026-12-29T16:04:05", "event": "claim", "role": "tool-code-weaver", "key": "T2-010", "attempt": 1}
+{"ts": "2026-12-29T16:04:06", "event": "parked", "role": "agent-tester", "key": "T1-004", "attempt": 2, "note": "T1-004 quarantined: agent finished but tests/chat_session_access/test_chat_session_id.py was not created [blocked until: T1-004 quarantined in error/: agent finished but tests/chat_session_access/test_chat_session_id.py was not created]"}
+{"ts": "2026-12-29T16:04:06", "event": "claim", "role": "agent-tester", "key": "T1-011", "attempt": 1}
+{"ts": "2026-12-29T16:04:06", "event": "launch", "role": "agent-tester", "key": "T1-011", "backend": "github", "agent": "agent-tester", "profile": ".github/agents/agent-tester.agent.md"}
+{"ts": "2026-12-29T16:04:07", "event": "done", "role": "agent-coder", "key": "T2-010", "attempt": 2}
+{"ts": "2026-12-29T16:04:07", "event": "claim", "role": "agent-coder", "key": "T2-012", "attempt": 2}
+{"ts": "2026-12-29T16:04:07", "event": "launch", "role": "agent-coder", "key": "T2-012", "backend": "github", "agent": "agent-coder", "profile": ".github/agents/agent-coder.agent.md"}
+{"ts": "2026-12-29T16:04:32", "event": "parked", "role": "agent-tester", "key": "T1-011", "attempt": 1, "note": "T1-011 quarantined: agent killed by the session policy: run-test-tool.py called 3x, cap is 2 per unit (2 this session) [blocked until: T1-011 quarantined in error/: agent killed by the session policy: run-test-tool.py called 3x, cap is 2 per unit (2 this session)]"}
+{"ts": "2026-12-29T16:04:32", "event": "claim", "role": "agent-tester", "key": "T1-013", "attempt": 1}
+{"ts": "2026-12-29T16:04:32", "event": "launch", "role": "agent-tester", "key": "T1-013", "backend": "github", "agent": "agent-tester", "profile": ".github/agents/agent-tester.agent.md"}
+{"ts": "2026-12-29T16:04:37", "event": "done", "role": "agent-coder", "key": "T2-012", "attempt": 2}
+{"ts": "2026-12-29T16:04:37", "event": "claim", "role": "agent-coder", "key": "T2-028", "attempt": 2}
+{"ts": "2026-12-29T16:04:37", "event": "launch", "role": "agent-coder", "key": "T2-028", "backend": "github", "agent": "agent-coder", "profile": ".github/agents/agent-coder.agent.md"}
+{"ts": "2026-12-29T16:04:52", "event": "parked", "role": "agent-tester", "key": "T1-013", "attempt": 1, "note": "T1-013 quarantined: agent finished but tests/chat_session_access/test_sql_audit_adapter.py was not created [blocked until: T1-013 quarantined in error/: agent finished but tests/chat_session_access/test_sql_audit_adapter.py was not created]"}
+{"ts": "2026-12-29T16:04:52", "event": "claim", "role": "agent-tester", "key": "T1-019", "attempt": 2}
+{"ts": "2026-12-29T16:04:52", "event": "launch", "role": "agent-tester", "key": "T1-019", "backend": "github", "agent": "agent-tester", "profile": ".github/agents/agent-tester.agent.md"}
+{"ts": "2026-12-29T16:05:03", "event": "parked", "role": "agent-tester", "key": "T1-019", "attempt": 2, "note": "T1-019 quarantined: agent finished but tests/turn_orchestration/test_turn_completed.py was not created [blocked until: T1-019 quarantined in error/: agent finished but tests/turn_orchestration/test_turn_completed.py was not created]"}
+{"ts": "2026-12-29T16:05:03", "event": "claim", "role": "agent-tester", "key": "T1-038", "attempt": 1}
+{"ts": "2026-12-29T16:05:03", "event": "launch", "role": "agent-tester", "key": "T1-038", "backend": "github", "agent": "agent-tester", "profile": ".github/agents/agent-tester.agent.md"}
+{"ts": "2026-12-29T16:05:16", "event": "done", "role": "agent-coder", "key": "T2-028", "attempt": 2}
+{"ts": "2026-12-29T16:05:16", "event": "claim", "role": "agent-coder", "key": "T2-037", "attempt": 1}
+{"ts": "2026-12-29T16:05:16", "event": "launch", "role": "agent-coder", "key": "T2-037", "backend": "github", "agent": "agent-coder", "profile": ".github/agents/agent-coder.agent.md"}
+{"ts": "2026-12-29T16:05:31", "event": "done", "role": "agent-tester", "key": "T1-038", "attempt": 1}
+{"ts": "2026-12-29T16:05:31", "event": "claim", "role": "agent-tester", "key": "T1-041", "attempt": 1}
+{"ts": "2026-12-29T16:05:31", "event": "launch", "role": "agent-tester", "key": "T1-041", "backend": "github", "agent": "agent-tester", "profile": ".github/agents/agent-tester.agent.md"}
+{"ts": "2026-12-29T16:05:39", "event": "claim", "role": "tool-ast-extractor", "key": "T1-038", "attempt": 1}
+{"ts": "2026-12-29T16:05:40", "event": "tool-run", "role": "tool-ast-extractor", "key": "T1-038", "tool": "ast-extractor", "ok": true, "seconds": 0.5, "note": "test_contract", "input_sha": "63bd1f65e5f1c58b", "tool_sha": "6dc5957acda4a641"}
+{"ts": "2026-12-29T16:05:40", "event": "done", "role": "tool-ast-extractor", "key": "T1-038", "attempt": 1}
+{"ts": "2026-12-29T16:05:48", "event": "parked", "role": "agent-tester", "key": "T1-041", "attempt": 1, "note": "T1-041 quarantined: agent finished but tests/turn_orchestration/test_turn_loop_governor.py was not created [blocked until: T1-041 quarantined in error/: agent finished but tests/turn_orchestration/test_turn_loop_governor.py was not created]"}
+{"ts": "2026-12-29T16:05:48", "event": "claim", "role": "agent-tester", "key": "T1-048", "attempt": 1}
+{"ts": "2026-12-29T16:05:48", "event": "launch", "role": "agent-tester", "key": "T1-048", "backend": "github", "agent": "agent-tester", "profile": ".github/agents/agent-tester.agent.md"}
+{"ts": "2026-12-29T16:05:50", "event": "done", "role": "agent-coder", "key": "T2-037", "attempt": 1}
+{"ts": "2026-12-29T16:05:51", "event": "claim", "role": "tool-ast-extractor", "key": "T1-038", "attempt": 1}
+{"ts": "2026-12-29T16:05:51", "event": "tool-run", "role": "tool-ast-extractor", "key": "T1-038", "tool": "ast-extractor", "ok": false, "seconds": 0.3, "note": "no_contract: extractor could not read the production source; contract extracted from the unit's own test (tests/turn_orchestration/test_model_failure_route.py) instead", "input_sha": "00ca4dbe17786ccc", "tool_sha": "6dc5957acda4a641"}
+{"ts": "2026-12-29T16:05:51", "event": "refused", "role": "tool-ast-extractor", "key": "T1-038", "attempt": 1, "note": "no_contract: extractor could not read the production source; contract extracted from the unit's own test (tests/turn_orchestration/test_model_failure_route.py) instead [blocked until: T1-038 extractor no_contract: extractor could not read the production source; contract extracted from the unit's own test (tests/turn_orchestration/test_model_failure_route.py) instead]"}
+{"ts": "2026-12-29T16:06:00", "event": "parked", "role": "agent-tester", "key": "T1-048", "attempt": 1, "note": "T1-048 quarantined: agent finished but tests/chat_history/domain/test_chat_history_entry.py was not created [blocked until: T1-048 quarantined in error/: agent finished but tests/chat_history/domain/test_chat_history_entry.py was not created]"}
+{"ts": "2026-12-29T16:06:00", "event": "claim", "role": "agent-tester", "key": "T1-050", "attempt": 1}
+{"ts": "2026-12-29T16:06:00", "event": "launch", "role": "agent-tester", "key": "T1-050", "backend": "github", "agent": "agent-tester", "profile": ".github/agents/agent-tester.agent.md"}
+{"ts": "2026-12-29T16:06:02", "event": "claim", "role": "tool-ast-extractor", "key": "T1-038", "attempt": 2}
+{"ts": "2026-12-29T16:06:03", "event": "tool-run", "role": "tool-ast-extractor", "key": "T1-038", "tool": "ast-extractor", "ok": false, "seconds": 0.3, "note": "no_contract: extractor could not read the production source; contract extracted from the unit's own test (tests/turn_orchestration/test_model_failure_route.py) instead", "input_sha": "00ca4dbe17786ccc", "tool_sha": "6dc5957acda4a641"}
+{"ts": "2026-12-29T16:06:03", "event": "parked", "role": "tool-ast-extractor", "key": "T1-038", "attempt": 2, "note": "no_contract: extractor could not read the production source; contract extracted from the unit's own test (tests/turn_orchestration/test_model_failure_route.py) instead [blocked until: T1-038 extractor no_contract: extractor could not read the production source; contract extracted from the unit's own test (tests/turn_orchestration/test_model_failure_route.py) instead]"}
+{"ts": "2026-12-29T16:06:24", "event": "done", "role": "agent-tester", "key": "T1-050", "attempt": 1}
+{"ts": "2026-12-29T16:06:24", "event": "claim", "role": "agent-tester", "key": "T1-051", "attempt": 1}
+{"ts": "2026-12-29T16:06:24", "event": "launch", "role": "agent-tester", "key": "T1-051", "backend": "github", "agent": "agent-tester", "profile": ".github/agents/agent-tester.agent.md"}
+{"ts": "2026-12-29T16:06:36", "event": "claim", "role": "tool-ast-extractor", "key": "T1-050", "attempt": 1}
+{"ts": "2026-12-29T16:06:36", "event": "tool-run", "role": "tool-ast-extractor", "key": "T1-050", "tool": "ast-extractor", "ok": true, "seconds": 0.38, "note": "test_contract", "input_sha": "fe86a43f2f713ef1", "tool_sha": "6dc5957acda4a641"}
+{"ts": "2026-12-29T16:06:36", "event": "done", "role": "tool-ast-extractor", "key": "T1-050", "attempt": 1}
+{"ts": "2026-12-29T16:06:52", "event": "done", "role": "agent-tester", "key": "T1-051", "attempt": 1}
+{"ts": "2026-12-29T16:06:52", "event": "claim", "role": "agent-tester", "key": "T1-052", "attempt": 1}
+{"ts": "2026-12-29T16:06:52", "event": "launch", "role": "agent-tester", "key": "T1-052", "backend": "github", "agent": "agent-tester", "profile": ".github/agents/agent-tester.agent.md"}
+{"ts": "2026-12-29T16:06:59", "event": "claim", "role": "tool-ast-extractor", "key": "T1-051", "attempt": 1}
+{"ts": "2026-12-29T16:06:59", "event": "tool-run", "role": "tool-ast-extractor", "key": "T1-051", "tool": "ast-extractor", "ok": false, "seconds": 0.4, "note": "no_contract: extractor could not read the production source; contract extracted from the unit's own test (tests/chat_history/infrastructure/test_payload_cipher.py) instead", "input_sha": "4206c0f2980ea4c7", "tool_sha": "6dc5957acda4a641"}
+{"ts": "2026-12-29T16:06:59", "event": "refused", "role": "tool-ast-extractor", "key": "T1-051", "attempt": 1, "note": "no_contract: extractor could not read the production source; contract extracted from the unit's own test (tests/chat_history/infrastructure/test_payload_cipher.py) instead [blocked until: T1-051 extractor no_contract: extractor could not read the production source; contract extracted from the unit's own test (tests/chat_history/infrastructure/test_payload_cipher.py) instead]"}
+{"ts": "2026-12-29T16:07:11", "event": "claim", "role": "tool-ast-extractor", "key": "T1-051", "attempt": 2}
+{"ts": "2026-12-29T16:07:11", "event": "tool-run", "role": "tool-ast-extractor", "key": "T1-051", "tool": "ast-extractor", "ok": false, "seconds": 0.5, "note": "no_contract: extractor could not read the production source; contract extracted from the unit's own test (tests/chat_history/infrastructure/test_payload_cipher.py) instead", "input_sha": "4206c0f2980ea4c7", "tool_sha": "6dc5957acda4a641"}
+{"ts": "2026-12-29T16:07:12", "event": "parked", "role": "tool-ast-extractor", "key": "T1-051", "attempt": 2, "note": "no_contract: extractor could not read the production source; contract extracted from the unit's own test (tests/chat_history/infrastructure/test_payload_cipher.py) instead [blocked until: T1-051 extractor no_contract: extractor could not read the production source; contract extracted from the unit's own test (tests/chat_history/infrastructure/test_payload_cipher.py) instead]"}
+{"ts": "2026-12-29T16:08:07", "event": "launch", "role": "tool-code-weaver", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service"}
+{"ts": "2026-12-29T16:08:07", "event": "claim", "role": "tool-code-weaver", "key": "T2-012", "attempt": 2}
+{"ts": "2026-12-29T16:08:08", "event": "tool-run", "role": "tool-code-weaver", "key": "T2-012", "tool": "code-weaver", "ok": true, "seconds": 0.78, "note": "rejected_charged: weave-reject: code-weaver GATE_FAILED: /tmp/ast-weaver-python-uyz1l7dr/audit_port.py:4:89: E501 Line too long (89 > 88)", "input_sha": "49bf0ef9610ce82b", "tool_sha": "48d756bd267fd1cf"}
+{"ts": "2026-12-29T16:08:08", "event": "done", "role": "tool-code-weaver", "key": "T2-012", "attempt": 2}
+{"ts": "2026-12-29T16:08:08", "event": "claim", "role": "tool-code-weaver", "key": "T2-010", "attempt": 1}
+{"ts": "2026-12-29T16:08:09", "event": "tool-run", "role": "tool-code-weaver", "key": "T2-010", "tool": "code-weaver", "ok": true, "seconds": 0.68, "note": "applied: ", "input_sha": "f8079f062ccb51b0", "tool_sha": "48d756bd267fd1cf"}
+{"ts": "2026-12-29T16:08:09", "event": "done", "role": "tool-code-weaver", "key": "T2-010", "attempt": 1}
+{"ts": "2026-12-29T16:08:09", "event": "claim", "role": "tool-code-weaver", "key": "T2-028", "attempt": 1}
+{"ts": "2026-12-29T16:08:09", "event": "tool-run", "role": "tool-code-weaver", "key": "T2-028", "tool": "code-weaver", "ok": true, "seconds": 0.69, "note": "applied: ", "input_sha": "df2505758ff8335c", "tool_sha": "48d756bd267fd1cf"}
+{"ts": "2026-12-29T16:08:09", "event": "done", "role": "tool-code-weaver", "key": "T2-028", "attempt": 1}
+{"ts": "2026-12-29T16:08:09", "event": "claim", "role": "tool-code-weaver", "key": "T2-037", "attempt": 1}
+{"ts": "2026-12-29T16:08:10", "event": "tool-run", "role": "tool-code-weaver", "key": "T2-037", "tool": "code-weaver", "ok": true, "seconds": 0.69, "note": "rejected_charged: weave-reject: code-weaver GATE_FAILED: /tmp/ast-weaver-python-m9dcu2b1/tool_call_validator.py:2:51: F821 Undefined name `ToolCallRequest`; /tmp/ast-weaver-pytho", "input_sha": "c60f054a585d0674", "tool_sha": "48d756bd267fd1cf"}
+{"ts": "2026-12-29T16:08:10", "event": "done", "role": "tool-code-weaver", "key": "T2-037", "attempt": 1}
+{"ts": "2026-12-29T16:08:51", "event": "launch", "role": "tool-ast-extractor", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service"}
+{"ts": "2026-12-29T16:08:51", "event": "claim", "role": "tool-ast-extractor", "key": "T1-010", "attempt": 1}
+{"ts": "2026-12-29T16:08:52", "event": "tool-run", "role": "tool-ast-extractor", "key": "T1-010", "tool": "ast-extractor", "ok": true, "seconds": 0.45, "note": "test_contract", "input_sha": "ac8e44951bf7fde0", "tool_sha": "6dc5957acda4a641"}
+{"ts": "2026-12-29T16:08:52", "event": "done", "role": "tool-ast-extractor", "key": "T1-010", "attempt": 1}
+{"ts": "2026-12-29T16:08:52", "event": "claim", "role": "tool-ast-extractor", "key": "T1-028", "attempt": 1}
+{"ts": "2026-12-29T16:08:53", "event": "tool-run", "role": "tool-ast-extractor", "key": "T1-028", "tool": "ast-extractor", "ok": true, "seconds": 0.46, "note": "test_contract", "input_sha": "53341a3d7cee2dcf", "tool_sha": "6dc5957acda4a641"}
+{"ts": "2026-12-29T16:08:53", "event": "done", "role": "tool-ast-extractor", "key": "T1-028", "attempt": 1}
+{"ts": "2026-12-29T16:08:54", "event": "launch", "role": "tool-green-gate", "key": null, "board": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/blackboard", "project_root": "/home/caupolican/Desktop/Blackboard/blackboard_evaluator_project/projects/ai-chat-agent-service"}
+{"ts": "2026-12-29T16:08:54", "event": "claim", "role": "tool-green-gate", "key": "T2-012", "attempt": 1}
+{"ts": "2026-12-29T16:08:54", "event": "tool-run", "role": "tool-green-gate", "key": "T2-012", "tool": "green-gate", "ok": true, "seconds": 0.02, "note": "T2-012 quarantined", "input_sha": ""}
+{"ts": "2026-12-29T16:08:54", "event": "done", "role": "tool-green-gate", "key": "T2-012", "attempt": 1}
+{"ts": "2026-12-29T16:08:54", "event": "claim", "role": "tool-green-gate", "key": "T2-037", "attempt": 1}
+{"ts": "2026-12-29T16:08:54", "event": "tool-run", "role": "tool-green-gate", "key": "T2-037", "tool": "green-gate", "ok": true, "seconds": 0.02, "note": "T2-037 quarantined", "input_sha": ""}
+{"ts": "2026-12-29T16:08:54", "event": "done", "role": "tool-green-gate", "key": "T2-037", "attempt": 1}

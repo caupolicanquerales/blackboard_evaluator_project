@@ -1,0 +1,22 @@
+{
+  "bounces": 2,
+  "charged": 0,
+  "extra": {
+    "reopens": 0,
+    "restores": 0,
+    "sessions": 0
+  },
+  "grants": 0,
+  "id": "T2-031",
+  "overrides": 0,
+  "reason": "",
+  "reopens": 0,
+  "restores": 0,
+  "sessions_billed": 1,
+  "state": "active",
+  "tool_failures": {
+    "weaver:307379dedb4499c9:d227f519c38e5a90": 1,
+    "weaver:307379dedb4499c9:fcb681a5275c7a2e": 1
+  },
+  "updated": 1798576007
+}

@@ -1,0 +1,53 @@
+{
+  "task_id": "T1-038",
+  "status": "plan_contract",
+  "exit_code": 0,
+  "context": {
+    "type": "route_model_failure",
+    "package": "app.turn_orchestration",
+    "methods": [
+      {
+        "signature": "def route_model_failure(failure: Exception) -> str",
+        "returns": "str",
+        "semantics": "maps timeout, provider failure and invalid output to the friendly refusal message"
+      }
+    ],
+    "routes": [],
+    "dependencies": [],
+    "implements": [],
+    "config": [],
+    "meters": [],
+    "security": [],
+    "constructors": [],
+    "static_calls": [],
+    "calls": [],
+    "verified": [],
+    "usage_lines": [],
+    "derived_from": "plan_ast_hints"
+  },
+  "test_contract": {
+    "type": "route_model_failure",
+    "package": "app.turn_orchestration",
+    "methods": [
+      {
+        "signature": "def route_model_failure(failure: Exception) -> str",
+        "returns": "str",
+        "semantics": "maps timeout, provider failure and invalid output to the friendly refusal message"
+      }
+    ],
+    "routes": [],
+    "dependencies": [],
+    "implements": [],
+    "config": [],
+    "meters": [],
+    "security": [],
+    "constructors": [],
+    "static_calls": [],
+    "calls": [],
+    "verified": [],
+    "usage_lines": [],
+    "derived_from": "plan_ast_hints"
+  },
+  "stderr": "",
+  "executed": true
+}

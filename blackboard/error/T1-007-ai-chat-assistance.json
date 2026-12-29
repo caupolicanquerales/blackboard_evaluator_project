@@ -1,0 +1,66 @@
+{
+  "id": "T1-007",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-007"
+  ],
+  "kind": "test",
+  "path": "tests/chat/domain/test_history_entry.py",
+  "export": "test_history_entry",
+  "intent": "test_history_entry asserts each field round-trips, assignment after construction raises (history is never updated), a negative token_count is refused, and a kind outside the three tabled kinds is refused.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.chat.domain",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "record": [
+      {
+        "name": "id",
+        "type": "UUID",
+        "null": false
+      },
+      {
+        "name": "session_id",
+        "type": "UUID",
+        "null": false
+      },
+      {
+        "name": "turn_id",
+        "type": "UUID",
+        "null": false
+      },
+      {
+        "name": "sequence",
+        "type": "int",
+        "null": false,
+        "semantics": "at least 1; unique per session"
+      },
+      {
+        "name": "kind",
+        "type": "str",
+        "null": false,
+        "semantics": "one of user_message, tool_call, assistant_reply"
+      },
+      {
+        "name": "content",
+        "type": "str",
+        "null": false
+      },
+      {
+        "name": "token_count",
+        "type": "int",
+        "null": false,
+        "semantics": "at least 0"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  },
+  "error": "agent finished but tests/chat/domain/test_history_entry.py was not created"
+}

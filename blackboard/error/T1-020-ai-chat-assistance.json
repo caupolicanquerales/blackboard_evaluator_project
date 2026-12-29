@@ -1,0 +1,97 @@
+{
+  "id": "T1-020",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-002",
+    "T0-003",
+    "T1-008",
+    "T1-010",
+    "T1-011",
+    "T1-013",
+    "T1-031",
+    "T1-032",
+    "T1-033",
+    "T1-034"
+  ],
+  "kind": "test",
+  "path": "tests/chat/application/test_turn_outcome_appender.py",
+  "export": "test_turn_outcome_appender",
+  "intent": "test_turn_outcome_appender: Completed appends assistant_reply with token_count and moves the turn to completed; Failed and Cancelled move the turn to failed or cancelled; a cancelled turn keeps partial text and counts up to the cut-off; Tool Call Executed appends tool_call; a stale turn version raises; each outcome counts its chat.turn meter and writes its audit action.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.chat.application",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatTurn",
+        "task_id": "T2-008"
+      },
+      {
+        "type": "AppendOnlyHistory",
+        "task_id": "T2-010"
+      },
+      {
+        "type": "ChatTurnStore",
+        "task_id": "T2-011"
+      },
+      {
+        "type": "ChatAuditTrail",
+        "task_id": "T2-013"
+      },
+      {
+        "type": "TurnCompleted",
+        "task_id": "T2-031"
+      },
+      {
+        "type": "TurnFailed",
+        "task_id": "T2-032"
+      },
+      {
+        "type": "TurnCancelled",
+        "task_id": "T2-033"
+      },
+      {
+        "type": "ToolCallExecuted",
+        "task_id": "T2-034"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def apply(self, event: TurnCompleted | TurnFailed | TurnCancelled | ToolCallExecuted) -> None",
+        "returns": "None"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat.turn.completed",
+        "duty": "owns"
+      },
+      {
+        "name": "chat.turn.failed",
+        "duty": "owns"
+      },
+      {
+        "name": "chat.turn.cancelled",
+        "duty": "owns"
+      },
+      {
+        "name": "chat.history.appended",
+        "duty": "uses"
+      }
+    ],
+    "routes": [],
+    "config": []
+  },
+  "observability": {
+    "step_logs": [
+      "turn completed",
+      "turn failed",
+      "turn cancelled"
+    ]
+  },
+  "error": "dependsOn T1-010 not resolvable in queue or complete"
+}

@@ -273,6 +273,29 @@ def _wire_manifest_edges(staged, index):
     return notes
 
 
+def _hoist_references(entry):
+    """A reference key typed INSIDE `ast_hints` is moved beside it, where hydration reads it:
+    the intent is unambiguous, so it never costs a repair session. References belong to the
+    code side; on a test or refactor record the stray copy is dropped."""
+    if not isinstance(entry, dict):
+        return
+    holder = entry if "stage" in entry else entry.get("code")
+    for owner in (holder, entry.get("test")):
+        hints = owner.get("ast_hints") if isinstance(owner, dict) else None
+        if not isinstance(hints, dict):
+            continue
+        for key in SHORTHAND_KEYS:
+            if key not in hints:
+                continue
+            value = hints.pop(key)
+            if owner is not holder or ("stage" in entry and entry.get("stage") != settings.TDD_STAGE):
+                continue
+            if isinstance(value, list) and isinstance(owner.get(key), list):
+                owner[key] = owner[key] + [v for v in value if v not in owner[key]]
+            else:
+                owner.setdefault(key, value)
+
+
 def expand_unit_draft(batch):
     """THE COMPACT UNIT FORM -> the canonical triad, deterministically. The session submits
     ONE record per unit - both paths, both intents, ONE ast_hints, the two dependsOn
@@ -281,6 +304,8 @@ def expand_unit_draft(batch):
     both draft shapes are lawful inputs until the draft is claimed. Returns (tasks, errors)
     with ERR pointers in the derived-object space (T1-007 = unit 7 test side)."""
     out, errors = [], []
+    for entry in batch:
+        _hoist_references(entry)
     for position, entry in enumerate(batch, start=1):
         if not isinstance(entry, dict) or "stage" in entry:
             out.append(entry)          # canonical record (or garbage for validate to name)

@@ -1,0 +1,147 @@
+{
+  "schema_version": "1.0",
+  "report_type": "context-map",
+  "metadata": {
+    "generated_at": "2026-12-29T19:50:00Z",
+    "agent": "domain-context-mapping-specialist",
+    "source_report": "blackboard/domain"
+  },
+  "context_map": [
+    {
+      "upstream": "Chat Conversation",
+      "downstream": "Agent Orchestration",
+      "relationship": "Customer-supplier",
+      "direction": "Chat Conversation -> Agent Orchestration",
+      "exchanged_information": "Synchronous query: session ownership check before a turn starts (owning user and tenant match). Initiated by Agent Orchestration at turn start; a mismatch yields 403 Forbidden and no turn starts.",
+      "products": [
+        "Chat Session ownership check"
+      ],
+      "boundary_protection": "Only the ownership answer crosses; session history and internals stay inside Chat Conversation."
+    },
+    {
+      "upstream": "Agent Orchestration",
+      "downstream": "Chat Conversation",
+      "relationship": "Customer-supplier",
+      "direction": "Agent Orchestration -> Chat Conversation",
+      "exchanged_information": "Asynchronous events: Turn Completed, Turn Failed, Turn Cancelled, Tool Call Executed. Chat Conversation consumes them to append the history with token counts.",
+      "products": [
+        "Turn Completed",
+        "Turn Failed",
+        "Turn Cancelled",
+        "Tool Call Executed"
+      ],
+      "boundary_protection": "Only published event fields cross; Agent Orchestration never reads or writes the append-only history."
+    },
+    {
+      "upstream": "Agent Orchestration",
+      "downstream": "Context Memory",
+      "relationship": "Customer-supplier",
+      "direction": "Agent Orchestration -> Context Memory",
+      "exchanged_information": "Asynchronous event: Turn Completed, consumed by Context Memory to refresh the running summary. Refresh timing is open (see cross_boundary_flows).",
+      "products": [
+        "Turn Completed"
+      ],
+      "boundary_protection": "Only the event crosses; Context Memory owns and writes its running summary store."
+    },
+    {
+      "upstream": "Chat Conversation",
+      "downstream": "Context Memory",
+      "relationship": "Customer-supplier",
+      "direction": "Chat Conversation -> Context Memory",
+      "exchanged_information": "Synchronous query: stored messages from the Append-only history, read to build the Context Window.",
+      "products": [
+        "Append-only history"
+      ],
+      "boundary_protection": "Read-only access; Context Memory never writes to the history."
+    },
+    {
+      "upstream": "Context Memory",
+      "downstream": "Agent Orchestration",
+      "relationship": "Customer-supplier",
+      "direction": "Context Memory -> Agent Orchestration",
+      "exchanged_information": "Synchronous query: current Context Window requested by Agent Orchestration for the model call on each turn.",
+      "products": [
+        "Context Window"
+      ],
+      "boundary_protection": "Only the assembled Context Window crosses; the running summary and raw history stay inside Context Memory."
+    },
+    {
+      "upstream": "external",
+      "downstream": "Agent Orchestration",
+      "relationship": "Anticorruption layer",
+      "direction": "external (AI model service) -> Agent Orchestration",
+      "exchanged_information": "Synchronous query: model reply stream (text chunks) per turn, including failures mid-reply and cancellation.",
+      "products": [
+        "Model reply"
+      ],
+      "boundary_protection": "Agent Orchestration translates the model stream, errors and cancellation into Turn and Token Stream terms; model vocabulary does not leak into other contexts."
+    },
+    {
+      "upstream": "external",
+      "downstream": "Agent Orchestration",
+      "relationship": "Anticorruption layer",
+      "direction": "external (backend tools: order status, account details, internal help document search) -> Agent Orchestration",
+      "exchanged_information": "Synchronous query or command: Tool Call results fetching data or performing an action, at most 5 per message.",
+      "products": [
+        "Tool result"
+      ],
+      "boundary_protection": "Agent Orchestration enforces the 5-call limit and the 30-second message timeout and translates tool outputs into Tool Call results; the owning domains are outside this map."
+    }
+  ],
+  "cross_boundary_flows": [
+    {
+      "business_process": "Turn start with session ownership check",
+      "contexts_involved": [
+        "Chat Conversation",
+        "Agent Orchestration"
+      ],
+      "consistency_expectation": "immediate",
+      "notes": "Synchronous query initiated by Agent Orchestration as the first step of a turn. Failure: 403 Forbidden, no turn starts. Deciding phrase (Agent Orchestration reads): 'Chat Conversation (session ownership check before a turn starts)'. Coupling cycle: Chat Conversation <-> Agent Orchestration (query one way, events the other way)."
+    },
+    {
+      "business_process": "Turn outcome recording into the append-only history",
+      "contexts_involved": [
+        "Agent Orchestration",
+        "Chat Conversation"
+      ],
+      "consistency_expectation": "eventual",
+      "notes": "WIRED, mechanism asynchronous event. Agent Orchestration publishes Turn Completed, Turn Failed, Turn Cancelled and Tool Call Executed; Chat Conversation consumes all four. Deciding phrase (Chat Conversation invariant): 'Every user message, tool call and assistant reply is appended to the history with its token counts and is never rewritten.' ADJUDICATED OPEN, planning-blocking: delivery is possibly at-least-once and no dedup identity is defined, so it is unstated whether a re-sent identical text is a new message or a network retry. Candidates: (a) Agent Orchestration assigns a turn or message id that Chat Conversation dedups on; (b) Chat Conversation dedups on message content plus a client-supplied message id. Each commits the append path differently. Also open: whether a cut-off reply is recorded as a Turn with cancelled status, and how its partial token counts are totalled (shapes the Turn Cancelled payload)."
+    },
+    {
+      "business_process": "User message persistence relative to the model call",
+      "contexts_involved": [
+        "Chat Conversation",
+        "Agent Orchestration"
+      ],
+      "consistency_expectation": "undecided: eventual or immediate, planning-blocking",
+      "notes": "ADJUDICATED OPEN, planning-blocking. No slice sentence states when the user's own message is written. Candidates: (a) the user message is recorded by Chat Conversation from the terminal turn event; a turn that dies before any terminal event loses the user message, which contradicts 'every user message ... is appended'; (b) Agent Orchestration issues a synchronous inbound command to Chat Conversation to append the user message before the model call (immediate), while the terminal events then record replies and tool calls. Each candidate commits Chat Conversation's write path and the Turn Completed payload. Terminology: 'Turn' is used by both contexts (Chat Conversation holds the Turn record, Agent Orchestration owns Turn execution); the planner must treat it as one shared term with two responsibilities."
+    },
+    {
+      "business_process": "Context Window refresh after a completed turn",
+      "contexts_involved": [
+        "Agent Orchestration",
+        "Context Memory"
+      ],
+      "consistency_expectation": "eventual",
+      "notes": "WIRED, mechanism asynchronous event: Context Memory consumes 'Turn Completed'. Read-after-event: the next turn's Context Window query from Agent Orchestration to Context Memory is synchronous and can run before the refresh lands. ADJUDICATED OPEN, planning-blocking: the slices do not state the staleness posture, and the slice itself leaves refresh timing open (every turn or only on 12-message overflow). Candidates: (a) bounded-lag tolerance, where the model may see a summary missing the last turn (cost: answers grounded on stale context); (b) refresh-before-ack, where Agent Orchestration does not close the turn until the summary refresh completes (cost: added turn latency); (c) serialize the next read, where the next turn of the same session waits for the prior refresh (cost: per-session head-of-line wait). Coupling cycle: Agent Orchestration <-> Context Memory (event one way, query the other way)."
+    },
+    {
+      "business_process": "Context Window assembly from stored history",
+      "contexts_involved": [
+        "Chat Conversation",
+        "Context Memory"
+      ],
+      "consistency_expectation": "immediate query over eventually updated history",
+      "notes": "Synchronous query: Context Memory reads the Append-only history that Chat Conversation writes from asynchronous events. This is read-after-event and shares the same open staleness posture as the Context Window refresh flow: the just-completed turn may be absent from the stored messages at read time. Planning-blocking until one candidate posture is chosen for both flows."
+    },
+    {
+      "business_process": "Model reply and backend tool invocation during a turn",
+      "contexts_involved": [
+        "external",
+        "Agent Orchestration"
+      ],
+      "consistency_expectation": "immediate",
+      "notes": "Synchronous request/response initiated by Agent Orchestration within a turn; the AI model service supplies replies, and backend tools supply results (query) or perform actions (command). Limits: at most 5 Tool Calls per message; 30-second timeout per message. Failure: a friendly error message on AI service failure; the turn stops cleanly on either limit and the user is told. Cancellation: a user stop or tab close cancels generation immediately, keeping the text already written. Deciding phrase: 'Each message is bounded by a 30-second timeout'."
+    }
+  ]
+}

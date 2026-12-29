@@ -1,0 +1,15 @@
+{
+  "id": "T0-002",
+  "targetAgent": "agent-container",
+  "stage": 0,
+  "dependsOn": [
+    "T0-006"
+  ],
+  "path": "migrations/versions/0002_chat_turns.py",
+  "kind": "bootstrap",
+  "layer": "root",
+  "feature": null,
+  "export": "0002_chat_turns",
+  "intent": "Store: PostgreSQL (version unpinned), Alembic (version unpinned). Script 0002_chat_turns creates chat_turns: id uuid PK, session_id uuid FK to chat_sessions, client_message_id text, status varchar CHECK in running|completed|failed|cancelled, started_at and updated_at timestamptz, version integer NOT NULL DEFAULT 0, UNIQUE (session_id, client_message_id) as the dedup identity. Expand-only; downgrade drops table. Context: Agent Orchestration and Chat Conversation (Turn record).",
+  "project": "ai-chat-assistance"
+}

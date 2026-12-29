@@ -1,0 +1,15 @@
+{
+  "id": "T3-003",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+    "T2-003"
+  ],
+  "kind": "refactor",
+  "path": "app/platform/logging_setup.py",
+  "export": "configure_logging",
+  "intent": "Refactor configure_logging: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance"
+}

@@ -9,7 +9,7 @@ nobody could ever deliver. One pure shape test decides for every stack's table a
 queue side filters at mint, the gate side re-filters so an earlier record self-heals when
 the law moves. Reverting either filter turns exactly its pin red; loosening the shape into
 an ecosystem allow-list turns MB1 red on the other ecosystems' spellings."""
-from ._shared import SEC_REPO, ddd
+from ._shared import SEC_REPO, ddd, json, settings
 
 KEEP = ("fastapi", "some.pkg-name", "group.id:artifact.id", "thing[extra]", "lib>=1.2.3",
         "@scope/pkg", "lib@2.1", "namespace/tool", "uvicorn[standard]", "_private")
@@ -47,3 +47,40 @@ def test_mb2_gate_promises_literals_and_self_heals(engine_world):
         "shaped promises are ignored, so a park made under the old assumption self-heals at "
         "the next look, no session billed",
         rows == [("real-package", "runtime")], str(rows))
+
+
+def test_mb3_unnamed_dependency_refuses_until_the_strategy_names_it(engine_world, monkeypatch,
+                                                                    tmp_path):
+    digest = tmp_path / "digest.json"
+    digest.write_text(json.dumps({
+        "duties": [{"capability": "model-port"}],
+        "build_coordinates": {"ai": {"rows": [["provider-<name>", "with `model-port`"],
+                                              ["unused-<name>", "with `not-planned`"]]}},
+    }), encoding="utf-8")
+    monkeypatch.setattr(ddd, "write_phase2_digest", lambda slug: (digest, []))
+    stack = {"tech_stack": {}}
+    monkeypatch.setattr(ddd, "strategy_for", lambda slug: stack)
+    _rows, unnamed = ddd._manifest_rows("mb3")
+    stack["tech_stack"]["dependencies"] = [{"coordinate": "real-provider",
+                                            "capability": "model-port"}]
+    rows, named = ddd._manifest_rows("mb3")
+    engine_world.check(
+        "MB3 an applicable row nobody named refuses the manifest; the strategy's literal "
+        "choice for that capability supersedes it",
+        len(unnamed) == 1 and "provider-<name>" in unnamed[0] and named == []
+        and [r[0] for r in rows] == ["real-provider"], str((unnamed, rows, named)))
+
+
+def test_mb4_every_stack_table_ships_literal_conditional_rows(engine_world, tmp_path):
+    bad = [(path.parent.name, row[0])
+           for path in sorted((settings.SKILLS_DIR / "tech-stack-architect").glob("*/SKILL.md"))
+           for row in ddd._digest_build_coordinates(str(path))
+           if not ddd.is_buildable_coordinate(row[0])]
+    table = tmp_path / "t.md"
+    table.write_text("# Build coordinates\n| coordinate | scope |\n|---|---|\n"
+                     "| `pkg` | compile, with `some-token` |\n", encoding="utf-8")
+    rows = ddd._digest_build_coordinates(str(table))
+    engine_world.check(
+        "MB4 every shipped table names one literal package per row, and a condition that "
+        "ends a cell keeps its backticks",
+        not bad and rows == [["pkg", "compile, with `some-token`"]], str((bad, rows)))

@@ -1,0 +1,38 @@
+{
+  "id": "T1-042",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-037",
+    "T1-058"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/application/test_chat_port.py",
+  "export": "test_chat_port",
+  "intent": "test_chat_port asserts OfflineChatStub and OpenAIChatAdapter both expose stream_reply with the ChatPort signature, so the composition root can select either through the same Protocol. The test checks the signature shape only; behaviour is tested in each adapter.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.application",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "PromptContract",
+        "task_id": "T2-037"
+      },
+      {
+        "type": "ContextWindow",
+        "task_id": "T2-058"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def stream_reply(self, context: ContextWindow, prompt: PromptContract) -> AsyncIterator[str]",
+        "returns": "AsyncIterator[str]",
+        "semantics": "yields text chunks in order; a provider failure mid-reply raises; closing the iterator cancels generation"
+      }
+    ]
+  }
+}

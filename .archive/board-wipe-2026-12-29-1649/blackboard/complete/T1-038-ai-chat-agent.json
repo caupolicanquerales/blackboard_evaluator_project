@@ -1,0 +1,31 @@
+{
+  "id": "T1-038",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-003"
+  ],
+  "kind": "test",
+  "path": "tests/turn_orchestration/test_model_failure_route.py",
+  "export": "test_model_failure_route",
+  "intent": "test_model_failure_route (deterministic-count) proves a stub model port failing by timeout, provider failure or invalid output yields exactly one friendly error message, routed to the refusal route with no alternate model.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.turn_orchestration",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "def route_model_failure(failure: Exception) -> str",
+        "returns": "str",
+        "semantics": "maps timeout, provider failure and invalid output to the friendly refusal message"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "id": "T2-006",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-006",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/chat/domain/chat_session.py",
+  "export": "ChatSession",
+  "intent": "ChatSession is an immutable value of id, tenant_id and owner_user_id: exactly one owner and one tenant, ownership never reassigned. Chat Conversation rule: every session belongs to exactly one user and one tenant.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.chat.domain",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "record": [
+      {
+        "name": "id",
+        "type": "UUID",
+        "null": false
+      },
+      {
+        "name": "tenant_id",
+        "type": "UUID",
+        "null": false
+      },
+      {
+        "name": "owner_user_id",
+        "type": "UUID",
+        "null": false,
+        "semantics": "exactly one owner; immutable after construction"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  },
+  "error": "dependsOn T1-006 not resolvable in queue or complete"
+}

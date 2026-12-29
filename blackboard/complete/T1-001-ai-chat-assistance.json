@@ -1,0 +1,109 @@
+{
+  "id": "T1-001",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-007"
+  ],
+  "kind": "test",
+  "path": "tests/test_settings.py",
+  "export": "test_settings",
+  "intent": "test_settings proves the one injected Settings document: the per-message bound read from turn_timeout_seconds equals 30 (PB-03 config-key measurement); a non-test profile missing database_url, auth_jwt_issuer, auth_jwt_audience or auth_jwt_public_key refuses to construct (fail-fast); the test profile accepts the embedded substitute database URL and the in-process test key injected by the suite.",
+  "layer": "root",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app",
+    "implements": [
+      "BaseSettings"
+    ],
+    "dependencies": [],
+    "methods": [],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "app_profile",
+        "kind": "value",
+        "value": "local"
+      },
+      {
+        "path": "turn_timeout_seconds",
+        "kind": "value",
+        "value": 30
+      },
+      {
+        "path": "max_tool_calls_per_message",
+        "kind": "value",
+        "value": 5
+      },
+      {
+        "path": "stream_chunk_buffer_limit",
+        "kind": "value",
+        "value": 256
+      },
+      {
+        "path": "history_page_size_max",
+        "kind": "value",
+        "value": 50
+      },
+      {
+        "path": "context_recent_messages",
+        "kind": "value",
+        "value": 12
+      },
+      {
+        "path": "context_window_max_tokens",
+        "kind": "value",
+        "value": 16000
+      },
+      {
+        "path": "session_retention_days",
+        "kind": "value",
+        "value": 365
+      },
+      {
+        "path": "log_file_path",
+        "kind": "value",
+        "value": "logs/app.log"
+      },
+      {
+        "path": "log_file_format",
+        "kind": "value",
+        "value": "json"
+      },
+      {
+        "path": "log_file_max_bytes",
+        "kind": "value",
+        "value": 10485760
+      },
+      {
+        "path": "log_file_backup_count",
+        "kind": "value",
+        "value": 5
+      },
+      {
+        "path": "migrations_version_locations",
+        "kind": "value",
+        "value": "migrations/versions"
+      },
+      {
+        "path": "database_url",
+        "kind": "value"
+      },
+      {
+        "path": "auth_jwt_issuer",
+        "kind": "value"
+      },
+      {
+        "path": "auth_jwt_audience",
+        "kind": "value"
+      },
+      {
+        "path": "auth_jwt_public_key",
+        "kind": "value"
+      }
+    ]
+  }
+}

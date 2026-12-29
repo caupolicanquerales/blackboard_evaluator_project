@@ -1,0 +1,37 @@
+{
+  "id": "T1-033",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-003"
+  ],
+  "kind": "test",
+  "path": "tests/turn_orchestration/test_turn_timeout_budget.py",
+  "export": "test_turn_timeout_budget",
+  "intent": "test_turn_timeout_budget (config-key measurement) proves an unset or non-positive turn.timeout_seconds is refused before the first model call, and a step exceeding the 30-second budget raises the timeout outcome with the friendly message.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.turn_orchestration",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "async def run(self, step: Callable[[], Awaitable[None]]) -> None",
+        "returns": "None",
+        "semantics": "raises TimeoutError when the step exceeds turn.timeout_seconds"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "turn.timeout_seconds",
+        "kind": "value",
+        "value": 30
+      }
+    ]
+  }
+}

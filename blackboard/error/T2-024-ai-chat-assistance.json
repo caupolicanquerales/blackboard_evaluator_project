@@ -1,0 +1,33 @@
+{
+  "id": "T2-024",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-024",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/application/session_turn_gate.py",
+  "export": "SessionTurnGate",
+  "intent": "PB-01 bounded-semaphore with PI-02 and WB-03: asyncio.Semaphore with one slot per session around the turn critical path, so at most one running turn holds a session and following turns serialize. The next turn starts only after the previous turn's terminal events are applied to the history and the running summary.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.application",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "def __init__(self) -> None",
+        "returns": "None"
+      },
+      {
+        "signature": "def semaphore_for(self, session_id: UUID) -> asyncio.Semaphore",
+        "returns": "asyncio.Semaphore",
+        "semantics": "returns the single-slot semaphore for the session, created on first use"
+      }
+    ]
+  },
+  "error": "dependsOn T1-024 not resolvable in queue or complete"
+}

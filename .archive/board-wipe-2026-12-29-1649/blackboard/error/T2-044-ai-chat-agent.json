@@ -1,0 +1,34 @@
+{
+  "id": "T2-044",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-044",
+    "T0-001",
+    "T2-048"
+  ],
+  "kind": "code",
+  "path": "app/conversation_memory/summary_port.py",
+  "export": "SummaryPort",
+  "intent": "SummaryPort is the Conversation Memory port (Protocol) for the summarization role AR-02, the tabled ChatPort-style model port. Async summarize takes the previous summary and the folded entries and returns the summary text supplied by the external AI model service (SummaryText). Declares no implementation and holds no provider credentials. AM-01 offline-model-port, model-port-adapter: the port layer that the production and offline adapters implement.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.conversation_memory",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatHistoryEntry",
+        "task_id": "T2-048"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def summarize(previous_summary: str, entries: list[ChatHistoryEntry])",
+        "returns": "str"
+      }
+    ]
+  },
+  "error": "dependsOn T2-048 not resolvable in queue or complete"
+}

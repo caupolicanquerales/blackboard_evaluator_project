@@ -1,0 +1,59 @@
+{
+  "id": "T1-054",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-007"
+  ],
+  "kind": "test",
+  "path": "tests/memory/test_summary_prompt_contract.py",
+  "export": "test_summary_prompt_contract",
+  "intent": "test_summary_prompt_contract proves the five members are present (role, input placeholders for prior_summary and messages, output-schema reference, refusal, render), that render substitutes prior_summary and messages exactly, and that the output-schema reference names the summary envelope the offline stub answers with. Covers AC-10.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.memory",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "def render(prior_summary: str | None, messages: tuple[str, ...]) -> str",
+        "returns": "str"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "record": [
+      {
+        "name": "version",
+        "type": "str",
+        "null": false
+      },
+      {
+        "name": "role",
+        "type": "str",
+        "null": false
+      },
+      {
+        "name": "input_placeholders",
+        "type": "tuple[str, ...]",
+        "null": false,
+        "semantics": "prior_summary and messages"
+      },
+      {
+        "name": "output_schema_ref",
+        "type": "str",
+        "null": false,
+        "semantics": "names the summary envelope"
+      },
+      {
+        "name": "refusal",
+        "type": "str",
+        "null": false
+      }
+    ]
+  }
+}

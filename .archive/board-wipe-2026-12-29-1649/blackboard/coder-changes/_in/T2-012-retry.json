@@ -1,0 +1,20 @@
+{
+  "id": "T2-012",
+  "project": "ai-chat-agent",
+  "targetFile": "app/chat_session_access/audit_port.py",
+  "export": "AuditPort",
+  "kind": "class",
+  "extends": "Protocol",
+  "method": "append",
+  "language": "python",
+  "framework": "fastapi",
+  "skill": "python-standard-best-practices",
+  "signature": "async def append(actor: str, action: str, outcome: str, timestamp: datetime) -> None",
+  "returns": "None",
+  "body": "...",
+  "imports": [
+    "from datetime import datetime",
+    "from typing import Protocol"
+  ],
+  "missing": []
+}

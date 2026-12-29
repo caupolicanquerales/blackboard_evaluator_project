@@ -1,0 +1,67 @@
+[
+  {
+    "id": "T0-006",
+    "targetAgent": "agent-container",
+    "stage": 0,
+    "dependsOn": [],
+    "path": "migrations/versions/0001_chat_sessions.py",
+    "kind": "bootstrap",
+    "layer": "root",
+    "feature": null,
+    "export": "0001_chat_sessions",
+    "intent": "Store: PostgreSQL (version unpinned by the tech-stack skill; pin at scaffold), async SQLAlchemy 2.x driver, Alembic (version unpinned). Script 0001_chat_sessions creates chat_sessions: id uuid PK, tenant_id uuid NOT NULL, owner_user_id uuid NOT NULL, version integer NOT NULL DEFAULT 0, plus index (tenant_id, owner_user_id, id) for the tenant-scoped keyset read. Expand-only with IF NOT EXISTS; downgrade drops index and table. Context: Chat Conversation.",
+    "project": "ai-chat-assistance"
+  },
+  {
+    "id": "T0-002",
+    "targetAgent": "agent-container",
+    "stage": 0,
+    "dependsOn": ["T0-006"],
+    "path": "migrations/versions/0002_chat_turns.py",
+    "kind": "bootstrap",
+    "layer": "root",
+    "feature": null,
+    "export": "0002_chat_turns",
+    "intent": "Store: PostgreSQL (version unpinned), Alembic (version unpinned). Script 0002_chat_turns creates chat_turns: id uuid PK, session_id uuid FK to chat_sessions, client_message_id text, status varchar CHECK in running|completed|failed|cancelled, started_at and updated_at timestamptz, version integer NOT NULL DEFAULT 0, UNIQUE (session_id, client_message_id) as the dedup identity. Expand-only; downgrade drops table. Context: Agent Orchestration and Chat Conversation (Turn record).",
+    "project": "ai-chat-assistance"
+  },
+  {
+    "id": "T0-003",
+    "targetAgent": "agent-container",
+    "stage": 0,
+    "dependsOn": ["T0-002"],
+    "path": "migrations/versions/0003_chat_history_entries.py",
+    "kind": "bootstrap",
+    "layer": "root",
+    "feature": null,
+    "export": "0003_chat_history_entries",
+    "intent": "Store: PostgreSQL (version unpinned), Alembic (version unpinned). Script 0003_chat_history_entries creates append-only chat_history_entries: id uuid PK, session_id and turn_id FKs, sequence bigint, kind CHECK user_message|tool_call|assistant_reply, content_ciphertext bytea NOT NULL (encrypted at rest), token_count integer CHECK >= 0; UNIQUE (session_id, sequence) serves keyset history and the last-12 read. Installs reject_append_only_mutation trigger on UPDATE and DELETE. Context: Chat Conversation.",
+    "project": "ai-chat-assistance"
+  },
+  {
+    "id": "T0-004",
+    "targetAgent": "agent-container",
+    "stage": 0,
+    "dependsOn": ["T0-006"],
+    "path": "migrations/versions/0004_running_summaries.py",
+    "kind": "bootstrap",
+    "layer": "root",
+    "feature": null,
+    "export": "0004_running_summaries",
+    "intent": "Store: PostgreSQL (version unpinned), Alembic (version unpinned). Script 0004_running_summaries creates running_summaries: session_id uuid PK FK to chat_sessions, summary_ciphertext bytea NOT NULL, covers_through_sequence bigint CHECK >= 0, token_count integer CHECK >= 0, version integer NOT NULL DEFAULT 0. Derived read model rebuildable from chat_history_entries; no index beyond the PK. Expand-only; downgrade drops table. Context: Context Memory.",
+    "project": "ai-chat-assistance"
+  },
+  {
+    "id": "T0-005",
+    "targetAgent": "agent-container",
+    "stage": 0,
+    "dependsOn": ["T0-003"],
+    "path": "migrations/versions/0005_chat_audit_events.py",
+    "kind": "bootstrap",
+    "layer": "root",
+    "feature": null,
+    "export": "0005_chat_audit_events",
+    "intent": "Store: PostgreSQL (version unpinned), Alembic (version unpinned). Script 0005_chat_audit_events creates append-only chat_audit_events: id uuid PK, actor text, action text CHECK among the six tabled audit actions, outcome text, occurred_at timestamptz; written in the same transaction as history appends. Reuses reject_append_only_mutation from 0003 on UPDATE and DELETE. Expand-only; downgrade drops table. Context: Chat Conversation (audit).",
+    "project": "ai-chat-assistance"
+  }
+]

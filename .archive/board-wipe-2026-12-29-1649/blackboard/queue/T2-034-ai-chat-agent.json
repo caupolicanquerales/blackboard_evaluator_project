@@ -1,0 +1,40 @@
+{
+  "id": "T2-034",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-034",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/turn_orchestration/turn_session_gate.py",
+  "export": "TurnSessionGate",
+  "intent": "Unit IS the concurrency-guard for Turn Orchestration (PB-03 capability bounded-semaphore, asyncio.Semaphore per session, PI-05). turn.max_in_flight_per_session permits one Turn per Chat Session; others wait, never refused. The permit releases only after the TurnCompleted, TurnCancelled or TurnFailed history append and the Running Summary refresh have landed, so the next Context Window read waits.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.turn_orchestration",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "async def acquire(self, session_id: UUID) -> None",
+        "returns": "None"
+      },
+      {
+        "signature": "def release(self, session_id: UUID) -> None",
+        "returns": "None"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "turn.max_in_flight_per_session",
+        "kind": "value",
+        "value": 1
+      }
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "id": "T2-020",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-020",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/turn_orchestration/turn_cancelled.py",
+  "export": "TurnCancelled",
+  "intent": "Unit IS the TurnCancelled domain event (product TurnCancelled, with partial reply, for Chat History). Immutable record carrying the turn event envelope (request_id, session_id, turn_id), the partial reply already written and its token count, so partial replies are stored on cancellation. Published through TurnEventBus.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.turn_orchestration",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

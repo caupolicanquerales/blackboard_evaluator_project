@@ -1,0 +1,16 @@
+{
+  "id": "T3-004",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+    "T2-004"
+  ],
+  "kind": "refactor",
+  "path": "app/chat_session_access/chat_session_id.py",
+  "export": "ChatSessionId",
+  "intent": "Refactor ChatSessionId: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "error": "dependsOn T2-004 not resolvable in queue or complete"
+}

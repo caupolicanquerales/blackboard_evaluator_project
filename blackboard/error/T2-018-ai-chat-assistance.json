@@ -1,0 +1,60 @@
+{
+  "id": "T2-018",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-018",
+    "T0-001",
+    "T2-004",
+    "T2-010",
+    "T2-016"
+  ],
+  "kind": "code",
+  "path": "app/chat/application/chat_history_reader.py",
+  "export": "ChatHistoryReader",
+  "intent": "Serves session history after ChatSessionOwnershipCheck (AZ-03 owner-scoped-query). Keyset pages by after_sequence; limit clamped to history_page_size_max (PB-05 page-size-limit, covers PI-04, WB-02): at most 50 entries per request, further pages need the cursor. No unbounded find_all.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.chat.application",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "require_principal",
+        "task_id": "T2-004"
+      },
+      {
+        "type": "ChatSessionOwnershipCheck",
+        "task_id": "T2-016"
+      },
+      {
+        "type": "AppendOnlyHistory",
+        "task_id": "T2-010"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def page(self, session_id: UUID, principal: Principal, after_sequence: int, limit: int | None) -> list[HistoryEntry]",
+        "returns": "list[HistoryEntry]",
+        "semantics": "limit None uses the configured default; any limit clamped to history_page_size_max"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "history_page_size_max",
+        "kind": "value",
+        "value": 50
+      }
+    ],
+    "security": [
+      {
+        "ref": "AZ-03",
+        "capability": "owner-scoped-query"
+      }
+    ]
+  },
+  "error": "dependsOn T2-016 not resolvable in queue or complete"
+}

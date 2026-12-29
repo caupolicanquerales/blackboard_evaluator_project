@@ -1,0 +1,25 @@
+{
+  "id": "T2-022",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-022",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/turn_orchestration/tool_call_executed.py",
+  "export": "ToolCallExecuted",
+  "intent": "Unit IS the ToolCallExecuted domain event (product ToolCallExecuted for Chat History). Immutable record carrying the turn event envelope (request_id, session_id, turn_id), the tool name from the closed operation set and the token counts of the tool call. Published through TurnEventBus.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.turn_orchestration",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

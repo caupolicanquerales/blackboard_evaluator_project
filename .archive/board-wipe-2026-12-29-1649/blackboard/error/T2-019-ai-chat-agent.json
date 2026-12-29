@@ -1,0 +1,26 @@
+{
+  "id": "T2-019",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-019",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/turn_orchestration/turn_completed.py",
+  "export": "TurnCompleted",
+  "intent": "Unit IS the TurnCompleted domain event (product TurnCompleted for Chat History and Conversation Memory). Immutable record carrying the turn event envelope (request_id, session_id, turn_id), the final assistant reply and the token counts of the user message and reply. Published through TurnEventBus; holds no persistence logic.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.turn_orchestration",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "meters": [],
+    "routes": [],
+    "config": []
+  },
+  "error": "dependsOn T1-019 not resolvable in queue or complete"
+}

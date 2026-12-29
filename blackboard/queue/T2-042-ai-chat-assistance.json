@@ -1,0 +1,39 @@
+{
+  "id": "T2-042",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-042",
+    "T0-001",
+    "T2-037",
+    "T2-058"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/application/chat_port.py",
+  "export": "ChatPort",
+  "intent": "AM-01 offline-model-port: ChatPort is the Protocol for the AR-01 generation port. The model reply arrives as ordered text chunks (ModelReply, external). The production adapter and the offline stub both implement it, and the composition root selects one. ContextWindow is requested from Context Memory and passed in.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.application",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "PromptContract",
+        "task_id": "T2-037"
+      },
+      {
+        "type": "ContextWindow",
+        "task_id": "T2-058"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def stream_reply(self, context: ContextWindow, prompt: PromptContract) -> AsyncIterator[str]",
+        "returns": "AsyncIterator[str]",
+        "semantics": "yields text chunks in order; a provider failure mid-reply raises; closing the iterator cancels generation"
+      }
+    ]
+  }
+}

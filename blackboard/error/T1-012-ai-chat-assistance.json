@@ -1,0 +1,70 @@
+{
+  "id": "T1-012",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-006",
+    "T1-006"
+  ],
+  "kind": "test",
+  "path": "tests/chat/infrastructure/test_chat_session_store.py",
+  "export": "test_chat_session_store",
+  "intent": "test_chat_session_store against the migrated chat_sessions table: the owner within its tenant reads its session; the same owner in another tenant, another owner in the same tenant, and an unknown id each return None (AZ-03 and SI-02 cross-owner); insert persists the row.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.chat.infrastructure",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatSession",
+        "task_id": "T2-006"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def get_for_owner(self, tenant_id: UUID, owner_user_id: UUID, session_id: UUID) -> ChatSession | None",
+        "returns": "ChatSession | None"
+      },
+      {
+        "signature": "async def insert(self, session: ChatSession) -> None",
+        "returns": "None"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "database_pool_size",
+        "kind": "value"
+      },
+      {
+        "path": "database_pool_max_overflow",
+        "kind": "value"
+      },
+      {
+        "path": "database_pool_timeout_seconds",
+        "kind": "value"
+      }
+    ],
+    "security": [
+      {
+        "ref": "AZ-03",
+        "capability": "owner-scoped-query"
+      },
+      {
+        "ref": "SI-02",
+        "capability": "tenant-scoped-query"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "AZ-03",
+        "case": "cross-owner"
+      }
+    ]
+  },
+  "error": "dependsOn T1-006 not resolvable in queue or complete"
+}

@@ -1,0 +1,36 @@
+{
+  "id": "T2-010",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-010",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/chat_session_access/redaction_port.py",
+  "export": "RedactionPort",
+  "intent": "Protocol RedactionPort (DC-01 log-redaction, tabled port) applied before logs, audit and export. redact returns a new mapping and never mutates its input.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_session_access",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "def redact(fields: Mapping[str, object]) -> dict[str, object]",
+        "returns": "dict[str, object]"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "DC-01",
+        "capability": "log-redaction"
+      }
+    ]
+  }
+}

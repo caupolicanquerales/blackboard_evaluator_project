@@ -1,0 +1,13 @@
+{
+ "parked_at": 1798571232.1725688,
+ "facts": {
+  "inputs": "4206c0f2980ea4c7733a81a6292c44e2b21061d0f26f73f21c586278623fd92c"
+ },
+ "await": [
+  "T1-051 extractor no_contract: extractor could not read the production source; contract extracted from the unit's own test (tests/chat_history/infrastructure/test_payload_cipher.py) instead"
+ ],
+ "reason": "no_contract: extractor could not read the production source; contract extracted from the unit's own test (tests/chat_history/infrastructure/test_payload_cipher.py) instead [blocked until: T1-051 extractor no_contract: extractor could not read the production source; contract extracted from the unit's own test (tests/chat_history/infrastructure/test_payload_cipher.py) instead]",
+ "law_fp": "08860d2b0ea9d6aa64c1b67f000334670364fc435971c0016dce4ce2242c9080",
+ "released": 0,
+ "max_attempts": 2
+}

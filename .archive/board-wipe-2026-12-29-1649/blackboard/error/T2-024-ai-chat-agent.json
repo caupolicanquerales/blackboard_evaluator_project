@@ -1,0 +1,120 @@
+{
+  "id": "T2-024",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-024",
+    "T0-001",
+    "T2-026",
+    "T2-027",
+    "T2-033",
+    "T2-034",
+    "T2-035",
+    "T2-038",
+    "T2-039",
+    "T2-040",
+    "T2-041",
+    "T2-019",
+    "T2-020",
+    "T2-021",
+    "T2-022",
+    "T2-023",
+    "T2-043"
+  ],
+  "kind": "code",
+  "path": "app/turn_orchestration/turn_runner.py",
+  "export": "TurnRunner",
+  "intent": "Unit IS the turn orchestrator for surface send chat message (process: run a Turn with model and tool calls, streaming the Token Stream). It acquires TurnSessionGate, reads the ContextWindow, then loops ChatPort under TurnLoopGovernor, guard_tool_call and TurnTimeoutBudget. Cancel emits TurnCancelled with the partial reply; failure routes through route_model_failure to TurnFailed. Publishes via TurnEventBus; never calls Chat History. Logs turn completed, cancelled or failed through RedactionPort; counts chat_turn_outcome_total.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.turn_orchestration",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "MetricTagGuard",
+        "task_id": "T2-026"
+      },
+      {
+        "type": "RedactionPort",
+        "task_id": "T2-027"
+      },
+      {
+        "type": "TurnTimeoutBudget",
+        "task_id": "T2-033"
+      },
+      {
+        "type": "TurnSessionGate",
+        "task_id": "T2-034"
+      },
+      {
+        "type": "TokenStreamBuffer",
+        "task_id": "T2-035"
+      },
+      {
+        "type": "route_model_failure",
+        "task_id": "T2-038"
+      },
+      {
+        "type": "guard_tool_call",
+        "task_id": "T2-039"
+      },
+      {
+        "type": "ChatPort",
+        "task_id": "T2-040"
+      },
+      {
+        "type": "TurnLoopGovernor",
+        "task_id": "T2-041"
+      },
+      {
+        "type": "TurnCompleted",
+        "task_id": "T2-019"
+      },
+      {
+        "type": "TurnCancelled",
+        "task_id": "T2-020"
+      },
+      {
+        "type": "TurnFailed",
+        "task_id": "T2-021"
+      },
+      {
+        "type": "ToolCallExecuted",
+        "task_id": "T2-022"
+      },
+      {
+        "type": "TurnEventBus",
+        "task_id": "T2-023"
+      },
+      {
+        "type": "ContextWindow",
+        "task_id": "T2-043"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def run_turn(self, session_id: UUID, turn_id: UUID, message: str) -> None",
+        "returns": "None",
+        "semantics": "ends at tool_limit or timeout with a friendly message; never raises past the caller"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat_turn_outcome_total",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": []
+  },
+  "observability": {
+    "step_logs": [
+      "turn completed",
+      "turn cancelled",
+      "turn failed"
+    ]
+  },
+  "error": "dependsOn T2-039 not resolvable in queue or complete"
+}

@@ -1,0 +1,36 @@
+{
+  "task_id": "T1-012",
+  "status": "test_contract",
+  "exit_code": 0,
+  "context": {
+    "type": "AuditPort",
+    "constructors": [],
+    "static_calls": [],
+    "calls": [],
+    "verified": [],
+    "usage_lines": [
+      "class RecordingAuditPort(AuditPort):",
+      "port = RecordingAuditPort()",
+      "port = RecordingAuditPort()",
+      "port = RecordingAuditPort()"
+    ]
+  },
+  "test_contract": {
+    "type": "AuditPort",
+    "constructors": [],
+    "static_calls": [],
+    "calls": [],
+    "verified": [],
+    "usage_lines": [
+      "class RecordingAuditPort(AuditPort):",
+      "port = RecordingAuditPort()",
+      "port = RecordingAuditPort()",
+      "port = RecordingAuditPort()"
+    ]
+  },
+  "stderr": "",
+  "executed": true,
+  "inputs_sha": "68e3bbd779bb17bc5ee8dce93c44aa772ab3237261a7d6e711623dc423663c51",
+  "tool_sha": "6dc5957acda4a641",
+  "extracted_at": 1798570219
+}

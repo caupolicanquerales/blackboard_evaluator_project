@@ -1,0 +1,47 @@
+{
+  "id": "T2-011",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-011",
+    "T0-001",
+    "T0-002",
+    "T2-008"
+  ],
+  "kind": "code",
+  "path": "app/chat/infrastructure/chat_turn_store.py",
+  "export": "ChatTurnStore",
+  "intent": "Turn persistence adapter: insert_running stores a turn; get_by_client_message resolves the dedup identity (session_id, client_message_id); transition is optimistic, updating only when the stored version equals expected_version, bumping it, and raising otherwise. Status values are the four tabled statuses.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.chat.infrastructure",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatTurn",
+        "task_id": "T2-008"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def insert_running(self, turn: ChatTurn) -> None",
+        "returns": "None"
+      },
+      {
+        "signature": "async def get_by_client_message(self, session_id: UUID, client_message_id: str) -> ChatTurn | None",
+        "returns": "ChatTurn | None"
+      },
+      {
+        "signature": "async def transition(self, turn_id: UUID, expected_version: int, status: str) -> ChatTurn",
+        "returns": "ChatTurn",
+        "semantics": "raises on version mismatch; status one of the four tabled statuses"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  },
+  "error": "dependsOn T2-008 not resolvable in queue or complete"
+}

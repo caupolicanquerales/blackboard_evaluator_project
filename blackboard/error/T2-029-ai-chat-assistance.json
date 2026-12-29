@@ -1,0 +1,78 @@
+{
+  "id": "T2-029",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-029",
+    "T0-001",
+    "T2-004",
+    "T2-036",
+    "T2-023",
+    "T2-027",
+    "T2-028"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/interface/send_message_route.py",
+  "export": "send_message_route",
+  "intent": "Surface send message stream reply, POST /chat/sessions/{session_id}/messages. Dependencies attached to the route: require_principal (P-01 bearer-jwt-proof: the bearer proof is verified for signature, issuer, audience, expiry and algorithm before any turn decision) and RequireRole (AZ-03 role-check, covering AZ-04). Body is SendMessageRequest. Creates turn_id and the cancelled event, then streams TurnStreamDelivery over TurnOrchestrator.run_turn as SSE.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.interface",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "SendMessageRequest",
+        "task_id": "T2-036"
+      },
+      {
+        "type": "TurnStreamDelivery",
+        "task_id": "T2-027"
+      },
+      {
+        "type": "TurnOrchestrator",
+        "task_id": "T2-028"
+      },
+      {
+        "type": "RequireRole",
+        "task_id": "T2-023"
+      },
+      {
+        "type": "require_principal",
+        "task_id": "T2-004"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def send_message_route(session_id: UUID, body: SendMessageRequest, principal: Principal) -> StreamingResponse",
+        "returns": "StreamingResponse"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "P-01",
+        "case": "asserts"
+      },
+      {
+        "ref": "AZ-03",
+        "case": "cross-owner"
+      }
+    ],
+    "security": [
+      {
+        "ref": "AZ-03",
+        "capability": "role-check"
+      },
+      {
+        "ref": "AZ-04",
+        "capability": "role-check"
+      },
+      {
+        "ref": "P-01",
+        "capability": "bearer-jwt-proof"
+      }
+    ]
+  },
+  "error": "dependsOn T2-028 not resolvable in queue or complete"
+}

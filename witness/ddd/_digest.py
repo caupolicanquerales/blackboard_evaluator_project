@@ -178,7 +178,10 @@ def _digest_build_coordinates(table_path):
     for line in text[match.end():].splitlines():
         if line.startswith("|"):
             started = True
-            cells = [c.strip().strip("`*") for c in line.strip().strip("|").split("|")]
+            cells = [c.strip().strip("*") for c in line.strip().strip("|").split("|")]
+            # only the coordinate cell sheds its markup: backticks in the scope cells spell
+            # the row's capability CONDITION and must survive
+            cells[0] = cells[0].strip("`*")
             if set("".join(cells)) <= set("-: ") or not any(cells):
                 continue
             if cells[0].lower().startswith("coordinate"):

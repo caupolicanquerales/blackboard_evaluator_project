@@ -1,0 +1,78 @@
+{
+  "id": "T2-039",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-039",
+    "T0-001",
+    "T0-003",
+    "T2-026",
+    "T2-028",
+    "T2-032",
+    "T2-037"
+  ],
+  "kind": "code",
+  "path": "app/turn_orchestration/tool_call_guard.py",
+  "export": "guard_tool_call",
+  "intent": "Unit IS the typed LangChain tool guard for generation role AR-01 (AC-05 capability tool-call-guard, infrastructure and application). Each backend tool passes require_session_access ownership admission and parse_tool_call input validation, then a closed allow-list (tools.allowed_operations: order_status, account_details, help_documents). An unlisted operation is refused and invokes zero backend tools. Delegates to the same turn use case as the human path; counts chat_tool_calls_total through MetricTagGuard.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.turn_orchestration",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "MetricTagGuard",
+        "task_id": "T2-026"
+      },
+      {
+        "type": "resolve_credential",
+        "task_id": "T2-028"
+      },
+      {
+        "type": "require_session_access",
+        "task_id": "T2-032"
+      },
+      {
+        "type": "parse_tool_call",
+        "task_id": "T2-037"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def guard_tool_call(session_id: UUID, request: ToolCallRequest) -> ToolCallResult",
+        "returns": "ToolCallResult",
+        "semantics": "refuses any operation outside tools.allowed_operations without invoking a backend tool"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat_tool_calls_total",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": [
+      {
+        "path": "tools.allowed_operations",
+        "kind": "list",
+        "value": [
+          "order_status",
+          "account_details",
+          "help_documents"
+        ]
+      },
+      {
+        "path": "tools.backend_credential_ref",
+        "kind": "value"
+      }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "tool call executed"
+    ]
+  },
+  "error": "dependsOn T2-032 not resolvable in queue or complete"
+}

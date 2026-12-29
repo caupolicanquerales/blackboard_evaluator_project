@@ -1,0 +1,54 @@
+{
+  "id": "T1-032",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-005",
+    "T1-004"
+  ],
+  "kind": "test",
+  "path": "tests/turn_orchestration/test_session_access_guard.py",
+  "export": "test_session_access_guard",
+  "intent": "test_session_access_guard proves three cases: owner sends into own session (permitted); missing identity (denied); same-tenant other user receives the identical 403 Forbidden (AZ-02 cross-owner). An unavailable access decision also denies and no Turn starts.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.turn_orchestration",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "SessionAccessDecision",
+        "task_id": "T2-005"
+      },
+      {
+        "type": "ChatSessionId",
+        "task_id": "T2-004"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def require_session_access(session_id: UUID, user_id: str, tenant_id: str) -> None",
+        "returns": "None",
+        "semantics": "raises 403 Forbidden when the decision is deny or unavailable"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-06",
+        "capability": "deny-by-default"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "AZ-02",
+        "case": "cross-owner"
+      }
+    ]
+  },
+  "error": "dependsOn T1-004 not resolvable in queue or complete"
+}

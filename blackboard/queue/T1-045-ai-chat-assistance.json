@@ -1,0 +1,28 @@
+{
+  "id": "T1-045",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-007"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/application/test_redaction_port.py",
+  "export": "test_redaction_port",
+  "intent": "test_redaction_port asserts the RedactionPort shape: redact takes a mapping and returns a mapping, and the input is never mutated. The adapter that satisfies it is tested under FieldRedactor.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.application",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "def redact(self, fields: Mapping[str, object]) -> Mapping[str, object]",
+        "returns": "Mapping[str, object]",
+        "semantics": "returns a new mapping with sensitive values masked; the input is never mutated"
+      }
+    ]
+  }
+}

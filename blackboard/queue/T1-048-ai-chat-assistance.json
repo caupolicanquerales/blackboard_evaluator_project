@@ -1,0 +1,30 @@
+{
+  "id": "T1-048",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-007"
+  ],
+  "kind": "test",
+  "path": "tests/memory/test_redaction_port.py",
+  "export": "test_redaction_port",
+  "intent": "test_redaction_port proves a fake implementing RedactionPort.redact satisfies the Protocol and that the redacted result is a new mapping while the input mapping is unchanged. Covers the DC-03 log-redaction port shape; no adapter logic here.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.memory",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "def redact(fields: Mapping[str, object]) -> dict[str, object]",
+        "returns": "dict[str, object]"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

@@ -1,0 +1,15 @@
+{
+ "parked_at": 1798571092.7548885,
+ "facts": {
+  "contract": "absent",
+  "board": "10a87c58df0b0f70de7595e299e39d6845ea705354d1e2a736259fd1e2f22b40",
+  "artifacts": "f1080253841af8ab8183cb3adaed651d2ba50e7749f31cc01f033f52265d5f24"
+ },
+ "await": [
+  "T1-013 quarantined in error/: agent finished but tests/chat_session_access/test_sql_audit_adapter.py was not created"
+ ],
+ "reason": "T1-013 quarantined: agent finished but tests/chat_session_access/test_sql_audit_adapter.py was not created [blocked until: T1-013 quarantined in error/: agent finished but tests/chat_session_access/test_sql_audit_adapter.py was not created]",
+ "law_fp": "08860d2b0ea9d6aa64c1b67f000334670364fc435971c0016dce4ce2242c9080",
+ "released": 0,
+ "max_attempts": 1
+}

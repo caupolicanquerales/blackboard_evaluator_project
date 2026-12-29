@@ -1,0 +1,44 @@
+{
+  "id": "T2-053",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-053",
+    "T0-001",
+    "T0-004",
+    "T0-006",
+    "T2-047",
+    "T2-051"
+  ],
+  "kind": "code",
+  "path": "app/memory/running_summary_store.py",
+  "export": "RunningSummaryStore",
+  "intent": "Writer of the derived running_summaries row. save seals the summary through SummaryCipher.seal; with expected_version 0 and no row it inserts, otherwise it updates only where version equals expected_version and increments it. Returns the new version, or None on a version conflict. Never touches chat_history_entries.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.memory",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "SummaryCipher",
+        "task_id": "T2-047"
+      },
+      {
+        "type": "RunningSummaryState",
+        "task_id": "T2-051"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def save(session_id: UUID, expected_version: int, summary_text: str, covers_through_sequence: int, token_count: int) -> int | None",
+        "returns": "int | None",
+        "semantics": "None when the stored version no longer equals expected_version"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

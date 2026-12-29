@@ -1,0 +1,54 @@
+{
+  "id": "T2-023",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-023",
+    "T0-001",
+    "T2-004"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/infrastructure/require_role.py",
+  "export": "RequireRole",
+  "intent": "AZ-03 role-check: RequireRole is the authorization dependency over the authenticated principal, attached to the send and cancel routes. Send and cancel require the organization-member role and scope; a missing role is denied. AZ-04 is covered here: another owner's principal starts no turn and no model call.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.infrastructure",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "require_principal",
+        "task_id": "T2-004"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def __init__(self, role: str) -> None",
+        "returns": "None"
+      },
+      {
+        "signature": "def __call__(self, principal: Principal) -> Principal",
+        "returns": "Principal",
+        "semantics": "returns the principal only when it holds the required role; otherwise raises ChatAccessDenied"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "AZ-03",
+        "case": "cross-owner"
+      }
+    ],
+    "security": [
+      {
+        "ref": "AZ-03",
+        "capability": "role-check"
+      },
+      {
+        "ref": "AZ-04",
+        "capability": "role-check"
+      }
+    ]
+  }
+}

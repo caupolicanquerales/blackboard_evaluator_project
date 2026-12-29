@@ -1,0 +1,39 @@
+{
+  "id": "T2-041",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-041",
+    "T0-001",
+    "T0-003"
+  ],
+  "kind": "code",
+  "path": "app/turn_orchestration/turn_loop_governor.py",
+  "export": "TurnLoopGovernor",
+  "intent": "Unit IS the loop-governor for generation role AR-01 (AC-06 and AM-02 capability loop-budget-cap; PB-01 capability bounded-attempts, mechanism idempotent-retry / bounded-attempts), covering PI-10 and WB-02. A plan-owned turn counter caps tool calls at turn.max_tool_calls (5). admit_tool_call returns False at the cap, a named cycle-break; the Turn ends with the tool_limit outcome. LangGraph recursion_limit derives from the same key. The 30-second budget is TurnTimeoutBudget.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.turn_orchestration",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "def admit_tool_call(self) -> bool",
+        "returns": "bool",
+        "semantics": "returns False once turn.max_tool_calls is reached; caller ends the Turn with tool_limit"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "turn.max_tool_calls",
+        "kind": "value",
+        "value": 5
+      }
+    ]
+  },
+  "error": "dependsOn T1-041 not resolvable in queue or complete"
+}

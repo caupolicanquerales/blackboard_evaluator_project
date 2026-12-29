@@ -1,0 +1,110 @@
+{
+  "id": "T2-001",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-001",
+    "T0-001",
+    "T0-007"
+  ],
+  "kind": "code",
+  "path": "app/settings.py",
+  "export": "Settings",
+  "intent": "Settings is the ONE injected BaseSettings. Each tabled operational key is a field with its tabled default: turn_timeout_seconds 30, max_tool_calls_per_message 5, stream_chunk_buffer_limit 256, history_page_size_max 50, context_recent_messages 12, context_window_max_tokens 16000, session_retention_days 365. Sink literals: log_file_path, log_file_format json, log_file_max_bytes, log_file_backup_count. Boot posture: database_url, auth_jwt_issuer, auth_jwt_audience and auth_jwt_public_key have no default and fail fast at construction unless app_profile is test. app_profile defaults to local and is set from APP_PROFILE. No module-level os.getenv.",
+  "layer": "root",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app",
+    "implements": [
+      "BaseSettings"
+    ],
+    "dependencies": [],
+    "methods": [],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "app_profile",
+        "kind": "value",
+        "value": "local"
+      },
+      {
+        "path": "turn_timeout_seconds",
+        "kind": "value",
+        "value": 30
+      },
+      {
+        "path": "max_tool_calls_per_message",
+        "kind": "value",
+        "value": 5
+      },
+      {
+        "path": "stream_chunk_buffer_limit",
+        "kind": "value",
+        "value": 256
+      },
+      {
+        "path": "history_page_size_max",
+        "kind": "value",
+        "value": 50
+      },
+      {
+        "path": "context_recent_messages",
+        "kind": "value",
+        "value": 12
+      },
+      {
+        "path": "context_window_max_tokens",
+        "kind": "value",
+        "value": 16000
+      },
+      {
+        "path": "session_retention_days",
+        "kind": "value",
+        "value": 365
+      },
+      {
+        "path": "log_file_path",
+        "kind": "value",
+        "value": "logs/app.log"
+      },
+      {
+        "path": "log_file_format",
+        "kind": "value",
+        "value": "json"
+      },
+      {
+        "path": "log_file_max_bytes",
+        "kind": "value",
+        "value": 10485760
+      },
+      {
+        "path": "log_file_backup_count",
+        "kind": "value",
+        "value": 5
+      },
+      {
+        "path": "migrations_version_locations",
+        "kind": "value",
+        "value": "migrations/versions"
+      },
+      {
+        "path": "database_url",
+        "kind": "value"
+      },
+      {
+        "path": "auth_jwt_issuer",
+        "kind": "value"
+      },
+      {
+        "path": "auth_jwt_audience",
+        "kind": "value"
+      },
+      {
+        "path": "auth_jwt_public_key",
+        "kind": "value"
+      }
+    ]
+  }
+}

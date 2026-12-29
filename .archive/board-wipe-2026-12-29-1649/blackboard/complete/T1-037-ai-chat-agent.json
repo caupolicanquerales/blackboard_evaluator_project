@@ -1,0 +1,31 @@
+{
+  "id": "T1-037",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-003"
+  ],
+  "kind": "test",
+  "path": "tests/turn_orchestration/test_tool_call_validator.py",
+  "export": "test_tool_call_validator",
+  "intent": "test_tool_call_validator (schema-validation) proves a stub tool-call request violating the output schema is rejected with a named refusal and no backend tool is invoked; a valid request parses to ToolCallRequest.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.turn_orchestration",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "def parse_tool_call(raw: Mapping[str, object]) -> ToolCallRequest",
+        "returns": "ToolCallRequest",
+        "semantics": "raises ValueError on any schema violation"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  }
+}

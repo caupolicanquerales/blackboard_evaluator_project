@@ -1,0 +1,45 @@
+{
+  "id": "T1-046",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-045"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/infrastructure/test_field_redactor.py",
+  "export": "test_field_redactor",
+  "intent": "test_field_redactor asserts message text, reply and identifier labels are masked in the returned mapping (SI-10 log-redaction asserted), non-sensitive fields pass unchanged, and the input mapping is not mutated.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.infrastructure",
+    "implements": [
+      "RedactionPort"
+    ],
+    "dependencies": [
+      {
+        "type": "RedactionPort",
+        "task_id": "T2-045"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def __init__(self, sensitive_fields: frozenset[str]) -> None",
+        "returns": "None"
+      },
+      {
+        "signature": "def redact(self, fields: Mapping[str, object]) -> Mapping[str, object]",
+        "returns": "Mapping[str, object]",
+        "semantics": "replaces each sensitive field value with a fixed mask; non-sensitive fields pass unchanged; input never mutated"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "SI-10",
+        "case": "asserts"
+      }
+    ]
+  }
+}

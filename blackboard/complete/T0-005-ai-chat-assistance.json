@@ -1,0 +1,15 @@
+{
+  "id": "T0-005",
+  "targetAgent": "agent-container",
+  "stage": 0,
+  "dependsOn": [
+    "T0-003"
+  ],
+  "path": "migrations/versions/0005_chat_audit_events.py",
+  "kind": "bootstrap",
+  "layer": "root",
+  "feature": null,
+  "export": "0005_chat_audit_events",
+  "intent": "Store: PostgreSQL (version unpinned), Alembic (version unpinned). Script 0005_chat_audit_events creates append-only chat_audit_events: id uuid PK, actor text, action text CHECK among the six tabled audit actions, outcome text, occurred_at timestamptz; written in the same transaction as history appends. Reuses reject_append_only_mutation from 0003 on UPDATE and DELETE. Expand-only; downgrade drops table. Context: Chat Conversation (audit).",
+  "project": "ai-chat-assistance"
+}

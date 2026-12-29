@@ -1,0 +1,15 @@
+{
+  "id": "T3-041",
+  "targetAgent": "agent-evaluator",
+  "stage": 3,
+  "dependsOn": [
+    "T2-041"
+  ],
+  "kind": "refactor",
+  "path": "app/orchestration/infrastructure/fallback_policy.py",
+  "export": "FallbackPolicy",
+  "intent": "Refactor FallbackPolicy: keep the tabled contract and the paired tests green; no behavior, status, meter or route change.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance"
+}

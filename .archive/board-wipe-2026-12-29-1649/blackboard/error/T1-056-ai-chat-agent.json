@@ -1,0 +1,62 @@
+{
+  "id": "T1-056",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-002",
+    "T1-054"
+  ],
+  "kind": "test",
+  "path": "tests/chat_history/interface/test_history_router.py",
+  "export": "test_history_router",
+  "intent": "end-to-end: test_history_router drives GET /chat/sessions/{session_id}/messages over httpx ASGI against the migrated substrate: the owner's reload returns entries in sequence order and advances with the after_sequence keyset cursor; a cross-owner reload answers 403 Forbidden with zero ChatHistoryEntry items (retrieval-scope-guard, AC-09); chat_history_reloaded_total counts each reload. Isolation: UNIQUE session uuid4 per case.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_history.interface",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatHistoryStore",
+        "task_id": "T2-049"
+      },
+      {
+        "type": "SqlAlchemyChatHistoryStore",
+        "task_id": "T2-054"
+      },
+      {
+        "type": "ConfiguredFieldRedactor",
+        "task_id": "T2-052"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def reload_history(session_id: UUID, after_sequence: int, limit: int | None, principal: PrincipalContext) -> HistoryPageResponse",
+        "returns": "HistoryPageResponse",
+        "semantics": "after_sequence >= 0; limit None uses the page default; raises 403 Forbidden when the session is not owned by the principal"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat_history_reloaded_total",
+        "duty": "owns"
+      }
+    ],
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/chat/sessions/{session_id}/messages",
+        "duty": "serves"
+      }
+    ],
+    "config": []
+  },
+  "observability": {
+    "step_logs": [
+      "history reloaded"
+    ]
+  },
+  "error": "dependsOn T1-054 not resolvable in queue or complete"
+}

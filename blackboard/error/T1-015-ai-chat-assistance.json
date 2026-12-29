@@ -1,0 +1,53 @@
+{
+  "id": "T1-015",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-004",
+    "T1-013"
+  ],
+  "kind": "test",
+  "path": "tests/chat/api/test_require_role.py",
+  "export": "test_require_role",
+  "intent": "test_require_role: an organization-member principal is returned unchanged; a wrong-role principal is refused 403 Forbidden and an access denied audit row is recorded through ChatAuditTrail (AZ-01 role-check asserts).",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.chat.api",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "require_principal",
+        "task_id": "T2-004"
+      },
+      {
+        "type": "ChatAuditTrail",
+        "task_id": "T2-013"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def __call__(self, principal: Principal) -> Principal",
+        "returns": "Principal"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "AZ-01",
+        "capability": "role-check"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "AZ-01",
+        "case": "asserts"
+      }
+    ]
+  },
+  "error": "dependsOn T1-013 not resolvable in queue or complete"
+}

@@ -1,0 +1,74 @@
+{
+  "id": "T2-025",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-025",
+    "T0-001",
+    "T2-030",
+    "T2-032",
+    "T2-035",
+    "T2-024"
+  ],
+  "kind": "code",
+  "path": "app/interface/send_chat_message_route.py",
+  "export": "send_chat_message",
+  "intent": "Unit IS the surface send chat message (POST /chat/sessions/{session_id}/messages, SSE). It pins require_session_access as the route security dependency and SendMessageRequest as the body, and runs TurnRunner. The Token Stream from TokenStreamBuffer is streamed as SSE: incremental-progress-stream (AC-07, port + interface) emits word events then one terminal completion event, with cancellation and ordering explicit. Logs message received; counts chat_messages_received_total; AZ-02 cross-owner refused 403.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.interface",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "SendMessageRequest",
+        "task_id": "T2-030"
+      },
+      {
+        "type": "require_session_access",
+        "task_id": "T2-032"
+      },
+      {
+        "type": "TokenStreamBuffer",
+        "task_id": "T2-035"
+      },
+      {
+        "type": "TurnRunner",
+        "task_id": "T2-024"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def send_chat_message(session_id: UUID, body: SendMessageRequest) -> StreamingResponse",
+        "returns": "StreamingResponse"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat_messages_received_total",
+        "duty": "owns"
+      }
+    ],
+    "routes": [
+      {
+        "method": "POST",
+        "path": "/chat/sessions/{session_id}/messages",
+        "duty": "serves"
+      }
+    ],
+    "config": [],
+    "test_rows": [
+      {
+        "ref": "AZ-02",
+        "case": "cross-owner"
+      }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "message received"
+    ]
+  },
+  "error": "dependsOn T2-032 not resolvable in queue or complete"
+}

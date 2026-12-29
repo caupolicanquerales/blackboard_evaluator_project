@@ -1,0 +1,39 @@
+{
+  "id": "T2-035",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-035",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/turn_orchestration/token_stream_buffer.py",
+  "export": "TokenStreamBuffer",
+  "intent": "Unit IS the Token Stream resource ceiling (PB-12 capability bounded-buffer, PB-14 capability backpressure, PI-03, PI-04), an asyncio.Queue sized by turn.token_buffer_max_chunks. put suspends the producer when full, so no chunk is dropped; get yields chunks in order to the SSE consumer. Overflow policy is backpressure only.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.turn_orchestration",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "async def put(self, chunk: str) -> None",
+        "returns": "None"
+      },
+      {
+        "signature": "async def get(self) -> str",
+        "returns": "str"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "turn.token_buffer_max_chunks",
+        "kind": "value"
+      }
+    ]
+  }
+}

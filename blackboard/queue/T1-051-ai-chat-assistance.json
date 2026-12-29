@@ -1,0 +1,59 @@
+{
+  "id": "T1-051",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-007"
+  ],
+  "kind": "test",
+  "path": "tests/memory/test_running_summary_state.py",
+  "export": "test_running_summary_state",
+  "intent": "test_running_summary_state proves a constructed state exposes its fields verbatim, that summary_text may be null for a session with no summary, and that negative covers_through_sequence, token_count or version is refused. Data-only record test.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.memory",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "record": [
+      {
+        "name": "session_id",
+        "type": "UUID",
+        "null": false
+      },
+      {
+        "name": "summary_text",
+        "type": "str",
+        "null": true,
+        "semantics": "null when no summary has been produced yet"
+      },
+      {
+        "name": "covers_through_sequence",
+        "type": "int",
+        "null": false,
+        "default": "0",
+        "semantics": "non-negative; the newest sequence folded into the summary"
+      },
+      {
+        "name": "token_count",
+        "type": "int",
+        "null": false,
+        "default": "0",
+        "semantics": "non-negative"
+      },
+      {
+        "name": "version",
+        "type": "int",
+        "null": false,
+        "default": "0",
+        "semantics": "non-negative optimistic version"
+      }
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "id": "T2-033",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-033",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/domain/turn_cancelled.py",
+  "export": "TurnCancelled",
+  "intent": "TurnCancelled is the immutable asynchronous event published when the user stops a reply or closes the stream. Chat Conversation consumes it to record the Turn with status cancelled, keeping the partial text and the token counts reported up to the cut-off. Frozen Pydantic record.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.domain",
+    "implements": [],
+    "dependencies": [],
+    "methods": [],
+    "record": [
+      {
+        "name": "session_id",
+        "type": "UUID"
+      },
+      {
+        "name": "turn_id",
+        "type": "UUID"
+      },
+      {
+        "name": "partial_reply",
+        "type": "str",
+        "semantics": "text written before the cut-off; kept, never rewritten"
+      },
+      {
+        "name": "token_count",
+        "type": "int",
+        "semantics": "non-negative; counts reported up to the cut-off"
+      }
+    ]
+  }
+}

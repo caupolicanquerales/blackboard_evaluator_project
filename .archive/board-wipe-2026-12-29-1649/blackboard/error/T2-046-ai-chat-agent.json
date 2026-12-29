@@ -1,0 +1,48 @@
+{
+  "id": "T2-046",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-046",
+    "T0-001",
+    "T0-003",
+    "T2-044",
+    "T2-048"
+  ],
+  "kind": "code",
+  "path": "app/conversation_memory/openai_summary_port.py",
+  "export": "OpenAISummaryPort",
+  "intent": "OpenAISummaryPort is the single production adapter of SummaryPort over langchain-openai as the OpenAI-compatible model adapter, reading llm.model_credential_ref at call time only. AM-01 offline-model-port, model-port-adapter: selected only outside the offline profile, see OfflineSummaryPort. Uses an async invoke so the loop never blocks. Exceptions propagate unchanged; retry and fallback belong to SummaryRefresh.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.conversation_memory",
+    "implements": [
+      "SummaryPort"
+    ],
+    "dependencies": [
+      {
+        "type": "ChatHistoryEntry",
+        "task_id": "T2-048"
+      },
+      {
+        "type": "SummaryPort",
+        "task_id": "T2-044"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def summarize(previous_summary: str, entries: list[ChatHistoryEntry])",
+        "returns": "str"
+      }
+    ],
+    "config": [
+      {
+        "path": "llm.model_credential_ref",
+        "kind": "value"
+      }
+    ]
+  },
+  "error": "dependsOn T2-048 not resolvable in queue or complete"
+}

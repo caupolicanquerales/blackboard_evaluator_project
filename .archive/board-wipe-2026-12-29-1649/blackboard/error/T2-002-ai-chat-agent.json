@@ -1,0 +1,61 @@
+{
+  "id": "T2-002",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-002",
+    "T0-001",
+    "T0-003",
+    "T2-001"
+  ],
+  "kind": "code",
+  "path": "app/composition/app_factory.py",
+  "export": "create_app",
+  "intent": "Unit IS the single composition root: create_app() builds the one FastAPI app with lifespan, the request_id middleware that sets the contextvar, and the rotating JSONL sink from injected Settings. It includes every addressed router once and registers no route itself. When runtime.profile is test, offline model stand-ins replace the production adapters. No os.getenv is read here.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.composition",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "Settings",
+        "task_id": "T2-001"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def create_app() -> FastAPI",
+        "returns": "FastAPI"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "runtime.profile",
+        "kind": "value",
+        "value": "production"
+      },
+      {
+        "path": "observability.log_sink.format",
+        "kind": "value",
+        "value": "jsonl"
+      },
+      {
+        "path": "observability.log_sink.path",
+        "kind": "value"
+      },
+      {
+        "path": "observability.log_sink.rotation",
+        "kind": "map",
+        "fields": [
+          "max_bytes",
+          "backup_count"
+        ]
+      }
+    ]
+  },
+  "error": "dependsOn T1-002 not resolvable in queue or complete"
+}

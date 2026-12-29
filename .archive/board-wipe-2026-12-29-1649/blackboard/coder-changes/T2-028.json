@@ -1,0 +1,22 @@
+{
+  "id": "T2-028",
+  "project": "ai-chat-agent",
+  "targetFile": "app/turn_orchestration/credential_ref.py",
+  "export": "resolve_credential",
+  "method": "resolve_credential",
+  "language": "python",
+  "framework": "fastapi",
+  "skill": "python-fastapi",
+  "signature": "def resolve_credential(ref: str) -> SecretStr",
+  "returns": "SecretStr",
+  "body": "provider, sep, name = ref.partition(\":\")\nif not sep:\n    provider, name = \"env\", ref\nif provider == \"env\":\n    value = os.environ.get(name)\nelif provider == \"file\":\n    path = Path(name)\n    value = path.read_text().strip() if path.is_file() else None\nelse:\n    raise LookupError(f\"unknown credential provider: {provider}\")\nif not value:\n    raise LookupError(f\"credential reference not found: {ref}\")\nreturn SecretStr(value)",
+  "imports": [
+    "import os",
+    "from pathlib import Path",
+    "from pydantic import SecretStr"
+  ],
+  "missing": [],
+  "stage": 2,
+  "executed": true,
+  "recorded_at": "2026-12-29T19:05:12.437206+00:00"
+}

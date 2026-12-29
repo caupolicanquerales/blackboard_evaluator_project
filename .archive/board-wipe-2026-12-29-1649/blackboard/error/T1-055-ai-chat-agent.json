@@ -1,0 +1,92 @@
+{
+  "id": "T1-055",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-002",
+    "T1-052",
+    "T1-053",
+    "T1-054",
+    "T1-019",
+    "T1-020",
+    "T1-021",
+    "T1-022"
+  ],
+  "kind": "test",
+  "path": "tests/chat_history/application/test_turn_event_recorder.py",
+  "export": "test_turn_event_recorder",
+  "intent": "end-to-end: test_turn_event_recorder drives record() with TurnCompleted, TurnCancelled (partial reply), TurnFailed and ToolCallExecuted through the real store on the migrated substrate: the owner's entries append in order and count chat_history_appended_total per kind; a foreign-session event is refused by owner-scoped-query (AZ-04) and never appended (reject-drop); a wrong service credential raises ServiceCredentialRejected. Isolation: UNIQUE session and turn uuid4 per case.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_history.application",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "TurnCompleted",
+        "task_id": "T2-019"
+      },
+      {
+        "type": "TurnCancelled",
+        "task_id": "T2-020"
+      },
+      {
+        "type": "TurnFailed",
+        "task_id": "T2-021"
+      },
+      {
+        "type": "ToolCallExecuted",
+        "task_id": "T2-022"
+      },
+      {
+        "type": "ChatHistoryStore",
+        "task_id": "T2-049"
+      },
+      {
+        "type": "SqlAlchemyChatHistoryStore",
+        "task_id": "T2-054"
+      },
+      {
+        "type": "create_history_sessionmaker",
+        "task_id": "T2-050"
+      },
+      {
+        "type": "ConfiguredFieldRedactor",
+        "task_id": "T2-052"
+      },
+      {
+        "type": "ServiceCredentialVerifier",
+        "task_id": "T2-053"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def record(event: TurnCompleted | TurnCancelled | TurnFailed | ToolCallExecuted, service_credential: str) -> None",
+        "returns": "None",
+        "semantics": "raises ServiceCredentialRejected before any append when the credential is refused"
+      }
+    ],
+    "meters": [
+      {
+        "name": "chat_history_appended_total",
+        "duty": "owns"
+      }
+    ],
+    "routes": [],
+    "config": [],
+    "test_rows": [
+      {
+        "ref": "AZ-04",
+        "case": "cross-owner"
+      }
+    ]
+  },
+  "observability": {
+    "step_logs": [
+      "history appended"
+    ]
+  },
+  "error": "dependsOn T1-019 not resolvable in queue or complete"
+}

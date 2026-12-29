@@ -1,0 +1,81 @@
+{
+  "id": "T2-018",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-018",
+    "T0-001",
+    "T0-002",
+    "T0-003",
+    "T2-003",
+    "T2-004",
+    "T2-009",
+    "T2-016",
+    "T2-017"
+  ],
+  "kind": "code",
+  "path": "app/interface/chat_session_access_router.py",
+  "export": "chat_session_access_router",
+  "intent": "Entry unit for surface 'open chat session' (POST /chat/sessions): attaches require_member_role to the tabled route (AZ-01 role-check, mechanism permits_role; SI-03 deny-by-default through an explicit dependency), admits the member through RateLimitGuard (PB-09 rate-limit) before any Turn, calls OpenChatSession.open_session and returns session_id. Owner and tenant are never read from the request body.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.interface",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "PrincipalContext",
+        "task_id": "T2-003"
+      },
+      {
+        "type": "ChatSessionId",
+        "task_id": "T2-004"
+      },
+      {
+        "type": "require_member_role",
+        "task_id": "T2-009"
+      },
+      {
+        "type": "OpenChatSession",
+        "task_id": "T2-016"
+      },
+      {
+        "type": "RateLimitGuard",
+        "task_id": "T2-017"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def open_chat_session(principal: PrincipalContext = Depends(require_member_role)) -> dict[str, str]",
+        "returns": "dict[str, str]"
+      }
+    ],
+    "meters": [],
+    "routes": [
+      {
+        "method": "POST",
+        "path": "/chat/sessions",
+        "duty": "serves"
+      }
+    ],
+    "config": [],
+    "test_rows": [
+      {
+        "ref": "AZ-01",
+        "case": "cross-owner"
+      }
+    ],
+    "security": [
+      {
+        "ref": "AZ-01",
+        "capability": "role-check"
+      },
+      {
+        "ref": "SI-03",
+        "capability": "deny-by-default"
+      }
+    ]
+  },
+  "error": "dependsOn T2-003 not resolvable in queue or complete"
+}

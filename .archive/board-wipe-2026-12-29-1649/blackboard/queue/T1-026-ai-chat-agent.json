@@ -1,0 +1,37 @@
+{
+  "id": "T1-026",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T0-003"
+  ],
+  "kind": "test",
+  "path": "tests/turn_orchestration/test_metric_tags.py",
+  "export": "test_metric_tags",
+  "intent": "test_metric_tags proves a tag outside the closed set (tenant identity used as a label) is refused, and an allowed tool or outcome value passes; a refused tag emits no meter sample.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.turn_orchestration",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "def check_tags(meter: str, tags: Mapping[str, str]) -> None",
+        "returns": "None",
+        "semantics": "raises ValueError when a tag key or value is outside the closed set of the named meter"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-11",
+        "capability": "metric-tag-bound"
+      }
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+ "parked_at": 1798571072.3052654,
+ "facts": {
+  "contract": "absent",
+  "board": "70d537e88fcdd933cb751c7d708db7a12542eab24b3139874785871afe9b886b",
+  "artifacts": "02a829d01c3caf1ce6ca676b8c2486e7ed281f70a4a8e5b348ac888db5049b82"
+ },
+ "await": [
+  "T1-011 quarantined in error/: agent killed by the session policy: run-test-tool.py called 3x, cap is 2 per unit (2 this session)"
+ ],
+ "reason": "T1-011 quarantined: agent killed by the session policy: run-test-tool.py called 3x, cap is 2 per unit (2 this session) [blocked until: T1-011 quarantined in error/: agent killed by the session policy: run-test-tool.py called 3x, cap is 2 per unit (2 this session)]",
+ "law_fp": "08860d2b0ea9d6aa64c1b67f000334670364fc435971c0016dce4ce2242c9080",
+ "released": 0,
+ "max_attempts": 1
+}

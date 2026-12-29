@@ -1,0 +1,62 @@
+{
+  "id": "T1-030",
+  "targetAgent": "agent-tester",
+  "stage": 1,
+  "dependsOn": [
+    "T0-001",
+    "T1-004",
+    "T1-039",
+    "T1-023",
+    "T1-028"
+  ],
+  "kind": "test",
+  "path": "tests/orchestration/interface/test_cancel_turn_route.py",
+  "export": "test_cancel_turn_route",
+  "intent": "End-to-end request-path slice for surface cancel turn, POST /chat/sessions/{session_id}/turns/{turn_id}/cancel, driven through httpx ASGI. Tabled outcomes only: P-01 request without a bearer is refused; a cross-owner cancel is refused (AZ-03 asserted) and the running turn continues; the owner's cancel stops generation and the stream ends with one cancelled frame keeping the written text. Isolation: UNIQUE turn identity per case.",
+  "layer": "interface",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.interface",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "require_principal",
+        "task_id": "T2-004"
+      },
+      {
+        "type": "RequireRole",
+        "task_id": "T2-023"
+      },
+      {
+        "type": "TurnOwnershipGate",
+        "task_id": "T2-039"
+      },
+      {
+        "type": "TurnOrchestrator",
+        "task_id": "T2-028"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def cancel_turn_route(session_id: UUID, turn_id: UUID, principal: Principal) -> None",
+        "returns": "None"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "P-01",
+        "case": "asserts"
+      },
+      {
+        "ref": "AZ-03",
+        "case": "cross-owner"
+      },
+      {
+        "ref": "AZ-04",
+        "case": "cross-owner"
+      }
+    ]
+  },
+  "error": "dependsOn T1-039 not resolvable in queue or complete"
+}

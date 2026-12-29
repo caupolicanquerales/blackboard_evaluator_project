@@ -1,0 +1,38 @@
+{
+  "id": "T2-006",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-006",
+    "T0-001",
+    "T2-004"
+  ],
+  "kind": "code",
+  "path": "app/chat_session_access/chat_session.py",
+  "export": "ChatSession",
+  "intent": "Frozen dataclass ChatSession(id: ChatSessionId, owner_user_id: str, tenant_id: str): exactly one owner user and one tenant; ownership is immutable after open. __post_init__ raises ValueError on an empty owner or tenant.",
+  "layer": "domain",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.chat_session_access",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "ChatSessionId",
+        "task_id": "T2-004"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def __post_init__(self) -> None",
+        "returns": "None",
+        "semantics": "raises ValueError when owner_user_id or tenant_id is empty"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": []
+  },
+  "error": "dependsOn T2-004 not resolvable in queue or complete"
+}

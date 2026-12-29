@@ -1,0 +1,37 @@
+{
+  "id": "T2-033",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-033",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/turn_orchestration/turn_timeout_budget.py",
+  "export": "TurnTimeoutBudget",
+  "intent": "Unit IS the timeout-policy for Turn Orchestration (PB-02 capability timeout-budget, mechanism asyncio.timeout around each external await). run wraps each model, tool and history await with asyncio.timeout using turn.timeout_seconds (30 seconds), validated positive and bounded at construction. Expiry stops the Turn, reports the timeout outcome and sends a friendly message.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-agent",
+  "ast_hints": {
+    "package": "app.turn_orchestration",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "async def run(self, step: Callable[[], Awaitable[None]]) -> None",
+        "returns": "None",
+        "semantics": "raises TimeoutError when the step exceeds turn.timeout_seconds"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [
+      {
+        "path": "turn.timeout_seconds",
+        "kind": "value",
+        "value": 30
+      }
+    ]
+  }
+}

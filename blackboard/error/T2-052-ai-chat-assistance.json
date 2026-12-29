@@ -1,0 +1,72 @@
+{
+  "id": "T2-052",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-052",
+    "T0-001",
+    "T0-003",
+    "T0-004",
+    "T0-006",
+    "T2-047",
+    "T2-050",
+    "T2-051",
+    "T2-010"
+  ],
+  "kind": "code",
+  "path": "app/memory/owned_history_lookup.py",
+  "export": "OwnedHistoryLookup",
+  "intent": "SI-07 owner-scoped-query and AC-08 retrieval-scope-guard: read-only lookup over chat_history_entries joined to chat_sessions. Every query binds session, tenant and owner through by_id_and_owner(...) in SQL before any row is hydrated; a foreign owner or tenant yields zero rows. Entry text and summary are opened through SummaryCipher.unseal. Reads only, never writes.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.memory",
+    "implements": [],
+    "dependencies": [
+      {
+        "type": "AppendOnlyHistory",
+        "task_id": "T2-010"
+      },
+      {
+        "type": "SummaryCipher",
+        "task_id": "T2-047"
+      },
+      {
+        "type": "HistoryEntryView",
+        "task_id": "T2-050"
+      },
+      {
+        "type": "RunningSummaryState",
+        "task_id": "T2-051"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "async def last_entries(session_id: UUID, tenant_id: UUID, owner_user_id: UUID, limit: int) -> list[HistoryEntryView]",
+        "returns": "list[HistoryEntryView]",
+        "semantics": "descending by sequence, at most limit entries; empty for a foreign owner or tenant"
+      },
+      {
+        "signature": "async def entries_in_range(session_id: UUID, tenant_id: UUID, owner_user_id: UUID, after_sequence: int, through_sequence: int) -> list[HistoryEntryView]",
+        "returns": "list[HistoryEntryView]",
+        "semantics": "sequences strictly greater than after_sequence and at most through_sequence, ascending"
+      },
+      {
+        "signature": "async def running_summary(session_id: UUID, tenant_id: UUID, owner_user_id: UUID) -> RunningSummaryState | None",
+        "returns": "RunningSummaryState | None",
+        "semantics": "None when the session is not owned by owner_user_id within tenant_id"
+      }
+    ],
+    "meters": [],
+    "routes": [],
+    "config": [],
+    "security": [
+      {
+        "ref": "SI-07",
+        "capability": "owner-scoped-query"
+      }
+    ]
+  },
+  "error": "dependsOn T2-010 not resolvable in queue or complete"
+}

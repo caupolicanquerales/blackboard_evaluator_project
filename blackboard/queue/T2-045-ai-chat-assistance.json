@@ -1,0 +1,34 @@
+{
+  "id": "T2-045",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-045",
+    "T0-001"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/application/redaction_port.py",
+  "export": "RedactionPort",
+  "intent": "SI-10 log-redaction: RedactionPort is applied before logs, audit records and export. Its adapter, FieldRedactor, implements it in infrastructure. The port names only the redact operation and knows no framework.",
+  "layer": "application",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.application",
+    "implements": [],
+    "dependencies": [],
+    "methods": [
+      {
+        "signature": "def redact(self, fields: Mapping[str, object]) -> Mapping[str, object]",
+        "returns": "Mapping[str, object]",
+        "semantics": "returns a new mapping with sensitive values masked; the input is never mutated"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-10",
+        "capability": "log-redaction"
+      }
+    ]
+  }
+}

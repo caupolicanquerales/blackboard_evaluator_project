@@ -1,0 +1,52 @@
+{
+  "id": "T2-046",
+  "targetAgent": "agent-coder",
+  "stage": 2,
+  "dependsOn": [
+    "T1-046",
+    "T0-001",
+    "T2-045"
+  ],
+  "kind": "code",
+  "path": "app/orchestration/infrastructure/field_redactor.py",
+  "export": "FieldRedactor",
+  "intent": "SI-10 log-redaction: FieldRedactor applies RedactionPort to message content and identifier labels (text, reply, session_id, turn_id, owner ids) before any log, metric or audit record is emitted. The sensitive field set is injected at construction, not a literal in this unit.",
+  "layer": "infrastructure",
+  "feature": null,
+  "project": "ai-chat-assistance",
+  "ast_hints": {
+    "package": "app.orchestration.infrastructure",
+    "implements": [
+      "RedactionPort"
+    ],
+    "dependencies": [
+      {
+        "type": "RedactionPort",
+        "task_id": "T2-045"
+      }
+    ],
+    "methods": [
+      {
+        "signature": "def __init__(self, sensitive_fields: frozenset[str]) -> None",
+        "returns": "None"
+      },
+      {
+        "signature": "def redact(self, fields: Mapping[str, object]) -> Mapping[str, object]",
+        "returns": "Mapping[str, object]",
+        "semantics": "replaces each sensitive field value with a fixed mask; non-sensitive fields pass unchanged; input never mutated"
+      }
+    ],
+    "test_rows": [
+      {
+        "ref": "SI-10",
+        "case": "asserts"
+      }
+    ],
+    "security": [
+      {
+        "ref": "SI-10",
+        "capability": "log-redaction"
+      }
+    ]
+  }
+}
